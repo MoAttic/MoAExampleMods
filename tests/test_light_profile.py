@@ -58,6 +58,7 @@ class Files(unittest.TestCase):
             if manifest:
                 manifest(index)
             (top / "manifest.json").write_text(json.dumps(index))
+            (top / "README.md").write_text("Notes may lie beside the profiles.")
             return light_profile.read(top)
 
     def refused(self, says: str, change: Change | None = None, level: str = HOME, manifest: Change | None = None) -> None:

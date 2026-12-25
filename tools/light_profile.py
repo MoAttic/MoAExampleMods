@@ -91,7 +91,8 @@ def read(folder: Path) -> dict[str, dict[str, Any]]:
     if not (folder / "manifest.json").is_file():
         raise SourceError(f"{folder.name}: there is no manifest.json")
     named = parse((folder / "manifest.json").read_bytes(), "light_manifest", "manifest.json")["profiles"]
-    there = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()} - {"manifest.json"}
+    # Notes and pictures may lie beside the profiles. A JSON file that the manifest does not name is a forgotten profile.
+    there = {p.relative_to(folder).as_posix() for p in folder.rglob("*.json")} - {"manifest.json"}
     if apart := sorted(there ^ set(named.values())):
         raise SourceError(f"the manifest and the folder do not agree on {apart}")
     profiles = {}
