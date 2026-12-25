@@ -14,7 +14,7 @@
   },
   {
    "file": "audio/l01.json",
-   "sha256": "068e7abd15bc9f66b948217e862b17b3ad8ae0d759c285e6179dac1976d3afaa",
+   "sha256": "5042db366a3dca9ff8e704d448583b877b7e2090eb696797fc94238eadd50bda",
    "kind": "cues",
    "to": "data/turok1/cue-table.json",
    "base": {
@@ -24,7 +24,7 @@
   },
   {
    "file": "audio/l01-pools.json",
-   "sha256": "125768d22a664d8cbcc07fc8998479ac5857fa8e6de94eca592694fd9318842d",
+   "sha256": "0c2a0af2ab38a8bb86df21e281e160d07d5955bc3f0226aa60d8e84ad8a28210",
    "kind": "cues",
    "to": "data/turok1/cue-table.json",
    "base": {
