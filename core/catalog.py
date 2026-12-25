@@ -222,7 +222,7 @@ def fallen(now: Mapping[str, Tally], before: Mapping[str, int]) -> list[str]:
             for kind, count in before.items() if kind not in now or now[kind].read < count]
 
 
-def _rows(entries: Sequence[Fighter] | Sequence[Arena] | Sequence[Weapon]) -> Iterator[dict[str, Any]]:
+def _rows(entries: Sequence[Fighter | Arena | Weapon]) -> Iterator[dict[str, Any]]:
     for order, entry in enumerate(entries):
         row: dict[str, Any] = {"id": entry.id, "title": entry.title, "order": order}
         if isinstance(entry, Fighter):
