@@ -5,7 +5,9 @@ import json
 import struct
 import unittest
 import wave
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from core import SourceError
 from core.image import Source
@@ -153,12 +155,24 @@ class Catalogs(unittest.TestCase):
         for name in ("turok1", "turok2", "turok3"):
             entries = [(e, d) for e, d in read_overlays(OVERLAYS / name) if e["kind"] == "cues"]
             sha = entries[0][0]["base"]["sha256"]
-            made = Source(b"x", {"kind": "n64-z64", "size": 1, "sha256": sha})
-            pack = Pack(name, made, "test", "1")
-            handle = cue_handler(lambda s: (None, None))  # type: ignore[arg-type,return-value]
+            image, samples = bank_image()
+            pack = Pack(name, Source(image, {"kind": "n64-z64", "size": len(image), "sha256": sha}), "test", "1")
+            asked: list[int] = []
+
+            def voices(key: int, asked: list[int] = asked) -> list[Voice]:
+                asked.append(key)
+                return [Voice(0, 0, 0, 0)]
+
+            def opened(s: Source, at: int = samples, find: Callable[[int], list[Voice]] = voices) -> tuple[Bank, Any]:
+                return Bank(s.data, 0, 0x100, at), find
+
+            handle = cue_handler(opened)
             for entry, data in entries:  # the other kinds need the converted files of the real source
                 handle(pack, entry, data)
-            self.assertEqual(json.loads(pack.files[f"data/{name}/cue-table.json"])["cues"], [])
+            rows = json.loads(pack.files[f"data/{name}/cue-table.json"])["cues"]
+            found = [(r["owner"]["id"], r["cue"]) for r in rows]
+            self.assertEqual(found, [("turok", "pain")] * 4 if name == "turok1" else [])
+            self.assertEqual(asked, [395, 396, 397, 398] if name == "turok1" else [])
             pack.finish()
             self.assertTrue(all(sha256(data) == entry["sha256"] for entry, data in entries))
 
