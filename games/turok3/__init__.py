@@ -1,8 +1,9 @@
 """The third game: one pack with its character."""
 
+from core import clip_patch
 from core.files import json_bytes
 from core.image import Source, load_n64
-from core.pack import Converter, Pack
+from core.pack import Converter, Handler, Pack
 from games.turok3 import audio, character
 
 SOURCE = "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
@@ -15,5 +16,5 @@ def convert(source: Source, pack: Pack) -> None:
     pack.add(f"data/{pack.id}/pack.json", json_bytes(listing), pack.sources[entry["model"]])
 
 
-HANDLERS = {**audio.HANDLERS}
+HANDLERS: dict[str, Handler] = {**audio.HANDLERS, "clip-patch": clip_patch.apply}
 PACKS = {"turok3": Converter("turok3", "1", "rompack", frozenset({SOURCE}), load_n64, convert, HANDLERS)}

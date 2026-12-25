@@ -1,0 +1,10 @@
+{
+ "focus": 205,
+ "keys": [
+  {"seconds": 0, "angle": 0, "radius": 0.6, "height": 7.0, "aim": 0.35, "look": 1.0},
+  {"seconds": 5, "angle": 90, "radius": 0.45, "height": 5.0, "aim": 0.2, "look": 1.0},
+  {"seconds": 10, "angle": 180, "radius": 0.6, "height": 8.0, "aim": 0.35, "look": 1.0},
+  {"seconds": 15, "angle": 270, "radius": 0.35, "height": 4.0, "aim": 0.1, "look": 1.5},
+  {"seconds": 20, "angle": 360, "radius": 0.6, "height": 7.0, "aim": 0.35, "look": 1.0}
+ ]
+}
