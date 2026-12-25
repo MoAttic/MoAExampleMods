@@ -89,12 +89,21 @@
    "gain": 1.0,
    "falloff": "plain",
    "pick": "random"
+  },
+  {
+   "cue": "death",
+   "source": {
+    "bank": "sfx",
+    "key": 403
+   },
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
   }
  ],
  "missing": [
   "footstep",
   "shoot",
-  "death",
   "gib",
   "idle",
   "select"
