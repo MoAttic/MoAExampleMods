@@ -129,6 +129,16 @@ class Catalogs(unittest.TestCase):
         self.assertEqual(sorted(pack.files), ["audio/fix/0000.wav", "data/fix/cue-table.json"])
         self.assertEqual(len(pack.finish()["files"]["data/fix/cue-table.json"]["sources"]), 2)
 
+    def test_the_table_names_each_owner_with_its_missing_cues(self) -> None:
+        pack, handle = handler()
+        handle(pack, ENTRY, catalog([cue("swim", 5)]))
+        handle(pack, ENTRY, catalog([], owner="quiet"))
+        owners = json.loads(pack.files["data/fix/cue-table.json"])["owners"]
+        self.assertEqual([(o["owner"]["id"], len(o["missing"])) for o in owners], [("turok", 10), ("quiet", 11)])
+        self.assertNotIn("swim", owners[0]["missing"])
+        with self.assertRaisesRegex(SourceError, "two catalogs"):  # also when the first one holds no sound
+            handle(pack, ENTRY, catalog([], owner="quiet"))
+
     def test_refusals(self) -> None:
         bad = [
             catalog([cue("swim", 6)]), catalog([], sha="0" * 64),

@@ -192,7 +192,10 @@ def cue_rows(catalog: Any, source: Source) -> list[dict[str, Any]]:
 
 
 def cue_handler(open_bank: Callable[[Source], tuple[Bank, Callable[[int], list[Voice]]]]) -> Handler:
-    """The handler of the overlay kind `cues`: it decodes the named sounds and adds their rows to the cue table."""
+    """The handler of the overlay kind `cues`: it decodes the named sounds and adds their rows to the cue table.
+
+    The table also names the owner with its missing cues, so the game can tell a cue without a sound from a forgotten one.
+    """
 
     def handle(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
         catalog = json.loads(data)
@@ -201,10 +204,11 @@ def cue_handler(open_bank: Callable[[Source], tuple[Bank, Callable[[int], list[V
         path = f"data/{pack.id}/cue-table.json"
         if entry["to"] != path:
             raise SourceError(f"a cue catalog of {pack.id} goes to {path}")
-        cues = json.loads(pack.files[path])["cues"] if path in pack.files else []
-        owner = catalog["owner"]
-        if any(row["owner"] == owner for row in cues):
+        made = json.loads(pack.files[path]) if path in pack.files else {"owners": [], "cues": []}
+        owner, owners, cues = catalog["owner"], made["owners"], made["cues"]
+        if any(known["owner"] == owner for known in owners):
             raise SourceError(f"two catalogs for {owner['id']}")
+        owners.append({"owner": owner, "missing": catalog["missing"]})
         for cue in entries:
             key = cue["source"]["key"]
             if cue["source"]["bank"] != "sfx" or type(key) is not int:
@@ -226,6 +230,7 @@ def cue_handler(open_bank: Callable[[Source], tuple[Bank, Callable[[int], list[V
                 cues.append(row)
         catalogs = pack.sources[path] if pack.files.pop(path, None) else []
         catalogs = [*catalogs, {"overlay": f"overlays/{pack.id}/{entry['file']}"}]
-        pack.add(path, json_bytes({"schema": "motech.cues/1", "pack": pack.id, "cues": cues}), catalogs)
+        table_of = {"schema": "motech.cues/1", "pack": pack.id, "owners": owners, "cues": cues}
+        pack.add(path, json_bytes(table_of), catalogs)
 
     return handle
