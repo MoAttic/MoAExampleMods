@@ -2,7 +2,7 @@
 //
 // Input, little endian: "NVIN", f32 cell, cell height, agent height, climb, radius, u32 vertices, triangles, links,
 // f32 xyz of each vertex, i32 abc of each triangle, u8 area of each triangle (0 none, 1 walk, 2 swim), then for each
-// link f32 start xyz, end xyz, u32 kind (3 jump, 4 drop, 5 shore, 6 lift) and u32 both ways.
+// link f32 start xyz, end xyz, u32 kind (3 jump, 4 drop, 5 shore, 6 lift, 7 dive) and u32 both ways.
 #include <DetourNavMesh.h>
 #include <DetourNavMeshBuilder.h>
 #include <Recast.h>

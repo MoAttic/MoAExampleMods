@@ -201,6 +201,22 @@ class Geometry(unittest.TestCase):
         self.assertNotIn(navmesh.SHORE, [k.kind for k in geometry.links(mesh, wall, SETTINGS)])
 
 
+class Dive(unittest.TestCase):
+    """Deep water at height 0 beside water at height 2 whose floor lies at -3: the opening under water is 3 m."""
+
+    POLYS = [(quad(0, 0, 4), [0] * 4, navmesh.SWIM), (quad(5, 0, 4, 2.0), [0] * 4, navmesh.SWIM)]
+
+    def kinds(self, floor: float, wall: bool = False) -> list[tuple[int, bool]]:
+        walls = square(-1, -1, 5.5, -5.0) + square(4.5, -1, 6, floor)
+        walls += [((4.5, -9.0, -9.0), (4.5, 9.0, -9.0), (4.5, 0.0, 30.0))] if wall else []
+        return [(k.kind, k.both) for k in geometry.links(navmesh.read_tile(tile(self.POLYS)), walls, SETTINGS)]
+
+    def test_two_water_surfaces_are_joined_by_a_dive_through_a_wide_opening_only(self) -> None:
+        self.assertEqual(self.kinds(-3.0), [(navmesh.DIVE, True)])
+        self.assertEqual(self.kinds(-1.0), [])  # an opening of 1 m is under the agent height
+        self.assertEqual(self.kinds(-3.0, wall=True), [])
+
+
 class Bake(unittest.TestCase):
     def test_links_and_lifts_go_into_the_second_run(self) -> None:
         level, seeds = arena()

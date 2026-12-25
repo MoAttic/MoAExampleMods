@@ -5,7 +5,7 @@ import math
 import struct
 from typing import Any
 
-from bake.navmesh import DROP, JUMP, SHORE, SWIM, WALK, Link, Mesh, Point
+from bake.navmesh import DIVE, DROP, JUMP, SHORE, SWIM, WALK, Link, Mesh, Point
 from core import SourceError
 
 Triangle = tuple[Point, Point, Point]
@@ -28,17 +28,24 @@ def read_collision(data: bytes, surfaces: list[dict[str, Any]]) -> Soup:
     return verts, tris, [surfaces[n].get("water_y") for n in numbers]
 
 
+def height_at(triangle: Triangle, point: Point) -> float | None:
+    """The height of the triangle straight under or over the point, None where it does not reach."""
+    a, b, c = triangle
+    det = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+    if abs(det) <= 1e-9:
+        return None
+    u = ((b[2] - c[2]) * (point[0] - c[0]) + (c[0] - b[0]) * (point[2] - c[2])) / det
+    v = ((c[2] - a[2]) * (point[0] - c[0]) + (a[0] - c[0]) * (point[2] - c[2])) / det
+    return u * a[1] + v * b[1] + (1 - u - v) * c[1] if min(u, v, 1 - u - v) >= -0.01 else None
+
+
 def island(verts: list[Point], tris: list[tuple[int, ...]], seed: Point) -> list[int]:
     """The triangles joined by shared vertices to the floor triangle under the seed."""
     below = []
-    for number, (a, b, c) in enumerate(tuple(verts[v] for v in t) for t in tris):
-        det = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
-        if abs(det) > 1e-9:
-            u = ((b[2] - c[2]) * (seed[0] - c[0]) + (c[0] - b[0]) * (seed[2] - c[2])) / det
-            v = ((c[2] - a[2]) * (seed[0] - c[0]) + (a[0] - c[0]) * (seed[2] - c[2])) / det
-            height = u * a[1] + v * b[1] + (1 - u - v) * c[1]
-            if min(u, v, 1 - u - v) >= -0.01 and -0.5 <= seed[1] - height <= 2.0:
-                below.append((abs(seed[1] - height), number))
+    for number, t in enumerate(tris):
+        height = height_at((verts[t[0]], verts[t[1]], verts[t[2]]), seed)
+        if height is not None and -0.5 <= seed[1] - height <= 2.0:
+            below.append((abs(seed[1] - height), number))
     if not below:
         raise SourceError("no floor lies under the island seed")
     found, chosen = set(tris[min(below)[1]]), set[int]()
@@ -120,6 +127,21 @@ def blocked(start: Point, end: Point, triangles: list[Triangle]) -> bool:
     return False
 
 
+def dive_opens(high: Point, low: Point, walls: list[Triangle], agent: float) -> bool:
+    """True where a swimmer gets under water from one surface to a higher one: the opening from the higher of the two
+    floors to the lower surface takes the agent, and nothing crosses the line through its middle."""
+    floors = []
+    for end in (high, low):
+        under = [h for t in walls if (h := height_at(t, end)) is not None and h < low[1] - 0.01]
+        if not under:
+            return False
+        floors.append(max(under))
+    if low[1] - max(floors) < agent:
+        return False
+    middle = (low[1] + max(floors)) / 2
+    return not blocked((high[0], middle, high[2]), (low[0], middle, low[2]), walls)
+
+
 def parts(mesh: Mesh) -> list[int]:
     """For each polygon the number of its part, joined over shared edges."""
     out = [-1] * len(mesh.polys)
@@ -133,7 +155,8 @@ def parts(mesh: Mesh) -> list[int]:
 
 
 def links(mesh: Mesh, walls: list[Triangle], settings: dict[str, float]) -> list[Link]:
-    """Shore links between open edges of water and floor, jumps and drops between separate floors."""
+    """Shore links between open edges of water and floor, jumps and drops between separate floors, and dives between
+    separate water surfaces of different height."""
     of, reach = parts(mesh), 2 * settings["radius"] + 1.0
     edges = []
     for number, poly in enumerate(mesh.polys):
@@ -145,11 +168,14 @@ def links(mesh: Mesh, walls: list[Triangle], settings: dict[str, float]) -> list
     for i, (a, area_a, part_a) in enumerate(edges):
         for b, area_b, part_b in edges[i + 1 :]:
             away = math.hypot(a[0] - b[0], a[2] - b[2])
-            if away > reach or area_a == area_b == SWIM:
+            if away > reach:
                 continue
             (start, first), (end, second) = sorted([(a, part_a), (b, part_b)], key=lambda e: -e[0][1])
             rise = start[1] - end[1]
-            if SWIM in (area_a, area_b):
+            if area_a == area_b == SWIM:
+                apart = part_a != part_b and rise > settings["climb"]
+                kind = DIVE if apart and dive_opens(start, end, walls, settings["height"]) else None
+            elif SWIM in (area_a, area_b):
                 wet_is_high = (a if area_a == SWIM else b) == start and rise > 0.5
                 kind = None if wet_is_high or rise > settings["jump"] else SHORE
             elif part_a == part_b or rise > settings["drop"]:
@@ -163,6 +189,6 @@ def links(mesh: Mesh, walls: list[Triangle], settings: dict[str, float]) -> list
         if any(k.kind == kind and p == pair and math.dist(k.start, start) < SPACING for k, p in out):
             continue
         top = start[1] + 0.5
-        if not blocked((start[0], top, start[2]), (end[0], top, end[2]), walls):
+        if kind == DIVE or not blocked((start[0], top, start[2]), (end[0], top, end[2]), walls):  # a dive is checked
             out.append((Link(start, end, kind, kind != DROP), pair))
     return [link for link, _ in out]

@@ -63,7 +63,8 @@ def bake(tool: Path, level: dict[str, Any], collision: bytes, seeds: dict[str, A
     kinds = [link.kind for link in mesh.links]
     print(f"polygons {len(mesh.polys)}, swim {sum(p.area == navmesh.SWIM for p in mesh.polys)}, links jump "
           f"{kinds.count(navmesh.JUMP)} drop {kinds.count(navmesh.DROP)} shore {kinds.count(navmesh.SHORE)} lift "
-          f"{kinds.count(navmesh.LIFT)}, starts {len(spawns['starts'])}, items {len(spawns['items'])}, waypoints "
+          f"{kinds.count(navmesh.LIFT)} dive {kinds.count(navmesh.DIVE)}, starts {len(spawns['starts'])}, items "
+          f"{len(spawns['items'])}, waypoints "
           f"{len(waypoints['points'])}, {len(data)} bytes")
     return data
 

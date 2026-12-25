@@ -14,8 +14,17 @@ Little endian:
 | 132 | u32       | tile count, 1                                                                                  |
 | 136 | per tile  | u32 size, then the data of `dtNavMesh::addTile`, size a multiple of 4                          |
 
-Area ids of polygons: 1 walk, 2 swim. Area ids of off mesh links: 3 jump, 4 drop, 5 shore, 6 lift. The poly flag of an
-area id n is bit n - 1. A drop link goes one way, from its first end. The others go both ways.
+Area ids of polygons: 1 walk, 2 swim. Area ids of off mesh links:
+
+| id | link  | joins                                                                        |
+|----|-------|------------------------------------------------------------------------------|
+| 3  | jump  | two floors, both ways                                                        |
+| 4  | drop  | a floor to a lower one, one way from its first end                           |
+| 5  | shore | water and floor, both ways                                                   |
+| 6  | lift  | the two stops of a lift, both ways                                           |
+| 7  | dive  | two water surfaces of different height, under water, both ways               |
+
+The poly flag of an area id n is bit n - 1.
 """
 
 import struct
@@ -27,7 +36,7 @@ from core import SourceError
 MAGIC, VERSION, HEADER = b"MTNV", 1, 136
 RECAST_COMMIT = "6dc1667f580357e8a2154c28b7867bea7e8ad3a7"
 SETTINGS = ("cell", "cell_height", "radius", "height", "climb", "slope", "jump", "drop", "swim_depth")
-WALK, SWIM, JUMP, DROP, SHORE, LIFT = 1, 2, 3, 4, 5, 6
+WALK, SWIM, JUMP, DROP, SHORE, LIFT, DIVE = 1, 2, 3, 4, 5, 6, 7
 DETOUR_MAGIC, DETOUR_VERSION = 0x444E4156, 7  # "DNAV"
 TILE = struct.Struct("<5iI9i3f6ff")
 SIDE, DOWN, UP = 1.0, 2.0, 0.5  # snap reach in metres. UP covers voxel rounding and warps that sit 0.35 m low.

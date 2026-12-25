@@ -84,7 +84,7 @@
   },
   {
    "file": "nav/l01/navmesh.bin",
-   "sha256": "cfb2eea0240e7fd5be18edf05fa8c78ccf2b690c65aef1704405fab8300bd2d2",
+   "sha256": "ca7d87484b6727c4df11ad7bc176ff70a04cd24f6abeda2dcb64924a2fce8e9e",
    "kind": "place",
    "to": "levels/turok1/l01/navmesh.bin",
    "base": {"path": "levels/turok1/l01/collision.bin", "sha256": "08698ffdd16cec24afdc77875c10000c716d829d1aa1e3db828983624db86ca5"}
@@ -98,7 +98,7 @@
   },
   {
    "file": "nav/l01-pools/navmesh.bin",
-   "sha256": "6611401bf73c9d322a41d748ef80aed0adad440ab15982f393840ce4b5ce662c",
+   "sha256": "04ed526e71af60ef60d9a983501cb37307f13dd040789c5b238b6869c46e486d",
    "kind": "place",
    "to": "levels/turok1/l01-pools/navmesh.bin",
    "base": {"path": "levels/turok1/l01-pools/collision.bin", "sha256": "52a7a7b272354b4f4328c742ffc19fb4e3119f97a3ae91cc84b07d3b4a5e8b66"}
