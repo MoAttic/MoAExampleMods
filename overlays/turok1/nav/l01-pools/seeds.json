@@ -1,0 +1,27 @@
+{
+ "schema": "modinstaller.nav-seeds/1",
+ "island": {"list": "starts", "number": 0},
+ "closed": [{"list": "pickups", "number": 12}],
+ "starts": [
+  {"list": "starts", "number": 0},
+  {"list": "instances", "number": 15},
+  {"list": "starts", "number": 0, "move": [0, 0, -8]},
+  {"list": "instances", "number": 14},
+  {"list": "pickups", "number": 37},
+  {"list": "pickups", "number": 15},
+  {"list": "pickups", "number": 28},
+  {"list": "pickups", "number": 25},
+  {"list": "pickups", "number": 23}
+ ],
+ "items": [
+  {"list": "pickups", "number": 2, "move": [0, 3.1, 0], "kind": "ammo", "seconds": 30}
+ ],
+ "points": [
+  {"list": "instances", "number": 7, "move": [0, 3.1, 0], "kind": "swim"},
+  {"list": "instances", "number": 8, "move": [0, 3.1, 0], "kind": "swim"},
+  {"list": "instances", "number": 10, "move": [0, 3.1, 0], "kind": "swim"},
+  {"list": "instances", "number": 11, "move": [0, 3.1, 0], "kind": "swim"},
+  {"list": "pickups", "number": 24, "kind": "roam"},
+  {"list": "pickups", "number": 27, "kind": "roam"}
+ ]
+}

@@ -52,6 +52,10 @@ def bake(tool: Path, level: dict[str, Any], collision: bytes, seeds: dict[str, A
     chosen = geometry.island(verts, tris, seeded.place(level, seeds["island"]))
     triangles = [(verts[tris[i][0]], verts[tris[i][1]], verts[tris[i][2]]) for i in chosen]
     soup = geometry.areas(triangles, [water[i] for i in chosen], s)
+    for seed in seeds["closed"]:
+        before = len(soup)
+        soup = geometry.close(soup, seeded.place(level, seed))
+        print(f"closed water at {seed['list']} {seed['number']}: {before - len(soup)} surface triangles left out")
     plain = navmesh.read_tile(recast(tool, soup, [], s))
     links = geometry.links(plain, [t for t, area in soup if area == 0], s)
     # A lift record holds its two stops. The navmesh stays the one authority, so both must lie on it.

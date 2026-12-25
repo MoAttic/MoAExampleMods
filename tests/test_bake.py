@@ -67,7 +67,7 @@ def arena() -> tuple[dict[str, Any], dict[str, Any]]:
         "pickups": [{"object": 1, "actor": 1, "position": p, "radius": 1} for p in spots],
     }
     seeds = {
-        "schema": "modinstaller.nav-seeds/1", "island": {"list": "pickups", "number": 0},
+        "schema": "modinstaller.nav-seeds/1", "island": {"list": "pickups", "number": 0}, "closed": [],
         "starts": [{"list": "pickups", "number": n} for n in range(8)],
         "items": [{"list": "starts", "number": 0, "kind": "health", "seconds": 30}],
         "points": [{"list": "pickups", "number": 0, "kind": "roam", "move": [1, 0, 1]}],
@@ -177,6 +177,12 @@ class Geometry(unittest.TestCase):
             geometry.island(verts, tris, (20.0, 0.0, 1.0))
         with self.assertRaisesRegex(SourceError, "water height is unknown"):
             geometry.read_collision(mtlm(square(0, 0, 4), [0, 1]), [{"solid": True}])
+
+    def test_closed_water_leaves_only_its_own_surface_out(self) -> None:
+        soup = [(t, navmesh.SWIM) for t in square(0, 0, 4) + square(6, 0, 4)] + [(square(6, 0, 4)[0], navmesh.WALK)]
+        self.assertEqual(geometry.close(soup, (7.0, 0.0, 1.0)), soup[:2] + soup[4:])
+        with self.assertRaisesRegex(SourceError, "no water surface"):
+            geometry.close(soup, (20.0, 0.0, 1.0))
 
     def test_links_join_shores_and_floors_but_not_through_a_wall(self) -> None:
         polys = [(quad(0, 0, 4), [0] * 4, navmesh.SWIM), (quad(5, 0, 4, 1.0), [0] * 4, navmesh.WALK),

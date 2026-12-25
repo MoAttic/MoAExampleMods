@@ -92,6 +92,27 @@ def areas(triangles: list[Triangle], water: list[float | None], settings: dict[s
     return out
 
 
+def close(soup: list[tuple[Triangle, int]], seed: Point) -> list[tuple[Triangle, int]]:
+    """The soup without the water surface over the seed, for water that the source walls off with no way out."""
+    water = [t for t, area in soup if area == SWIM]
+    found: set[Point] = set()
+    for a, b, c in water:
+        det = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+        u = ((b[2] - c[2]) * (seed[0] - c[0]) + (c[0] - b[0]) * (seed[2] - c[2])) / (det or 1.0)
+        v = ((c[2] - a[2]) * (seed[0] - c[0]) + (a[0] - c[0]) * (seed[2] - c[2])) / (det or 1.0)
+        if det and min(u, v, 1 - u - v) >= -0.01 and abs(seed[1] - a[1]) <= 2.0:
+            found |= {a, b, c}
+    if not found:
+        raise SourceError(f"no water surface lies at the closed seed {seed}")
+    size = 0
+    while size != len(found):
+        size = len(found)
+        for t in water:
+            if found & set(t):
+                found |= set(t)
+    return [(t, area) for t, area in soup if area != SWIM or not found & set(t)]
+
+
 def blocked(start: Point, end: Point, triangles: list[Triangle]) -> bool:
     """True where the straight line crosses a triangle (Moller and Trumbore)."""
     ray = [end[k] - start[k] for k in range(3)]
