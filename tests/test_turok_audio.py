@@ -171,8 +171,10 @@ class Catalogs(unittest.TestCase):
                 handle(pack, entry, data)
             rows = json.loads(pack.files[f"data/{name}/cue-table.json"])["cues"]
             found = [(r["owner"]["id"], r["cue"]) for r in rows]
-            self.assertEqual(found, [("turok", "pain")] * 4 if name == "turok1" else [])
-            self.assertEqual(asked, [395, 396, 397, 398] if name == "turok1" else [])
+            catalogs = [json.loads(data) for _, data in entries]
+            named = [(c["owner"]["id"], row["cue"], row["source"]["key"]) for c in catalogs for row in c["cues"]]
+            self.assertEqual(found, [(owner, cue) for owner, cue, _ in named])
+            self.assertEqual(asked, [key for _, _, key in named])
             pack.finish()
             self.assertTrue(all(sha256(data) == entry["sha256"] for entry, data in entries))
 

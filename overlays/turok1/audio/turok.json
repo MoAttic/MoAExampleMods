@@ -49,18 +49,54 @@
    "gain": 1.0,
    "falloff": "plain",
    "pick": "random"
+  },
+  {
+   "cue": "jump",
+   "source": {
+    "bank": "sfx",
+    "key": 406
+   },
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
+  },
+  {
+   "cue": "land",
+   "source": {
+    "bank": "sfx",
+    "key": 407
+   },
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
+  },
+  {
+   "cue": "splash",
+   "source": {
+    "bank": "sfx",
+    "key": 112
+   },
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
+  },
+  {
+   "cue": "swim",
+   "source": {
+    "bank": "sfx",
+    "key": 118
+   },
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
   }
  ],
  "missing": [
   "footstep",
-  "jump",
-  "land",
   "shoot",
   "death",
   "gib",
   "idle",
-  "select",
-  "swim",
-  "splash"
+  "select"
  ]
 }
