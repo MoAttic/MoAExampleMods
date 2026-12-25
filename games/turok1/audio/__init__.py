@@ -4,8 +4,9 @@ A sound number is a key of cart slot 5: a set of a key table and, for each key, 
 with the sound of the bank and holds its pitch at byte 20, in cents, as the upper half of a float. Only the first layer is
 played here. The random pitch of this game is not decoded, so its swing is 0.
 
-Clip events (chunk 6, 20 bytes, in byte planes) carry a number in their second halfword. It is a sound key when slot 5
-holds it, and the other numbers name effects or game events. The switch at 0x8006bd28 adds fixed sounds to some numbers.
+Clip events (chunk 6, 20 bytes, in byte planes) carry an event number in their second halfword. It is not proven to be a
+sound key, although many numbers are also keys of slot 5. The switch at 0x8006bd28 picks a handler for the number: some
+play fixed keys, others spawn a particle effect. A cue therefore names a key that the code is seen to play.
 """
 
 import struct
