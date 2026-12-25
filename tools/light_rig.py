@@ -2,9 +2,10 @@
 
     python3 -m tools.light_rig <level.json> <collision.bin> <mood.json> <out folder>
 
-The mood is what a person decides: the authentic rig, the fog, and the colours and counts of the dynamic rig. The level
-gives the places. `focus` picks the part of the level to light: "all", "water", or the number of a start, which takes the
-connected piece of the collision mesh under that start. Nothing has a default. A person looks at the result in both modes.
+The mood is what a person decides: the authentic rig, the fog, and the dynamic rig. The level gives the places. A lamp and
+a camera key name a source placement as `{"list": "pickups", "number": 12, "move": [x, y, z]}`, the move in metres, so
+an authored file holds no place of the source. A lamp without floor below it is refused. So is a tour that flies or looks
+through the collision or the drawn mesh. Nothing has a default. A person looks at the result in both modes.
 """
 
 import json
@@ -19,8 +20,10 @@ from typing import Any
 from core import SourceError
 from core.files import json_bytes
 from core.schema import check, check_pack_file
+from tools.sight import Point, Solid, drawn
 
-Point = tuple[float, float, float]
+DEEPEST = 30.0  # metres below a lamp in which it must find floor
+SAMPLES = (0.0, 0.5)  # the parts of each leg at which the view must be free, besides the key at its end
 
 
 def record(**fields: Any) -> dict[str, Any]:
@@ -28,22 +31,21 @@ def record(**fields: Any) -> dict[str, Any]:
     return {"type": "object", "additionalProperties": False, "required": list(fields), "properties": fields}
 
 
-NUMBER: dict[str, Any] = {"type": "number"}
 SIZE: dict[str, Any] = {"type": "number", "minimum": 0}
 VEC3: dict[str, Any] = {"$ref": "vec3"}
+SEED = record(list={"type": "string", "enum": ["starts", "pickups", "instances"]},
+              number={"type": "integer", "minimum": 0}, move=VEC3)
 SUN = record(color=VEC3, intensity=SIZE, direction=VEC3)
-LAMPS = record(count={"type": "integer", "minimum": 0, "maximum": 32}, radius=SIZE, height=NUMBER, color=VEC3, intensity=SIZE,
-               range=SIZE)
-DYNAMIC = record(ambient=VEC3, sun=SUN, fill=SUN, lamps=LAMPS, water=record(height=NUMBER, color=VEC3, intensity=SIZE,
-                                                                             range=SIZE))
+LAMPS = record(color=VEC3, intensity=SIZE, range=SIZE, at={"type": "array", "maxItems": 32, "items": SEED})
+DYNAMIC = record(ambient=VEC3, sun=SUN, fill=SUN, lamps=LAMPS,
+                 water=record(height=SIZE, color=VEC3, intensity=SIZE, range=SIZE))
 ATMOSPHERE = {  # underwater is needed by a level with water, so it is checked against the level
     "type": "object", "additionalProperties": False, "required": ["fog", "sky", "sampling"],
     "properties": {"fog": {"$ref": "fog"}, "underwater": {"$ref": "fog"},
                    "sky": record(top=VEC3, horizon=VEC3), "sampling": {"type": "string"}},
 }
-MOOD = record(focus={}, authentic={"$ref": "rig_of_lights"}, atmosphere=ATMOSPHERE, dynamic=DYNAMIC)
-KEY = record(seconds=SIZE, angle=NUMBER, radius=SIZE, height=NUMBER, aim=SIZE, look=NUMBER)
-TOUR = record(focus={}, keys={"type": "array", "minItems": 2, "items": KEY})
+MOOD = record(authentic={"$ref": "rig_of_lights"}, atmosphere=ATMOSPHERE, dynamic=DYNAMIC)
+TOUR = record(keys={"type": "array", "minItems": 2, "items": record(seconds=SIZE, position=SEED, target=SEED)})
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,9 @@ class Mesh:
     vertices: list[Point]
     triangles: list[tuple[int, int, int]]
     surfaces: list[int]
+
+    def corners(self) -> list[tuple[Point, Point, Point]]:
+        return [(self.vertices[a], self.vertices[b], self.vertices[c]) for a, b, c in self.triangles]
 
 
 def read_collision(data: bytes) -> Mesh:
@@ -70,52 +75,13 @@ def read_collision(data: bytes) -> Mesh:
     return Mesh(vertices, triangles, surfaces)
 
 
-def _component(mesh: Mesh, at: Point) -> list[int]:
-    """The vertices of the connected piece that holds the vertex nearest to `at`."""
-    parent = list(range(len(mesh.vertices)))
-
-    def root(i: int) -> int:
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    for a, b, c in mesh.triangles:
-        parent[root(b)] = root(a)
-        parent[root(c)] = root(a)
-    nearest = min(range(len(mesh.vertices)), key=lambda i: math.dist(mesh.vertices[i], at))
-    return [i for i in range(len(mesh.vertices)) if root(i) == root(nearest)]
-
-
-@dataclass(frozen=True)
-class Focus:
-    centre: Point  # the middle of the box, at the median floor height
-    reach: float  # half of the flat diagonal of the box
-
-
-def focus(level: dict[str, Any], mesh: Mesh, choice: Any) -> Focus:
-    if choice == "all":
-        chosen = list(range(len(mesh.vertices)))
-    elif choice == "water":
-        chosen = sorted({v for t, s in zip(mesh.triangles, mesh.surfaces, strict=True)
-                         if "water_y" in level["surfaces"][s] for v in t})
-    else:
-        starts = [s["position"] for s in level["starts"] if s["source"] == choice]
-        if len(starts) != 1:
-            raise SourceError(f"the level has {len(starts)} starts with the number {choice!r}")
-        chosen = _component(mesh, (starts[0][0], starts[0][1], starts[0][2]))
-    if not chosen:
-        raise SourceError(f"the focus {choice!r} holds no vertex")
-    xs, ys, zs = ([mesh.vertices[i][axis] for i in chosen] for axis in range(3))
-    centre = ((min(xs) + max(xs)) / 2, sorted(ys)[len(ys) // 2], (min(zs) + max(zs)) / 2)
-    return Focus(centre, math.hypot(max(xs) - min(xs), max(zs) - min(zs)) / 2)
-
-
-def around(at: Focus, angle: float, radius: float, height: float) -> list[float]:
-    """A place on a circle about the focus. `radius` is a part of its reach, `height` metres above its floor."""
-    turn = math.radians(angle)
-    return [round(at.centre[0] + math.sin(turn) * radius * at.reach, 3), round(at.centre[1] + height, 3),
-            round(at.centre[2] + math.cos(turn) * radius * at.reach, 3)]
+def place(level: dict[str, Any], seed: dict[str, Any]) -> Point:
+    """The place that a seed names."""
+    rows, number = level[seed["list"]], seed["number"]
+    if number >= len(rows):
+        raise SourceError(f"the level has {len(rows)} {seed['list']} and no number {number}")
+    x, y, z = (round(p + m, 3) for p, m in zip(rows[number]["position"], seed["move"], strict=True))
+    return x, y, z
 
 
 def _sun(sun: dict[str, Any], shadow: bool) -> dict[str, Any]:
@@ -126,45 +92,64 @@ def _sun(sun: dict[str, Any], shadow: bool) -> dict[str, Any]:
             "direction": [round(v / length, 5) for v in sun["direction"]]}
 
 
-def _point(position: list[float], light: dict[str, Any]) -> dict[str, Any]:
+def _point(position: Point, light: dict[str, Any], floor: Solid) -> dict[str, Any]:
+    if not floor.blocks(position, (position[0], position[1] - DEEPEST, position[2])):
+        raise SourceError(f"the lamp at {position} has no floor below it")
     return {"type": "point", "color": light["color"], "intensity": light["intensity"], "range": light["range"],
-            "shadow": False, "position": position}
+            "shadow": False, "position": list(position)}
+
+
+def _water(level: dict[str, Any], mesh: Mesh, light: dict[str, Any]) -> list[Point]:
+    """One place for each water height, over the wet triangle nearest to the middle of that water."""
+    wet: dict[float, list[Point]] = {}
+    for (a, b, c), surface in zip(mesh.corners(), mesh.surfaces, strict=True):
+        if "water_y" in level["surfaces"][surface]:
+            middle = (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3
+            wet.setdefault(level["surfaces"][surface]["water_y"], []).append(middle)
+    out = []
+    for height, middles in sorted(wet.items()):
+        centre = [sum(p[k] for p in middles) / len(middles) for k in (0, 2)]
+        x, _, z = min(middles, key=lambda p: math.dist((p[0], p[2]), centre))
+        out.append((round(x, 3), round(height + light["height"], 3), round(z, 3)))
+    return out
 
 
 def propose(level: dict[str, Any], collision: bytes, mood: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
-    """lights.json and atmosphere.json: a sun with shadows, a fill, a ring of lamps and one light over each water."""
+    """lights.json and atmosphere.json: a sun with shadows, a fill, the lamps and one light over each water."""
     check(mood, MOOD, "mood")
     mesh = read_collision(collision)
-    at = focus(level, mesh, mood["focus"])
     dynamic, lamps, water = mood["dynamic"], mood["dynamic"]["lamps"], mood["dynamic"]["water"]
+    floor = Solid(mesh.corners())
     lights = [_sun(dynamic["sun"], True), _sun(dynamic["fill"], False)]
-    lights += [_point(around(at, 360 * i / lamps["count"], lamps["radius"], lamps["height"]), lamps)
-               for i in range(lamps["count"])]
-    wet: dict[float, list[Point]] = {}
-    for triangle, surface in zip(mesh.triangles, mesh.surfaces, strict=True):
-        if "water_y" in level["surfaces"][surface]:
-            wet.setdefault(level["surfaces"][surface]["water_y"], []).extend(mesh.vertices[v] for v in triangle)
-    if wet and "underwater" not in mood["atmosphere"]:
+    lights += [_point(place(level, seed), lamps, floor) for seed in lamps["at"]]
+    over = _water(level, mesh, water)
+    if over and "underwater" not in mood["atmosphere"]:
         raise SourceError("the level has water, and the mood has no underwater fog")
-    for height, points in sorted(wet.items()):
-        middle = [round(sum(p[k] for p in points) / len(points), 3) for k in (0, 2)]
-        lights.append(_point([middle[0], round(height + water["height"], 3), middle[1]], water))
+    lights += [_point(position, water, floor) for position in over]
     rigs = {"schema": "motech.lights/1", "authentic": mood["authentic"],
             "dynamic": {"ambient": dynamic["ambient"], "lights": lights}}
     return rigs, {"schema": "motech.atmosphere/1", **mood["atmosphere"]}
 
 
-def tour(level: dict[str, Any], collision: bytes, spec: dict[str, Any]) -> dict[str, Any]:
-    """camera_tour.json: each key stands on a circle about the focus and looks at the same angle on the circle `aim`,
-    `look` metres above the floor. Keep the two close where the fog ends soon."""
+def tour(level: dict[str, Any], collision: bytes, geometry: bytes, spec: dict[str, Any]) -> dict[str, Any]:
+    """camera_tour.json: the camera flies straight from key to key. `geometry` is the level.glb."""
     check(spec, TOUR, "tour")
-    at = focus(level, read_collision(collision), spec["focus"])
-    keys = spec["keys"]
-    if keys[0]["seconds"] or any(b["seconds"] <= a["seconds"] for a, b in pairwise(keys)):
+    keys = [(k["seconds"], place(level, k["position"]), place(level, k["target"])) for k in spec["keys"]]
+    if keys[0][0] or any(b[0] <= a[0] for a, b in pairwise(keys)):
         raise SourceError("the tour must start at 0 seconds and go forward")
+    solid = Solid([*read_collision(collision).corners(), *drawn(geometry)])
+    for (at, start, look), (_, end, after) in pairwise(keys):
+        if solid.blocks(start, end):
+            raise SourceError(f"the leg from second {at} crosses the level")
+        for part in SAMPLES:
+            eye, target = (tuple(x + (y - x) * part for x, y in zip(*line, strict=True))
+                           for line in ((start, end), (look, after)))
+            if solid.blocks((eye[0], eye[1], eye[2]), (target[0], target[1], target[2])):
+                raise SourceError(f"the view is blocked {part} into the leg from second {at}")
+    if solid.blocks(keys[-1][1], keys[-1][2]):
+        raise SourceError("the view of the last key is blocked")
     return {"schema": "motech.camera-tour/1", "loop": True, "keys": [
-        {"seconds": k["seconds"], "position": around(at, k["angle"], k["radius"], k["height"]),
-         "target": around(at, k["angle"], k["aim"], k["look"])} for k in keys]}
+        {"seconds": seconds, "position": list(position), "target": list(target)} for seconds, position, target in keys]}
 
 
 def main(arguments: list[str]) -> None:

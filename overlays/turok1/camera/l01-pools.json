@@ -1,9 +1,18 @@
-{
- "focus": "water",
- "keys": [
-  {"seconds": 0, "angle": 45, "radius": 0.55, "height": 7.0, "aim": 0.25, "look": 0.0},
-  {"seconds": 6, "angle": 165, "radius": 0.4, "height": 3.5, "aim": 0.1, "look": 0.0},
-  {"seconds": 12, "angle": 285, "radius": 0.55, "height": 6.0, "aim": 0.25, "look": 0.0},
-  {"seconds": 18, "angle": 405, "radius": 0.55, "height": 7.0, "aim": 0.25, "look": 0.0}
- ]
-}
+{"keys": [
+ {"seconds": 0, "position": {"list": "pickups", "number": 37, "move": [0, 1.8, 3]},
+  "target": {"list": "pickups", "number": 26, "move": [0, 0.8, 0]}},
+ {"seconds": 6, "position": {"list": "pickups", "number": 23, "move": [3, 3.5, 0]},
+  "target": {"list": "pickups", "number": 25, "move": [0, 0.8, 0]}},
+ {"seconds": 12, "position": {"list": "pickups", "number": 0, "move": [0, 3.5, -3]},
+  "target": {"list": "pickups", "number": 20, "move": [0, 0.8, 0]}},
+ {"seconds": 16, "position": {"list": "instances", "number": 7, "move": [-3, 3.5, 0]},
+  "target": {"list": "pickups", "number": 4, "move": [0, 0.8, 0]}},
+ {"seconds": 21, "position": {"list": "pickups", "number": 26, "move": [0, 3.5, -3]},
+  "target": {"list": "pickups", "number": 36, "move": [0, 0.8, 0]}},
+ {"seconds": 26, "position": {"list": "instances", "number": 8, "move": [3, 2.5, 0]},
+  "target": {"list": "pickups", "number": 16, "move": [0, 0.8, 0]}},
+ {"seconds": 31, "position": {"list": "pickups", "number": 15, "move": [0, 2.5, 0]},
+  "target": {"list": "pickups", "number": 17, "move": [0, 0.8, 0]}},
+ {"seconds": 36, "position": {"list": "pickups", "number": 37, "move": [0, 1.8, 3]},
+  "target": {"list": "pickups", "number": 26, "move": [0, 0.8, 0]}}
+]}

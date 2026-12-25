@@ -63,8 +63,8 @@ def _level_files(pack: Pack, to: str) -> tuple[str, dict[str, Any], bytes]:
 def lights(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     """Writes lights.json and atmosphere.json. The overlay names a region info and authors the dynamic rig."""
     spec = json.loads(data)
-    if set(spec) != {"region_info", "focus", "dynamic"}:
-        raise SourceError(f"{entry['file']}: needs region_info, focus and dynamic, and holds {sorted(spec)}")
+    if set(spec) != {"region_info", "dynamic"}:
+        raise SourceError(f"{entry['file']}: needs region_info and dynamic, and holds {sorted(spec)}")
     cart = Cart(pack.source)
     infos = read_level(cart, ARCHIVE).infos
     number = spec["region_info"]
@@ -73,7 +73,7 @@ def lights(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     archive, row = cart.member(LEVELS, ARCHIVE)
     rig, air = authentic(infos[number], kids(archive)[0])
     base, level, collision = _level_files(pack, entry["to"])
-    mood = {"focus": spec["focus"], "dynamic": spec["dynamic"], "authentic": rig, "atmosphere": air}
+    mood = {"dynamic": spec["dynamic"], "authentic": rig, "atmosphere": air}
     rigs, atmosphere = light_rig.propose(level, collision, mood)
     sources = [{"overlay": f"overlays/{pack.id}/{entry['file']}"}, row]
     pack.add(f"{base}/lights.json", json_bytes(rigs), sources)
@@ -82,5 +82,5 @@ def lights(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
 
 def camera(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     base, level, collision = _level_files(pack, entry["to"])
-    document = light_rig.tour(level, collision, json.loads(data))
+    document = light_rig.tour(level, collision, pack.files[f"{base}/level.glb"], json.loads(data))
     pack.add(f"{base}/camera_tour.json", json_bytes(document), [{"overlay": f"overlays/{pack.id}/{entry['file']}"}])

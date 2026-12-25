@@ -1,5 +1,6 @@
 """The light tool and the seeded handlers on levels and region infos built in code."""
 
+import copy
 import json
 import struct
 import tempfile
@@ -8,15 +9,18 @@ from pathlib import Path
 from typing import Any
 
 from core import SourceError
-from core.schema import check_pack_file
+from core.files import INDICES, Glb
+from core.pack import read_overlays
+from core.schema import check, check_pack_file
 from games import turok1
 from games.turok1 import lights
-from tools import light_rig
+from tools import light_rig, sight
 
-# Two separate squares: a dry one at the origin and a wet one 100 metres east.
+# A dry square at the origin and a wet one 100 metres east.
 VERTICES = [(x + dx, 0.0, z) for dx in (0, 100) for x, z in ((0, 0), (10, 0), (10, 10), (0, 10))]
 TRIANGLES = [(0, 1, 2), (0, 2, 3), (4, 5, 6), (4, 6, 7)]
-LEVEL = {"surfaces": [{"solid": True}, {"solid": True, "water_y": 2.0}], "starts": [{"source": 7, "position": [1, 0, 1]}]}
+LEVEL = {"surfaces": [{"solid": True}, {"solid": True, "water_y": 2.0}],
+         "starts": [{"position": [2, 0, 1]}, {"position": [8, 0, 1]}], "pickups": [{"position": [50, 0, 5]}]}
 
 
 def collision(wet: int = 1) -> bytes:
@@ -25,63 +29,92 @@ def collision(wet: int = 1) -> bytes:
     return body + struct.pack("<4H", 0, 0, wet, wet)
 
 
-def mood(focus: Any = "all") -> dict[str, Any]:
+def wall(x: float) -> bytes:
+    """A drawn wall across the dry square at `x`, placed by the matrix of its node."""
+    glb = Glb()
+    corners = [0.0, 0.0, -5.0, 0.0, 9.0, -5.0, 0.0, 0.0, 25.0]
+    position = glb.add(corners, "VEC3")
+    indices = glb.add([0, 1, 2], "SCALAR", "u32", INDICES)
+    matrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1]
+    return glb.finish(meshes=[{"primitives": [{"attributes": {"POSITION": position}, "indices": indices}]}],
+                      nodes=[{"mesh": 0, "matrix": matrix}, {"children": [0]}])
+
+
+def seed(name: str, number: int, *move: float) -> dict[str, Any]:
+    return {"list": name, "number": number, "move": list(move)}
+
+
+def mood() -> dict[str, Any]:
     fog = {"color": [0, 0, 0], "near": 1, "far": 2}
     sun = {"color": [1, 1, 1], "intensity": 1, "direction": [0, -2, 0]}
     light = {"color": [1, 0, 0], "intensity": 1, "range": 5}
-    return {"focus": focus, "authentic": {"ambient": [0, 0, 0], "lights": []},
+    return {"authentic": {"ambient": [0, 0, 0], "lights": []},
             "atmosphere": {"fog": fog, "underwater": fog, "sampling": "three-point",
                            "sky": {"top": [0, 0, 0], "horizon": [0, 0, 0]}},
             "dynamic": {"ambient": [0.1, 0.1, 0.1], "sun": sun, "fill": sun,
-                        "lamps": {**light, "count": 4, "radius": 1, "height": 3},
+                        "lamps": {**light, "at": [seed("starts", 0, 0, 3, 1)]},
                         "water": {**light, "height": 1}}}
+
+
+def spec(*positions: dict[str, Any]) -> dict[str, Any]:
+    look = seed("starts", 0, 0, 1, 5)
+    return {"keys": [{"seconds": 4 * n, "position": at, "target": look} for n, at in enumerate(positions)]}
 
 
 class Rig(unittest.TestCase):
     def test_propose_places_a_sun_lamps_and_water_light(self) -> None:
-        rigs, air = light_rig.propose(LEVEL, collision(), mood(7))
+        rigs, air = light_rig.propose(LEVEL, collision(), mood())
         check_pack_file("levels/p/l/lights.json", json.dumps(rigs).encode())
         check_pack_file("levels/p/l/atmosphere.json", json.dumps(air).encode())
-        sun, fill, *lamps, water = rigs["dynamic"]["lights"]
+        sun, fill, lamp, water = rigs["dynamic"]["lights"]
         self.assertEqual(([0, -1, 0], True, False), (sun["direction"], sun["shadow"], fill["shadow"]))
-        self.assertEqual(4, len(lamps))
-        for lamp in lamps:  # around the square of start 7 only
-            self.assertLess(abs(lamp["position"][0] - 5), 8)
-        self.assertEqual([105, 3, 5], water["position"])
-
-    def test_focus_choices(self) -> None:
-        mesh = light_rig.read_collision(collision())
-        self.assertEqual(55, light_rig.focus(LEVEL, mesh, "all").centre[0])
-        self.assertEqual(105, light_rig.focus(LEVEL, mesh, "water").centre[0])
-        self.assertEqual(5, light_rig.focus(LEVEL, mesh, 7).centre[0])
-        for choice in (8, "nothing"):
-            with self.assertRaises(SourceError):
-                light_rig.focus(LEVEL, mesh, choice)
+        self.assertEqual([2, 3, 2], lamp["position"])
+        self.assertEqual(3, water["position"][1])
+        self.assertTrue(100 < water["position"][0] < 110)
 
     def test_refusals(self) -> None:
         no_water = mood()
         del no_water["atmosphere"]["underwater"]
         light_rig.propose(LEVEL, collision(0), no_water)
-        no_sun = mood()
+        no_sun, short, no_floor, no_row = mood(), mood(), mood(), mood()
         no_sun["dynamic"]["sun"] = {**no_sun["dynamic"]["sun"], "direction": [0, 0, 0]}
-        short = mood()
         del short["dynamic"]["fill"]
-        for bad in (no_water, no_sun, short):
+        no_floor["dynamic"]["lamps"]["at"] = [seed("pickups", 0, 0, 3, 0)]
+        no_row["dynamic"]["lamps"]["at"] = [seed("pickups", 1, 0, 3, 0)]
+        for bad in (no_water, no_sun, short, no_floor, no_row):
             with self.assertRaises(SourceError):
                 light_rig.propose(LEVEL, collision(), bad)
         for data in (b"MTLM", collision()[:-4]):
             with self.assertRaises(SourceError):
                 light_rig.read_collision(data)
 
-    def test_tour_circles_the_focus_and_goes_forward(self) -> None:
-        key = {"seconds": 0, "angle": 90, "radius": 1, "height": 3, "aim": 0, "look": 1}
-        spec = {"focus": 7, "keys": [key, {**key, "seconds": 4}]}
-        document = light_rig.tour(LEVEL, collision(), spec)
+    def test_a_tour_flies_between_the_places_of_its_seeds(self) -> None:
+        document = light_rig.tour(LEVEL, collision(), wall(40),
+                                  spec(seed("starts", 0, 0, 3, 0), seed("starts", 1, 0, 3, 0)))
         check_pack_file("levels/p/l/camera_tour.json", json.dumps(document).encode())
-        self.assertEqual([5, 1, 5], document["keys"][0]["target"])
-        self.assertAlmostEqual(5 + 50**0.5, document["keys"][0]["position"][0], places=3)
+        self.assertEqual([[2, 3, 1], [8, 3, 1]], [k["position"] for k in document["keys"]])
+        self.assertEqual([2, 1, 6], document["keys"][0]["target"])
+
+    def test_a_tour_through_the_level_is_refused(self) -> None:
+        low, high = seed("starts", 0, 0, 3, 0), seed("starts", 1, 0, 3, 0)
+        under = seed("starts", 1, 0, -3, 0)  # the leg to it crosses the collision floor
+        for geometry, keys in ((wall(5), spec(low, high)), (wall(40), spec(low, under))):
+            with self.assertRaises(SourceError):
+                light_rig.tour(LEVEL, collision(), geometry, keys)
+        behind = spec(low, low)
+        behind["keys"][0]["target"] = behind["keys"][1]["target"] = seed("starts", 1, 0, 1, 5)
+        with self.assertRaises(SourceError):  # the leg is free and the view goes through the drawn wall
+            light_rig.tour(LEVEL, collision(), wall(5), behind)
+        late = spec(low, high)
+        late["keys"][1]["seconds"] = 0
         with self.assertRaises(SourceError):
-            light_rig.tour(LEVEL, collision(), {"focus": 7, "keys": [key, key]})
+            light_rig.tour(LEVEL, collision(), wall(40), late)
+
+    def test_a_node_without_a_matrix_is_refused(self) -> None:
+        glb = Glb()
+        glb.add([0.0, 0.0, 0.0], "VEC3")
+        with self.assertRaises(SourceError):
+            sight.drawn(glb.finish(meshes=[], nodes=[{"translation": [1, 0, 0]}]))
 
     def test_the_command_writes_both_files(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -92,6 +125,18 @@ class Rig(unittest.TestCase):
             light_rig.main([str(at / "level.json"), str(at / "collision.bin"), str(at / "mood.json"), folder])
             self.assertEqual("motech.lights/1", json.loads((at / "lights.json").read_bytes())["schema"])
             self.assertEqual("motech.atmosphere/1", json.loads((at / "atmosphere.json").read_bytes())["schema"])
+
+    def test_the_overlays_of_the_arenas_have_the_form_of_the_tool(self) -> None:
+        folder = Path(__file__).resolve().parent.parent / "overlays" / "turok1"
+        seen = 0
+        for entry, data in read_overlays(folder):
+            if entry["kind"] == "seeded" and entry["to"].endswith("lights.json"):
+                check(copy.deepcopy(json.loads(data))["dynamic"], light_rig.DYNAMIC, entry["file"])
+                seen += 1
+            if entry["to"].endswith("camera_tour.json"):
+                check(json.loads(data), light_rig.TOUR, entry["file"])
+                seen += 1
+        self.assertEqual(4, seen)
 
 
 class Authentic(unittest.TestCase):
