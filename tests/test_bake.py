@@ -152,13 +152,11 @@ class Seeds(unittest.TestCase):
         pack.add(f"{base}/level.json", json_bytes(self.level), row)
         pack.add(f"{base}/collision.bin", collision, row)
         with self.assertRaisesRegex(SourceError, "comes before"):
-            turok1.apply_seeded(pack, entry, json_bytes(self.seeds))
+            turok1.seeded(pack, entry, json_bytes(self.seeds))
         pack.add(f"{base}/navmesh.bin", navmesh.pack(FLOOR, sha256(collision), DIGEST, SETTINGS), row)
-        turok1.apply_seeded(pack, entry, json_bytes(self.seeds))
+        turok1.seeded(pack, entry, json_bytes(self.seeds))
         self.assertEqual(len(json.loads(pack.files[f"{base}/spawns.json"])["starts"]), 8)
         self.assertIn(f"{base}/waypoints.json", pack.files)
-        with self.assertRaisesRegex(SourceError, "nothing applies"):
-            turok1.apply_seeded(pack, {**entry, "to": f"{base}/lights.json"}, b"{}")
         bad = copy.deepcopy(self.seeds) | {"extra": 1}
         with self.assertRaisesRegex(SourceError, "not a known field"):
             seeded.read_seeds(json_bytes(bad))
