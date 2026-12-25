@@ -9,7 +9,7 @@ from typing import Any
 
 from core import SourceError, clip_patch, skin
 from core.files import Glb
-from core.hold import held, palms
+from core.hold import held, palms, seat
 from core.n64gfx import Batch, Corner
 from core.pack import Pack, read_overlays
 from core.schema import check
@@ -25,7 +25,10 @@ PLACES = [(0, 1, 0), (0, 0.4, 0), (-0.2, 0, 0), (-0.3, 0, 0), (-0.3, 0, 0), (0.2
           (0, -1, 0), (0, 0.2, 0)]
 REST = [(tuple(map(float, p)), STILL) for p in PLACES]
 HOLD = {"keep": ["death"], "grip": [0, -0.5, 0.5], "foregrip": [0.2, 0, 0.2], "bend": [1, -1, 0],
-        "fingers": [[0, 0, 1], [-1, 0, 0]], "blade": 0}
+        "fingers": [[0, 0, 1], [-1, 0, 0]], "blade": 0, "carried": "hand"}
+ON_FOREARM = HOLD | {"carried": "forearm"}
+# The palms of a figure whose forearm mesh ends in its hand, 30 cm from the elbow.
+TIPS = [(-0.3, 0.0, 0.0), (0.3, 0.0, 0.0)]
 # The palms of the fixture lie 5 cm beyond each wrist, as the hands of its model do.
 GRASP = [(-0.05, 0.0, 0.0), (0.05, 0.0, 0.0)]
 ENTRY = {"file": "anims/a.json", "to": "data/fixture/a/clips.bin", "base": {"path": "data/fixture/a/clips.bin"}}
@@ -131,16 +134,32 @@ class Hold(Close):
         self.assert_near(STILL, places[9][1])
 
     def test_the_palms_are_the_middles_of_the_hands(self) -> None:
-        for got, want in zip(palms(skinned(HANDS), PARENTS, NAMES, REST), GRASP, strict=True):
+        for got, want in zip(palms(skinned(HANDS), PARENTS, NAMES, REST, "hand"), GRASP, strict=True):
             self.assert_near(want, got)
 
-    def test_a_hand_drawn_as_the_end_of_the_forearm_has_its_palm_there(self) -> None:
-        model = skinned([(3, (-0.5, 1.4, 0.0)), (3, (-0.82, 1.4, 0.0)), (3, (-0.88, 1.4, 0.0)), *HANDS[2:]])
-        self.assert_near(GRASP[0], palms(model, PARENTS, NAMES, REST)[0])
+    def test_a_palm_on_the_forearm_is_at_its_far_end(self) -> None:
+        model = skinned([(3, (-0.5, 1.4, 0.0)), (3, (-0.77, 1.4, 0.0)), (3, (-0.83, 1.4, 0.0)),
+                         (6, (0.5, 1.4, 0.0)), (6, (0.77, 1.4, 0.0)), (6, (0.83, 1.4, 0.0))])
+        for got, want in zip(palms(model, PARENTS, NAMES, REST, "forearm"), TIPS, strict=True):
+            self.assert_near(want, got)
+
+    def test_a_forearm_that_carries_the_palm_reaches_with_it_and_keeps_the_support_wrist(self) -> None:
+        rolled = list(REST)
+        rolled[7] = (rolled[7][0], clip_patch.turn([0, 40, 0]))
+        posed = held(PARENTS, NAMES, REST, rolled, TIPS, ON_FOREARM)
+        places = world(PARENTS, posed)
+        for elbow, want in ((3, (-0.2, 1.1, 0.3)), (6, (-0.08, 1.1, 0.42))):
+            at, turn = places[elbow]
+            tip = TIPS[0 if elbow == 3 else 1]
+            self.assert_near(want, tuple(a + b for a, b in zip(at, rotate(turn, tip), strict=True)))
+        self.assert_near(STILL, posed[7][1])
+        at, turn = places[4]
+        back = seat(PARENTS, NAMES, posed, TIPS, ON_FOREARM)
+        self.assert_near((-0.2, 1.1, 0.3), tuple(a + b for a, b in zip(at, rotate(turn, back), strict=True)))
 
     def test_a_model_without_a_hand_is_refused(self) -> None:
         with self.assertRaisesRegex(SourceError, "hand_r"):
-            palms(skinned(HANDS[2:]), PARENTS, NAMES, REST)
+            palms(skinned(HANDS[2:]), PARENTS, NAMES, REST, "hand")
 
     def test_the_roll_of_the_source_arm_does_not_roll_the_weapon(self) -> None:
         rolled = list(REST)

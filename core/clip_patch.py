@@ -19,7 +19,7 @@ from typing import Any
 
 from core import SourceError
 from core.files import json_bytes
-from core.hold import facings, held, palms
+from core.hold import facings, held, palms, seat
 from core.n64gfx import Quat, Vec
 from core.pack import Pack
 from core.schema import check
@@ -36,8 +36,9 @@ _CLIP = {
                    "joints": {"type": "object", "additionalProperties": _KEYS}}}
 _HOLD = {
     "type": "object", "additionalProperties": False,
-    "required": ["keep", "grip", "foregrip", "bend", "fingers", "blade"],
+    "required": ["keep", "grip", "foregrip", "bend", "fingers", "blade", "carried"],
     "properties": {"keep": {"type": "array", "items": {"$ref": "clip"}}, "blade": {"type": "number"},
+                   "carried": {"enum": ["hand", "forearm"]},
                    "fingers": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "vec3"}},
                    **{name: {"$ref": "vec3"} for name in ("grip", "foregrip", "bend")}}}
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["hold", "clips"],
@@ -135,17 +136,18 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     body = bytearray(pack.files[tracks])
     rows = {row["name"]: row for row in listing["clips"]}
     hold = spec["hold"]
-    if set(hold["keep"]) - set(rows):
-        raise SourceError(f"{entry['file']}: the hold may keep only clips that the figure has")
+    if "idle_breath" not in rows or set(hold["keep"]) - set(rows):
+        raise SourceError(f"{entry['file']}: the hold needs idle_breath and may keep only clips that the figure has")
     model = f"models/{base.removeprefix('data/')}.glb"
     if model not in pack.files:
         raise SourceError(f"{entry['file']}: the hold reads the palms from {model}, which the pack lacks")
-    grasp = palms(pack.files[model], parents, names, rest)
+    grasp = palms(pack.files[model], parents, names, rest, hold["carried"])
     for name, row in rows.items():
         if name not in hold["keep"]:
             frames = [held(parents, names, rest, pose, grasp, hold) for pose in _frames(body, row, len(names))]
             body[row["offset"] : row["offset"] + 28 * len(names) * row["frames"]] = _packed(frames)
-    _aim_tags(rig, grasp[0], facings(parents, names, rest, grasp, hold)[0])
+    idle = _frames(body, rows["idle_breath"], len(names))[0]
+    _aim_tags(rig, seat(parents, names, idle, grasp, hold), facings(parents, names, rest, grasp, hold)[0])
     for clip in spec["clips"]:
         name = clip["name"]
         if name in rows or name not in CLIPS or clip["over"] not in rows:

@@ -28,10 +28,10 @@ SWIM = "swim.ifp"  # the entry of MODELS that holds the swim clips
 # `shoot`. The swim strokes are of SWIM, the rest are of PED.
 CLIPS = {
     "portrait": "IDLE_armed", "idle_breath": "IDLE_armed", "run": "run_armed", "run_back": "GunMove_BWD",
-    "strafe_left": "GunMove_L", "strafe_right": "GunMove_R", "jump": "JUMP_glide", "swim_idle": "Swim_Tread",
+    "strafe_left": "GunMove_L", "strafe_right": "GunMove_R", "swim_idle": "Swim_Tread",
     "swim_forward": "Swim_Breast", "pain": "HIT_front", "death": "KO_shot_front",
 }
-MISSING = ("climb", "shoot")
+MISSING = ("jump", "climb", "shoot")  # the disc's glide pose tears a mesh that binds each vertex to one joint
 # The body parts of the player as the story starts: mesh, then the textures that lie on each other, skin first.
 OUTFIT = (
     ("head", ["player_face"]), ("vest", ["player_torso", "vest"]), ("jeans", ["jeansdenim"]),

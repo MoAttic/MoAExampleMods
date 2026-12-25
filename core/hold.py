@@ -2,9 +2,14 @@
 
 Directions and offsets are in the heading of the chest: x is the left of the figure, y is up and z is forward. A lean of
 the torso does not tip the weapon. The grip hangs from the right shoulder and the foregrip from the grip, both in lengths
-of an arm, so one hold fits figures of any size. A palm is the middle of the vertices of a hand, read from the model.
-Each hand points from its wrist to its palm the way the hold states and keeps that facing against the heading, so the
-weapon never rolls with the arm that the source clip had.
+of an arm, so one hold fits figures of any size. A palm is the middle of the vertices of a hand, read from the model, and
+`carried` names the joint that moves them.
+
+`hand`: the hand joint carries the palm. Each hand points from its wrist to its palm the way the hold states and keeps
+that facing against the heading, so the weapon never rolls with the arm that the source clip had.
+
+`forearm`: the figure draws its hands as the far end of the forearm. The arm reaches with the palm itself, the support
+hand keeps the wrist of the rest pose, and the right hand joint, which draws nothing, only carries the weapon.
 """
 
 import json
@@ -67,10 +72,17 @@ def _aim(parents: list[int], pose: list[Any], joint: int, child: int, direction:
     _face(parents, pose, joint, multiply(_arc(minus(now[child][0], now[joint][0]), direction), now[joint][1]))
 
 
-def _reach(parents: list[int], pose: list[Any], joints: list[int], target: Vec, pole: Vec) -> None:
-    """Two bone IK: the wrist goes to `target`, or as near as the arm is long, and the elbow leans towards `pole`."""
+def _end(parents: list[int], pose: list[Any], joints: list[int], tip: Vec | None) -> Vec:
+    """Where the second bone ends: at the hand joint, or at `tip` in the space of the forearm."""
     now = world(parents, pose)
-    top, middle, end = (now[joint][0] for joint in joints)
+    return now[joints[2]][0] if tip is None else add(now[joints[1]][0], rotate(now[joints[1]][1], tip))
+
+
+def _reach(parents: list[int], pose: list[Any], joints: list[int], target: Vec, pole: Vec, tip: Vec | None) -> None:
+    """Two bone IK: the end of the arm goes to `target`, or as near as the arm is long, and the elbow leans towards
+    `pole`. The arm ends at the wrist, or at `tip`."""
+    now = world(parents, pose)
+    top, middle, end = now[joints[0]][0], now[joints[1]][0], _end(parents, pose, joints, tip)
     first, second = math.dist(top, middle), math.dist(middle, end)
     to = minus(target, top)
     reach = min(max(math.hypot(*to), abs(first - second) + 1e-4), first + second - 1e-4)
@@ -79,11 +91,14 @@ def _reach(parents: list[int], pose: list[Any], joints: list[int], target: Vec, 
     angle = math.acos(max(-1.0, min(1.0, (first**2 + reach**2 - second**2) / (2 * first * reach))))
     elbow = add(_scaled(along, first * math.cos(angle)), _scaled(across, first * math.sin(angle)))
     _aim(parents, pose, joints[0], joints[1], elbow)
-    _aim(parents, pose, joints[1], joints[2], minus(_scaled(along, reach), elbow))
+    bent = world(parents, pose)[joints[1]]
+    now_along = minus(_end(parents, pose, joints, tip), bent[0])
+    _face(parents, pose, joints[1], multiply(_arc(now_along, minus(_scaled(along, reach), elbow)), bent[1]))
 
 
-def palms(model: bytes, parents: list[int], names: list[str], rest: list[Any]) -> list[Vec]:
-    """The palm of the right and of the left hand of a skinned model file, each in the space of its hand joint."""
+def palms(model: bytes, parents: list[int], names: list[str], rest: list[Any], carried: str) -> list[Vec]:
+    """The palm of the right and of the left hand of a skinned model file, each in the space of the joint that carries
+    it."""
     length = struct.unpack_from("<I", model, 12)[0]
     document = json.loads(model[20 : 20 + length])
     blob = model[28 + length :]
@@ -105,31 +120,47 @@ def palms(model: bytes, parents: list[int], names: list[str], rest: list[Any]) -
     out = []
     for side in "rl":
         _, forearm, hand = arm(number, side)
-        cloud = vertices.get(hand) or _tip(vertices.get(forearm, []), bind[forearm][0])
+        if carried == "hand":
+            carrier, cloud = hand, vertices.get(hand, [])
+        else:
+            carrier, cloud = forearm, _tip(vertices.get(forearm, []) + vertices.get(hand, []), bind[forearm][0])
         if not cloud:
-            raise SourceError(f"the model has no vertex on {names[hand]} or {names[forearm]}, so it has no palm")
+            raise SourceError(f"the model has no vertex for the palm that {names[carrier]} carries")
         low, high = ([pick(p[k] for p in cloud) for k in range(3)] for pick in (min, max))
-        at, turn = bind[hand]
+        at, turn = bind[carrier]
         middle = ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2)
         out.append(rotate(inverse(turn), minus(middle, at)))
     return out
 
 
 def _tip(points: list[Vec], elbow: Vec) -> list[Vec]:
-    """The far end of a forearm mesh. Some figures draw the hand as that end and give the hand joint no vertex."""
+    """The far end of a forearm mesh, with what of the hand lies there."""
     far = max((math.dist(p, elbow) for p in points), default=0.0)
     return [p for p in points if math.dist(p, elbow) > far - HAND]
 
 
 def facings(parents: list[int], names: list[str], rest: list[Any], grasp: list[Vec], spec: dict[str, Any]) -> list[Quat]:
-    """The facing of the right and of the left hand against the heading: its palm lies the way `fingers` states."""
+    """The facing of the right and of the left hand against the heading. A hand that carries its palm lays it the way
+    `fingers` states. A hand on a forearm that carries the palm keeps the facing of the model."""
     number = {name: i for i, name in enumerate(names)}
     bind = world(parents, rest)
     out = []
     for side, palm, way in zip("rl", grasp, spec["fingers"], strict=True):
         turn = bind[arm(number, side)[2]][1]
-        out.append(multiply(_arc(rotate(turn, palm), (way[0], way[1], way[2])), turn))
+        if spec["carried"] == "hand":
+            turn = multiply(_arc(rotate(turn, palm), (way[0], way[1], way[2])), turn)
+        out.append(turn)
     return out
+
+
+def seat(parents: list[int], names: list[str], pose: list[Any], grasp: list[Vec], spec: dict[str, Any]) -> Vec:
+    """The right palm in the space of the right hand joint in a held `pose`, where the weapon sits."""
+    if spec["carried"] == "hand":
+        return grasp[0]
+    number = {name: i for i, name in enumerate(names)}
+    joints = arm(number, "r")
+    at, turn = world(parents, pose)[joints[2]]
+    return rotate(inverse(turn), minus(_end(parents, pose, joints, grasp[0]), at))
 
 
 def held(parents: list[int], names: list[str], rest: list[Any], pose: list[Any], grasp: list[Vec],
@@ -164,6 +195,13 @@ def held(parents: list[int], names: list[str], rest: list[Any], pose: list[Any],
     hands = zip((trigger, helper), sockets, poles, grasp, facings(parents, names, rest, grasp, spec), strict=True)
     for joints, socket, lean_to, palm, facing in hands:
         turn = multiply(heading, facing)
-        _reach(parents, out, joints, minus(socket, rotate(turn, palm)), rotate(heading, lean_to))
-        _face(parents, out, joints[2], turn)
+        if spec["carried"] == "hand":
+            _reach(parents, out, joints, minus(socket, rotate(turn, palm)), rotate(heading, lean_to), None)
+            _face(parents, out, joints[2], turn)
+            continue
+        _reach(parents, out, joints, socket, rotate(heading, lean_to), palm)
+        if joints == trigger:
+            _face(parents, out, joints[2], turn)
+        else:
+            out[joints[2]] = (out[joints[2]][0], rest[joints[2]][1])
     return out
