@@ -122,8 +122,9 @@ class Weapon:
 class Unlock:
     """One step of the progress that a pack may offer. Its entries stay closed until the count is reached.
 
-    The count runs in matches with a fighter or an arena of the pack, and starts when the step `after` is done. A player
-    who sets Unlock All at Once for the pack skips every step.
+    The count runs in matches with a fighter or an arena of the pack, and starts when the step `after` is done. The steps
+    wait behind the setting Unlock All at Once, which starts on for a pack and off for the base game. While it is on, every
+    entry is open.
     """
 
     id: str
