@@ -76,10 +76,10 @@ def arena() -> tuple[dict[str, Any], dict[str, Any]]:
 
 
 # Two wet floors 5 m and 2 m under water at height 0, and a wall of 88 degrees between them, all of it under water.
-SUNK = [
-    ((0.0, -5.0, 0.0), (0.0, -5.0, 10.0), (10.0, -5.0, 10.0)), ((0.0, -5.0, 0.0), (10.0, -5.0, 10.0), (10.0, -5.0, 0.0)),
-    ((10.0, -5.0, 0.0), (10.0, -5.0, 10.0), (10.105, -2.0, 10.0)), ((10.0, -5.0, 0.0), (10.105, -2.0, 10.0), (10.105, -2.0, 0.0)),
-    ((10.105, -2.0, 0.0), (10.105, -2.0, 10.0), (20.0, -2.0, 10.0)), ((10.105, -2.0, 0.0), (20.0, -2.0, 10.0), (20.0, -2.0, 0.0)),
+SUNK = [  # low floor, wall, high floor, two triangles each
+    ((x0, y0, z0), b, c)
+    for (x0, y0, x1, y1) in ((0.0, -5.0, 10.0, -5.0), (10.0, -5.0, 10.105, -2.0), (10.105, -2.0, 20.0, -2.0))
+    for z0, b, c in ((0.0, (x0, y0, 10.0), (x1, y1, 10.0)), (0.0, (x1, y1, 10.0), (x1, y1, 0.0)))
 ]
 
 
@@ -188,7 +188,7 @@ class Geometry(unittest.TestCase):
 
     def test_a_wall_under_water_gets_the_surface_over_it_and_stays_a_wall(self) -> None:
         soup = geometry.areas(SUNK, [0.0] * len(SUNK), SETTINGS)
-        wall = SUNK[2]
+        wall = SUNK[2]  # the first triangle of the wall
         self.assertIn((wall, 0), soup)
         over = [t for t, area in soup if area == navmesh.SWIM and all(10.0 <= p[0] <= 10.11 for p in t)]
         self.assertTrue(over)
