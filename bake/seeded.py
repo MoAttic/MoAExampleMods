@@ -90,8 +90,8 @@ def seed_level(level: dict[str, Any], mesh: Mesh, seeds: dict[str, Any],
             return float(level["starts"][seed["number"]]["yaw"])
         return round(math.atan2(centre[0] - at[0], centre[2] - at[2]), 5)
 
-    spawns = {
-        "schema": "motech.spawns/1", "bounds": {"low": low, "high": [high[0], round(high[1] + 10, 4), high[2]]},
+    spawns: dict[str, Any] = {
+        "schema": "motech.spawns/1","bounds": {"low": low, "high": [high[0], round(high[1] + 10, 4), high[2]]},
         "starts": [{"position": at, "yaw": yaw(seed, at)} for seed, _, at in starts],
         "items": [{"kind": s["kind"], "position": at, "seconds": s["seconds"]} for s, _, at in snapped["items"]],
         "kill": kill,

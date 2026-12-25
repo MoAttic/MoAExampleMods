@@ -22,8 +22,8 @@ def grid(triangles: list[geometry.Triangle]) -> Grid:
     out: Grid = {}
     for t in triangles:
         spans = [range(int(min(p[k] for p in t) // CELL), int(max(p[k] for p in t) // CELL) + 1) for k in (0, 2)]
-        for cell in itertools.product(*spans):
-            out.setdefault(cell, []).append(t)
+        for x, z in itertools.product(*spans):
+            out.setdefault((x, z), []).append(t)
     return out
 
 
