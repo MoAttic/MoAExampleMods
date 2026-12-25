@@ -1,5 +1,6 @@
 """What goes into Recast, made from `collision.bin` and the surfaces of `level.json`, and the links between its parts."""
 
+import itertools
 import math
 import struct
 from typing import Any
@@ -11,7 +12,10 @@ Triangle = tuple[Point, Point, Point]
 SPACING = 4.0  # metres between two links of one kind that join the same parts
 
 
-def read_collision(data: bytes, surfaces: list[dict[str, Any]]) -> tuple[list[Point], list[tuple[int, ...]], list[float | None]]:
+Soup = tuple[list[Point], list[tuple[int, ...]], list[float | None]]
+
+
+def read_collision(data: bytes, surfaces: list[dict[str, Any]]) -> Soup:
     """Vertices, triangles and the water height over each triangle, from `MTLM` version 1."""
     magic, version, nv, nt = struct.unpack_from("<4sIII", data)
     if (magic, version) != (b"MTLM", 1) or len(data) < 16 + 12 * nv + 14 * nt:
@@ -63,7 +67,7 @@ def clip(corners: list[Point], height: float, below: bool) -> list[Point]:
 
 
 def fan(corners: list[Point]) -> list[Triangle]:
-    return [(corners[0], b, c) for b, c in zip(corners[1:], corners[2:], strict=False)]
+    return [(corners[0], b, c) for b, c in itertools.pairwise(corners[1:])]
 
 
 def areas(triangles: list[Triangle], water: list[float | None], settings: dict[str, float]) -> list[tuple[Triangle, int]]:
