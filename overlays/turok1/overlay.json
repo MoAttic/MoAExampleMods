@@ -39,7 +39,7 @@
    "to": "levels/turok1/l01/lights.json",
    "base": {
     "path": "levels/turok1/l01/level.glb",
-    "sha256": "c2af24d647d492595d37d03c4906cc7ec88b02685503dbdc5d1a15d5d3d35cea"
+    "sha256": "bfe8bb5f1bdb9d6da3c9d806f19c00cda1a09e94330f6890a112c902eb442906"
    }
   },
   {
@@ -49,7 +49,7 @@
    "to": "levels/turok1/l01-pools/lights.json",
    "base": {
     "path": "levels/turok1/l01-pools/level.glb",
-    "sha256": "21784cb90ef80a4836f619ebc5ec74265749294021b25059dbe5ef79d3dc13bd"
+    "sha256": "4b6dae3a58671d2c72c14038c92f2d2c3b231455e2371b3df6fde08572d11c2d"
    }
   },
   {
@@ -59,7 +59,7 @@
    "to": "levels/turok1/l01/camera_tour.json",
    "base": {
     "path": "levels/turok1/l01/level.glb",
-    "sha256": "c2af24d647d492595d37d03c4906cc7ec88b02685503dbdc5d1a15d5d3d35cea"
+    "sha256": "bfe8bb5f1bdb9d6da3c9d806f19c00cda1a09e94330f6890a112c902eb442906"
    }
   },
   {
@@ -69,7 +69,7 @@
    "to": "levels/turok1/l01-pools/camera_tour.json",
    "base": {
     "path": "levels/turok1/l01-pools/level.glb",
-    "sha256": "21784cb90ef80a4836f619ebc5ec74265749294021b25059dbe5ef79d3dc13bd"
+    "sha256": "4b6dae3a58671d2c72c14038c92f2d2c3b231455e2371b3df6fde08572d11c2d"
    }
   },
   {

@@ -7,6 +7,7 @@ import unittest
 from unittest import mock
 
 from core import SourceError
+from core.files import png
 from core.image import Source
 from core.pack import Pack, sha256
 from games import turok1
@@ -171,6 +172,17 @@ class Rules(unittest.TestCase):
         read = model.read_texture(cart, 1)
         self.assertEqual((read.kind, len(read.images)), ("variations", 2))
         self.assertEqual(model.read_texture(cart, 0).kind, "frames")
+
+    def test_a_grey_texture_takes_the_two_tints_of_its_batch(self) -> None:
+        self.assertEqual(model.tinted(0xFF00, (0x4E4D5BFF, 0x0B0738FF)), bytes((0x4E, 0x4D, 0x5B, 255)))
+        self.assertEqual(model.tinted(0x00FF, (0x4E4D5BFF, 0x0B0738FF)), bytes((0x0B, 0x07, 0x38, 255)))
+        self.assertEqual(model.tinted(0x8011, (0xFFFFFFFF, 0xFFFFFFFF)), bytes((255, 255, 255, 0x11)))
+        grey = texture(3, 1)
+        self.assertEqual(model.decode_texture(grey, {}, "grey", (0xFF0000FF, 0x0000FFFF)).images[0],
+                         png(2, 2, bytes((255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255, 255, 0, 0, 255))))
+        for raw, tint in ((grey, None), (texture(1, 1), (0, 0))):
+            with self.assertRaisesRegex(SourceError, "tints"):
+                model.decode_texture(raw, {}, "wrong", tint)
 
     def test_an_island_without_water_has_no_pool(self) -> None:
         level = rom.read_level(rom.Cart(cartridge(0.0, 0)), converter.ARCHIVE)

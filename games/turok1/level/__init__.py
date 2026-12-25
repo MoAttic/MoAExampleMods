@@ -10,7 +10,7 @@ from core.image import Source
 from core.pack import Pack
 from games.turok1.level.ground import Box, collision, pools
 from games.turok1.level.rom import Cart, Level, read_level, read_warps
-from games.turok1.level.scene import METRES, Library, level_glb
+from games.turok1.level.scene import METRES, Library, Skin, level_glb
 
 PACK_ID = "turok1"
 SOURCES = frozenset({"0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"})  # NTUP revision 1
@@ -55,7 +55,8 @@ def convert(source: Source, pack: Pack) -> list[dict[str, Any]]:
     level = read_level(cart, ARCHIVE)
     warps, warp_row = read_warps(cart, ARCHIVE)
     library = Library(cart, pack.id)
-    arenas, textures = [], set()
+    arenas = []
+    textures: set[Skin] = set()
     for level_id, title in ARENAS:
         chosen, box = set(range(len(level.triangles))), None
         if level_id.endswith("-pools"):
@@ -70,8 +71,8 @@ def convert(source: Source, pack: Pack) -> list[dict[str, Any]]:
         document = level_json(level_id, surfaces, level, warps, box)
         pack.add(f"{base}/level.json", json_bytes(document), [level.source, warp_row])
         arenas.append({"id": level_id, "title": title, "level": f"{base}/level.json", "modes": ["frag"]})
-    for index in sorted(textures):
-        texture = library.texture(index)
-        for path, image in zip(library.frame_paths(index), texture.images, strict=True):
+    for skin in sorted(textures, key=lambda s: (s[0], s[1] or (0, 0))):
+        texture = library.texture(skin)
+        for path, image in zip(library.frame_paths(skin), texture.images, strict=True):
             pack.add(path, image, [texture.source])
     return arenas

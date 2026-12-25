@@ -10,6 +10,9 @@ from games.turok1.level.rom import OBJECTS, TEXTURES, Cart, kids
 
 SLOTS, REFILL = 32, 16
 NO_TEXTURE = 0xFFFFFFFF
+GREY = 3  # the texture format whose palette holds pairs of grey and alpha
+
+Tint = tuple[int, int]  # the colour of white, then of black, each as red, green, blue and alpha in one word
 
 
 def ring_faces(words: tuple[int, ...], vertices: int) -> list[tuple[int, int, int]]:
@@ -43,6 +46,7 @@ class Batch:
     texcoords: list[tuple[int, int]]
     normals: list[tuple[float, float, float]]
     faces: list[tuple[int, int, int]]
+    tint: Tint
 
 
 def read_batch(raw: bytes) -> Batch:
@@ -66,7 +70,7 @@ def read_batch(raw: bytes) -> Batch:
     return Batch(
         head[0], head[1], ((head[4] >> 16) / 65536 / 32, (head[4] & 0xFFFF) / 65536 / 32),
         list(zip(*halves[:3], strict=True)), list(zip(*halves[3:], strict=True)), normals,
-        ring_faces(struct.unpack_from(f">{count}H", words_raw, 8), vertices),
+        ring_faces(struct.unpack_from(f">{count}H", words_raw, 8), vertices), (head[2], head[3]),
     )
 
 
@@ -86,6 +90,14 @@ def rgba(word: int) -> bytes:
     return bytes((r << 3 | r >> 2, g << 3 | g >> 2, b << 3 | b >> 2, 255 * (word & 1)))
 
 
+def tinted(pair: int, tint: Tint) -> bytes:
+    """A grey and alpha pair as the chip draws it: black takes the second tint and white the first. A pair of equal tints
+    draws one colour, and only then the alpha is the picture. The game blends the others, and a pack has no blending."""
+    grey, light, dark = pair >> 8, tint[0].to_bytes(4, "big"), tint[1].to_bytes(4, "big")
+    colour = bytes(round(d + (a - d) * grey / 255) for a, d in zip(light[:3], dark[:3], strict=True))
+    return colour + bytes([pair & 0xFF if light[:3] == dark[:3] else 255])
+
+
 @dataclass(frozen=True)
 class Texture:
     width: int
@@ -96,20 +108,26 @@ class Texture:
     source: dict[str, Any]
 
 
-def read_texture(cart: Cart, index: int) -> Texture:
+def is_grey(cart: Cart, index: int) -> bool:
+    return kids(cart.member(TEXTURES, index)[0])[0][0] == GREY
+
+
+def read_texture(cart: Cart, index: int, tint: Tint | None = None) -> Texture:
     raw, row = cart.member(TEXTURES, index)
-    return decode_texture(raw, row, str(index))
+    return decode_texture(raw, row, str(index), tint)
 
 
-def decode_texture(raw: bytes, row: dict[str, Any], name: str) -> Texture:
+def decode_texture(raw: bytes, row: dict[str, Any], name: str, tint: Tint | None = None) -> Texture:
     """A header (format, variant, log width, log height), a set of frames and a set of palettes. A set with one palette
     for each frame pairs them, a set with one palette shares it, and one frame with several palettes is one image for
-    each variation. Format 4 stores colours with no palette."""
+    each variation. Format 4 stores colours with no palette, and format 3 needs the tints of the batch."""
     head, texels, palettes_raw = kids(raw)
     kind, width, height = head[0], 1 << head[2], 1 << head[3]
     bits = {0: 8, 1: 4, 3: 4, 4: 16}.get(kind)
     if bits is None:
         raise SourceError(f"texture {name} has the unknown format {kind}")
+    if (kind == GREY) != (tint is not None):
+        raise SourceError(f"texture {name} of format {kind} was read {'with' if tint else 'without'} tints")
     frames = kids(texels)
     palettes = [] if bits == 16 else kids(palettes_raw)
     variations = len(frames) == 1 and len(palettes) > 1
@@ -124,7 +142,8 @@ def decode_texture(raw: bytes, row: dict[str, Any], name: str) -> Texture:
             colors = [rgba(w) for w in struct.unpack(f">{width * height}H", data)]
         else:
             palette_raw = palettes[min(number, len(palettes) - 1)]
-            palette = [rgba(w) for w in struct.unpack(f">{len(palette_raw) // 2}H", palette_raw)]
+            words = struct.unpack(f">{len(palette_raw) // 2}H", palette_raw)
+            palette = [tinted(w, tint) if tint else rgba(w) for w in words]
             picks = data if bits == 8 else bytes(n for b in data for n in (b >> 4, b & 15))
             if max(picks) >= len(palette):
                 raise SourceError(f"texture {name}: a pixel is outside its palette")

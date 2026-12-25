@@ -6,9 +6,10 @@ The turn direction, the y up object space and the 0.02 metres of a unit were mea
 from typing import Any
 
 from core.files import INDICES, Glb
-from games.turok1.level.model import NO_TEXTURE, Batch, Texture, read_object, read_texture
+from games.turok1.level.model import NO_TEXTURE, Batch, Texture, Tint, is_grey, read_object, read_texture
 from games.turok1.level.rom import Cart, Placement
 
+Skin = tuple[int, Tint | None]  # a texture, and the tints of a grey one
 METRES = 0.02
 LARGEST_CLUSTER = 65536  # vertices, the most that the game loads as one model
 QUARTERS = ((0, 1), (1, 0), (0, -1), (-1, 0))  # sine and cosine of 0 to 3 quarter turns about +y
@@ -61,41 +62,48 @@ class Library:
     def __init__(self, cart: Cart, pack_id: str) -> None:
         self.cart, self.pack_id = cart, pack_id
         self.objects: dict[int, tuple[list[Batch], dict[str, Any]]] = {}
-        self.textures: dict[int, Texture] = {}
+        self.textures: dict[tuple[int, Tint | None], Texture] = {}
 
     def object(self, index: int) -> tuple[list[Batch], dict[str, Any]]:
         if index not in self.objects:
             self.objects[index] = read_object(self.cart, index)
         return self.objects[index]
 
-    def texture(self, index: int) -> Texture:
-        if index not in self.textures:
-            self.textures[index] = read_texture(self.cart, index)
-        return self.textures[index]
+    def skin(self, batch: Batch) -> Skin:
+        """The texture of a batch, and its tints when the texture is grey."""
+        return batch.texture, batch.tint if is_grey(self.cart, batch.texture) else None
 
-    def frame_paths(self, index: int) -> list[str]:
-        return [f"textures/{self.pack_id}/{index:04d}_{f:02d}.png" for f in range(len(self.texture(index).images))]
+    def texture(self, skin: Skin) -> Texture:
+        if skin not in self.textures:
+            self.textures[skin] = read_texture(self.cart, *skin)
+        return self.textures[skin]
+
+    def frame_paths(self, skin: Skin) -> list[str]:
+        index, tint = skin
+        name = f"{index:04d}" + (f"_{tint[0]:08x}_{tint[1]:08x}" if tint else "")
+        return [f"textures/{self.pack_id}/{name}_{f:02d}.png" for f in range(len(self.texture(skin).images))]
 
 
-def level_glb(library: Library, placements: list[Placement]) -> tuple[bytes, list[int], list[int]]:
+def level_glb(library: Library, placements: list[Placement]) -> tuple[bytes, list[int], list[Skin]]:
     """The glTF file, the objects it draws and the texture sets it names."""
     glb = Glb()
     meshes: list[dict[str, Any]] = []
     materials: list[dict[str, Any]] = []
     mesh_of: dict[int, int] = {}
-    material_of: dict[tuple[int, int], int] = {}
+    material_of: dict[tuple[Skin | None, int], int] = {}
 
     def material(batch: Batch) -> int:
-        key = (batch.texture, batch.flags)
+        skin = None if batch.texture == NO_TEXTURE else library.skin(batch)
+        key = (skin, batch.flags)
         if key not in material_of:
             extras: dict[str, Any] = {"source_flags": batch.flags}
             surface = {"metallicFactor": 0, "roughnessFactor": 1}
             entry: dict[str, Any] = {"name": "plain", "pbrMetallicRoughness": surface, "extras": extras}
-            if batch.texture != NO_TEXTURE:
+            if skin:
                 entry["name"] = f"tex{batch.texture:04d}"
-                paths = library.frame_paths(batch.texture)
-                extras |= {"image": paths[0], library.texture(batch.texture).kind: paths}
-                if library.texture(batch.texture).cutout:
+                paths = library.frame_paths(skin)
+                extras |= {"image": paths[0], library.texture(skin).kind: paths}
+                if library.texture(skin).cutout:
                     entry |= {"alphaMode": "MASK", "alphaCutoff": 0.5}
             material_of[key] = len(materials)
             materials.append(entry)
@@ -105,7 +113,7 @@ def level_glb(library: Library, placements: list[Placement]) -> tuple[bytes, lis
         if obj not in mesh_of:
             primitives = []
             for batch in library.object(obj)[0]:
-                texture = None if batch.texture == NO_TEXTURE else library.texture(batch.texture)
+                texture = None if batch.texture == NO_TEXTURE else library.texture(library.skin(batch))
                 width, height = (1, 1) if texture is None else (texture.width, texture.height)
                 sx, sy = batch.scale[0] / width, batch.scale[1] / height
                 attributes = {
@@ -127,4 +135,4 @@ def level_glb(library: Library, placements: list[Placement]) -> tuple[bytes, lis
         roots.append(len(nodes))
         nodes.append({"name": f"cluster{number:03d}", "children": sorted(group)})
     data = glb.finish(scene=0, scenes=[{"nodes": roots}], nodes=nodes, meshes=meshes, materials=materials)
-    return data, sorted(mesh_of), sorted({t for t, _ in material_of if t != NO_TEXTURE})
+    return data, sorted(mesh_of), sorted({s for s, _ in material_of if s}, key=lambda s: (s[0], s[1] or (0, 0)))
