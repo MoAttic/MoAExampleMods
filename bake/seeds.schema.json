@@ -1,9 +1,5 @@
-{"type": "object", "additionalProperties": false, "required": ["schema", "island", "closed", "starts", "items", "points"],
- "properties": {
+{"type": "object", "additionalProperties": false, "required": ["schema", "island", "starts", "items", "points"], "properties": {
  "schema": {"const": "modinstaller.nav-seeds/1"},
- "closed": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["list", "number"],
-  "properties": {"list": {"type": "string", "enum": ["starts", "pickups", "instances"]},
-  "number": {"type": "integer", "minimum": 0}, "move": {"$ref": "vec3"}}}},
  "island": {"type": "object", "additionalProperties": false, "required": ["list", "number"], "properties": {
   "list": {"type": "string", "enum": ["starts", "pickups", "instances"]}, "number": {"type": "integer", "minimum": 0}}},
  "starts": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["list", "number"],

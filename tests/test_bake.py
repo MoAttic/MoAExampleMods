@@ -67,12 +67,20 @@ def arena() -> tuple[dict[str, Any], dict[str, Any]]:
         "pickups": [{"object": 1, "actor": 1, "position": p, "radius": 1} for p in spots],
     }
     seeds = {
-        "schema": "modinstaller.nav-seeds/1", "island": {"list": "pickups", "number": 0}, "closed": [],
+        "schema": "modinstaller.nav-seeds/1", "island": {"list": "pickups", "number": 0},
         "starts": [{"list": "pickups", "number": n} for n in range(8)],
         "items": [{"list": "starts", "number": 0, "kind": "health", "seconds": 30}],
         "points": [{"list": "pickups", "number": 0, "kind": "roam", "move": [1, 0, 1]}],
     }
     return level, seeds
+
+
+# Two wet floors 5 m and 2 m under water at height 0, and a wall of 88 degrees between them, all of it under water.
+SUNK = [
+    ((0.0, -5.0, 0.0), (0.0, -5.0, 10.0), (10.0, -5.0, 10.0)), ((0.0, -5.0, 0.0), (10.0, -5.0, 10.0), (10.0, -5.0, 0.0)),
+    ((10.0, -5.0, 0.0), (10.0, -5.0, 10.0), (10.105, -2.0, 10.0)), ((10.0, -5.0, 0.0), (10.105, -2.0, 10.0), (10.105, -2.0, 0.0)),
+    ((10.105, -2.0, 0.0), (10.105, -2.0, 10.0), (20.0, -2.0, 10.0)), ((10.105, -2.0, 0.0), (20.0, -2.0, 10.0), (20.0, -2.0, 0.0)),
+]
 
 
 class Format(unittest.TestCase):
@@ -178,11 +186,12 @@ class Geometry(unittest.TestCase):
         with self.assertRaisesRegex(SourceError, "water height is unknown"):
             geometry.read_collision(mtlm(square(0, 0, 4), [0, 1]), [{"solid": True}])
 
-    def test_closed_water_leaves_only_its_own_surface_out(self) -> None:
-        soup = [(t, navmesh.SWIM) for t in square(0, 0, 4) + square(6, 0, 4)] + [(square(6, 0, 4)[0], navmesh.WALK)]
-        self.assertEqual(geometry.close(soup, (7.0, 0.0, 1.0)), soup[:2] + soup[4:])
-        with self.assertRaisesRegex(SourceError, "no water surface"):
-            geometry.close(soup, (20.0, 0.0, 1.0))
+    def test_a_wall_under_water_gets_the_surface_over_it_and_stays_a_wall(self) -> None:
+        soup = geometry.areas(SUNK, [0.0] * len(SUNK), SETTINGS)
+        wall = SUNK[2]
+        self.assertIn((wall, 0), soup)
+        over = [t for t, area in soup if area == navmesh.SWIM and all(10.0 <= p[0] <= 10.11 for p in t)]
+        self.assertTrue(over)
 
     def test_links_join_shores_and_floors_but_not_through_a_wall(self) -> None:
         polys = [(quad(0, 0, 4), [0] * 4, navmesh.SWIM), (quad(5, 0, 4, 1.0), [0] * 4, navmesh.WALK),
@@ -242,6 +251,12 @@ class Native(unittest.TestCase):
         assert swim and dry
         self.assertIn(dry[0], navmesh.reached(steps, [swim[0]]))
         self.assertIn(swim[0], navmesh.reached(steps, [dry[0]]))
+
+    def test_water_over_a_sunk_wall_is_one_swim_area(self) -> None:
+        soup = geometry.areas(SUNK, [0.0] * len(SUNK), SETTINGS)
+        mesh = navmesh.read_tile(cli.recast(Path(os.environ["NAVBAKE"]), soup, [], SETTINGS))
+        self.assertEqual({p.area for p in mesh.polys}, {navmesh.SWIM})
+        self.assertEqual(len(set(geometry.parts(mesh))), 1)
 
     def test_water_too_far_below_the_floor_has_no_way_out(self) -> None:
         with self.assertRaisesRegex(SourceError, "no way out"):

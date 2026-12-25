@@ -71,46 +71,29 @@ def fan(corners: list[Point]) -> list[Triangle]:
 
 
 def areas(triangles: list[Triangle], water: list[float | None], settings: dict[str, float]) -> list[tuple[Triangle, int]]:
-    """Each triangle with its area: 0 wall, 1 walk, 2 swim. Floor deeper than `swim_depth` is replaced by the water
-    surface over it. The swim depth is under the climb, so shallow floor and water surface join by themselves."""
+    """Each triangle with its area: 0 wall, 1 walk, 2 swim. Every wet triangle gets the water surface over its part
+    below the swim line, so a wall under water leaves no slot in it. Floor there becomes bed that nobody walks, and a
+    wall stays whole. The swim depth is under the climb, so shallow floor and water surface join by themselves."""
     out: list[tuple[Triangle, int]] = []
     for triangle, height in zip(triangles, water, strict=True):
         a, b, c = triangle
         u, v = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
         normal = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
         floor = normal[1] > math.cos(math.radians(settings["slope"])) * math.hypot(*normal)
-        if not floor or height is None:
+        if height is None:
             out.append((triangle, WALK if floor else 0))
             continue
-        if height <= min(p[1] for p in triangle):
-            raise SourceError(f"a wet triangle at {a} has no water above it")
+        if floor and height <= min(p[1] for p in triangle):
+            raise SourceError(f"a wet floor triangle at {a} has no water above it")
         line = height - settings["swim_depth"]
-        out += [(t, WALK) for t in fan(clip(list(triangle), line, below=False))]
         deep = clip(list(triangle), line, below=True)
-        out += [(t, 0) for t in fan(deep)]
+        if floor:
+            out += [(t, WALK) for t in fan(clip(list(triangle), line, below=False))]
+            out += [(t, 0) for t in fan(deep)]
+        else:
+            out.append((triangle, 0))
         out += [(t, SWIM) for t in fan([(p[0], height, p[2]) for p in deep])]
     return out
-
-
-def close(soup: list[tuple[Triangle, int]], seed: Point) -> list[tuple[Triangle, int]]:
-    """The soup without the water surface over the seed, for water that the source walls off with no way out."""
-    water = [t for t, area in soup if area == SWIM]
-    found: set[Point] = set()
-    for a, b, c in water:
-        det = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
-        u = ((b[2] - c[2]) * (seed[0] - c[0]) + (c[0] - b[0]) * (seed[2] - c[2])) / (det or 1.0)
-        v = ((c[2] - a[2]) * (seed[0] - c[0]) + (a[0] - c[0]) * (seed[2] - c[2])) / (det or 1.0)
-        if det and min(u, v, 1 - u - v) >= -0.01 and abs(seed[1] - a[1]) <= 2.0:
-            found |= {a, b, c}
-    if not found:
-        raise SourceError(f"no water surface lies at the closed seed {seed}")
-    size = 0
-    while size != len(found):
-        size = len(found)
-        for t in water:
-            if found & set(t):
-                found |= set(t)
-    return [(t, area) for t, area in soup if area != SWIM or not found & set(t)]
 
 
 def blocked(start: Point, end: Point, triangles: list[Triangle]) -> bool:

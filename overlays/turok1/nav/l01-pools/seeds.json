@@ -1,7 +1,6 @@
 {
  "schema": "modinstaller.nav-seeds/1",
  "island": {"list": "starts", "number": 0},
- "closed": [{"list": "pickups", "number": 12}],
  "starts": [
   {"list": "starts", "number": 0},
   {"list": "instances", "number": 15},
