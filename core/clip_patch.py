@@ -19,10 +19,11 @@ from typing import Any
 
 from core import SourceError
 from core.files import json_bytes
-from core.hold import held
+from core.hold import facings, held, palms
+from core.n64gfx import Quat, Vec
 from core.pack import Pack
 from core.schema import check
-from core.skin import CLIPS, LOOPS, RATE, World, inverse, multiply, rotate, world
+from core.skin import CLIPS, LOOPS, RATE, World, add, inverse, multiply, rotate, world
 
 MUZZLE = 0.35  # metres ahead of the hand
 
@@ -34,8 +35,10 @@ _CLIP = {
                    "backward": {"type": "boolean"}, "plant": {"type": "array", "items": {"$ref": "id"}},
                    "joints": {"type": "object", "additionalProperties": _KEYS}}}
 _HOLD = {
-    "type": "object", "additionalProperties": False, "required": ["keep", "grip", "foregrip", "bend"],
-    "properties": {"keep": {"type": "array", "items": {"$ref": "clip"}},
+    "type": "object", "additionalProperties": False,
+    "required": ["keep", "grip", "foregrip", "bend", "fingers", "blade"],
+    "properties": {"keep": {"type": "array", "items": {"$ref": "clip"}}, "blade": {"type": "number"},
+                   "fingers": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "vec3"}},
                    **{name: {"$ref": "vec3"} for name in ("grip", "foregrip", "bend")}}}
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["hold", "clips"],
           "properties": {"hold": _HOLD, "clips": {"type": "array", "minItems": 1, "items": _CLIP}}}
@@ -105,15 +108,15 @@ def _packed(frames: list[list[Any]]) -> bytes:
     return b"".join(struct.pack("<7f", *position, *rotation) for pose in frames for position, rotation in pose)
 
 
-def _aim_tags(rig: dict[str, Any], parents: list[int], names: list[str], pose: list[Any]) -> None:
-    """Gives the weapon tags the axes of the model in `pose`, so a weapon placed by them points forward."""
-    places = world(parents, pose)
+def _aim_tags(rig: dict[str, Any], palm: Vec, facing: Quat) -> None:
+    """Puts the weapon tags in the right palm with the axes of the model at the facing the hold gives that hand, so a
+    weapon placed by them points forward."""
+    back = inverse(facing)
+    ahead = rotate(back, (0.0, 0.0, MUZZLE))
     for tag in rig["tags"]:
         if tag["tag"] in ("tag_weapon", "tag_muzzle"):
-            back = inverse(places[names.index(tag["joint"])][1])
             tag["rotation"] = list(back)
-            if tag["tag"] == "tag_muzzle":
-                tag["position"] = list(rotate(back, (0.0, 0.0, MUZZLE)))
+            tag["position"] = list(add(palm, ahead) if tag["tag"] == "tag_muzzle" else palm)
 
 
 def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
@@ -132,13 +135,17 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     body = bytearray(pack.files[tracks])
     rows = {row["name"]: row for row in listing["clips"]}
     hold = spec["hold"]
-    if "idle_breath" not in rows or set(hold["keep"]) - set(rows):
-        raise SourceError(f"{entry['file']}: the hold needs idle_breath and may keep only clips that the figure has")
+    if set(hold["keep"]) - set(rows):
+        raise SourceError(f"{entry['file']}: the hold may keep only clips that the figure has")
+    model = f"models/{base.removeprefix('data/')}.glb"
+    if model not in pack.files:
+        raise SourceError(f"{entry['file']}: the hold reads the palms from {model}, which the pack lacks")
+    grasp = palms(pack.files[model], parents, names, rest)
     for name, row in rows.items():
         if name not in hold["keep"]:
-            frames = [held(parents, names, rest, pose, hold) for pose in _frames(body, row, len(names))]
+            frames = [held(parents, names, rest, pose, grasp, hold) for pose in _frames(body, row, len(names))]
             body[row["offset"] : row["offset"] + 28 * len(names) * row["frames"]] = _packed(frames)
-    _aim_tags(rig, parents, names, _frames(body, rows["idle_breath"], len(names))[0])
+    _aim_tags(rig, grasp[0], facings(parents, names, rest, grasp, hold)[0])
     for clip in spec["clips"]:
         name = clip["name"]
         if name in rows or name not in CLIPS or clip["over"] not in rows:
