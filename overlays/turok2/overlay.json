@@ -14,7 +14,7 @@
   },
   {
    "file": "anims/turok.json",
-   "sha256": "09e05fdae3b01af68a77ac96955aada5d5136ea8adbc82e20d0b2f1759f815d9",
+   "sha256": "73e141e5d945d4b41a3f7c23305e4878bf1f4f7d2b42a7e937ee1ed4a7920f34",
    "kind": "clip-patch",
    "to": "data/turok2/turok/clips.bin",
    "base": {

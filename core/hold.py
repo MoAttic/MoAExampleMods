@@ -163,19 +163,33 @@ def seat(parents: list[int], names: list[str], pose: list[Any], grasp: list[Vec]
     return rotate(inverse(turn), minus(_end(parents, pose, joints, grasp[0]), at))
 
 
+def _yaw(parents: list[int], rest: list[Any], pose: list[Any], joint: int) -> float:
+    """How far `joint` has turned about the up axis from its rest, read from its left, which a lean does not tip."""
+    lean = multiply(world(parents, pose)[joint][1], inverse(world(parents, rest)[joint][1]))
+    level = rotate(lean, (1.0, 0.0, 0.0))
+    return math.atan2(-level[2], level[0])
+
+
 def held(parents: list[int], names: list[str], rest: list[Any], pose: list[Any], grasp: list[Vec],
-         spec: dict[str, Any]) -> list[Any]:
+         spec: dict[str, Any], square: bool) -> list[Any]:
     """`pose` with the weapon in both hands. `rest` and `pose` hold (position, rotation) in the space of the parent, and
-    `grasp` the palms of the right and of the left hand."""
+    `grasp` the palms of the right and of the left hand. `square` first turns the chest to where the head looks, for a
+    clip that twists the torso away from the line of fire."""
     number = {name: i for i, name in enumerate(names)}
     if "chest" not in number:
         raise SourceError("a figure without a chest joint cannot hold a weapon")
     chest = number["chest"]
     trigger, helper = arm(number, "r"), arm(number, "l")
     out = list(pose)
-    lean = multiply(world(parents, out)[chest][1], inverse(world(parents, rest)[chest][1]))
-    level = rotate(lean, (1.0, 0.0, 0.0))  # the left of the figure stays level when the torso leans
-    yaw = math.atan2(-level[2], level[0])
+    if square:
+        head = number.get("head")
+        if head is None:
+            raise SourceError("a figure without a head joint cannot square its chest to its look")
+        looked = world(parents, out)[head][1]
+        half = (_yaw(parents, rest, out, head) - _yaw(parents, rest, out, chest)) / 2
+        _face(parents, out, chest, multiply((0.0, math.sin(half), 0.0, math.cos(half)), world(parents, out)[chest][1]))
+        _face(parents, out, head, looked)
+    yaw = _yaw(parents, rest, out, chest)
     heading = (0.0, math.sin(yaw / 2), 0.0, math.cos(yaw / 2))
 
     # The chest turns so the support shoulder leads, and the head stays on the line it looked along.

@@ -27,9 +27,9 @@ SWIM = "swim.ifp"  # the entry of MODELS that holds the swim clips
 # Clip of the pack to the animation of the game, the armed one where the game has it. The overlay makes `climb` and
 # `shoot`. The swim strokes are of SWIM, the rest are of PED.
 CLIPS = {
-    "portrait": "IDLE_armed", "idle_breath": "IDLE_armed", "run": "run_armed", "run_back": "GunMove_BWD",
+    "portrait": "IDLE_armed", "idle_breath": "IDLE_HBHB", "run": "run_armed", "run_back": "GunMove_BWD",
     "strafe_left": "GunMove_L", "strafe_right": "GunMove_R", "swim_idle": "Swim_Tread",
-    "swim_forward": "Swim_Breast", "pain": "HIT_front", "death": "KO_shot_front",
+    "swim_forward": "Swim_Breast", "pain": "HIT_walk", "death": "KO_shot_front",
 }
 MISSING = ("jump", "climb", "shoot")  # the disc's glide pose tears a mesh that binds each vertex to one joint
 # The body parts of the player as the story starts: mesh, then the textures that lie on each other, skin first.

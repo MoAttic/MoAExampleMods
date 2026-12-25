@@ -23,7 +23,7 @@ PARENTS = [-1, 0, 1, 2, 3, 1, 5, 6, 0, 1]
 PLACES = [(0, 1, 0), (0, 0.4, 0), (-0.2, 0, 0), (-0.3, 0, 0), (-0.3, 0, 0), (0.2, 0, 0), (0.3, 0, 0), (0.3, 0, 0),
           (0, -1, 0), (0, 0.2, 0)]
 REST = [(tuple(map(float, p)), STILL) for p in PLACES]
-HOLD = {"keep": ["death"], "grip": [0, -0.5, 0.5], "foregrip": [0.2, 0, 0.2], "bend": [1, -1, 0],
+HOLD = {"keep": ["death"], "square": [], "grip": [0, -0.5, 0.5], "foregrip": [0.2, 0, 0.2], "bend": [1, -1, 0],
         "fingers": [[0, 0, 1], [-1, 0, 0]], "blade": 0, "carried": "hand"}
 ON_FOREARM = HOLD | {"carried": "forearm"}
 # The palms of a figure whose forearm mesh ends in its hand, 30 cm from the elbow.
@@ -127,7 +127,7 @@ class Close(unittest.TestCase):
 
 class Hold(Close):
     def test_the_right_palm_goes_to_the_grip_and_the_left_to_the_foregrip(self) -> None:
-        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD))
+        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD, False))
         self.assert_near((-0.2, 1.1, 0.3), palm(places, 4))  # half an arm of 0.6 down and ahead of the shoulder
         self.assert_near((-0.08, 1.1, 0.42), palm(places, 7))
         self.assert_near((-0.2, 1.1, 0.25), places[4][0])  # the wrist stands back, its palm pointing ahead
@@ -137,18 +137,18 @@ class Hold(Close):
         self.assertLess(places[6][0][1], places[5][0][1])
 
     def test_a_grip_past_the_arm_is_reached_for_with_a_straight_arm(self) -> None:
-        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD | {"grip": [0, 0, 3]}))
+        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD | {"grip": [0, 0, 3]}, False))
         self.assert_near((-0.2, 1.4, 0.5999), places[4][0], 3)
 
     def test_a_lean_does_not_tip_the_weapon_and_a_turn_takes_it_along(self) -> None:
         for degrees, offset in (([40, 0, 0], (0.0, -0.3, 0.25)), ([0, 90, 0], (0.25, -0.3, 0.0))):
             pose = list(REST)
             pose[1] = (pose[1][0], clip_patch.turn(degrees))
-            places = world(PARENTS, held(PARENTS, NAMES, REST, pose, GRASP, HOLD))
+            places = world(PARENTS, held(PARENTS, NAMES, REST, pose, GRASP, HOLD, False))
             self.assert_near(offset, tuple(a - b for a, b in zip(places[4][0], places[2][0], strict=True)))
 
     def test_the_blade_leads_with_the_support_shoulder_and_keeps_the_head(self) -> None:
-        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD | {"blade": 30}))
+        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD | {"blade": 30}, False))
         self.assertAlmostEqual(0.1, places[5][0][2])
         self.assertAlmostEqual(-0.1, places[2][0][2])
         self.assert_near(STILL, places[9][1])
@@ -166,7 +166,7 @@ class Hold(Close):
     def test_a_forearm_that_carries_the_palm_reaches_with_it_and_keeps_the_support_wrist(self) -> None:
         rolled = list(REST)
         rolled[7] = (rolled[7][0], clip_patch.turn([0, 40, 0]))
-        posed = held(PARENTS, NAMES, REST, rolled, TIPS, ON_FOREARM)
+        posed = held(PARENTS, NAMES, REST, rolled, TIPS, ON_FOREARM, False)
         places = world(PARENTS, posed)
         for elbow, want in ((3, (-0.2, 1.1, 0.3)), (6, (-0.08, 1.1, 0.42))):
             at, turn = places[elbow]
@@ -177,6 +177,14 @@ class Hold(Close):
         back = seat(PARENTS, NAMES, posed, TIPS, ON_FOREARM)
         self.assert_near((-0.2, 1.1, 0.3), tuple(a + b for a, b in zip(at, rotate(turn, back), strict=True)))
 
+    def test_a_squared_chest_points_the_weapon_where_the_head_looks(self) -> None:
+        pose = list(REST)
+        pose[1] = (pose[1][0], clip_patch.turn([0, -40, 0]))  # the torso twists away
+        pose[9] = (pose[9][0], clip_patch.turn([0, 40, 0]))  # while the head stays on the line ahead
+        places = world(PARENTS, held(PARENTS, NAMES, REST, pose, GRASP, HOLD, True))
+        self.assert_near((0.0, -0.3, 0.25), tuple(a - b for a, b in zip(places[4][0], places[2][0], strict=True)))
+        self.assert_near(STILL, places[9][1])
+
     def test_a_model_without_a_hand_is_refused(self) -> None:
         with self.assertRaisesRegex(SourceError, "hand_r"):
             palms(skinned(HANDS[2:]), PARENTS, NAMES, REST, "hand")
@@ -185,14 +193,14 @@ class Hold(Close):
         rolled = list(REST)
         rolled[2] = (rolled[2][0], clip_patch.turn([70, 0, 0]))  # about the arm itself
         rolled[4] = (rolled[4][0], clip_patch.turn([0, 0, 50]))
-        plain = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD))
-        turned = world(PARENTS, held(PARENTS, NAMES, REST, rolled, GRASP, HOLD))
+        plain = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD, False))
+        turned = world(PARENTS, held(PARENTS, NAMES, REST, rolled, GRASP, HOLD, False))
         for hand in (4, 7):
             self.assert_near(plain[hand][1], turned[hand][1])
 
     def test_a_figure_without_arms_is_refused(self) -> None:
         with self.assertRaisesRegex(SourceError, "upper_arm_r"):
-            held([-1, 0], ["pelvis", "chest"], REST[:2], REST[:2], GRASP, HOLD)
+            held([-1, 0], ["pelvis", "chest"], REST[:2], REST[:2], GRASP, HOLD, False)
 
 
 class Patch(Close):

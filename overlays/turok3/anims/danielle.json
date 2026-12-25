@@ -1,4 +1,4 @@
-{"hold": {"keep": ["death"], "grip": [-0.2, -0.74, 0.42], "foregrip": [0.02, 0.03, 0.55], "bend": [0.45, -1.0, -0.3], "carried": "forearm", "fingers": [[0.2, -0.1, 1], [-1, 0.2, 0.4]], "blade": 20},
+{"hold": {"keep": ["death"], "square": [], "grip": [-0.2, -0.74, 0.42], "foregrip": [0.02, 0.03, 0.55], "bend": [0.45, -1.0, -0.3], "carried": "forearm", "fingers": [[0.2, -0.1, 1], [-1, 0.2, 0.4]], "blade": 20},
  "clips": [
  {"name": "run_back", "over": "run", "frames": 9, "backward": true, "plant": [], "joints": {}},
  {"name": "climb", "over": "idle_breath", "frames": 32, "plant": [], "joints": {
@@ -26,6 +26,6 @@
   "thigh_l": [[0, 25, 0, 0], [15, -20, 0, 0], [29, 23, 0, 0]],
   "shin_l": [[0, 5, 0, 0], [15, 30, 0, 0], [29, 7, 0, 0]]}},
  {"name": "shoot", "over": "idle_breath", "frames": 9, "plant": [], "joints": {
-  "chest": [[0, 0, 0, 0], [2, -3, 0, 0], [8, 0, 0, 0]],
-  "head": [[0, 0, 0, 0], [2, -2, 0, 0], [8, 0, 0, 0]]}}
+  "chest": [[0, 0, 0, 0], [2, -11, 0, 0], [8, 0, 0, 0]],
+  "head": [[0, 0, 0, 0], [2, -6, 0, 0], [8, 0, 0, 0]]}}
 ]}

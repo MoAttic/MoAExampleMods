@@ -54,8 +54,9 @@ _CLIP = {
                    "joints": {"type": "object", "additionalProperties": _KEYS}}}
 _HOLD = {
     "type": "object", "additionalProperties": False,
-    "required": ["keep", "grip", "foregrip", "bend", "fingers", "blade", "carried"],
-    "properties": {"keep": {"type": "array", "items": {"$ref": "clip"}}, "blade": {"type": "number"},
+    "required": ["keep", "square", "grip", "foregrip", "bend", "fingers", "blade", "carried"],
+    "properties": {"keep": {"type": "array", "items": {"$ref": "clip"}},
+                   "square": {"type": "array", "items": {"$ref": "clip"}}, "blade": {"type": "number"},
                    "carried": {"enum": ["hand", "forearm"]},
                    "fingers": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "vec3"}},
                    **{name: {"$ref": "vec3"} for name in ("grip", "foregrip", "bend")}}}
@@ -215,7 +216,7 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     grasp = palms(pack.files[model], parents, names, rest, hold["carried"])
     for name, row in rows.items():
         if name not in hold["keep"]:
-            frames = [held(parents, names, rest, pose, grasp, hold) for pose in _frames(body, row, len(names))]
+            frames = [held(parents, names, rest, pose, grasp, hold, name in hold["square"]) for pose in _frames(body, row, len(names))]
             body[row["offset"] : row["offset"] + 28 * len(names) * row["frames"]] = _packed(frames)
     idle = _frames(body, rows["idle_breath"], len(names))[0]
     _aim_tags(rig, seat(parents, names, idle, grasp, hold), facings(parents, names, rest, grasp, hold)[0])
