@@ -111,6 +111,7 @@ class Packs(Temporary):
         target = install("fixture", first, converter.ending, user)
         install("fixture", second, converter.ending, user)
         self.assertEqual(sorted(p.name for p in target.parent.iterdir()), ["fixture.rompack", "save.bin"])
+        self.assertEqual(target.stat().st_mode & 0o777, 0o644)
         with zipfile.ZipFile(io.BytesIO(first)) as archive:
             self.assertTrue(all(i.compress_type == zipfile.ZIP_STORED for i in archive.infolist()))
             self.assertTrue(all(name.split("/")[1] == "fixture" for name in archive.namelist()))

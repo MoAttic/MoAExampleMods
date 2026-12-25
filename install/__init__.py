@@ -46,6 +46,7 @@ def install(pack_id: str, archive: bytes, ending: str, user: Path) -> Path:
     try:
         with os.fdopen(handle, "wb") as file:
             file.write(archive)
+        os.chmod(name, 0o644)  # mkstemp makes a private file, and a shared install has other readers
         target = folder / f"{pack_id}.{ending}"
         os.replace(name, target)
     except BaseException:
