@@ -147,6 +147,17 @@ def _flat(rows: Any) -> list[float]:
     return [v for row in rows for v in row]
 
 
+def inverse_binds(bind: World) -> list[float]:
+    """The column major matrices that take a vertex of the model into the space of each joint."""
+    matrices: list[float] = []
+    for at, turn in bind:
+        back = inverse(turn)
+        for axis in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)):
+            matrices += [*rotate(back, axis), 0.0]
+        matrices += [*rotate(back, (-at[0], -at[1], -at[2])), 1.0]
+    return matrices
+
+
 def model(figure: Figure, parts: list[Part], bind: World, rest: list[Place], images: dict[int, str]) -> bytes:
     """The skinned model. `images` gives the pack path of each texture."""
     glb = Glb()
@@ -187,12 +198,7 @@ def model(figure: Figure, parts: list[Part], bind: World, rest: list[Place], ima
         indices = glb.add(_flat(batch.faces), "SCALAR", "u16", INDICES)
         extras = {"bone": joints[0]}
         primitives.append({"attributes": attributes, "indices": indices, "material": keys[key], "extras": extras})
-    matrices: list[float] = []
-    for at, turn in bind:
-        back = inverse(turn)
-        for axis in ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)):
-            matrices += [*rotate(back, axis), 0.0]
-        matrices += [*rotate(back, (-at[0], -at[1], -at[2])), 1.0]
+    matrices = inverse_binds(bind)
     nodes: list[dict[str, Any]] = []
     for i, (name, (at, turn)) in enumerate(zip(figure.joints, rest, strict=True)):
         node: dict[str, Any] = {"name": name, "translation": list(at), "rotation": list(turn)}
@@ -215,7 +221,7 @@ def _cloud(figure: Figure, parts: list[Part], joint: int) -> list[Vec]:
     return [p for part in parts for p, c in zip(part.positions, part.batch.corners, strict=True) if c.joint == joint]
 
 
-def _centre(points: list[Vec]) -> Vec:
+def box_centre(points: list[Vec]) -> Vec:
     low = [min(p[k] for p in points) for k in range(3)]
     high = [max(p[k] for p in points) for k in range(3)]
     return (low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2
@@ -231,8 +237,8 @@ def rig(figure: Figure, parts: list[Part], bind: World, rest: list[Place]) -> di
         return {"tag": name, "joint": joint, "position": list(rotate(back, minus(target, at))), "rotation": list(back)}
 
     hand = bind[number[figure.hand]][0]
-    chest = _centre(_cloud(figure, parts, number[figure.chest]))
-    head = _centre(_cloud(figure, parts, number[figure.head]))
+    chest = box_centre(_cloud(figure, parts, number[figure.chest]))
+    head = box_centre(_cloud(figure, parts, number[figure.head]))
     joints = [
         {"name": name, "parent": parent, "position": list(at), "rotation": list(turn)}
         for name, parent, (at, turn) in zip(figure.joints, figure.parents, rest, strict=True)
@@ -259,7 +265,7 @@ def ragdoll(figure: Figure, parts: list[Part], bind: World) -> dict[str, Any]:
         points = _cloud(figure, parts, joint) or [bind[joint][0]]
         below = [bind[k][0] for k in order if figure.parents[k] >= 0 and _hangs(figure.parents, k, joint, order)]
         start = bind[joint][0]
-        end = below[0] if below else _centre(points)
+        end = below[0] if below else box_centre(points)
         axis = minus(end, start)
         length = math.hypot(*axis)
         sides = []

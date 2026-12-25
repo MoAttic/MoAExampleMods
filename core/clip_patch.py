@@ -3,6 +3,9 @@
 `hold` sets both arms of every converted clip to carry a weapon, except in the clips that `keep` names, and turns the
 weapon tags of the rig to match. See core.hold.
 
+The game takes the rest pose of a figure from frame 0 of idle_breath, and binds its model and ragdoll to it. So the
+model, the rig joints and the ragdoll lengths move into the held pose too.
+
 Then each authored clip repeats the frames of the clip `over`, backwards when `backward` is set, and adds its keys. It
 is made over the held clip, so it carries the weapon too. An overlay holds only keys that a person wrote. A key is
 [frame, x, y, z]: degrees about the axes of the model, where y is up, the figure faces +z and +x is its left. The turns
@@ -14,17 +17,31 @@ instead of lifting the feet.
 import json
 import math
 import struct
+from array import array
 from itertools import pairwise
 from typing import Any
 
 from core import SourceError
 from core.catalog import refresh_moves
-from core.files import json_bytes
+from core.files import glb_file, glb_parts, json_bytes
 from core.hold import facings, held, palms, seat
 from core.n64gfx import Quat, Vec
 from core.pack import Pack
 from core.schema import check
-from core.skin import CLIPS, LOOPS, RATE, World, add, inverse, multiply, rotate, world
+from core.skin import (
+    CLIPS,
+    LOOPS,
+    RATE,
+    World,
+    add,
+    box_centre,
+    inverse,
+    inverse_binds,
+    minus,
+    multiply,
+    rotate,
+    world,
+)
 
 MUZZLE = 0.35  # metres ahead of the hand
 
@@ -121,6 +138,58 @@ def _aim_tags(rig: dict[str, Any], palm: Vec, facing: Quat) -> None:
             tag["position"] = list(add(palm, ahead) if tag["tag"] == "tag_muzzle" else palm)
 
 
+def _moved_model(data: bytes, old: World, new: World, pose: list[Any]) -> tuple[bytes, list[list[Vec]]]:
+    """The model bound to `new` in place of `old`, and its vertices by the joint they follow."""
+    document, blob = glb_parts(data)
+    views, accessors = document["bufferViews"], document["accessors"]
+    turns = [multiply(after[1], inverse(before[1])) for before, after in zip(old, new, strict=True)]
+    clouds: list[list[Vec]] = [[] for _ in new]
+
+    def numbers(index: int) -> tuple[int, "array[Any]"]:
+        accessor = accessors[index]
+        view = views[accessor["bufferView"]]
+        values = array({5126: "f", 5123: "H"}[accessor["componentType"]])
+        values.frombytes(bytes(blob[view["byteOffset"] : view["byteOffset"] + view["byteLength"]]))
+        return view["byteOffset"], values
+
+    def store(at: int, values: "array[Any]") -> None:
+        raw = values.tobytes()
+        blob[at : at + len(raw)] = raw
+
+    for mesh in document["meshes"]:
+        for primitive in mesh["primitives"]:
+            attributes = primitive["attributes"]
+            _, joints = numbers(attributes["JOINTS_0"])
+            at_positions, positions = numbers(attributes["POSITION"])
+            at_normals, normals = numbers(attributes["NORMAL"])
+            for vertex in range(len(positions) // 3):
+                joint, span = joints[4 * vertex], slice(3 * vertex, 3 * vertex + 3)
+                point = add(new[joint][0], rotate(turns[joint], minus(tuple(positions[span]), old[joint][0])))
+                positions[span] = array("f", point)
+                normals[span] = array("f", rotate(turns[joint], tuple(normals[span])))
+                clouds[joint].append((positions[span][0], positions[span][1], positions[span][2]))
+            store(at_positions, positions)
+            store(at_normals, normals)
+            accessors[attributes["POSITION"]] |= {"min": [min(positions[k::3]) for k in range(3)],
+                                                  "max": [max(positions[k::3]) for k in range(3)]}
+    at_binds, _ = numbers(document["skins"][0]["inverseBindMatrices"])
+    store(at_binds, array("f", inverse_binds(new)))
+    for node, (position, rotation) in zip(document["nodes"], pose, strict=False):  # the mesh node follows the joints
+        node["translation"], node["rotation"] = list(position), list(rotation)
+    return glb_file(document, bytes(blob)), clouds
+
+
+def _lengths(ragdoll: dict[str, Any], names: list[str], bind: World, clouds: list[list[Vec]]) -> None:
+    """The capsule of each body, by the rule the game checks it with."""
+    bodies = ragdoll["joints"]
+    for i, body in enumerate(bodies):
+        joint = names.index(body["bone"])
+        start = bind[joint][0]
+        below = next((names.index(other["bone"]) for other in bodies if other["parent"] == i), None)
+        end = bind[below][0] if below is not None else box_centre(clouds[joint] or [start])
+        body["half_length"] = max(math.dist(start, end) / 2 - body["radius"], 0.0)
+
+
 def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     """Holds the weapon in the clips of the clips.bin that `to` names, then appends the authored clips."""
     spec = json.loads(data)
@@ -134,6 +203,7 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     names = [j["name"] for j in rig["joints"]]
     parents = [j["parent"] for j in rig["joints"]]
     rest = [(j["position"], j["rotation"]) for j in rig["joints"]]
+    ragdoll = json.loads(pack.files[f"{base}/ragdoll.json"])
     body = bytearray(pack.files[tracks])
     rows = {row["name"]: row for row in listing["clips"]}
     hold = spec["hold"]
@@ -149,6 +219,11 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
             body[row["offset"] : row["offset"] + 28 * len(names) * row["frames"]] = _packed(frames)
     idle = _frames(body, rows["idle_breath"], len(names))[0]
     _aim_tags(rig, seat(parents, names, idle, grasp, hold), facings(parents, names, rest, grasp, hold)[0])
+    bind = world(parents, idle)
+    bound, clouds = _moved_model(pack.files[model], world(parents, rest), bind, idle)
+    _lengths(ragdoll, names, bind, clouds)
+    for joint, (position, rotation) in zip(rig["joints"], idle, strict=True):
+        joint["position"], joint["rotation"] = list(position), list(rotation)
     for clip in spec["clips"]:
         name = clip["name"]
         if name in rows or name not in CLIPS or clip["over"] not in rows:
@@ -162,7 +237,8 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     struct.pack_into("<I", body, 12, len(listing["clips"]))
     source = {"overlay": f"overlays/{pack.id}/{entry['file']}"}
     for path, content in ((tracks, bytes(body)), (f"{base}/clips.json", json_bytes(listing)),
-                          (f"{base}/rig.json", json_bytes(rig))):
+                          (f"{base}/rig.json", json_bytes(rig)), (f"{base}/ragdoll.json", json_bytes(ragdoll)),
+                          (model, bound)):
         pack.files[path] = content
         pack.sources[path] = [*pack.sources[path], source]
     refresh_moves(pack, base.rsplit("/", 1)[1])

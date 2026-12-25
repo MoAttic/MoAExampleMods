@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from core import SourceError, clip_patch, skin
-from core.files import Glb
+from core.files import Glb, glb_parts, json_bytes
 from core.hold import held, palms, seat
 from core.n64gfx import Batch, Corner
 from core.pack import Pack, read_overlays
@@ -47,6 +47,15 @@ def skinned(vertices: list[tuple[int, tuple[float, float, float]]]) -> bytes:
 HANDS = [(4, (-0.8, 1.4, 0.0)), (4, (-0.9, 1.4, 0.0)), (7, (0.8, 1.4, 0.0)), (7, (0.9, 1.4, 0.0))]
 
 
+def mesh_of(joint: int) -> list[tuple[float, float, float]]:
+    """The vertices of one joint of the whole fixture model, in the space of the joint. Those of a hand are a box whose
+    middle is its palm in GRASP."""
+    if joint in (4, 7):
+        side = -1 if joint == 4 else 1
+        return [(0.0, -0.01, -0.01), (0.1 * side, 0.01, 0.01), (0.05 * side, 0.01, -0.01)]
+    return [(0.1 * k, 0.02 * joint, -0.05 * k) for k in range(3)]
+
+
 def palm(places: list[Any], wrist: int) -> tuple[float, ...]:
     at, turn = places[wrist]
     return tuple(a + b for a, b in zip(at, rotate(turn, GRASP[0 if wrist == 4 else 1]), strict=True))
@@ -83,11 +92,21 @@ def pack() -> Pack:
             for t in ("tag_weapon", "tag_muzzle")]
     fighter = {"id": "a", "title": "A", "order": 0, "model": "models/fixture/a.glb", "moves": ["idle_breath", "run", "death"]}
     out.files["data/fixture/pack.json"] = json.dumps({"characters": [fighter], "arenas": []}).encode()
+    # A corner is written in the axes of the cartridge: x, then back, then up.
+    corners = [Corner(j, (x, -z, y), (0, -1, 0), (0, 0)) for j in range(len(NAMES)) for x, y, z in mesh_of(j)]
+    faces = [(3 * j, 3 * j + 1, 3 * j + 2) for j in range(len(NAMES))]
+    bodies = [skin.Body(n, 1) for n in ("pelvis", "chest", "upper_arm_r", "forearm_r", "hand_r", "hand_l")]
+    figure = skin.Figure(
+        "a", "A", 1.0, NAMES, PARENTS, [Batch(None, (255, 255, 255, 255), False, corners, faces)], {}, {},
+        hand="hand_r", head="chest", chest="chest", upper=[], lower=[], bodies=bodies)
+    bind = world(PARENTS, REST)
+    parts = skin.posed(figure, bind)
     for name, content in (("clips.bin", data), ("clips.json", json.dumps(listing).encode()),
-                          ("rig.json", json.dumps({"joints": joints, "tags": tags}).encode())):
+                          ("rig.json", json.dumps({"joints": joints, "tags": tags}).encode()),
+                          ("ragdoll.json", json_bytes(skin.ragdoll(figure, parts, bind)))):
         out.files[f"data/fixture/a/{name}"] = content
         out.sources[f"data/fixture/a/{name}"] = []
-    out.files["models/fixture/a.glb"] = skinned(HANDS)
+    out.files["models/fixture/a.glb"] = skin.model(figure, parts, bind, REST, {})
     out.sources["models/fixture/a.glb"] = []
     return out
 
@@ -219,6 +238,29 @@ class Patch(Close):
         del made.files["models/fixture/a.glb"]
         with self.assertRaisesRegex(SourceError, "a.glb"):
             clip_patch.apply(made, ENTRY, patch())
+
+    def test_the_model_the_rig_and_the_ragdoll_are_bound_to_the_held_idle_pose(self) -> None:
+        made = pack()
+        clip_patch.apply(made, ENTRY, patch())
+        idle = frames(made, "idle_breath")[0]
+        bind = world(PARENTS, idle)
+        rig = json.loads(made.files["data/fixture/a/rig.json"])
+        for joint, (position, rotation) in zip(rig["joints"], idle, strict=True):
+            self.assert_near(tuple(position), tuple(joint["position"]))
+            self.assert_near(tuple(rotation), tuple(joint["rotation"]))
+        document, blob = glb_parts(made.files["models/fixture/a.glb"])
+        attributes = document["meshes"][0]["primitives"][0]["attributes"]
+        view = document["bufferViews"][document["accessors"][attributes["POSITION"]]["bufferView"]]
+        points = struct.unpack_from(f"<{view['byteLength'] // 4}f", blob, view["byteOffset"])
+        hand = NAMES.index("hand_l")
+        mine = [points[3 * i : 3 * i + 3] for i in range(3 * hand, 3 * hand + 3)]
+        # A vertex keeps its place in the space of its joint, wherever the hold took the joint.
+        for point, want in zip(mine, mesh_of(hand), strict=True):
+            local = rotate(inverse(bind[hand][1]), tuple(a - b for a, b in zip(point, bind[hand][0], strict=True)))
+            self.assert_near(want, local, 4)
+        body = next(b for b in json.loads(made.files["data/fixture/a/ragdoll.json"])["joints"] if b["bone"] == "hand_l")
+        end = skin.box_centre([tuple(p) for p in mine])
+        self.assertAlmostEqual(max(math.dist(bind[hand][0], end) / 2 - body["radius"], 0.0), body["half_length"], 5)
 
     def test_refusals(self) -> None:
         bad = (

@@ -60,10 +60,21 @@ class Glb:
         blob = bytes(self.blob) + b"\0" * (-len(self.blob) % 4)
         document |= {"asset": {"version": "2.0"}, "accessors": self.accessors, "bufferViews": self.views}
         document["buffers"] = [{"byteLength": len(blob)}]
-        text = json_bytes(document, None)
-        text += b" " * (-len(text) % 4)
-        body = struct.pack("<II", len(text), 0x4E4F534A) + text + struct.pack("<II", len(blob), 0x004E4942) + blob
-        return struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body
+        return glb_file(document, blob)
+
+
+def glb_file(document: dict[str, Any], blob: bytes) -> bytes:
+    """The two chunks of a glTF binary file. `blob` is padded to four bytes already."""
+    text = json_bytes(document, None)
+    text += b" " * (-len(text) % 4)
+    body = struct.pack("<II", len(text), 0x4E4F534A) + text + struct.pack("<II", len(blob), 0x004E4942) + blob
+    return struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body
+
+
+def glb_parts(data: bytes) -> tuple[dict[str, Any], bytearray]:
+    """The document and the binary chunk of a file that `glb_file` wrote."""
+    length = struct.unpack_from("<I", data, 12)[0]
+    return json.loads(data[20 : 20 + length]), bytearray(data[28 + length :])
 
 
 def read_png(data: bytes) -> tuple[int, int, bytes]:
