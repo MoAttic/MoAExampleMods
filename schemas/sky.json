@@ -1,0 +1,13 @@
+{"type": "object", "additionalProperties": false,
+ "required": ["schema", "texture", "rise", "slide", "drift", "fade", "layers"], "properties": {
+ "schema": {"const": "motech.sky/1"},
+ "texture": {"$ref": "path"},
+ "rise": {"type": "number", "minimum": 0, "maximum": 1},
+ "slide": {"type": "number", "minimum": 0, "maximum": 1},
+ "drift": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+ "fade": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2, "maxItems": 2},
+ "layers": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"type": "object", "additionalProperties": false,
+  "required": ["height", "tile", "opacity"], "properties": {
+  "height": {"type": "number"}, "tile": {"type": "number", "minimum": 0.01},
+  "opacity": {"type": "number", "minimum": 0, "maximum": 1}}}}
+}}

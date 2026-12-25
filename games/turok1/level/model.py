@@ -97,25 +97,29 @@ class Texture:
 
 
 def read_texture(cart: Cart, index: int) -> Texture:
+    raw, row = cart.member(TEXTURES, index)
+    return decode_texture(raw, row, str(index))
+
+
+def decode_texture(raw: bytes, row: dict[str, Any], name: str) -> Texture:
     """A header (format, variant, log width, log height), a set of frames and a set of palettes. A set with one palette
     for each frame pairs them, a set with one palette shares it, and one frame with several palettes is one image for
     each variation. Format 4 stores colours with no palette."""
-    raw, row = cart.member(TEXTURES, index)
     head, texels, palettes_raw = kids(raw)
     kind, width, height = head[0], 1 << head[2], 1 << head[3]
     bits = {0: 8, 1: 4, 3: 4, 4: 16}.get(kind)
     if bits is None:
-        raise SourceError(f"texture {index} has the unknown format {kind}")
+        raise SourceError(f"texture {name} has the unknown format {kind}")
     frames = kids(texels)
     palettes = [] if bits == 16 else kids(palettes_raw)
     variations = len(frames) == 1 and len(palettes) > 1
     if bits != 16 and not variations and len(palettes) not in (1, len(frames)):
-        raise SourceError(f"texture {index}: {len(palettes)} palettes for {len(frames)} frames")
+        raise SourceError(f"texture {name}: {len(palettes)} palettes for {len(frames)} frames")
     images, cutout = [], False
     for number in range(max(len(frames), len(palettes) if variations else 0)):
         data = frames[min(number, len(frames) - 1)][: width * height * bits // 8]  # format 4 also holds smaller levels
         if len(data) != width * height * bits // 8:
-            raise SourceError(f"texture {index}: frame {number} is too short")
+            raise SourceError(f"texture {name}: frame {number} is too short")
         if bits == 16:
             colors = [rgba(w) for w in struct.unpack(f">{width * height}H", data)]
         else:
@@ -123,10 +127,10 @@ def read_texture(cart: Cart, index: int) -> Texture:
             palette = [rgba(w) for w in struct.unpack(f">{len(palette_raw) // 2}H", palette_raw)]
             picks = data if bits == 8 else bytes(n for b in data for n in (b >> 4, b & 15))
             if max(picks) >= len(palette):
-                raise SourceError(f"texture {index}: a pixel is outside its palette")
+                raise SourceError(f"texture {name}: a pixel is outside its palette")
             colors = [palette[p] for p in picks]
         cutout = cutout or any(c[3] < 255 for c in colors)
         images.append(png(width, height, b"".join(colors)))
     if not images:
-        raise SourceError(f"texture {index} has no frame")
+        raise SourceError(f"texture {name} has no frame")
     return Texture(width, height, images, "variations" if variations else "frames", cutout, row)

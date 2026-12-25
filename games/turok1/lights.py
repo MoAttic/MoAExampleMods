@@ -15,6 +15,7 @@ from typing import Any
 from core import SourceError, n64fog
 from core.files import json_bytes
 from core.pack import Pack
+from games.turok1 import sky
 from games.turok1.level import ARCHIVE
 from games.turok1.level.rom import LEVELS, Cart, kids, read_level
 from games.turok1.level.scene import METRES
@@ -49,7 +50,7 @@ def _level_files(pack: Pack, to: str) -> tuple[str, dict[str, Any], bytes]:
 
 
 def lights(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
-    """Writes lights.json and atmosphere.json. The overlay names a region info and authors the dynamic rig."""
+    """Writes lights.json, atmosphere.json and the clouds. The overlay names a region info and authors the dynamic rig."""
     spec = json.loads(data)
     if set(spec) != {"region_info", "dynamic"}:
         raise SourceError(f"{entry['file']}: needs region_info and dynamic, and holds {sorted(spec)}")
@@ -59,13 +60,16 @@ def lights(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     if not isinstance(number, int) or not 0 <= number < len(infos):
         raise SourceError(f"{entry['file']}: there is no region info {number!r}")
     archive, row = cart.member(LEVELS, ARCHIVE)
-    rig, air = authentic(infos[number], kids(archive)[0])
+    parts = kids(archive)
+    rig, air = authentic(infos[number], parts[0])
     base, level, collision = _level_files(pack, entry["to"])
     mood = {"dynamic": spec["dynamic"], "authentic": rig, "atmosphere": air}
     rigs, atmosphere = light_rig.propose(level, collision, mood)
     sources = [{"overlay": f"overlays/{pack.id}/{entry['file']}"}, row]
     pack.add(f"{base}/lights.json", json_bytes(rigs), sources)
     pack.add(f"{base}/atmosphere.json", json_bytes(atmosphere), sources)
+    if sky.clouds(infos[number]):
+        sky.add(pack, base, parts[5], row, sources)
 
 
 def camera(pack: Pack, entry: dict[str, Any], data: bytes) -> None:

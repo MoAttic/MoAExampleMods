@@ -10,10 +10,12 @@ from typing import Any
 
 from core import SourceError
 from core.files import INDICES, Glb
-from core.pack import read_overlays
-from core.schema import check, check_pack_file
+from core.image import Source
+from core.pack import Pack, read_overlays
+from core.schema import check, check_pack_file, load
 from games import turok1
-from games.turok1 import lights
+from games.turok1 import lights, sky
+from tests.test_turok1_level import texture
 from tools import light_rig, sight
 
 # A dry square at the origin and a wet one 100 metres east.
@@ -193,6 +195,18 @@ class Authentic(unittest.TestCase):
         self.assertAlmostEqual(13.07, air["underwater"]["near"])
         with self.assertRaises(SourceError):
             lights.fog(self.INFO[:16] + bytes(56), False)
+
+    def test_the_region_turns_the_clouds_on_and_the_archive_holds_their_texture(self) -> None:
+        self.assertFalse(sky.clouds(self.INFO))
+        self.assertTrue(sky.clouds(self.INFO[:52] + b"\x40\x10\x00\x01" + bytes(16)))
+        source = Source(b"", {"kind": "n64-z64", "size": 0, "sha256": "0" * 64, "serial": "NTST", "revision": 0})
+        pack = Pack("turok1", source, "turok1", "1")
+        sky.add(pack, "levels/turok1/l01", texture(4, 1), {"index": 4}, [{"index": 4}])
+        self.assertIn("textures/turok1/sky_0004.png", pack.files)
+        document = json.loads(pack.files["levels/turok1/l01/sky.json"])
+        check(document, load("sky"))
+        self.assertEqual([0.2304, 0.4608], document["drift"])
+        self.assertEqual([(6.8403, 13.6533), (4.1779, 27.3067)], [(v["height"], v["tile"]) for v in document["layers"]])
 
     def test_the_dispatcher_refuses_an_unknown_target(self) -> None:
         with self.assertRaises(SourceError):

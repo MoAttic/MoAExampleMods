@@ -19,7 +19,7 @@ TYPES: dict[str, Any] = {"object": dict, "array": list, "string": str, "number":
 PACK_FILES = (  # the JSON files of a pack: folder, pack id, then the file, which is named after its schema
     r"data/[^/]+/(pack|extract-manifest|cue-table)\.json",
     r"data/[^/]+/[^/]+/(rig|ragdoll|clips)\.json",
-    r"levels/[^/]+/[^/]+/(level|spawns|waypoints|lights|light_scene|atmosphere|camera_tour)\.json",
+    r"levels/[^/]+/[^/]+/(level|spawns|waypoints|lights|light_scene|atmosphere|sky|camera_tour)\.json",
 )
 
 
