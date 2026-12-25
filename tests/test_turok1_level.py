@@ -7,6 +7,7 @@ import unittest
 from unittest import mock
 
 from core import SourceError
+from core.catalog import Fighter
 from core.files import png
 from core.image import Source
 from core.pack import Pack, sha256
@@ -97,7 +98,7 @@ class Converted(unittest.TestCase):
         return self.pack.files[f"levels/turok1/{level}/{name}"]
 
     def test_both_arenas_and_every_texture_frame_are_in_the_pack(self) -> None:
-        self.assertEqual([a["id"] for a in self.arenas], ["l01", "l01-pools"])
+        self.assertEqual([a.id for a in self.arenas], ["l01", "l01-pools"])
         frames = [p for p in self.pack.files if p.startswith("textures/")]
         self.assertEqual(frames, ["textures/turok1/0000_00.png", "textures/turok1/0000_01.png"])
         self.pack.finish()
@@ -137,10 +138,10 @@ class Converted(unittest.TestCase):
 
 class Composed(unittest.TestCase):
     def test_the_pack_lists_the_arenas_and_the_character(self) -> None:
-        entry = {"id": "hero", "title": "Hero", "model": "models/turok1/hero.glb", "icon": "textures/turok1/0001.png"}
+        entry = Fighter("hero", "Hero", "models/turok1/hero.glb", ("idle_breath",), "textures/turok1/0001.png")
         pack = Pack(converter.PACK_ID, cartridge(), "turok1", "1")
 
-        def character(target: Pack) -> dict[str, str]:
+        def character(target: Pack) -> Fighter:
             target.add("models/turok1/hero.glb", b"model", [target.source.span(0, 64, slot=0)])
             return entry
 
@@ -149,7 +150,9 @@ class Composed(unittest.TestCase):
         add.assert_called_once_with(pack)
         pack.finish()  # the manifest is checked against its schema here
         document = json.loads(pack.files["data/turok1/pack.json"])
-        self.assertEqual((document["characters"], [a["id"] for a in document["arenas"]]), ([entry], ["l01", "l01-pools"]))
+        self.assertEqual([{"id": "hero", "title": "Hero", "order": 0, "model": entry.model, "moves": ["idle_breath"],
+                           "portrait": entry.portrait}], document["characters"])
+        self.assertEqual([("l01", 0), ("l01-pools", 1)], [(a["id"], a["order"]) for a in document["arenas"]])
 
 
 class Rules(unittest.TestCase):

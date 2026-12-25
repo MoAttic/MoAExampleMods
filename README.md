@@ -27,8 +27,14 @@ python3 -m install --pack <id> --source <your ROM or disc> --user <the MonkeyWar
 
 ## Clips
 
-Every figure holds the 13 clips of `schemas/defs.json`, and a pack that lacks one is refused. The `clip-patch` overlay of
-a figure sets a two hand weapon hold on every clip but `death` and adds the clips the source does not have.
+A figure may lack any of the 13 clips of `schemas/defs.json`. Its entry in `pack.json` lists the moves that it has, and the
+game holds the first one for each that it lacks. The `clip-patch` overlay of a figure sets a two hand weapon hold on every clip but `death` and adds the clips the source does not have.
+
+## The contract
+
+`core/catalog.py` holds the types that every part of an as is export shares. `games/<game>/layout.py` holds the one data row
+of a cartridge. `pack.json` has the schema `motech.pack/2` and lists each fighter and arena in menu order. It shows
+everything at once. A pack may bring `unlocks`, steps that open its own fighters, arenas and weapons one after another.
 
 ## Light
 

@@ -9,6 +9,7 @@ game hides is solid and not drawn.
 from typing import Any
 
 from core import SourceError
+from core.catalog import Arena
 from core.files import json_bytes, png
 from core.image import Source
 from core.pack import Pack
@@ -64,7 +65,7 @@ def add_textures(pack: Pack, batches: list[Any]) -> dict[int, scene.Picture]:
     return out
 
 
-def convert(source: Source, pack: Pack) -> list[dict[str, Any]]:
+def convert(source: Source, pack: Pack) -> list[Arena]:
     archives = [rom.read_archive(source, number) for number in ARCHIVES]
     sealed = seam_rows(archives)
     statics = [s for s in joined([a.statics for a in archives]) if s not in sealed]
@@ -145,4 +146,4 @@ def convert(source: Source, pack: Pack) -> list[dict[str, Any]]:
     pack.add(f"{base}/level.glb", scene.level_glb(placed, pictures), drawn)
     pack.add(f"{base}/collision.bin", scene.mtlm(walls), drawn)
     pack.add(f"{base}/level.json", json_bytes(document), [*drawn, actors.source])
-    return [{"id": ARENA, "title": TITLE, "level": f"{base}/level.json", "modes": ["frag"]}]
+    return [Arena(ARENA, TITLE, f"{base}/level.json")]

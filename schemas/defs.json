@@ -7,6 +7,8 @@
  "quat": {"type": "array", "items": {"type": "number", "minimum": -1, "maximum": 1}, "minItems": 4, "maxItems": 4},
  "tag": {"type": "string", "enum": ["tag_weapon", "tag_muzzle", "tag_head", "tag_chest", "tag_flag"]},
  "clip": {"type": "string", "enum": ["portrait", "idle_breath", "run", "run_back", "strafe_left", "strafe_right", "jump", "climb", "swim_idle", "swim_forward", "shoot", "pain", "death"]},
+ "move": {"type": "string", "pattern": "portrait|idle_breath|run|run_back|strafe_left|strafe_right|jump|climb|swim_idle|swim_forward|shoot|pain|death|move-[0-9]{4}", "description": "a clip name, or the number of a source move that has no name"},
+ "order": {"type": "integer", "minimum": 0, "maximum": 65535, "description": "the place in the menu, used once in its list"},
  "cue": {"type": "string", "enum": ["footstep", "jump", "land", "shoot", "pain", "death", "gib", "idle", "select", "swim", "splash", "ambient", "water", "door", "lift", "portal", "pickup", "hazard"]},
  "fog": {"type": "object", "additionalProperties": false, "required": ["color", "near", "far"], "properties": {
   "color": {"$ref": "vec3"}, "near": {"type": "number", "minimum": 0}, "far": {"type": "number", "minimum": 0}}},

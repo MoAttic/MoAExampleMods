@@ -6,6 +6,7 @@ import unittest
 from unittest import mock
 
 from core import SourceError, n64gfx
+from core.catalog import Fighter
 from core.pack import Pack
 from games.turok1 import character as first
 from tests import figures
@@ -75,8 +76,8 @@ class FirstCharacter(unittest.TestCase):
 
     def test_add_writes_every_file_of_the_character(self) -> None:
         entry = first.add(self.pack)
-        self.assertEqual({"id": "turok", "title": "Turok", "model": "models/fixture/turok.glb",
-                          "icon": "images/fixture/turok.png"}, entry)
+        self.assertEqual(Fighter("turok", "Turok", "models/fixture/turok.glb", ("idle_breath", "run"),
+                                 "images/fixture/turok.png"), entry)
         base = "data/fixture/turok"
         rig, ragdoll, clips = (json.loads(self.pack.files[f"{base}/{n}.json"]) for n in ("rig", "ragdoll", "clips"))
         self.assertEqual([-1, 0], [j["parent"] for j in rig["joints"]])

@@ -1,11 +1,27 @@
-{"type": "object", "additionalProperties": false, "required": ["schema", "id", "kind", "title", "characters", "arenas"], "properties": {
- "schema": {"const": "motech.pack/1"}, "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,64}"},
+{"type": "object", "additionalProperties": false, "required": ["schema", "id", "kind", "title", "characters", "arenas", "weapons"], "properties": {
+ "schema": {"const": "motech.pack/2"}, "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,64}"},
  "kind": {"type": "string", "enum": ["rompack", "modpak"]},
  "characters": {"type": "array", "items": {"type": "object", "additionalProperties": false,
-  "required": ["id", "title", "model", "icon"], "properties": {
-  "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,32}"}, "model": {"$ref": "path"}, "icon": {"$ref": "path"}}}},
+  "required": ["id", "title", "order", "model", "moves"], "properties": {
+  "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,32}"}, "order": {"$ref": "order"}, "model": {"$ref": "path"},
+  "moves": {"type": "array", "minItems": 1, "items": {"$ref": "move"}}, "portrait": {"$ref": "path"}}}},
  "arenas": {"type": "array", "items": {"type": "object", "additionalProperties": false,
-  "required": ["id", "title", "level", "modes"], "properties": {
-  "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,32}"}, "level": {"$ref": "path"},
-  "modes": {"type": "array", "minItems": 1, "items": {"type": "string", "enum": ["frag"]}}}}}
+  "required": ["id", "title", "order", "level", "modes"], "properties": {
+  "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,32}"}, "order": {"$ref": "order"}, "level": {"$ref": "path"},
+  "portrait": {"$ref": "path"},
+  "modes": {"type": "array", "minItems": 1, "items": {"type": "string", "enum": ["frag"]}}}}},
+ "weapons": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+  "required": ["id", "title", "order", "model"], "properties": {
+  "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,32}"}, "order": {"$ref": "order"}, "model": {"$ref": "path"},
+  "portrait": {"$ref": "path"}}}},
+ "unlocks": {"type": "array", "minItems": 1,
+  "description": "A pack without this field is open. Each step opens entries of this pack, and an entry that no step names is open.",
+  "items": {"type": "object", "additionalProperties": false, "required": ["id", "title", "needs", "opens"], "properties": {
+  "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,64}"},
+  "needs": {"type": "object", "additionalProperties": false, "required": ["count", "of"], "properties": {
+   "of": {"type": "string", "enum": ["wins", "frags", "matches"], "description": "counted in matches with a fighter or an arena of this pack"},
+   "count": {"type": "integer", "minimum": 1, "maximum": 10000}, "after": {"$ref": "id"}}},
+  "opens": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false,
+   "required": ["list", "id"], "properties": {
+   "list": {"type": "string", "enum": ["characters", "arenas", "weapons"]}, "id": {"$ref": "id"}}}}}}}
 }}

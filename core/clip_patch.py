@@ -18,6 +18,7 @@ from itertools import pairwise
 from typing import Any
 
 from core import SourceError
+from core.catalog import refresh_moves
 from core.files import json_bytes
 from core.hold import facings, held, palms, seat
 from core.n64gfx import Quat, Vec
@@ -164,3 +165,4 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
                           (f"{base}/rig.json", json_bytes(rig))):
         pack.files[path] = content
         pack.sources[path] = [*pack.sources[path], source]
+    refresh_moves(pack, base.rsplit("/", 1)[1])

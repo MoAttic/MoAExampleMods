@@ -135,7 +135,7 @@ class Arena(unittest.TestCase):
         cls.level = json.loads(cls.pack.files["levels/turok3/c2/level.json"])
 
     def test_one_arena_of_both_archives_with_shared_rows_once(self) -> None:
-        self.assertEqual([a["id"] for a in self.arenas], ["c2"])
+        self.assertEqual([a.id for a in self.arenas], ["c2"])
         self.assertEqual(len(self.level["instances"]), 4)  # type: ignore[arg-type]
         self.assertEqual(len(self.level["pickups"]), 1)  # type: ignore[arg-type]
         nodes = glb_document(self.pack.files["levels/turok3/c2/level.glb"])["nodes"]

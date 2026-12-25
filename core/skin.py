@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from core import SourceError
+from core.catalog import Fighter
 from core.files import INDICES, Glb, json_bytes, png
 from core.n64gfx import Batch, Corner, Place, Quat, Vec, unit
 from core.pack import Pack
@@ -373,7 +374,7 @@ def repivot(figure: Figure, stray: str, twin: str) -> None:
         ]
 
 
-def write(pack: Pack, figure: Figure, sources: list[dict[str, Any]]) -> dict[str, Any]:
+def write(pack: Pack, figure: Figure, sources: list[dict[str, Any]]) -> Fighter:
     """Adds the files of the figure to the pack and returns its entry for pack.json."""
     if figure.stray is not None:
         repivot(figure, *figure.stray)
@@ -408,4 +409,4 @@ def write(pack: Pack, figure: Figure, sources: list[dict[str, Any]]) -> dict[str
         (icon, png(ICON, ICON, picture(figure, parts, head))),
     ):
         pack.add(path, data, sources)
-    return {"id": figure.id, "title": figure.title, "model": mesh, "icon": icon}
+    return Fighter(figure.id, figure.title, mesh, tuple(row["name"] for row in track_list["clips"]), icon)

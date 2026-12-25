@@ -9,6 +9,7 @@ import struct
 from typing import Any
 
 from core import SourceError, n64gfx, skin
+from core.catalog import Fighter
 from core.image import Source
 from core.n64gfx import Batch, Corner
 from core.pack import Pack
@@ -130,7 +131,7 @@ def figure(source: Source) -> tuple[skin.Figure, list[dict[str, Any]]]:
     ), rows
 
 
-def add(pack: Pack) -> dict[str, Any]:
+def add(pack: Pack) -> Fighter:
     """Adds Turok to the pack and returns the entry for its pack.json."""
     made, rows = figure(pack.source)
     return skin.write(pack, made, rows)

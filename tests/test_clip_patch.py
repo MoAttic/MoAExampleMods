@@ -13,8 +13,7 @@ from core.hold import held, palms, seat
 from core.n64gfx import Batch, Corner
 from core.pack import Pack, read_overlays
 from core.schema import check
-from core.skin import CLIPS, inverse, rotate, world
-from install import require_clips
+from core.skin import inverse, rotate, world
 from tests import figures
 
 STILL = (0.0, 0.0, 0.0, 1.0)
@@ -82,6 +81,8 @@ def pack() -> Pack:
               for n, p, (at, turn) in zip(NAMES, PARENTS, REST, strict=True)]
     tags = [{"tag": t, "joint": "hand_r", "position": [0, 0, 0], "rotation": list(STILL)}
             for t in ("tag_weapon", "tag_muzzle")]
+    fighter = {"id": "a", "title": "A", "order": 0, "model": "models/fixture/a.glb", "moves": ["idle_breath", "run", "death"]}
+    out.files["data/fixture/pack.json"] = json.dumps({"characters": [fighter], "arenas": []}).encode()
     for name, content in (("clips.bin", data), ("clips.json", json.dumps(listing).encode()),
                           ("rig.json", json.dumps({"joints": joints, "tags": tags}).encode())):
         out.files[f"data/fixture/a/{name}"] = content
@@ -231,12 +232,12 @@ class Patch(Close):
         with self.assertRaises(SourceError):
             clip_patch.apply(pack(), {**ENTRY, "base": {"path": "source"}}, patch())
 
-    def test_a_figure_that_lacks_a_clip_stops_the_pack(self) -> None:
+    def test_the_listing_names_the_authored_clip_too(self) -> None:
         made = pack()
-        with self.assertRaisesRegex(SourceError, "swim_idle"):
-            require_clips(made)
-        made.files["data/fixture/a/clips.json"] = json.dumps({"clips": [{"name": n} for n in CLIPS]}).encode()
-        require_clips(made)
+        clip_patch.apply(made, ENTRY, patch())
+        listing = json.loads(made.files["data/fixture/pack.json"])
+        names = [row["name"] for row in json.loads(made.files["data/fixture/a/clips.json"])["clips"]]
+        self.assertEqual((4, names), (len(names), listing["characters"][0]["moves"]))
 
 
 class Stray(Close):

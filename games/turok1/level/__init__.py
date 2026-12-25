@@ -5,15 +5,17 @@
 
 from typing import Any
 
+from core.catalog import Arena
 from core.files import json_bytes
 from core.image import Source
 from core.pack import Pack
+from games.turok1.layout import LAYOUT
 from games.turok1.level.ground import Box, collision, pools
 from games.turok1.level.rom import Cart, Level, read_level, read_warps
 from games.turok1.level.scene import METRES, Library, Skin, level_glb
 
-PACK_ID = "turok1"
-SOURCES = frozenset({"0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"})  # NTUP revision 1
+PACK_ID = LAYOUT.pack
+SOURCES = frozenset({LAYOUT.sha256})
 ARCHIVE = 4
 ARENAS = (("l01", "Hub Ruins"), ("l01-pools", "Hub Ruins Pools"))
 
@@ -50,12 +52,12 @@ def level_json(level_id: str, surfaces: list[dict[str, object]], level: Level, w
     }
 
 
-def convert(source: Source, pack: Pack) -> list[dict[str, Any]]:
+def convert(source: Source, pack: Pack) -> list[Arena]:
     cart = Cart(source)
     level = read_level(cart, ARCHIVE)
     warps, warp_row = read_warps(cart, ARCHIVE)
     library = Library(cart, pack.id)
-    arenas = []
+    arenas: list[Arena] = []
     textures: set[Skin] = set()
     for level_id, title in ARENAS:
         chosen, box = set(range(len(level.triangles))), None
@@ -70,7 +72,7 @@ def convert(source: Source, pack: Pack) -> list[dict[str, Any]]:
         pack.add(f"{base}/collision.bin", mesh, [level.source])
         document = level_json(level_id, surfaces, level, warps, box)
         pack.add(f"{base}/level.json", json_bytes(document), [level.source, warp_row])
-        arenas.append({"id": level_id, "title": title, "level": f"{base}/level.json", "modes": ["frag"]})
+        arenas.append(Arena(level_id, title, f"{base}/level.json"))
     for skin in sorted(textures, key=lambda s: (s[0], s[1] or (0, 0))):
         texture = library.texture(skin)
         for path, image in zip(library.frame_paths(skin), texture.images, strict=True):

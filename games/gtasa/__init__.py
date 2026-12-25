@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from core import SourceError, clip_patch
+from core.catalog import add_listing
 from core.disc.chd import Chd
 from core.disc.iso9660 import Iso
-from core.files import json_bytes
 from core.image import Source
 from core.n64audio import cue_handler
 from core.pack import Converter, Handler, Pack, sha256
@@ -139,17 +139,11 @@ def smoke(files: Files, clips: dict[str, character.Motion]) -> Figure:
 def convert(source: Source, pack: Pack) -> None:
     if not isinstance(source, Disc):
         raise SourceError("this pack is made from a disc")
-    entries, rows = [], []
+    fighters = []
     for make in (player, smoke):  # CJ first
         files = Files(source.iso)
-        made = make(files, motions(files))
-        entries.append(write(pack, made, files.rows))
-        rows += files.rows
-    document = {
-        "schema": "motech.pack/1", "id": pack.id, "kind": "modpak", "title": "San Andreas", "characters": entries,
-        "arenas": [],
-    }
-    pack.add(f"data/{pack.id}/pack.json", json_bytes(document), [r for n, r in enumerate(rows) if r not in rows[:n]])
+        fighters.append(write(pack, make(files, motions(files)), files.rows))
+    add_listing(pack, "modpak", "San Andreas", fighters, [])
 
 
 def _banks(source: Source) -> Any:
@@ -159,4 +153,4 @@ def _banks(source: Source) -> Any:
 
 
 HANDLERS: dict[str, Handler] = {"cues": cue_handler(_banks), "clip-patch": clip_patch.apply}
-PACKS = {PACK_ID: Converter(PACK_ID, "2", "modpak", SOURCES, read, convert, HANDLERS)}
+PACKS = {PACK_ID: Converter(PACK_ID, "3", "modpak", SOURCES, read, convert, HANDLERS)}

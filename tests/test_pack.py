@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from core import SourceError, files, schema
+from core.catalog import Arena, add_listing
 from core.files import json_bytes
 from core.image import Source, load_n64
 from core.pack import Converter, Pack, apply_overlays, sha256
@@ -115,7 +116,12 @@ class Packs(Temporary):
         rom.write_bytes(made.cartridge())
         (user / "mods/fixture").mkdir(parents=True)
         (user / "mods/fixture/save.bin").write_bytes(b"mine")
-        converter = Converter("fixture", "1", "rompack", frozenset({made.source().identity["sha256"]}), load_n64, convert)
+
+        def listed(source: Source, pack: Pack) -> None:
+            convert(source, pack)
+            add_listing(pack, "rompack", "Fixture", [], [Arena("arena", "Arena", "levels/fixture/arena/collision.bin")])
+
+        converter = Converter("fixture", "1", "rompack", frozenset({made.source().identity["sha256"]}), load_n64, listed)
         write_overlay(self.root / "overlays")
         first, second = (build("fixture", converter, rom, self.root / "overlays") for _ in range(2))
         self.assertEqual(first, second)
