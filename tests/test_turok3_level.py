@@ -52,10 +52,10 @@ def model(texture: int = 0, collision: bytes = NONE, rise: float | None = None, 
     return make_set([EMPTY, mesh(texture, **shape), clips, EMPTY, collision])
 
 
-def static(thing: int, x: float, high: float = 100.0, y: float = 0, z: float = 0, scale: float = 1) -> bytes:
+def static(thing: int, x: float, high: float = 100.0, y: float = 0, z: float = 0, scale: float = 1, actor: int = 0) -> bytes:
     bounds = b"".join(struct.pack(">f", v)[:2] for v in (0, 0, 0, high * scale, 0, 100 * scale))
     place = struct.pack(">4x6f", x, y, z, scale, scale, scale)
-    return place + bounds + struct.pack(">HHHB4b5x", thing, 7, 0, 1, 0, 0, 0, 127)
+    return place + bounds + struct.pack(">HHHB4b5x", thing, 7, actor, 1, 0, 0, 0, 127)
 
 
 def instance(thing: int, actor: int, x: float, yaw: int = 0) -> bytes:
@@ -91,7 +91,7 @@ class Cart:
     def __init__(self, objects: list[bytes] | None = None, lift: bytes = platform(), high: float = 100) -> None:
         # Floors around both stops of the platform at x 1000, and around the top alone of the one at x 3000.
         floors = [static(0, x, high, y, -100, 3) for x, y in ((900, 10), (900, -40), (2900, 10))]
-        first = archive([static(0, 0, high), static(1, 200, high), *floors],
+        first = archive([static(0, 0, high), static(1, 200, high), *floors, static(0, 5000, high, actor=3)],
                         [instance(0, 0, 0, 16384), instance(2, 1, 1000), instance(3, 2, 0), instance(4, 1, 3000)],
                         [0, 1], [(0, 1)])
         second = archive([static(0, 0, high)], [instance(3, 2, 0)], [2], [(0, 0), (0, 5)])
@@ -100,7 +100,7 @@ class Cart:
                               model(rise=10)]
         player = struct.pack(">I68x", rom.PLAYER)
         banks = {"LEVELS": make_set([first, second]), "OBJECTS": make_set(objects), "TEXTURES": make_set([texture]),
-                 "ACTORS": make_set([player, lift, struct.pack(">I36x", 6)])}
+                 "ACTORS": make_set([player, lift, struct.pack(">I36x", 6), struct.pack(">2I", 0, rom.HIDDEN)])}
         data, self.places = bytearray(64), {}
         for name, bank in banks.items():
             self.places[name] = (len(data), len(data) + len(bank)) if name == "ACTORS" else len(data)
@@ -139,11 +139,11 @@ class Arena(unittest.TestCase):
         self.assertEqual(len(self.level["instances"]), 4)  # type: ignore[arg-type]
         self.assertEqual(len(self.level["pickups"]), 1)  # type: ignore[arg-type]
         nodes = glb_document(self.pack.files["levels/turok3/c2/level.glb"])["nodes"]
-        self.assertEqual(sum("mesh" in n for n in nodes), 7)  # five statics and two platforms
+        self.assertEqual(sum("mesh" in n for n in nodes), 7)  # five statics and two platforms, not the hidden one
 
     def test_floors_face_up_and_the_world_z_turns_over(self) -> None:
         walls = triangles(self.pack.files["levels/turok3/c2/collision.bin"])
-        self.assertEqual(len(walls), 10)  # four squares of scenery and the platform that stands still
+        self.assertEqual(len(walls), 12)  # five squares of scenery, one of them hidden, and the platform that stands still
         for a, b, c in walls:
             self.assertGreater(scene.normal(a, b, c)[1], 0)  # type: ignore[arg-type]
         self.assertAlmostEqual(min(p[2] for t in walls for p in t), -4)
@@ -192,7 +192,7 @@ class Refusals(unittest.TestCase):
 
     def test_a_seam_row_is_neither_drawn_nor_solid(self) -> None:
         pack, _ = Cart().convert(seam=((0, 0, (0.0, 0.0, 0.0)),))
-        self.assertEqual(len(triangles(pack.files["levels/turok3/c2/collision.bin"])), 8)  # 10 with the slab
+        self.assertEqual(len(triangles(pack.files["levels/turok3/c2/collision.bin"])), 10)  # 12 with the slab
         nodes = glb_document(pack.files["levels/turok3/c2/level.glb"])["nodes"]
         self.assertEqual(sum("mesh" in n for n in nodes), 6)  # 7 with the slab
 

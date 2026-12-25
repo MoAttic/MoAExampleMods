@@ -17,6 +17,9 @@ from core.sets import members, plain, spans, table
 LEVELS, OBJECTS, TEXTURES = 0x01C2A584, 0x00DD5A0C, 0x0170486C
 ACTORS = (0x016FFD4C, 0x017041DC)  # one packed set
 PARTS, PLAYER, PLATFORM = 15, 11, 2  # parts of a level, then actor types
+# The flag, in the second word of an actor, of scenery that is solid and never drawn. The game leaves it out when it lists
+# what to draw. Level makers stretched crates and beams into walls that a player can not see.
+HIDDEN = 0x1000
 TICKS = 15  # actor times are counted in fifteenths of a second
 FLAG_WORD, COLOUR_WORD = 1, 3  # words of a batch header: the mirror flag, and the colour of a batch without a texture
 REGION_STRIDE = 136  # part 1, table 0: one record of fog for each region
@@ -31,6 +34,7 @@ Triangle = tuple[Vec, Vec, Vec]
 @dataclass(frozen=True)
 class Static:
     object: int
+    actor: int
     position: Vec
     scale: Vec
     quat: tuple[int, int, int, int]
@@ -93,7 +97,8 @@ def read_archive(source: Source, number: int) -> Archive:
             x, y, z, a, b, c = struct.unpack_from(">6f", row, 4)
             bounds = tuple(struct.unpack(">f", row[at : at + 2] + bytes(2))[0] for at in range(0x1C, 0x28, 2))
             quat = struct.unpack_from(">4b", row, 0x2F)
-            statics.append(Static(struct.unpack_from(">H", row, 0x28)[0], (x, y, z), (a, b, c), quat, bounds))
+            thing, actor = struct.unpack_from(">H", row, 0x28)[0], struct.unpack_from(">H", row, 0x2C)[0]
+            statics.append(Static(thing, actor, (x, y, z), (a, b, c), quat, bounds))
         for row in _rows(items, 32):
             x, y, z, radius = struct.unpack_from(">4f", row, 4)
             thing, actor = struct.unpack_from(">H", row, 0x14)[0], struct.unpack_from(">H", row, 0x1C)[0]
@@ -122,6 +127,9 @@ class Actors:
     def __init__(self, source: Source) -> None:
         self.records = members(source.data[ACTORS[0] : ACTORS[1]])
         self.source = source.span(*ACTORS, slot=1)
+
+    def hidden(self, number: int) -> bool:
+        return bool(struct.unpack_from(">I", self.records[number], 4)[0] & HIDDEN)
 
     def read(self, number: int) -> Actor:
         record = self.records[number]

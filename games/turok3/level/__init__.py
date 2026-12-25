@@ -2,7 +2,8 @@
 
 `convert` adds the level, lift and texture files to a pack of id `turok3` and returns the arena entries of its pack.json.
 Scenery, instances and pickups that both archives hold at the same place stand in the arena once. A platform is a lift
-only when the scenery has a floor beside it at both stops. Any other stands still, solid, where it rests.
+only when the scenery has a floor beside it at both stops. Any other stands still, solid, where it rests. Scenery that the
+game hides is solid and not drawn.
 """
 
 from typing import Any
@@ -81,7 +82,7 @@ def convert(source: Source, pack: Pack) -> list[dict[str, Any]]:
     for thing in statics:
         matrix = scene.placement(thing)
         model = models[thing.object]
-        if model.batches:
+        if model.batches and not actors.hidden(thing.actor):
             placed.append(scene.Placed(thing.object, matrix, model.batches))
         for triangle, surface in model.solid:
             a, b, c = (scene.apply(matrix, p) for p in triangle)
