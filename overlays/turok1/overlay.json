@@ -34,7 +34,7 @@
   },
   {
    "file": "lights/l01.json",
-   "sha256": "45b406a429c795b3cacfa904c1d61a2585e1b8240f9f897adda0b5369b448fb8",
+   "sha256": "53a4a05a7dc1f0cf0ad2f9e657f8b7a916b854611051ac461ed27857907ae7f1",
    "kind": "seeded",
    "to": "levels/turok1/l01/lights.json",
    "base": {
@@ -44,7 +44,7 @@
   },
   {
    "file": "lights/l01-pools.json",
-   "sha256": "47477a946b285548176c1b55aadc6295b3059ce7987b75c7e7670e6f11c28b65",
+   "sha256": "a9810f4a1f46e981e4d3e7879252be9de76d29cbdfbd0054d7ec27d84462ca2b",
    "kind": "seeded",
    "to": "levels/turok1/l01-pools/lights.json",
    "base": {

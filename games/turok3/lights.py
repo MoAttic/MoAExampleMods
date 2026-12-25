@@ -18,7 +18,7 @@ from core.files import json_bytes
 from core.pack import Pack
 from games.turok3.level import ARCHIVES, rom
 from games.turok3.level.scene import METRES
-from tools import light_rig
+from tools import light_bake, light_rig
 
 NEAR = 16.0
 
@@ -51,10 +51,11 @@ def _level_files(pack: Pack, to: str) -> tuple[str, dict[str, Any], bytes]:
 
 
 def lights(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
-    """Writes lights.json and atmosphere.json. The overlay names a region record and authors the dynamic rig."""
+    """Writes lights.json and atmosphere.json, then the light scene with its bake. The overlay names a region record and
+    authors the lamps."""
     spec = json.loads(data)
-    if set(spec) != {"archive", "region", "dynamic"}:
-        raise SourceError(f"{entry['file']}: needs archive, region and dynamic, and holds {sorted(spec)}")
+    if set(spec) != {"archive", "region", "dynamic", "bake"}:
+        raise SourceError(f"{entry['file']}: needs archive, region, dynamic and bake, and holds {sorted(spec)}")
     archive, number = spec["archive"], spec["region"]
     if archive not in ARCHIVES:
         raise SourceError(f"{entry['file']}: the arena holds the archives {ARCHIVES} and not {archive!r}")
@@ -69,6 +70,7 @@ def lights(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     sources = [{"overlay": f"overlays/{pack.id}/{entry['file']}"}, row, pack.source.span(*rom.WORLD_LIGHT, slot=2)]
     pack.add(f"{base}/lights.json", json_bytes(rigs), sources)
     pack.add(f"{base}/atmosphere.json", json_bytes(atmosphere), sources)
+    light_bake.add(pack, base, spec["bake"], rigs, sources)
 
 
 def camera(pack: Pack, entry: dict[str, Any], data: bytes) -> None:

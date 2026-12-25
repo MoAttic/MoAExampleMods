@@ -32,7 +32,7 @@ class Authentic(unittest.TestCase):
             lights.authentic(REGION, BLOCK[:16] + bytes(8))
         with self.assertRaises(SourceError):
             lights.fog(REGION[:16] + bytes(120), False)
-        for spec in (b'{"archive": 18, "region": 0}', b'{"archive": 20, "region": 0, "dynamic": {}}'):
+        for spec in (b'{"archive": 18, "region": 0}', b'{"archive": 20, "region": 0, "dynamic": {}, "bake": {}}'):
             with self.assertRaises(SourceError):
                 lights.lights(None, {"file": "x.json"}, spec)  # type: ignore[arg-type]
         with self.assertRaises(SourceError):

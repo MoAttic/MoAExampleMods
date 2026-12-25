@@ -36,7 +36,8 @@ VEC3: dict[str, Any] = {"$ref": "vec3"}
 SEED = record(list={"type": "string", "enum": ["starts", "pickups", "instances", "nav"]},
               number={"type": "integer", "minimum": 0}, move=VEC3)
 SUN = record(color=VEC3, intensity=SIZE, direction=VEC3)
-LAMPS = record(color=VEC3, intensity=SIZE, range=SIZE, at={"type": "array", "maxItems": 32, "items": SEED})
+LAMPS = record(color=VEC3, intensity=SIZE, range=SIZE, shadow={"type": "boolean"},
+               at={"type": "array", "maxItems": 32, "items": SEED})
 DYNAMIC = record(ambient=VEC3, sun=SUN, fill=SUN, lamps=LAMPS,
                  water=record(height=SIZE, color=VEC3, intensity=SIZE, range=SIZE))
 ATMOSPHERE = {  # underwater is needed by a level with water, so it is checked against the level
@@ -95,11 +96,11 @@ def _sun(sun: dict[str, Any], shadow: bool) -> dict[str, Any]:
             "direction": [round(v / length, 5) for v in sun["direction"]]}
 
 
-def _point(position: Point, light: dict[str, Any], floor: Solid) -> dict[str, Any]:
+def _point(position: Point, light: dict[str, Any], floor: Solid, shadow: bool) -> dict[str, Any]:
     if not floor.blocks(position, (position[0], position[1] - DEEPEST, position[2])):
         raise SourceError(f"the lamp at {position} has no floor below it")
     return {"type": "point", "color": light["color"], "intensity": light["intensity"], "range": light["range"],
-            "shadow": False, "position": list(position)}
+            "shadow": shadow, "position": list(position)}
 
 
 def _water(level: dict[str, Any], mesh: Mesh, light: dict[str, Any]) -> list[Point]:
@@ -124,11 +125,11 @@ def propose(level: dict[str, Any], collision: bytes, mood: dict[str, Any]) -> tu
     dynamic, lamps, water = mood["dynamic"], mood["dynamic"]["lamps"], mood["dynamic"]["water"]
     floor = Solid(mesh.corners())
     lights = [_sun(dynamic["sun"], True), _sun(dynamic["fill"], False)]
-    lights += [_point(place(level, seed), lamps, floor) for seed in lamps["at"]]
+    lights += [_point(place(level, seed), lamps, floor, lamps["shadow"]) for seed in lamps["at"]]
     over = _water(level, mesh, water)
     if over and "underwater" not in mood["atmosphere"]:
         raise SourceError("the level has water, and the mood has no underwater fog")
-    lights += [_point(position, water, floor) for position in over]
+    lights += [_point(position, water, floor, False) for position in over]
     rigs = {"schema": "motech.lights/1", "authentic": mood["authentic"],
             "dynamic": {"ambient": dynamic["ambient"], "lights": lights}}
     return rigs, {"schema": "motech.atmosphere/1", **mood["atmosphere"]}

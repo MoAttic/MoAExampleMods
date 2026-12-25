@@ -52,7 +52,7 @@ def mood() -> dict[str, Any]:
             "atmosphere": {"fog": fog, "underwater": fog, "sampling": "three-point",
                            "sky": {"top": [0, 0, 0], "horizon": [0, 0, 0]}},
             "dynamic": {"ambient": [0.1, 0.1, 0.1], "sun": sun, "fill": sun,
-                        "lamps": {**light, "at": [seed("starts", 0, 0, 3, 1)]},
+                        "lamps": {**light, "shadow": True, "at": [seed("starts", 0, 0, 3, 1)]},
                         "water": {**light, "height": 1}}}
 
 
