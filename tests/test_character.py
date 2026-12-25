@@ -70,23 +70,7 @@ def first_model() -> bytes:
 
 class FirstCharacter(unittest.TestCase):
     def setUp(self) -> None:
-        names = ["chest", "head"]
-        bodies = [skin.Body("chest", 10), skin.Body("head", 2)]
-        patches = {"OBJECTS": 0x100, "TEXTURES": 0x2000, "OBJECT": 0, "CLIPS": {"idle_breath": 0, "run": 0},
-                   "JOINTS": names}
-        for name, value in patches.items():
-            patcher = mock.patch.object(first, name, value)
-            patcher.start()
-            self.addCleanup(patcher.stop)
-        real = skin.Figure
-
-        def small(*args: object, **fields: object) -> skin.Figure:
-            fields |= {"hand": "chest", "upper": names[1:], "lower": names[:1], "bodies": bodies}
-            return real(*args, **fields)  # type: ignore[arg-type]
-
-        patcher = mock.patch.object(skin, "Figure", small)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        figures.shrink(self, first, {"idle_breath": 0, "run": 0})
         self.pack = Pack("fixture", figures.cartridge(0x100, 0x2000, first_model()), "fixture", "1")
 
     def test_add_writes_every_file_of_the_character(self) -> None:

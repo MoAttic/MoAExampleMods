@@ -1,7 +1,11 @@
 """Synthetic model banks for the character tests, built in code."""
 
 import struct
+import unittest
+from types import ModuleType
+from unittest import mock
 
+from core import skin
 from core.image import Source
 from core.pack import sha256
 from tests.made import make_set
@@ -62,6 +66,24 @@ def cartridge(bank: int, textures: int, model: bytes) -> Source:
 
 
 CORNERS = [(-20, 0, 0), (20, 0, 0), (0, 0, 40)]
+
+
+def shrink(test: unittest.TestCase, module: ModuleType, clips: dict[str, int]) -> None:
+    """Points a character module at a synthetic image with the two joints chest and head."""
+    names = ["chest", "head"]
+    real = skin.Figure
+
+    def small(*args: object, **fields: object) -> skin.Figure:
+        fields |= {"hand": "chest", "upper": names[1:], "lower": names[:1]}
+        fields["bodies"] = [skin.Body("chest", 10), skin.Body("head", 2)]
+        return real(*args, **fields)  # type: ignore[arg-type]
+
+    patches = [mock.patch.object(skin, "Figure", small)]
+    values = {"OBJECTS": 0x100, "TEXTURES": 0x2000, "OBJECT": 0, "CLIPS": clips, "JOINTS": names}
+    patches += [mock.patch.object(module, name, value) for name, value in values.items()]
+    for patcher in patches:
+        patcher.start()
+        test.addCleanup(patcher.stop)
 
 
 def head() -> bytes:

@@ -22,9 +22,9 @@ JOINTS = (  # noqa: SIM905
     "clavicle_l upper_arm_l forearm_l hand_l clavicle_r upper_arm_r forearm_r hand_r neck head crest crest_l crest_r "
     "crest_top crest_end braid_r_a braid_r_b braid_r_c braid_r_d braid_r_e braid_l_a braid_l_b braid_l_c braid_l_d braid_l_e"
 ).split()
-# Canonical name to source clip, chosen by eye from drawings of all 16. This object has no clip that strafes, crouches or
-# shoots, so those names are left out.
+# Canonical name to source clip, chosen by eye from drawings of all 16. MISSING names the clips this object does not have.
 CLIPS = {"portrait": 12, "idle_breath": 12, "run": 14, "jump": 13, "pain": 11, "death": 1}
+MISSING = ("strafe_left", "strafe_right", "crouch", "shoot")
 
 
 def stream(data: bytes, channels: int) -> list[list[int]]:
