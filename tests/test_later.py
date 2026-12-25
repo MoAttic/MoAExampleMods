@@ -9,7 +9,8 @@ from games import turok1, turok2, turok3
 from tests import figures
 from tests.made import make_set
 
-BODY = bytes.fromhex("400020028022400120018022 0000".replace(" ", ""))
+# Joint 0 takes one vertex into slot 0, joint 1 takes two into slots 1 and 2, then one triangle.
+BODY = bytes.fromhex("400020014001202280220000")
 
 
 def model(second: bool) -> bytes:

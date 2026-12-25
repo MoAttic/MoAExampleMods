@@ -297,7 +297,10 @@ def picture(figure: Figure, parts: list[Part], focus: list[Vec], size: int = ICO
     """RGBA pixels of the parts seen from the front, framed on `focus`, lit by their normals."""
     low = [min(p[k] for p in focus) for k in range(3)]
     high = [max(p[k] for p in focus) for k in range(3)]
-    scale = size * 0.9 / max(high[0] - low[0], high[1] - low[1])
+    extent = max(high[0] - low[0], high[1] - low[1])
+    if not extent:
+        raise SourceError("the points to frame have no size")
+    scale = size * 0.9 / extent
     middle = (low[0] + high[0]) / 2, (low[1] + high[1]) / 2
     color, depth = bytearray(4 * size * size), [-math.inf] * (size * size)
     light = (0.4, 0.5, 0.77)

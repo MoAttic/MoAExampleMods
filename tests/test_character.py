@@ -5,7 +5,7 @@ import struct
 import unittest
 from unittest import mock
 
-from core import SourceError, n64gfx, skin
+from core import SourceError, n64gfx
 from core.pack import Pack
 from games.turok1 import character as first
 from tests import figures
