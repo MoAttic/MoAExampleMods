@@ -10,7 +10,7 @@ from pathlib import Path
 from core import SourceError
 from core.image import Source
 from core.n64audio import CUES, Bank, Effects, Voice, cue_handler, vadpcm
-from core.pack import Pack, apply_overlays, read_overlays, sha256
+from core.pack import Pack, read_overlays, sha256
 from games.turok1.audio import Voices
 from install import converters
 from tests.made import make_set, source
@@ -156,7 +156,8 @@ class Catalogs(unittest.TestCase):
             made = Source(b"x", {"kind": "n64-z64", "size": 1, "sha256": sha})
             pack = Pack(name, made, "test", "1")
             handle = cue_handler(lambda s: (None, None))  # type: ignore[arg-type,return-value]
-            apply_overlays(pack, OVERLAYS / name, {"cues": handle})
+            for entry, data in entries:  # the other kinds need the converted files of the real source
+                handle(pack, entry, data)
             self.assertEqual(json.loads(pack.files[f"data/{name}/cue-table.json"])["cues"], [])
             pack.finish()
             self.assertTrue(all(sha256(data) == entry["sha256"] for entry, data in entries))
