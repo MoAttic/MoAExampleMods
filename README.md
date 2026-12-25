@@ -30,6 +30,13 @@ python3 -m install --pack <id> --source <your ROM or disc> --user <the MonkeyWar
 Every figure holds the 13 clips of `schemas/defs.json`, and a pack that lacks one is refused. The `clip-patch` overlay of
 a figure sets a two hand weapon hold on every clip but `death` and adds the clips the source does not have.
 
+## Light
+
+A level with a `bake` in its light overlay gets its light baked while the pack is built, with rays in plain Python. The
+bake reads `light_scene.bin` and `light_scene.json`: triangles, instances, materials and lamps in the layout that a ray
+tracing renderer needs. It writes `<level>_lightmap.png` and `lightmap.bin`, the place of each corner in it. A person sets
+the lamps. The exposure comes from the light of the cartridge, so a dark level stays dark.
+
 ## Rules for a converter
 
 - Take every byte range through `Source.span`, so the manifest shows where each file came from.
