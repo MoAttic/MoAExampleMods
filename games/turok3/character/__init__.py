@@ -70,7 +70,7 @@ def figure(source: Source) -> tuple[skin.Figure, list[dict[str, Any]]]:
             )),
         ],
     )
-    skin.keep_shoulders(made)
+    skin.keep_shoulder(made, "l")  # the right ring covers its own shoulder and stays on the arm
     return made, rows
 
 

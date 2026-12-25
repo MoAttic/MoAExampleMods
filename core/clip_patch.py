@@ -6,7 +6,7 @@ weapon tags of the rig to match. See core.hold.
 The game takes the rest pose of a figure from frame 0 of idle_breath, and binds its model and ragdoll to it. So the
 model, the rig joints and the ragdoll lengths move into the held pose too.
 
-Each `adjust` adds its keys to a clip the figure has, over the held frames.
+Each `adjust` adds its keys to a clip the figure has, before the hold.
 
 Then each authored clip repeats the frames of the clip `over`, backwards when `backward` is set, and adds its keys. It
 is made over the held clip, so it carries the weapon too. An overlay holds only keys that a person wrote. A key is
@@ -220,6 +220,14 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     if model not in pack.files:
         raise SourceError(f"{entry['file']}: the hold reads the palms from {model}, which the pack lacks")
     grasp = palms(pack.files[model], parents, names, rest, hold["carried"])
+    # Added motion goes into the source frames before the hold, so the hold keeps the weapon level through it. They are
+    # read here and written last, so an authored clip that repeats the frames of one does not carry the motion.
+    if unknown := {change["clip"] for change in spec["adjust"]} - set(rows):
+        raise SourceError(f"{entry['file']}: the figure lacks the clips {sorted(unknown)} to adjust")
+    moved = {change["clip"]: patched(parents, names, _frames(body, rows[change["clip"]], len(names)),
+                                     {"name": change["clip"], "frames": rows[change["clip"]]["frames"], "plant": [],
+                                      "joints": change["joints"]})
+             for change in spec["adjust"]}
     for name, row in rows.items():
         if name not in hold["keep"]:
             frames = [held(parents, names, rest, pose, grasp, hold, name in hold["square"]) for pose in _frames(body, row, len(names))]
@@ -241,15 +249,11 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
         body += _packed(patched(parents, names, _frames(body, over, len(names)), clip))
         rows[name] = row
         listing["clips"].append(row)
-    # Added motion comes last, so an authored clip that repeats the frames of one does not carry it.
-    for change in spec["adjust"]:
-        name = change["clip"]
-        if name not in rows:
-            raise SourceError(f"{entry['file']}: {name} is a clip the figure lacks")
+    for name, frames in moved.items():
+        if name not in hold["keep"]:
+            frames = [held(parents, names, rest, pose, grasp, hold, name in hold["square"]) for pose in frames]
         row = rows[name]
-        moved = patched(parents, names, _frames(body, row, len(names)),
-                        {"name": name, "frames": row["frames"], "plant": [], "joints": change["joints"]})
-        body[row["offset"] : row["offset"] + 28 * len(names) * row["frames"]] = _packed(moved)
+        body[row["offset"] : row["offset"] + 28 * len(names) * row["frames"]] = _packed(frames)
     struct.pack_into("<I", body, 12, len(listing["clips"]))
     source = {"overlay": f"overlays/{pack.id}/{entry['file']}"}
     for path, content in ((tracks, bytes(body)), (f"{base}/clips.json", json_bytes(listing)),

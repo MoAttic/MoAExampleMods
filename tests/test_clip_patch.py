@@ -240,6 +240,14 @@ class Patch(Close):
         self.assert_near(leaned, tuple(frames(made, "idle_breath")[0][1][1]))
         self.assert_near(STILL, frames(made, "climb")[0][1][1])
 
+    def test_the_weapon_stays_level_through_added_motion(self) -> None:
+        made = pack()
+        spec = json.loads(patch([clip(joints={})]))
+        spec["adjust"] = [{"clip": "idle_breath", "joints": {"chest": [[0, -15, 0, 0]]}}]
+        clip_patch.apply(made, ENTRY, json.dumps(spec).encode())
+        adjusted, authored = (world(PARENTS, frames(made, name)[0]) for name in ("idle_breath", "climb"))
+        self.assert_near(tuple(authored[4][1]), tuple(adjusted[4][1]))
+
     def test_the_weapon_tags_sit_in_the_right_palm_with_the_axes_of_the_model(self) -> None:
         made = pack()
         clip_patch.apply(made, ENTRY, patch())
