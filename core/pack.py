@@ -60,6 +60,8 @@ class Pack:
         """Writes the manifest. It names no time, host, user or folder, so equal input gives an equal pack."""
         tree = hashlib.sha256()
         for path in sorted(self.files):
+            if path.endswith(".json"):
+                check_pack_file(path, self.files[path])  # an overlay may have rewritten it after `add` checked it
             tree.update(path.encode() + b"\0" + hashlib.sha256(self.files[path]).digest())
         manifest = {
             "schema": "modinstaller.extract-manifest/1", "converter": self.converter, "source": self.source.identity,

@@ -99,6 +99,17 @@ class Packs(Temporary):
         with self.assertRaisesRegex(SourceError, "stray"):
             apply_overlays(pack, good, {})
 
+    def test_a_file_that_an_overlay_breaks_stops_the_pack(self) -> None:
+        def broken(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
+            pack.files[entry["to"]] = json_bytes(json.loads(data) | {"loop": 1})
+
+        pack = Pack("fixture", made.source(), "fixture", "1")
+        convert(pack.source, pack)
+        pack.add("levels/fixture/arena/camera_tour.json", json_bytes(TOUR), [{"slot": 0}])
+        apply_overlays(pack, write_overlay(self.root, kind="clip-patch"), {"clip-patch": broken})
+        with self.assertRaisesRegex(SourceError, r"camera_tour\.json\.loop"):
+            pack.finish()
+
     def test_build_and_install_give_one_archive_and_touch_nothing_else(self) -> None:
         rom, user = self.root / "rom.z64", self.root / "user"
         rom.write_bytes(made.cartridge())
