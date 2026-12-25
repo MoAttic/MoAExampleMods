@@ -193,8 +193,8 @@ class Window:
 @dataclass(frozen=True)
 class Corner:
     joint: int
-    position: tuple[int, int, int]
-    normal: tuple[int, int, int]
+    position: Vec  # whole numbers as stored, any number once a rest pose moved them
+    normal: Vec
     uv: tuple[float, float]  # texels
 
 
@@ -215,10 +215,13 @@ def texels(st: tuple[int, int], scale: int) -> tuple[float, float]:
     return st[0] / 32 * (scale >> 16) / 65536, st[1] / 32 * (scale & 0xFFFF) / 65536
 
 
-def later_batches(block: list[Vertex], commands: list[bytes], flag_word: int) -> list[Batch]:
+def later_batches(
+    block: list[Vertex], commands: list[bytes], flag_word: int, colour_word: int | None = None
+) -> list[Batch]:
     """The batches of one mesh of the later layout. Each member of `commands` is a set of a 24 byte header and a body.
 
-    New coordinates that a command gives to a slot hold the texture scale already.
+    New coordinates that a command gives to a slot hold the texture scale already. `colour_word` names the header word that
+    holds the colour of a batch without a texture. Without it such a batch is refused.
     """
     window, out = Window(len(block)), []
     for member in commands:
@@ -227,8 +230,12 @@ def later_batches(block: list[Vertex], commands: list[bytes], flag_word: int) ->
         faces = window.faces(body)
         if not faces:
             continue
-        if words[0] == NO_TEXTURE:
-            raise SourceError("a batch without a texture has no known colour")
+        texture, colour = None if words[0] == NO_TEXTURE else words[0], WHITE
+        if texture is None:
+            if colour_word is None:
+                raise SourceError("a batch without a texture has no known colour")
+            r, g, b, a = struct.pack(">I", words[colour_word])
+            colour = (r, g, b, a)
         used = sorted({i for face in faces for i in face})
         corners = []
         for i in used:
@@ -240,7 +247,7 @@ def later_batches(block: list[Vertex], commands: list[bytes], flag_word: int) ->
             corners.append(Corner(window.joints[source], block[source].position, block[source].normal, uv))
         local = {i: n for n, i in enumerate(used)}
         mirror = bool(words[flag_word] & MIRROR)
-        out.append(Batch(words[0], WHITE, mirror, corners, [(local[a], local[b], local[c]) for a, b, c in faces]))
+        out.append(Batch(texture, colour, mirror, corners, [(local[a], local[b], local[c]) for a, b, c in faces]))
     if window.cursor != window.count:
         raise SourceError(f"the batches load {window.cursor} of {window.count} vertices")
     return out

@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from unittest import mock
 
 from core import skin
 from core.pack import Pack
@@ -33,7 +34,8 @@ class Later(unittest.TestCase):
         for game, second, name in ((turok2, True, "turok"), (turok3, False, "danielle")):
             figures.shrink(self, game.character, {"idle_breath": 0})
             pack = Pack("fixture", figures.cartridge(0x100, 0x2000, model(second)), "fixture", "1")
-            next(iter(game.PACKS.values())).convert(pack.source, pack)
+            with mock.patch.object(turok3.level, "convert", return_value=[]):  # this cartridge holds no level
+                next(iter(game.PACKS.values())).convert(pack.source, pack)
             listing = json.loads(pack.files["data/fixture/pack.json"])
             self.assertEqual([name], [c["id"] for c in listing["characters"]])
             rig = json.loads(pack.files[f"data/fixture/{name}/rig.json"])

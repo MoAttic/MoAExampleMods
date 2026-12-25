@@ -1,20 +1,21 @@
-"""The third game: one pack with its character."""
+"""The third game: one pack with its character and its arena."""
 
 from core import clip_patch
 from core.files import json_bytes
 from core.image import Source, load_n64
 from core.pack import Converter, Handler, Pack
-from games.turok3 import audio, character
+from games.turok3 import audio, character, level
 
 SOURCE = "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
 
 
 def convert(source: Source, pack: Pack) -> None:
     entry = character.add(pack)
+    arenas = level.convert(source, pack)
     listing = {"schema": "motech.pack/1", "id": pack.id, "kind": "rompack", "title": "Turok 3", "characters": [entry],
-               "arenas": []}
+               "arenas": arenas}
     pack.add(f"data/{pack.id}/pack.json", json_bytes(listing), pack.sources[entry["model"]])
 
 
 HANDLERS: dict[str, Handler] = {**audio.HANDLERS, "clip-patch": clip_patch.apply}
-PACKS = {"turok3": Converter("turok3", "1", "rompack", frozenset({SOURCE}), load_n64, convert, HANDLERS)}
+PACKS = {"turok3": Converter("turok3", "2", "rompack", frozenset({SOURCE}), load_n64, convert, HANDLERS)}

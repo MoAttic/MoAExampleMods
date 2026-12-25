@@ -14,7 +14,7 @@ from core import SourceError
 
 FOLDER = Path(__file__).resolve().parent.parent / "schemas"
 KNOWN = {"type", "properties", "required", "additionalProperties", "items", "minItems", "maxItems"}
-KNOWN |= {"enum", "const", "pattern", "minimum", "maximum", "$ref"}
+KNOWN |= {"enum", "const", "pattern", "minimum", "maximum", "$ref", "description"}  # a description is read by people only
 TYPES: dict[str, Any] = {"object": dict, "array": list, "string": str, "number": (int, float), "integer": int, "boolean": bool}
 PACK_FILES = (  # the JSON files of a pack: folder, pack id, then the file, which is named after its schema
     r"data/[^/]+/(pack|extract-manifest|cue-table)\.json",
