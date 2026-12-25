@@ -16,11 +16,26 @@ from games.turok3.level import rom, scene
 ARCHIVES = (18, 19)
 ARENA, TITLE = "c2", "Main Access and Silo 1"
 FITTING = 0.9  # of the scenery rows, at least this share fills its stored bounds, else the rows are misread
+# Each archive ends the corridor that both hold with a slab of its own. In the joined arena that end is no end, so these
+# two scenery rows are left out. Each is named by its archive, its object and its place in metres.
+SEAM = ((18, 808, (170.3424, 2.9184, -39.3728)), (19, 13, (170.0502, 2.4576, -39.4945)))
 
 
 def joined(rows: list[list[Any]]) -> list[Any]:
     """The rows of all archives in order, each distinct row once."""
     return list(dict.fromkeys(row for one in rows for row in one))
+
+
+def seam_rows(archives: list[rom.Archive]) -> set[rom.Static]:
+    """The rows that SEAM names. Each must stand exactly once in its archive."""
+    out = set()
+    for number, thing, place in SEAM:
+        found = [s for s in archives[ARCHIVES.index(number)].statics
+                 if s.object == thing and tuple(scene.rounded(scene.metres(s.position))) == place]
+        if len(found) != 1:
+            raise SourceError(f"the seam names object {thing} of archive {number} at {place}, found {len(found)} times")
+        out.add(found[0])
+    return out
 
 
 def nav_graph(archives: list[rom.Archive]) -> dict[str, Any]:
@@ -50,7 +65,8 @@ def add_textures(pack: Pack, batches: list[Any]) -> dict[int, scene.Picture]:
 
 def convert(source: Source, pack: Pack) -> list[dict[str, Any]]:
     archives = [rom.read_archive(source, number) for number in ARCHIVES]
-    statics = joined([a.statics for a in archives])
+    sealed = seam_rows(archives)
+    statics = [s for s in joined([a.statics for a in archives]) if s not in sealed]
     instances = joined([a.instances for a in archives])
     pickups = joined([a.pickups for a in archives])
     actors = rom.Actors(source)

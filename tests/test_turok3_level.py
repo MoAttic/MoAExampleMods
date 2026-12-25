@@ -108,9 +108,9 @@ class Cart:
         identity = {"kind": "n64-z64", "size": len(data), "sha256": sha256(bytes(data)), "serial": "NTST", "revision": 0}
         self.source = Source(bytes(data), identity)
 
-    def convert(self) -> tuple[Pack, list[dict[str, object]]]:
+    def convert(self, seam: tuple[tuple[int, int, tuple[float, ...]], ...] = ()) -> tuple[Pack, list[dict[str, object]]]:
         pack = Pack("turok3", self.source, "turok3", "1")
-        with mock.patch.multiple(rom, **self.places), mock.patch.object(converter, "ARCHIVES", (0, 1)):
+        with mock.patch.multiple(rom, **self.places), mock.patch.multiple(converter, ARCHIVES=(0, 1), SEAM=seam):
             return pack, converter.convert(self.source, pack)
 
 
@@ -189,6 +189,17 @@ class Refusals(unittest.TestCase):
     def refused(self, text: str, cart: Cart) -> None:
         with self.assertRaisesRegex(SourceError, text):
             cart.convert()
+
+    def test_a_seam_row_is_neither_drawn_nor_solid(self) -> None:
+        pack, _ = Cart().convert(seam=((0, 0, (0.0, 0.0, 0.0)),))
+        self.assertEqual(len(triangles(pack.files["levels/turok3/c2/collision.bin"])), 8)  # 10 with the slab
+        nodes = glb_document(pack.files["levels/turok3/c2/level.glb"])["nodes"]
+        self.assertEqual(sum("mesh" in n for n in nodes), 6)  # 7 with the slab
+
+    def test_a_seam_row_that_is_not_there(self) -> None:
+        for row in ((1, 1, (4.0, 0.0, 0.0)), (0, 1, (4.5, 0.0, 0.0)), (0, 3, (4.0, 0.0, 0.0))):
+            with self.assertRaisesRegex(SourceError, "found 0 times"):
+                Cart().convert(seam=(row,))
 
     def test_rows_that_do_not_fill_their_bounds(self) -> None:
         self.refused("fill their bounds", Cart(high=900))
