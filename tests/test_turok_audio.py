@@ -12,6 +12,7 @@ from core.image import Source
 from core.n64audio import CUES, Bank, Effects, Voice, cue_handler, vadpcm
 from core.pack import Pack, apply_overlays, read_overlays, sha256
 from games.turok1.audio import Voices
+from install import converters
 from tests.made import make_set, source
 
 OVERLAYS = Path(__file__).resolve().parent.parent / "overlays"
@@ -140,6 +141,13 @@ class Catalogs(unittest.TestCase):
         handle(pack, ENTRY, catalog([cue("swim", 5)]))
         with self.assertRaises(SourceError):
             handle(pack, ENTRY, catalog([cue("swim", 5)]))
+
+    def test_every_pack_has_an_index_and_a_handler_for_each_overlay_in_it(self) -> None:
+        offered = converters()
+        self.assertEqual(sorted(offered), sorted(p.name for p in OVERLAYS.iterdir()))
+        for name, converter in offered.items():
+            kinds = {entry["kind"] for entry, _ in read_overlays(OVERLAYS / name)}
+            self.assertLessEqual(kinds - {"place"}, set(converter.handlers), name)
 
     def test_repository_catalogs_apply(self) -> None:
         for name in ("turok1", "turok2", "turok3"):

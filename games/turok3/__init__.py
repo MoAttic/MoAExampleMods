@@ -3,7 +3,7 @@
 from core.files import json_bytes
 from core.image import Source, load_n64
 from core.pack import Converter, Pack
-from games.turok3 import character
+from games.turok3 import audio, character
 
 SOURCE = "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
 
@@ -15,4 +15,5 @@ def convert(source: Source, pack: Pack) -> None:
     pack.add(f"data/{pack.id}/pack.json", json_bytes(listing), pack.sources[entry["model"]])
 
 
-PACKS = {"turok3": Converter("turok3", "1", "rompack", frozenset({SOURCE}), load_n64, convert)}
+HANDLERS = {**audio.HANDLERS}
+PACKS = {"turok3": Converter("turok3", "1", "rompack", frozenset({SOURCE}), load_n64, convert, HANDLERS)}

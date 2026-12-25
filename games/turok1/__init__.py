@@ -3,7 +3,7 @@
 from core.files import json_bytes
 from core.image import Source, load_n64
 from core.pack import Converter, Pack
-from games.turok1 import character, level
+from games.turok1 import audio, character, level
 
 
 def convert(source: Source, pack: Pack) -> None:
@@ -18,4 +18,5 @@ def convert(source: Source, pack: Pack) -> None:
     pack.add(f"data/{pack.id}/pack.json", json_bytes(document), [r for n, r in enumerate(rows) if r not in rows[:n]])
 
 
-PACKS = {level.PACK_ID: Converter(level.PACK_ID, "1", "rompack", level.SOURCES, load_n64, convert)}
+HANDLERS = {**audio.HANDLERS}
+PACKS = {level.PACK_ID: Converter(level.PACK_ID, "1", "rompack", level.SOURCES, load_n64, convert, HANDLERS)}
