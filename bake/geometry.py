@@ -152,7 +152,8 @@ def lift_link(mesh: Mesh, stops: list[list[float]], deck: bytes, walls: list[Tri
         found = []
         for poly in mesh.polys:
             away, at = nearest(poly, (x, y, z))
-            if away <= reach and abs(at[1] - y) <= settings["climb"] and not blocked((x, y + 1, z), (at[0], at[1] + 1, at[2]), walls):
+            level = away <= reach and abs(at[1] - y) <= settings["climb"]
+            if level and not blocked((x, y + 1, z), (at[0], at[1] + 1, at[2]), walls):  # one metre over deck and floor
                 found.append((away, at))
         if not found:
             raise SourceError(f"a lift has no floor beside its deck at the stop {[x, y, z]}")

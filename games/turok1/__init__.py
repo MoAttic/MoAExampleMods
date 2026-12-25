@@ -1,7 +1,5 @@
 """The first game: one pack, `turok1`, with the arenas of Level 1 and the player character."""
 
-from typing import Any
-
 from bake.seeded import apply as spawns
 from core import clip_patch
 from core.files import json_bytes
