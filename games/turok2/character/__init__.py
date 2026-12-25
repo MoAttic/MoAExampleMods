@@ -13,7 +13,7 @@ from core.pack import Pack
 from core.sets import members, plain, spans
 
 OBJECTS, TEXTURES, OBJECT, VARIANT = 0x00FCC014, 0x01720DBC, 83, 0
-FLAG_WORD = 2  # the word of a batch header that holds the mirror flag
+FLAG_WORD, COLOUR_WORD = 2, 3  # words of a batch header: the mirror flag, and the colour of a batch without a texture
 JOINTS = (  # noqa: SIM905
     "root pelvis thigh_r shin_r foot_r toe_r thigh_l shin_l foot_l toe_l spine chest neck head head_end clavicle_r "
     "upper_arm_r forearm_r hand_r clavicle_l upper_arm_l forearm_l hand_l hand_l_end"
@@ -38,7 +38,7 @@ def figure(source: Source) -> tuple[skin.Figure, list[dict[str, Any]]]:
     _, geometry, animations = members(data[start:end])[:3]
     parts = members(geometry)
     block = n64gfx.vertices(plain(members(parts[0])[VARIANT]), planes=True)
-    batches = n64gfx.later_batches(block, members(members(parts[2])[VARIANT]), FLAG_WORD)
+    batches = n64gfx.later_batches(block, members(members(parts[2])[VARIANT]), FLAG_WORD, COLOUR_WORD)
     parents = [-1 if row == 0xFF else row for row in (plain(members(node)[1])[100] for node in members(parts[3]))]
     bank = spans(data, TEXTURES)
     textures = {}
