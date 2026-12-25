@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from bake.seeded import apply as spawns
 from core import SourceError, clip_patch
 from core.files import json_bytes
 from core.image import Source, load_n64
@@ -22,7 +23,7 @@ def convert(source: Source, pack: Pack) -> None:
 
 
 # A `seeded` overlay is told apart by the file that it writes.
-SEEDED = {"lights.json": lights.lights, "camera_tour.json": lights.camera}
+SEEDED = {"lights.json": lights.lights, "camera_tour.json": lights.camera, "spawns.json": spawns}
 
 
 def seeded(pack: Pack, entry: dict[str, Any], data: bytes) -> None:

@@ -3,6 +3,7 @@
 It reads every tracked file and every file that git would add. A file is judged by its bytes and never by its name.
 """
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -13,7 +14,8 @@ from core.pack import read_overlays
 
 LARGEST = 1 << 20
 LONGEST_LINE = 2000
-NAV_MAGIC = b"MTNV"  # the header of overlays/<pack>/nav/navmesh.bin, the one binary file allowed
+NAV_MAGIC = b"MTNV"  # the header of overlays/<pack>/nav/<arena>/navmesh.bin, the one binary file allowed
+NAV_PATH = r"overlays/[^/]+/nav/[a-z0-9][a-z0-9_-]{0,63}/navmesh\.bin"  # the arena part has the form of an id
 MAGIC = {
     b"\x89PNG": "a PNG image", b"\xff\xd8\xff": "a JPEG image", b"GIF8": "a GIF image", b"DDS ": "a DDS texture",
     b"\xabKTX": "a KTX texture", b"RIFF": "a WAV or AVI file", b"OggS": "an Ogg file", b"fLaC": "a FLAC file",
@@ -33,8 +35,7 @@ def judge(path: str, data: bytes) -> str | None:
         return f"{path}: a disc image"
     if len(data) > LARGEST:
         return f"{path}: {len(data)} bytes, over 1 MiB"
-    parts = path.split("/")
-    if parts[0] == "overlays" and parts[2:] == ["nav", "navmesh.bin"]:
+    if re.fullmatch(NAV_PATH, path):
         return None if data.startswith(NAV_MAGIC) else f"{path}: no {NAV_MAGIC.decode()} header"
     try:
         text = data.decode("utf-8")

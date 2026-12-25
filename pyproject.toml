@@ -14,4 +14,4 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-packages = ["core", "games", "install", "tools"]
+packages = ["bake", "core", "games", "install", "tools"]

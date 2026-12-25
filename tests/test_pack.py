@@ -159,9 +159,10 @@ class Gates(Temporary):
     def test_an_overlay_without_a_true_base_or_listing_is_refused(self) -> None:
         self.git("init", "-q")
         folder = write_overlay(self.root / "overlays")
-        (folder / "nav").mkdir()
-        mesh, good, bad = "nav/navmesh.bin", b"MTNV\xff\0", b"\xff\0"
-        for name, data, allowed in ((mesh, good, True), (mesh, bad, False), ("nav/other.bin", good, False)):
+        (folder / "nav" / "arena").mkdir(parents=True)
+        mesh, good, bad = "nav/arena/navmesh.bin", b"MTNV\xff\0", b"\xff\0"
+        cases = ((mesh, good, True), (mesh, bad, False), ("nav/arena/other.bin", good, False), ("nav/navmesh.bin", good, False))
+        for name, data, allowed in cases:
             (folder / name).write_bytes(data)
             self.assertRegex(clean_gate.findings(self.root)[-1], "does not list exactly")
             self.assertEqual(clean_gate.judge(f"overlays/fixture/{name}", data) is None, allowed)
