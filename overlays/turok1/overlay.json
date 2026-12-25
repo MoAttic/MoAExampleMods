@@ -81,6 +81,34 @@
     "path": "data/turok1/turok/clips.bin",
     "sha256": "198153a173a32db64a5126be9fddc1612f08258282a1ff7c7e0e707f6c3a7679"
    }
+  },
+  {
+   "file": "nav/l01/navmesh.bin",
+   "sha256": "cfb2eea0240e7fd5be18edf05fa8c78ccf2b690c65aef1704405fab8300bd2d2",
+   "kind": "place",
+   "to": "levels/turok1/l01/navmesh.bin",
+   "base": {"path": "levels/turok1/l01/collision.bin", "sha256": "08698ffdd16cec24afdc77875c10000c716d829d1aa1e3db828983624db86ca5"}
+  },
+  {
+   "file": "nav/l01/seeds.json",
+   "sha256": "ccd8937bc725c2b1363b25eb4048641eaf24f4469862c865107f4933cd6d86f8",
+   "kind": "seeded",
+   "to": "levels/turok1/l01/spawns.json",
+   "base": {"path": "levels/turok1/l01/level.json", "sha256": "d085f9cfcbf87adcbaf5c6ff88a606c3a221633b0d29e431825edb9fca2171a5"}
+  },
+  {
+   "file": "nav/l01-pools/navmesh.bin",
+   "sha256": "6611401bf73c9d322a41d748ef80aed0adad440ab15982f393840ce4b5ce662c",
+   "kind": "place",
+   "to": "levels/turok1/l01-pools/navmesh.bin",
+   "base": {"path": "levels/turok1/l01-pools/collision.bin", "sha256": "52a7a7b272354b4f4328c742ffc19fb4e3119f97a3ae91cc84b07d3b4a5e8b66"}
+  },
+  {
+   "file": "nav/l01-pools/seeds.json",
+   "sha256": "8b3a6c945663989522f47cf6d77f58396637fa79c1d42284ffd51d79ca536617",
+   "kind": "seeded",
+   "to": "levels/turok1/l01-pools/spawns.json",
+   "base": {"path": "levels/turok1/l01-pools/level.json", "sha256": "72879aeb47a0bfdf05f3d34920994192c3efc10cc9edbaf8ccc18627cf3a0090"}
   }
  ]
 }
