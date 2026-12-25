@@ -53,6 +53,8 @@ class Figure:
     upper: list[str]
     lower: list[str]
     bodies: list[Body]
+    rest: list[Place] | None = None  # the bind pose of the source; None takes the first frame of the idle clip
+    pixel_uvs: bool = True  # whether the source counts texture places in texels and not in fractions of the picture
 
 
 def rotate(q: Quat, v: Vec) -> Vec:
@@ -119,7 +121,8 @@ def posed(figure: Figure, bind: World) -> list[Part]:
     out = []
     for batch in figure.batches:
         positions, normals, uvs = [], [], []
-        width, height = figure.textures[batch.texture][:2] if batch.texture is not None else (1, 1)
+        sized = batch.texture is not None and figure.pixel_uvs
+        width, height = figure.textures[batch.texture][:2] if sized and batch.texture is not None else (1, 1)
         for corner in batch.corners:
             at, turn = bind[corner.joint]
             positions.append(add(at, rotate(turn, turned(corner.position, figure.metres))))
@@ -342,9 +345,12 @@ def picture(figure: Figure, parts: list[Part], focus: list[Vec], size: int = ICO
 
 def write(pack: Pack, figure: Figure, sources: list[dict[str, Any]]) -> dict[str, Any]:
     """Adds the files of the figure to the pack and returns its entry for pack.json."""
-    if "idle_breath" not in figure.clips:
-        raise SourceError(f"{figure.id} has no idle clip to take its bind pose from")
-    rest = [converted(place, figure.metres) for place in figure.clips["idle_breath"][1][0]]
+    pose = figure.rest
+    if pose is None:
+        if "idle_breath" not in figure.clips:
+            raise SourceError(f"{figure.id} has no idle clip to take its bind pose from")
+        pose = figure.clips["idle_breath"][1][0]
+    rest = [converted(place, figure.metres) for place in pose]
     bind = world(figure.parents, rest)
     parts = posed(figure, bind)
     images = {}

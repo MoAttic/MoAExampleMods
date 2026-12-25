@@ -1,0 +1,12 @@
+{
+ "schema": "modinstaller.cues/1",
+ "owner": {"kind": "character", "id": "cj"},
+ "source_sha256": "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7",
+ "cues": [
+  {"cue": "select", "source": {"bank": "sfx", "key": 690000}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "select", "source": {"bank": "sfx", "key": 690001}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "idle", "source": {"bank": "sfx", "key": 690002}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "idle", "source": {"bank": "sfx", "key": 690003}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"}
+ ],
+ "missing": ["footstep", "jump", "land", "shoot", "pain", "death", "gib", "swim", "splash"]
+}
