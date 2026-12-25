@@ -31,18 +31,11 @@ def _ct32(x: int, y: int, pages: int) -> int:
 def _column(x: int, y: int, bits: int) -> int:
     """The place of a pixel in its block, in pixels of `bits` bits. A block has 4 columns of 4 rows."""
     column, row = y // 4, y % 4
-    half = 4 if bits == 8 else 8  # pixels of one run
-    if row >= 2:
-        x_in = x ^ half if column % 2 == 0 else x
-        base = 1
-    else:
-        x_in = x if column % 2 == 0 else x ^ half
-        base = 0
-    if bits == 8:
-        place = (x_in % 8 // 2) * 16 + x_in % 2 * 4 + x_in // 8 * 2
-    else:
-        place = x_in % 8 * 8 + x_in // 8 * 2
-    return column * (64 if bits == 8 else 128) + place + base + row % 2 * (8 if bits == 8 else 16)
+    low = row >= 2
+    x ^= 4 if low != (column % 2 == 1) else 0  # two of the four rows swap their runs of 4 pixels, in turn by column
+    step = 128 // bits
+    place = x % 8 // 2 * step + x % 2 * (step // 4) + x // 8 * 2
+    return column * 4 * step + place + low + row % 2 * (step // 2)
 
 
 def _indexed(x: int, y: int, pages: int, bits: int) -> int:

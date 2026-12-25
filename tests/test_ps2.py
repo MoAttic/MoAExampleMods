@@ -61,7 +61,9 @@ class Gs(unittest.TestCase):
     def test_psmt4_page_takes_every_nibble_once(self) -> None:
         sent = bytes(range(256)) * 32
         out = unswizzle(sent, 128, 128, 4, 64, 32)
-        self.assertEqual(sorted(out), sorted([b & 15 for b in sent] + [b >> 4 for b in sent]))
+        self.assertTrue(sorted(out) == sorted([b & 15 for b in sent] + [b >> 4 for b in sent]), "nibbles differ")
+        places = {_column(x, y, 4) for x in range(32) for y in range(16)}
+        self.assertTrue(places == set(range(512)), "a block of PSMT4 is not filled once")
 
     def test_column_tables_of_the_hardware(self) -> None:
         self.assertEqual([_column(x, 0, 4) for x in range(9)], [0, 8, 32, 40, 64, 72, 96, 104, 2])
