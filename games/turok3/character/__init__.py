@@ -51,7 +51,7 @@ def figure(source: Source) -> tuple[skin.Figure, list[dict[str, Any]]]:
         textures[number] = n64gfx.texture(data[first:last])
         rows.append(source.span(first, last, slot=3, index=number))
     clips = members(animations)
-    return skin.Figure(
+    made = skin.Figure(
         "danielle", "Danielle", 1 / 64, JOINTS, parents, batches, textures,
         {name: (number, clip(clips[number])) for name, number in CLIPS.items()},
         hand="hand_r", head="head", chest="chest",
@@ -69,7 +69,9 @@ def figure(source: Source) -> tuple[skin.Figure, list[dict[str, Any]]]:
                 skin.Body(f"foot_{s}", 1, swing=0.5),
             )),
         ],
-    ), rows
+    )
+    skin.keep_shoulders(made)
+    return made, rows
 
 
 def add(pack: Pack) -> Fighter:

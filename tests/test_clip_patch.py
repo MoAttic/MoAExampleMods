@@ -67,7 +67,7 @@ def clip(**changed: Any) -> dict[str, Any]:
 
 
 def patch(clips: list[dict[str, Any]] | None = None, **hold: Any) -> bytes:
-    return json.dumps({"hold": HOLD | hold, "clips": clips or [clip()]}).encode()
+    return json.dumps({"hold": HOLD | hold, "clips": clips or [clip()], "adjust": []}).encode()
 
 
 def packed(pose: list[Any]) -> bytes:
@@ -230,6 +230,15 @@ class Patch(Close):
         self.assert_near(STILL, frames(made, "death")[0][2][1])
         self.assertEqual([2.0, 1.0], [round(f[0][0][1], 5) for f in frames(made, "run_back")])
         self.assertEqual({"overlay": "overlays/fixture/anims/a.json"}, made.sources["data/fixture/a/rig.json"][0])
+
+    def test_an_adjust_adds_its_keys_to_the_held_clip_and_not_to_an_authored_one(self) -> None:
+        made = pack()
+        spec = json.loads(patch([clip(joints={})]))
+        spec["adjust"] = [{"clip": "idle_breath", "joints": {"chest": [[0, -10, 0, 0]]}}]
+        clip_patch.apply(made, ENTRY, json.dumps(spec).encode())
+        leaned = tuple(clip_patch.turn([-10, 0, 0]))
+        self.assert_near(leaned, tuple(frames(made, "idle_breath")[0][1][1]))
+        self.assert_near(STILL, frames(made, "climb")[0][1][1])
 
     def test_the_weapon_tags_sit_in_the_right_palm_with_the_axes_of_the_model(self) -> None:
         made = pack()

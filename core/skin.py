@@ -380,6 +380,32 @@ def repivot(figure: Figure, stray: str, twin: str) -> None:
         ]
 
 
+def keep_shoulders(figure: Figure) -> None:
+    """Gives the vertices of each upper arm that lie behind its pivot to the chest.
+
+    A figure binds a vertex to one joint. The top ring of an arm then swings up out of the torso when the arm goes back,
+    and shows as a loose shell over the shoulder. On the chest the ring stays put and the arm stretches from it.
+    """
+    pose = figure.rest
+    if pose is None:
+        pose = figure.clips["idle_breath"][1][0]
+    bind = world(figure.parents, pose)
+    chest = figure.joints.index(figure.chest)
+    chest_at, chest_turn = bind[chest]
+    back = inverse(chest_turn)
+    for side in "rl":
+        arm, forearm = (figure.joints.index(f"{part}_{side}") for part in ("upper_arm", "forearm"))
+        at, turn = bind[arm]
+        bone = pose[forearm][0]
+        across = multiply(back, turn)
+        for batch in figure.batches:
+            batch.corners[:] = [
+                Corner(chest, rotate(back, minus(add(at, rotate(turn, c.position)), chest_at)), rotate(across, c.normal), c.uv)
+                if c.joint == arm and sum(a * b for a, b in zip(c.position, bone, strict=True)) < 0 else c
+                for c in batch.corners
+            ]
+
+
 def write(pack: Pack, figure: Figure, sources: list[dict[str, Any]]) -> Fighter:
     """Adds the files of the figure to the pack and returns its entry for pack.json."""
     if figure.stray is not None:

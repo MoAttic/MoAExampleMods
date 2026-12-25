@@ -6,6 +6,8 @@ weapon tags of the rig to match. See core.hold.
 The game takes the rest pose of a figure from frame 0 of idle_breath, and binds its model and ragdoll to it. So the
 model, the rig joints and the ragdoll lengths move into the held pose too.
 
+Each `adjust` adds its keys to a clip the figure has, over the held frames.
+
 Then each authored clip repeats the frames of the clip `over`, backwards when `backward` is set, and adds its keys. It
 is made over the held clip, so it carries the weapon too. An overlay holds only keys that a person wrote. A key is
 [frame, x, y, z]: degrees about the axes of the model, where y is up, the figure faces +z and +x is its left. The turns
@@ -60,8 +62,12 @@ _HOLD = {
                    "carried": {"enum": ["hand", "forearm"]},
                    "fingers": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "vec3"}},
                    **{name: {"$ref": "vec3"} for name in ("grip", "foregrip", "bend")}}}
-SCHEMA = {"type": "object", "additionalProperties": False, "required": ["hold", "clips"],
-          "properties": {"hold": _HOLD, "clips": {"type": "array", "minItems": 1, "items": _CLIP}}}
+_ADJUST = {
+    "type": "object", "additionalProperties": False, "required": ["clip", "joints"],
+    "properties": {"clip": {"$ref": "clip"}, "joints": {"type": "object", "additionalProperties": _KEYS}}}
+SCHEMA = {"type": "object", "additionalProperties": False, "required": ["hold", "clips", "adjust"],
+          "properties": {"hold": _HOLD, "clips": {"type": "array", "minItems": 1, "items": _CLIP},
+                         "adjust": {"type": "array", "items": _ADJUST}}}
 
 
 def angles(keys: list[list[float]], frame: int) -> list[float]:
@@ -235,6 +241,15 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
         body += _packed(patched(parents, names, _frames(body, over, len(names)), clip))
         rows[name] = row
         listing["clips"].append(row)
+    # Added motion comes last, so an authored clip that repeats the frames of one does not carry it.
+    for change in spec["adjust"]:
+        name = change["clip"]
+        if name not in rows:
+            raise SourceError(f"{entry['file']}: {name} is a clip the figure lacks")
+        row = rows[name]
+        moved = patched(parents, names, _frames(body, row, len(names)),
+                        {"name": name, "frames": row["frames"], "plant": [], "joints": change["joints"]})
+        body[row["offset"] : row["offset"] + 28 * len(names) * row["frames"]] = _packed(moved)
     struct.pack_into("<I", body, 12, len(listing["clips"]))
     source = {"overlay": f"overlays/{pack.id}/{entry['file']}"}
     for path, content in ((tracks, bytes(body)), (f"{base}/clips.json", json_bytes(listing)),

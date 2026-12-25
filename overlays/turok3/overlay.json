@@ -24,7 +24,7 @@
   },
   {
    "file": "anims/danielle.json",
-   "sha256": "02a1f6e36ab9346146db16c7e0a059ab9ab7e909060462344567dc629a460297",
+   "sha256": "ba6f2240b53485c2174d8dea468791aaecfe18ef410c0c82d0726c6d94862770",
    "kind": "clip-patch",
    "to": "data/turok3/danielle/clips.bin",
    "base": {
