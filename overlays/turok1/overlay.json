@@ -34,7 +34,7 @@
   },
   {
    "file": "lights/l01.json",
-   "sha256": "53a4a05a7dc1f0cf0ad2f9e657f8b7a916b854611051ac461ed27857907ae7f1",
+   "sha256": "bdf7717332b65458601580fe8c7e14380747dc2cf9340c06f9bbaa6412c81493",
    "kind": "seeded",
    "to": "levels/turok1/l01/lights.json",
    "base": {

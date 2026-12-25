@@ -201,11 +201,14 @@ class Authentic(unittest.TestCase):
         self.assertTrue(sky.clouds(self.INFO[:52] + b"\x40\x10\x00\x01" + bytes(16)))
         source = Source(b"", {"kind": "n64-z64", "size": 0, "sha256": "0" * 64, "serial": "NTST", "revision": 0})
         pack = Pack("turok1", source, "turok1", "1")
-        sky.add(pack, "levels/turok1/l01", texture(4, 1), {"index": 4}, [{"index": 4}])
+        for arena in ("l01", "l01-pools"):  # both share the texture
+            sky.add(pack, f"levels/turok1/{arena}", texture(4, 1), 20.48, {"index": 4}, [{"index": 4}])
+        self.assertIn("levels/turok1/l01-pools/sky.json", pack.files)
         self.assertIn("textures/turok1/sky_0004.png", pack.files)
         document = json.loads(pack.files["levels/turok1/l01/sky.json"])
         check(document, load("sky"))
         self.assertEqual([0.2304, 0.4608], document["drift"])
+        self.assertEqual(20.48, document["reach"])
         self.assertEqual([(6.8403, 13.6533), (4.1779, 27.3067)], [(v["height"], v["tile"]) for v in document["layers"]])
 
     def test_the_dispatcher_refuses_an_unknown_target(self) -> None:

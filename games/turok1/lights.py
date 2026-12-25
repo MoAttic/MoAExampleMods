@@ -69,7 +69,7 @@ def lights(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     pack.add(f"{base}/lights.json", json_bytes(rigs), sources)
     pack.add(f"{base}/atmosphere.json", json_bytes(atmosphere), sources)
     if sky.clouds(infos[number]):
-        sky.add(pack, base, parts[5], row, sources)
+        sky.add(pack, base, parts[5], air["fog"]["far"], row, sources)
 
 
 def camera(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
