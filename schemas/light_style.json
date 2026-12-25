@@ -1,0 +1,57 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "description": "One look, for the baked and the raytraced backend alike. It weighs the four parts of the light of any level and holds nothing about a level.",
+ "required": [
+  "schema",
+  "id",
+  "title",
+  "suns",
+  "lamps",
+  "sky",
+  "bounce",
+  "floor",
+  "saturation"
+ ],
+ "properties": {
+  "schema": {
+   "const": "motech.light-style/1"
+  },
+  "id": {
+   "type": "string",
+   "enum": [
+    "clean-directional",
+    "authentic-dark",
+    "high-contrast",
+    "warm-torchlight"
+   ]
+  },
+  "title": {
+   "type": "string",
+   "pattern": ".{1,40}"
+  },
+  "suns": {
+   "$ref": "vec3"
+  },
+  "lamps": {
+   "$ref": "vec3"
+  },
+  "sky": {
+   "$ref": "vec3"
+  },
+  "bounce": {
+   "$ref": "vec3"
+  },
+  "floor": {
+   "type": "number",
+   "minimum": 0.1,
+   "maximum": 4,
+   "description": "times the brightness of the dark floor that the profile asks for"
+  },
+  "saturation": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 2
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "profiles"
+ ],
+ "properties": {
+  "schema": {
+   "const": "motech.light-manifest/1"
+  },
+  "profiles": {
+   "type": "object",
+   "description": "each level and its file below the folder of the manifest",
+   "additionalProperties": {
+    "type": "string",
+    "pattern": "[a-z0-9_-]+/[a-z0-9_-]+\\.bake-profile\\.json"
+   }
+  }
+ }
+}
