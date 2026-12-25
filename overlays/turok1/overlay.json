@@ -1,5 +1,26 @@
 {
  "schema": "modinstaller.overlay/1",
  "pack": "turok1",
- "files": []
+ "files": [
+  {
+   "file": "audio/turok.json",
+   "sha256": "f6b62eeabef86bce5e7061b25ef35098eb7891c6038fb8f6a19417a72cd84c95",
+   "kind": "cues",
+   "to": "data/turok1/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"
+   }
+  },
+  {
+   "file": "audio/l01.json",
+   "sha256": "068e7abd15bc9f66b948217e862b17b3ad8ae0d759c285e6179dac1976d3afaa",
+   "kind": "cues",
+   "to": "data/turok1/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"
+   }
+  }
+ ]
 }

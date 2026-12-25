@@ -1,0 +1,22 @@
+{
+ "schema": "modinstaller.cues/1",
+ "owner": {
+  "kind": "character",
+  "id": "turok"
+ },
+ "source_sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b",
+ "cues": [],
+ "missing": [
+  "footstep",
+  "jump",
+  "land",
+  "shoot",
+  "pain",
+  "death",
+  "gib",
+  "idle",
+  "select",
+  "swim",
+  "splash"
+ ]
+}

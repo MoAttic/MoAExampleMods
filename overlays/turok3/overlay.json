@@ -1,1 +1,16 @@
-{"schema": "modinstaller.overlay/1", "pack": "turok3", "files": []}
+{
+ "schema": "modinstaller.overlay/1",
+ "pack": "turok3",
+ "files": [
+  {
+   "file": "audio/danielle.json",
+   "sha256": "a3b985e43b7d85783ae7ae33a9292ac08d6e185910448557382c743b483c2311",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  }
+ ]
+}
