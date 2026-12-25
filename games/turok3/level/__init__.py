@@ -1,7 +1,8 @@
-"""Turok 3 Chapter 2, archives 18 and 19 joined in their shared frame: the Frag arena `c2` with its two lifts.
+"""Turok 3 Chapter 2, archives 18 and 19 joined in their shared frame: the Frag arena `c2` with its lift.
 
 `convert` adds the level, lift and texture files to a pack of id `turok3` and returns the arena entries of its pack.json.
-Scenery, instances and pickups that both archives hold at the same place stand in the arena once.
+Scenery, instances and pickups that both archives hold at the same place stand in the arena once. A platform is a lift
+only when the scenery has a floor beside it at both stops. Any other stands still, solid, where it rests.
 """
 
 from typing import Any
@@ -69,6 +70,7 @@ def convert(source: Source, pack: Pack) -> list[dict[str, Any]]:
         for triangle, surface in model.solid:
             a, b, c = (scene.apply(matrix, p) for p in triangle)
             walls.append(((a, b, c), surface))
+    floors = [triangle for triangle, _ in walls if scene.faces_up(triangle)]  # of the scenery, before any platform
     for number, instance in enumerate(instances):
         actor = actors.read(instance.actor)
         if actor.type == rom.PLAYER:
@@ -85,12 +87,18 @@ def convert(source: Source, pack: Pack) -> list[dict[str, Any]]:
             for face in batch.faces:
                 a, b, c = (scene.apply(matrix, batch.corners[i].position) for i in face)
                 triangles.append((a, b, c))
+        x, y, z = scene.deck(triangles)
+        travel = actor.rise * scene.METRES
+        if not all(scene.floor_beside(floors, triangles, height) for height in (y, y + travel)):
+            # A fighter who rides it has nowhere to get off, so it stays at its place of rest as scenery.
+            print(f"{pack.id}: platform object {instance.object} stands still, a stop of it has no floor beside it")
+            placed.append(scene.Placed(instance.object, matrix, model.batches))
+            walls += [(triangle, 0) for triangle in triangles]
+            continue
         name = f"lift{instance.object}"
         if any(lift["node"] == name for lift in lifts):
             raise SourceError(f"two lifts draw object {instance.object} and would share a name")
         placed.append(scene.Placed(instance.object, matrix, model.batches, name))
-        x, y, z = scene.deck(triangles)
-        travel = actor.rise * scene.METRES
         collision = f"{base}/{name}.bin"
         pack.add(collision, scene.mtlm([(t, 0) for t in triangles]), [model.source])
         lifts.append({

@@ -15,6 +15,8 @@ from core.n64gfx import Batch, Corner
 from games.turok3.level.rom import Instance, Static, Triangle, Vec
 
 METRES = 0.02
+STEP = 0.6144  # metres that the game steps up or down
+BESIDE = 1.0  # metres outside the footprint of a lift where its floors are looked for
 LARGEST_CLUSTER = 65536  # vertices, the most that the game loads as one model
 Matrix = list[list[float]]  # three rows of four: object units to metres
 
@@ -193,6 +195,36 @@ def mtlm(triangles: list[tuple[Triangle, int]]) -> bytes:
     for _, surface in triangles:
         body += struct.pack("<H", surface)
     return bytes(body + bytes(-len(body) % 4))
+
+
+def faces_up(triangle: Triangle) -> bool:
+    across = normal(*triangle)
+    length = math.hypot(*across)
+    return bool(length) and across[1] / length > 0.7
+
+
+def over(triangle: Triangle, x: float, z: float) -> float | None:
+    """The height of the triangle at x and z, or None when it does not reach there."""
+    a, b, c = triangle
+    d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+    if not d:
+        return None
+    u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d
+    v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d
+    if min(u, v, 1 - u - v) < -1e-4:
+        return None
+    return u * a[1] + v * b[1] + (1 - u - v) * c[1]
+
+
+def floor_beside(floors: list[Triangle], lift: list[Triangle], height: float) -> bool:
+    """Whether a floor within one step of `height` lies beside the footprint of the lift."""
+    xs, zs = [p[0] for t in lift for p in t], [p[2] for t in lift for p in t]
+    low_x, high_x, low_z, high_z = min(xs) - BESIDE, max(xs) + BESIDE, min(zs) - BESIDE, max(zs) + BESIDE
+    ring = []
+    for i in range(21):
+        x, z = low_x + i * (high_x - low_x) / 20, low_z + i * (high_z - low_z) / 20
+        ring += [(x, low_z), (x, high_z), (low_x, z), (high_x, z)]
+    return any((h := over(t, x, z)) is not None and abs(h - height) <= STEP for x, z in ring for t in floors)
 
 
 def deck(triangles: list[Triangle]) -> Vec:

@@ -52,9 +52,9 @@ def model(texture: int = 0, collision: bytes = NONE, rise: float | None = None, 
     return make_set([EMPTY, mesh(texture, **shape), clips, EMPTY, collision])
 
 
-def static(thing: int, x: float, high: float = 100.0) -> bytes:
-    bounds = b"".join(struct.pack(">f", v)[:2] for v in (0, 0, 0, high, 0, 100))
-    place = struct.pack(">4x6f", x, 0, 0, 1, 1, 1)
+def static(thing: int, x: float, high: float = 100.0, y: float = 0, z: float = 0, scale: float = 1) -> bytes:
+    bounds = b"".join(struct.pack(">f", v)[:2] for v in (0, 0, 0, high * scale, 0, 100 * scale))
+    place = struct.pack(">4x6f", x, y, z, scale, scale, scale)
     return place + bounds + struct.pack(">HHHB4b5x", thing, 7, 0, 1, 0, 0, 0, 127)
 
 
@@ -89,11 +89,15 @@ class Cart:
     """A source with the four banks at places that the converter is told."""
 
     def __init__(self, objects: list[bytes] | None = None, lift: bytes = platform(), high: float = 100) -> None:
-        first = archive([static(0, 0, high), static(1, 200, high)],
-                        [instance(0, 0, 0, 16384), instance(2, 1, 1000), instance(3, 2, 0)], [0, 1], [(0, 1)])
+        # Floors around both stops of the platform at x 1000, and around the top alone of the one at x 3000.
+        floors = [static(0, x, high, y, -100, 3) for x, y in ((900, 10), (900, -40), (2900, 10))]
+        first = archive([static(0, 0, high), static(1, 200, high), *floors],
+                        [instance(0, 0, 0, 16384), instance(2, 1, 1000), instance(3, 2, 0), instance(4, 1, 3000)],
+                        [0, 1], [(0, 1)])
         second = archive([static(0, 0, high)], [instance(3, 2, 0)], [2], [(0, 0), (0, 5)])
         texture = make_set([bytes([4, 0, 1, 1]), make_set([struct.pack(">4H", 1, 1, 1, 0)]), make_set([])])
-        objects = objects or [model(collision=solid()), model(texture=0xFFFFFFFF, normal=(0, 0, 0)), model(rise=10), model()]
+        objects = objects or [model(collision=solid()), model(texture=0xFFFFFFFF, normal=(0, 0, 0)), model(rise=10), model(),
+                              model(rise=10)]
         player = struct.pack(">I68x", rom.PLAYER)
         banks = {"LEVELS": make_set([first, second]), "OBJECTS": make_set(objects), "TEXTURES": make_set([texture]),
                  "ACTORS": make_set([player, lift, struct.pack(">I36x", 6)])}
@@ -132,17 +136,17 @@ class Arena(unittest.TestCase):
 
     def test_one_arena_of_both_archives_with_shared_rows_once(self) -> None:
         self.assertEqual([a["id"] for a in self.arenas], ["c2"])
-        self.assertEqual(len(self.level["instances"]), 3)  # type: ignore[arg-type]
+        self.assertEqual(len(self.level["instances"]), 4)  # type: ignore[arg-type]
         self.assertEqual(len(self.level["pickups"]), 1)  # type: ignore[arg-type]
         nodes = glb_document(self.pack.files["levels/turok3/c2/level.glb"])["nodes"]
-        self.assertEqual(sum("mesh" in n for n in nodes), 3)  # two statics and one lift
+        self.assertEqual(sum("mesh" in n for n in nodes), 7)  # five statics and two platforms
 
     def test_floors_face_up_and_the_world_z_turns_over(self) -> None:
         walls = triangles(self.pack.files["levels/turok3/c2/collision.bin"])
-        self.assertEqual(len(walls), 2)
+        self.assertEqual(len(walls), 10)  # four squares of scenery and the platform that stands still
         for a, b, c in walls:
             self.assertGreater(scene.normal(a, b, c)[1], 0)  # type: ignore[arg-type]
-        self.assertAlmostEqual(min(p[2] for t in walls for p in t), -2)
+        self.assertAlmostEqual(min(p[2] for t in walls for p in t), -4)
         self.assertEqual(self.level["surfaces"], [{"solid": True}, {"solid": True}])
         self.assertEqual(self.level["starts"], [{"source": 0, "position": [0, 0, 0], "yaw": -1.57084}])
 
@@ -156,6 +160,18 @@ class Arena(unittest.TestCase):
         document = glb_document(self.pack.files["levels/turok3/c2/level.glb"])
         roots = [document["nodes"][i]["name"] for i in document["scenes"][0]["nodes"]]  # type: ignore[call-overload]
         self.assertEqual(roots, ["lift2", "cluster000"])
+
+    def test_a_platform_without_a_floor_at_one_stop_stands_still(self) -> None:
+        self.assertEqual([lift["object"] for lift in self.level["lifts"]], [2])  # type: ignore[attr-defined]
+        self.assertNotIn("levels/turok3/c2/lift4.bin", self.pack.files)
+        walls = triangles(self.pack.files["levels/turok3/c2/collision.bin"])
+        deck = [t for t in walls if min(p[0] for p in t) >= 60]  # the platform rests at source x 3000
+        self.assertEqual({round(p[1], 4) for t in deck[-2:] for p in t}, {0.2})
+        nodes = glb_document(self.pack.files["levels/turok3/c2/level.glb"])["nodes"]
+        self.assertNotIn("lift4", [n.get("name") for n in nodes])
+        with mock.patch("builtins.print") as printed:
+            Cart().convert()
+        self.assertIn("platform object 4 stands still", printed.call_args.args[0])
 
     def test_nav_links_number_the_joined_points_and_drop_a_missing_end(self) -> None:
         self.assertEqual(self.level["nav"], {"points": [[0, 0, -0.2], [0.02, 0, -0.2], [0.04, 0, -0.2]],
