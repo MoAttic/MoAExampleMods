@@ -157,4 +157,4 @@ class Authentic(unittest.TestCase):
 
     def test_the_dispatcher_refuses_an_unknown_target(self) -> None:
         with self.assertRaises(SourceError):
-            turok1.seeded(None, {"file": "x.json", "to": "levels/turok1/l01/other.json"}, b"")  # type: ignore[arg-type]
+            turok1.HANDLERS["seeded"](None,{"file": "x.json", "to": "levels/turok1/l01/other.json"}, b"")  # type: ignore[arg-type]

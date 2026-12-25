@@ -31,6 +31,20 @@
     "path": "data/turok3/danielle/clips.bin",
     "sha256": "11fbb503cb22b93ff929bcac4f34a6b062645509702cb4410370bf59b2398429"
    }
+  },
+  {
+   "file": "nav/c2/navmesh.bin",
+   "sha256": "c4d93302210acacb5ec20108b914aea865f9d2d2c2b033799338c100fc744844",
+   "kind": "place",
+   "to": "levels/turok3/c2/navmesh.bin",
+   "base": {"path": "levels/turok3/c2/collision.bin", "sha256": "0d2a854d979011cc63ab1a7563c822eada06e3092f5e9db9cd91cbce4210aac7"}
+  },
+  {
+   "file": "nav/c2/seeds.json",
+   "sha256": "7542ceda768a6d7940863b554a35589ff902093b4474663d22037e7ceb0a0db7",
+   "kind": "seeded",
+   "to": "levels/turok3/c2/spawns.json",
+   "base": {"path": "levels/turok3/c2/level.json", "sha256": "e5eb44297b0f2e69072ba996f7017e61b00777584a944f0ded094a70df71a403"}
   }
  ]
 }

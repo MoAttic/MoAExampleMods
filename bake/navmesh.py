@@ -21,7 +21,7 @@ Area ids of polygons: 1 walk, 2 swim. Area ids of off mesh links:
 | 3  | jump  | two floors, both ways                                                        |
 | 4  | drop  | a floor to a lower one, one way from its first end                           |
 | 5  | shore | water and floor, both ways                                                   |
-| 6  | lift  | the two stops of a lift, both ways                                           |
+| 6  | lift  | the floor beside the deck of a lift at its two stops, both ways              |
 | 7  | dive  | two water surfaces of different height, under water, both ways               |
 
 The poly flag of an area id n is bit n - 1.

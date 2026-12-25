@@ -1,18 +1,19 @@
-{"type": "object", "additionalProperties": false, "required": ["schema", "island", "starts", "items", "points"], "properties": {
+{"type": "object", "additionalProperties": false, "required": ["schema", "starts", "items", "points"], "properties": {
  "schema": {"const": "modinstaller.nav-seeds/1"},
- "island": {"type": "object", "additionalProperties": false, "required": ["list", "number"], "properties": {
-  "list": {"type": "string", "enum": ["starts", "pickups", "instances"]}, "number": {"type": "integer", "minimum": 0}}},
+ "island": {"type": "object", "description": "Bake only what joins this placement. Without it, the whole level.",
+  "additionalProperties": false, "required": ["list", "number"], "properties": {
+  "list": {"type": "string", "enum": ["starts", "pickups", "instances", "nav"]}, "number": {"type": "integer", "minimum": 0}}},
  "starts": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["list", "number"],
-  "properties": {"list": {"type": "string", "enum": ["starts", "pickups", "instances"]},
+  "properties": {"list": {"type": "string", "enum": ["starts", "pickups", "instances", "nav"]},
   "number": {"type": "integer", "minimum": 0}, "move": {"$ref": "vec3"}}}},
  "items": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["list", "number", "kind", "seconds"], "properties": {
-  "list": {"type": "string", "enum": ["starts", "pickups", "instances"]},
+  "list": {"type": "string", "enum": ["starts", "pickups", "instances", "nav"]},
   "number": {"type": "integer", "minimum": 0}, "move": {"$ref": "vec3"},
   "kind": {"type": "string", "enum": ["weapon", "ammo", "health", "armor"]}, "seconds": {"type": "number", "minimum": 0}}}},
  "points": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["list", "number", "kind"], "properties": {
-  "list": {"type": "string", "enum": ["starts", "pickups", "instances"]},
+  "list": {"type": "string", "enum": ["starts", "pickups", "instances", "nav"]},
   "number": {"type": "integer", "minimum": 0}, "move": {"$ref": "vec3"},
   "kind": {"type": "string", "enum": ["sight", "cover", "roam", "swim"]}}}}
 }}

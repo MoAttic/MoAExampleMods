@@ -24,11 +24,13 @@ def read_seeds(data: bytes) -> dict[str, Any]:
 
 
 def place(level: dict[str, Any], seed: dict[str, Any]) -> Point:
-    """Where the named source placement stands, with the small move of the seed."""
-    rows, number = level[seed["list"]], seed["number"]
+    """Where the named source placement stands, with the small move of the seed. The list `nav` holds the points of
+    the nav graph of the source."""
+    name, number = seed["list"], seed["number"]
+    rows = level["nav"]["points"] if name == "nav" else [row["position"] for row in level[name]]
     if number >= len(rows):
-        raise SourceError(f"{seed['list']} {number}: the level holds only {len(rows)}")
-    x, y, z = (p + m for p, m in zip(rows[number]["position"], seed.get("move", (0, 0, 0)), strict=True))
+        raise SourceError(f"{name} {number}: the level holds only {len(rows)}")
+    x, y, z = (p + m for p, m in zip(rows[number], seed.get("move", (0, 0, 0)), strict=True))
     return x, y, z
 
 

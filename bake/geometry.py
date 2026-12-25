@@ -5,7 +5,7 @@ import math
 import struct
 from typing import Any
 
-from bake.navmesh import DIVE, DROP, JUMP, SHORE, SWIM, WALK, Link, Mesh, Point
+from bake.navmesh import DIVE, DROP, JUMP, LIFT, SHORE, SWIM, WALK, Link, Mesh, Point, nearest
 from core import SourceError
 
 Triangle = tuple[Point, Point, Point]
@@ -140,6 +140,24 @@ def dive_opens(high: Point, low: Point, walls: list[Triangle], agent: float) -> 
         return False
     middle = (low[1] + max(floors)) / 2
     return not blocked((high[0], middle, high[2]), (low[0], middle, low[2]), walls)
+
+
+def lift_link(mesh: Mesh, stops: list[list[float]], deck: bytes, walls: list[Triangle], settings: dict[str, float]) -> Link:
+    """The off mesh link of a lift. A stop is the middle of the deck, which is no floor of the navmesh, so each end is
+    the nearest floor beside the deck at the height of that stop. `deck` is the MTLM of the lift at its place of rest."""
+    verts = read_collision(deck, [{"solid": True}])[0]
+    reach = max(math.hypot(v[0] - stops[0][0], v[2] - stops[0][2]) for v in verts) + 2 * settings["radius"]
+    ends = []
+    for x, y, z in stops:
+        found = []
+        for poly in mesh.polys:
+            away, at = nearest(poly, (x, y, z))
+            if away <= reach and abs(at[1] - y) <= settings["climb"] and not blocked((x, y + 1, z), (at[0], at[1] + 1, at[2]), walls):
+                found.append((away, at))
+        if not found:
+            raise SourceError(f"a lift has no floor beside its deck at the stop {[x, y, z]}")
+        ends.append(min(found)[1])
+    return Link(ends[0], ends[1], LIFT, True)
 
 
 def parts(mesh: Mesh) -> list[int]:

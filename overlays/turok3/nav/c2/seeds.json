@@ -1,0 +1,34 @@
+{
+ "schema": "modinstaller.nav-seeds/1",
+ "starts": [
+  {"list": "nav", "number": 0},
+  {"list": "nav", "number": 1},
+  {"list": "instances", "number": 10},
+  {"list": "instances", "number": 23},
+  {"list": "pickups", "number": 1},
+  {"list": "starts", "number": 1},
+  {"list": "nav", "number": 2},
+  {"list": "nav", "number": 9},
+  {"list": "nav", "number": 28},
+  {"list": "nav", "number": 37},
+  {"list": "nav", "number": 42}
+ ],
+ "items": [
+  {"list": "pickups", "number": 2, "kind": "ammo", "seconds": 30},
+  {"list": "pickups", "number": 3, "kind": "ammo", "seconds": 30}
+ ],
+ "points": [
+  {"list": "nav", "number": 0, "kind": "roam"},
+  {"list": "nav", "number": 1, "kind": "roam"},
+  {"list": "nav", "number": 6, "kind": "roam"},
+  {"list": "nav", "number": 10, "kind": "roam"},
+  {"list": "nav", "number": 15, "kind": "roam"},
+  {"list": "nav", "number": 18, "kind": "roam"},
+  {"list": "nav", "number": 24, "kind": "roam"},
+  {"list": "nav", "number": 31, "kind": "roam"},
+  {"list": "nav", "number": 35, "kind": "roam"},
+  {"list": "nav", "number": 39, "kind": "roam"},
+  {"list": "nav", "number": 45, "kind": "roam"},
+  {"list": "instances", "number": 10, "kind": "roam"}
+ ]
+}

@@ -152,9 +152,9 @@ class Seeds(unittest.TestCase):
         pack.add(f"{base}/level.json", json_bytes(self.level), row)
         pack.add(f"{base}/collision.bin", collision, row)
         with self.assertRaisesRegex(SourceError, "comes before"):
-            turok1.seeded(pack, entry, json_bytes(self.seeds))
+            turok1.HANDLERS["seeded"](pack, entry, json_bytes(self.seeds))
         pack.add(f"{base}/navmesh.bin", navmesh.pack(FLOOR, sha256(collision), DIGEST, SETTINGS), row)
-        turok1.seeded(pack, entry, json_bytes(self.seeds))
+        turok1.HANDLERS["seeded"](pack, entry, json_bytes(self.seeds))
         self.assertEqual(len(json.loads(pack.files[f"{base}/spawns.json"])["starts"]), 8)
         self.assertIn(f"{base}/waypoints.json", pack.files)
         bad = copy.deepcopy(self.seeds) | {"extra": 1}
@@ -204,7 +204,7 @@ class Geometry(unittest.TestCase):
 class Dive(unittest.TestCase):
     """Deep water at height 0 beside water at height 2 whose floor lies at -3: the opening under water is 3 m."""
 
-    POLYS = [(quad(0, 0, 4), [0] * 4, navmesh.SWIM), (quad(5, 0, 4, 2.0), [0] * 4, navmesh.SWIM)]
+    POLYS = ((quad(0, 0, 4), [0] * 4, navmesh.SWIM), (quad(5, 0, 4, 2.0), [0] * 4, navmesh.SWIM))
 
     def kinds(self, floor: float, wall: bool = False) -> list[tuple[int, bool]]:
         walls = square(-1, -1, 5.5, -5.0) + square(4.5, -1, 6, floor)
@@ -215,6 +215,22 @@ class Dive(unittest.TestCase):
         self.assertEqual(self.kinds(-3.0), [(navmesh.DIVE, True)])
         self.assertEqual(self.kinds(-1.0), [])  # an opening of 1 m is under the agent height
         self.assertEqual(self.kinds(-3.0, wall=True), [])
+
+
+class Lift(unittest.TestCase):
+    def test_a_lift_links_the_floor_beside_its_deck_and_a_stop_without_floor_is_refused(self) -> None:
+        mesh = navmesh.read_tile(tile([(quad(0, 0, 4), [0] * 4, 1), (quad(8, 0, 4, 6.0), [0] * 4, 1)]))
+        deck = mtlm(square(5, 1, 2), [0, 0])
+        link = geometry.lift_link(mesh, [[6.0, 0.0, 2.0], [6.0, 6.0, 2.0]], deck, [], SETTINGS)
+        self.assertEqual((link.start, link.end, link.kind), ((4.0, 0.0, 2.0), (8.0, 6.0, 2.0), navmesh.LIFT))
+        with self.assertRaisesRegex(SourceError, "no floor beside"):
+            geometry.lift_link(mesh, [[6.0, 0.0, 2.0], [6.0, 9.0, 2.0]], deck, [], SETTINGS)
+
+    def test_a_seed_may_name_a_point_of_the_source_nav_graph(self) -> None:
+        level = {"nav": {"points": [[1.0, 2.0, 3.0]]}}
+        self.assertEqual(seeded.place(level, {"list": "nav", "number": 0, "move": [1, 0, 0]}), (2.0, 2.0, 3.0))
+        with self.assertRaisesRegex(SourceError, "holds only 1"):
+            seeded.place(level, {"list": "nav", "number": 1})
 
 
 class Bake(unittest.TestCase):
@@ -229,7 +245,8 @@ class Bake(unittest.TestCase):
             return tile([(quad(0, 0, 40), [0] * 4, 1)], links)
 
         with mock.patch.object(cli, "recast", recast):
-            data = cli.bake(Path(__file__), level, mtlm(square(0, 0, 40), [0, 0]), seeds, SETTINGS)
+            data = cli.bake(Path(__file__), level, mtlm(square(0, 0, 40), [0, 0]), [mtlm(square(8, 8, 4), [0, 0])], seeds,
+                            SETTINGS)
         self.assertEqual(seen, [[], [lift]])
         self.assertEqual(navmesh.unpack(data, sha256(mtlm(square(0, 0, 40), [0, 0]))).links, [lift])
 
@@ -250,8 +267,8 @@ class Native(unittest.TestCase):
         level = arena()[0] | {"surfaces": [{"solid": True}, {"solid": True, "water_y": -drop}]}
         level["pickups"] = [{"object": 1, "actor": 1, "radius": 1, "position": [x, 0.0, z]}
                             for x, z in ((5, 5), (15, 5), (25, 5), (25, 15), (25, 25), (15, 25), (5, 25), (5, 15))]
-        data = cli.bake(Path(os.environ["NAVBAKE"]), level, mtlm(triangles, surfaces), arena()[1] | {"items": [], "points": []},
-                        SETTINGS)
+        data = cli.bake(Path(os.environ["NAVBAKE"]), level, mtlm(triangles, surfaces), [],
+                        arena()[1] | {"items": [], "points": []}, SETTINGS)
         return navmesh.unpack(data, sha256(mtlm(triangles, surfaces))), data
 
     def test_a_pool_gets_a_swim_area_with_shore_links_and_the_bake_repeats(self) -> None:

@@ -46,16 +46,19 @@ def recast(tool: Path, soup: list[tuple[geometry.Triangle, int]], links: list[na
         return result.read_bytes()
 
 
-def bake(tool: Path, level: dict[str, Any], collision: bytes, seeds: dict[str, Any], s: dict[str, float]) -> bytes:
-    """The whole navmesh.bin. It is made only when every check of the seeds passes."""
+def bake(tool: Path, level: dict[str, Any], collision: bytes, decks: list[bytes], seeds: dict[str, Any],
+         s: dict[str, float]) -> bytes:
+    """The whole navmesh.bin. It is made only when every check of the seeds passes. `decks` holds the collision file of
+    each lift of the level."""
     verts, tris, water = geometry.read_collision(collision, level["surfaces"])
-    chosen = geometry.island(verts, tris, seeded.place(level, seeds["island"]))
+    chosen = geometry.island(verts, tris, seeded.place(level, seeds["island"])) if "island" in seeds else range(len(tris))
     triangles = [(verts[tris[i][0]], verts[tris[i][1]], verts[tris[i][2]]) for i in chosen]
     soup = geometry.areas(triangles, [water[i] for i in chosen], s)
     plain = navmesh.read_tile(recast(tool, soup, [], s))
-    links = geometry.links(plain, [t for t, area in soup if area == 0], s)
-    # A lift record holds its two stops. The navmesh stays the one authority, so both must lie on it.
-    links += [navmesh.Link(tuple(a), tuple(b), navmesh.LIFT, True) for a, b in (x["stops"] for x in level.get("lifts", []))]
+    walls = [t for t, area in soup if area == 0]
+    links = geometry.links(plain, walls, s)
+    lifts = zip(level.get("lifts", []), decks, strict=True)
+    links += [geometry.lift_link(plain, lift["stops"], deck, walls, s) for lift, deck in lifts]
     tile = recast(tool, soup, links, s)
     data = navmesh.pack(tile, sha256(collision), sha256(tool.read_bytes()), s)
     mesh = navmesh.unpack(data, sha256(collision))
@@ -76,7 +79,8 @@ def main() -> None:
     args = parser.parse_args()
     level = json.loads((args.arena / "level.json").read_text(encoding="utf-8"))
     collision = (args.arena / "collision.bin").read_bytes()
-    data = bake(args.tool, level, collision, seeded.read_seeds(args.seeds.read_bytes()), settings())
+    decks = [(args.arena / Path(lift["collision"]).name).read_bytes() for lift in level.get("lifts", [])]
+    data = bake(args.tool, level, collision, decks, seeded.read_seeds(args.seeds.read_bytes()), settings())
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(data)
     print(f"sha256 {sha256(data)}")
