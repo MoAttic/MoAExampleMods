@@ -19,6 +19,9 @@ ACTORS = (0x016FFD4C, 0x017041DC)  # one packed set
 PARTS, PLAYER, PLATFORM = 15, 11, 2  # parts of a level, then actor types
 TICKS = 15  # actor times are counted in fifteenths of a second
 FLAG_WORD, COLOUR_WORD = 1, 3  # words of a batch header: the mirror flag, and the colour of a batch without a texture
+REGION_STRIDE = 136  # part 1, table 0: one record of fog for each region
+# The light block that the game hands to the chip for a level: an ambient colour and one directional light.
+WORLD_LIGHT = (0x00103F20, 0x00103F38)
 NO_COLLISION = bytes.fromhex("ffffffff00000000")  # the one leaf of part 4 of an object without collision
 
 Vec = tuple[float, float, float]
@@ -103,6 +106,16 @@ def read_archive(source: Source, number: int) -> Archive:
     points = [struct.unpack_from(">3f", row) for row in _rows(parts[9], 48, planes=False)]
     links = [struct.unpack_from(">HHB", row) for row in _rows(parts[10], 6, planes=False)]
     return Archive(statics, instances, pickups, points, links, source.span(start, end, slot=5, index=number))
+
+
+def read_regions(source: Source, number: int) -> tuple[list[bytes], dict[str, Any]]:
+    """The region records of one level archive."""
+    start, end = spans(source.data, LEVELS)[number]
+    parts = members(source.data[start:end])
+    if len(parts) != PARTS:
+        raise SourceError(f"level {number} has {len(parts)} parts and not {PARTS}")
+    rows = _rows(members(parts[1])[0], REGION_STRIDE)
+    return rows, source.span(start, end, slot=5, index=number)
 
 
 class Actors:

@@ -45,6 +45,20 @@
    "kind": "seeded",
    "to": "levels/turok3/c2/spawns.json",
    "base": {"path": "levels/turok3/c2/level.json", "sha256": "e5eb44297b0f2e69072ba996f7017e61b00777584a944f0ded094a70df71a403"}
+  },
+  {
+   "file": "lights/c2.json",
+   "sha256": "014be77cc529e6544011cd8c9c7f679f8c8c06f67c6b09928901fbe4e2f68067",
+   "kind": "seeded",
+   "to": "levels/turok3/c2/lights.json",
+   "base": {"path": "levels/turok3/c2/level.glb", "sha256": "29f73d7d1573e0d7404b1701319b1d70f6abaf57245f76a6126b91d92118597f"}
+  },
+  {
+   "file": "camera/c2.json",
+   "sha256": "f75e33c583215c0b3b4817a27eed0932bcf569255085230ada06b24dead67371",
+   "kind": "seeded",
+   "to": "levels/turok3/c2/camera_tour.json",
+   "base": {"path": "levels/turok3/c2/level.glb", "sha256": "29f73d7d1573e0d7404b1701319b1d70f6abaf57245f76a6126b91d92118597f"}
   }
  ]
 }

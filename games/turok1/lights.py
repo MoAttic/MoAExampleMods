@@ -12,7 +12,7 @@ import json
 import struct
 from typing import Any
 
-from core import SourceError
+from core import SourceError, n64fog
 from core.files import json_bytes
 from core.pack import Pack
 from games.turok1.level import ARCHIVE
@@ -21,25 +21,13 @@ from games.turok1.level.scene import METRES
 from tools import light_rig
 
 TOWARDS_LIGHT = (-42, 30, -36)
-NEAR, LAST_START = 16.0, 995
-
-
-def distance(depth: float, far: float) -> float:
-    """Metres from the camera to the screen depth, on the scale 0 to 1000, of a view from NEAR to `far`."""
-    return round(far * NEAR / (far - depth / 1000 * (far - NEAR)) * METRES, 3)
-
-
-def colour(raw: bytes) -> list[float]:
-    """The game keeps five bits of each channel."""
-    return [round((v & 0xF8) / 255, 4) for v in raw[:3]]
+NEAR = 16.0
 
 
 def fog(info: bytes, under: bool) -> dict[str, Any]:
-    start = min(struct.unpack_from(">I", info, 12 if under else 8)[0], LAST_START)
+    start = struct.unpack_from(">I", info, 12 if under else 8)[0]
     far = struct.unpack_from(">f", info, 24 if under else 16)[0]
-    if far <= NEAR:
-        raise SourceError(f"a region info has the far plane {far}")
-    return {"color": colour(info[4:] if under else info), "near": distance(start, far), "far": distance(1000, far)}
+    return n64fog.fog(info[4:] if under else info, start, NEAR, far, METRES)
 
 
 def authentic(info: bytes, header: bytes) -> tuple[dict[str, Any], dict[str, Any]]:
