@@ -66,6 +66,26 @@ class Glb:
         return struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body
 
 
+def read_png(data: bytes) -> tuple[int, int, bytes]:
+    """The width, the height and the RGBA bytes of an image that `png` wrote."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR" or data[24:29] != b"\x08\x06\0\0\0":
+        raise SourceError("this is no 8 bit RGBA image")
+    width, height = struct.unpack_from(">II", data, 16)
+    packed, at = b"", 8
+    while data[at + 4 : at + 8] != b"IEND":
+        size = struct.unpack_from(">I", data, at)[0]
+        if data[at + 4 : at + 8] == b"IDAT":
+            packed += data[at + 8 : at + 8 + size]
+        at += 12 + size
+        if at + 8 > len(data):
+            raise SourceError("the image is cut short")
+    rows = zlib.decompress(packed)
+    step = 1 + 4 * width
+    if len(rows) != step * height or any(rows[::step]):
+        raise SourceError("the rows of the image are packed in a way that this package does not write")
+    return width, height, b"".join(rows[step * y + 1 : step * (y + 1)] for y in range(height))
+
+
 def png(width: int, height: int, rgba: bytes) -> bytes:
     """An 8 bit RGBA image."""
     if width < 1 or height < 1 or len(rgba) != 4 * width * height:
