@@ -105,10 +105,65 @@ def returns(mesh: navmesh.Mesh, place: navmesh.Point, good: set[int], floors: Gr
     return False
 
 
-def check(mesh: navmesh.Mesh,triangles: list[geometry.Triangle], water: list[float | None], lifts: list[dict[str, Any]],
-          decks: list[bytes], starts: list[dict[str, Any]], kill: list[dict[str, Any]], s: dict[str, float]) -> int:
-    """Refuses an arena with a trap that no kill box covers. `triangles` is the whole collision. Returns the number of
-    landings in kill boxes."""
+def overlaps(box: dict[str, Any], ground: list[tuple[float, float]], bottom: float, top: float) -> bool:
+    """True where the box and an upright prism over a convex outline share room. `ground` holds its x and z corners."""
+    low, high = box["low"], box["high"]
+    if not (bottom < high[1] and top > low[1]):
+        return False
+    rect = [(low[0], low[2]), (high[0], low[2]), (high[0], high[2]), (low[0], high[2])]
+    axes = [(1.0, 0.0), (0.0, 1.0)]
+    axes += [(b[1] - a[1], a[0] - b[0]) for a, b in zip(ground, ground[1:] + ground[:1], strict=True)]
+    for x, z in axes:
+        one, two = [x * px + z * pz for px, pz in ground], [x * px + z * pz for px, pz in rect]
+        if max(one) <= min(two) or max(two) <= min(one):
+            return False
+    return True
+
+
+def fighter(box: dict[str, Any], at: navmesh.Point, s: dict[str, float]) -> bool:
+    """True where the box touches a fighter who stands at this place."""
+    x, y, z, r = *at, s["radius"]
+    return overlaps(box, [(x - r, z - r), (x + r, z - r), (x + r, z + r), (x - r, z + r)], y, y + s["height"])
+
+
+def caught(mesh: navmesh.Mesh, normal: set[int], box: dict[str, Any], places: list[list[float]], lifts: list[dict[str, Any]],
+           decks: list[bytes], s: dict[str, float]) -> list[str]:
+    """Everything normal that a kill box touches: polygons with a way back, starts, items and waypoints, the way of a
+    lift deck and the paths of links that leave a normal polygon."""
+    out = []
+    for number in sorted(normal):
+        verts = mesh.polys[number].verts
+        heights = [v[1] for v in verts]
+        if overlaps(box, [(v[0], v[2]) for v in verts], min(heights), max(heights) + s["height"]):
+            out.append(f"the floor at {[round(v, 1) for v in verts[0]]}")
+    out += [f"the start, item or waypoint at {p}" for p in places if fighter(box, (p[0], p[1], p[2]), s)]
+    for lift, deck in zip(lifts, decks, strict=True):
+        verts_of = geometry.read_collision(deck, [{"solid": True}])[0]
+        xs, zs = [v[0] for v in verts_of], [v[2] for v in verts_of]
+        heights = [stop[1] for stop in lift["stops"]]
+        shaft = [(min(xs), min(zs)), (max(xs), min(zs)), (max(xs), max(zs)), (min(xs), max(zs))]
+        if overlaps(box, shaft, min(heights), max(heights) + s["height"]):
+            out.append(f"the way of the lift at {lift['stops'][0]}")
+    for link in mesh.links:
+        hit = navmesh.snap(mesh, link.start)
+        if link.kind == navmesh.LIFT or not hit or hit[0] not in normal:
+            continue
+        a, b = link.start, link.end
+        turn = (b[0], a[1], b[2]) if link.kind == navmesh.DROP else b  # a drop goes out over the edge, then down
+        for first, second in ((a, turn), (turn, b)):
+            steps = int(math.dist(first, second) / STEP) + 1
+            path = [[first[k] + (second[k] - first[k]) * n / steps for k in range(3)] for n in range(steps + 1)]
+            if any(fighter(box, (p[0], p[1], p[2]), s) for p in path):
+                out.append(f"the link of kind {link.kind} from {[round(v, 1) for v in a]}")
+                break
+    return out
+
+
+def check(mesh: navmesh.Mesh, triangles: list[geometry.Triangle], water: list[float | None], lifts: list[dict[str, Any]],
+          decks: list[bytes], starts: list[dict[str, Any]], places: list[list[float]], kill: list[dict[str, Any]],
+          s: dict[str, float]) -> int:
+    """Refuses an arena with a trap that no kill box covers, or with a box that touches a normal place. `triangles` is
+    the whole collision, `places` are starts, items and waypoints. Returns the number of landings in kill boxes."""
     soup = geometry.areas(triangles, water, s)
     decked = []
     for lift, deck in zip(lifts, decks, strict=True):
@@ -124,6 +179,10 @@ def check(mesh: navmesh.Mesh,triangles: list[geometry.Triangle], water: list[flo
         for other in others:
             back[other].add(number)
     good = navmesh.reached(back, seeds)
+    normal = good & navmesh.reached(steps, seeds)
+    for box in kill:
+        if hits := caught(mesh, normal, box, places, lifts, decks, s):
+            raise SourceError(f"the kill box {box} touches {len(hits)} normal places: {'; '.join(hits[:6])}")
     floors, walls = grid([t for t, area in soup if area]), grid([t for t, area in soup if not area])
     covered, open_ = 0, []
     for place in landings(mesh, navmesh.reached(steps, seeds), floors, grid(decked), walls, s):

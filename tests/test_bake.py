@@ -229,7 +229,26 @@ class Falls(unittest.TestCase):
     def check(self, floors: list[geometry.Triangle], kill: list[dict[str, Any]], lifts: list[dict[str, Any]] = [],  # noqa: B006
               decks: list[bytes] = []) -> int:  # noqa: B006
         start = [{"position": [5.0, 0.0, 5.0]}]
-        return falls.check(navmesh.read_tile(self.MESH), floors, [None] * len(floors), lifts, decks, start, kill, SETTINGS)
+        return falls.check(navmesh.read_tile(self.MESH), floors, [None] * len(floors), lifts, decks, start,
+                           [[5.0, 0.0, 5.0]], kill, SETTINGS)
+
+    def test_a_kill_box_that_touches_a_normal_place_is_refused(self) -> None:
+        floors = [*self.FLOOR, *self.PIT]
+        for box, what in (({"low": [8, -7, 0], "high": [20, 0.5, 10]}, "the floor"),
+                          ({"low": [8, 1.0, 0], "high": [20, 3, 10]}, "the floor"),
+                          ({"low": [-5, -7, -5], "high": [20, -4.5, 10]}, None)):
+            if what:
+                with self.assertRaisesRegex(SourceError, f"touches .*{what}"):
+                    self.check(floors, [box])
+            else:
+                self.check(floors, [box])
+        lifts = [{"stops": [[14.0, 0.0, 5.0], [14.0, -6.0, 5.0]]}]
+        with self.assertRaisesRegex(SourceError, "way of the lift"):
+            self.check(floors, [{"low": [10, -3, 0], "high": [20, -2, 10]}], lifts, [mtlm(square(10, 0, 10), [0, 0])])
+        drop = navmesh.Link((9.0, 0.0, 5.0), (12.0, -6.0, 5.0), navmesh.DROP, False)
+        mesh = navmesh.read_tile(tile([(quad(0.9, 0.9, 8.2), [0] * 4, 1), (quad(11, 1, 8, -6.0), [0] * 4, 1)], [drop]))
+        box = {"low": [10, -7, 0], "high": [20, -4.5, 10]}
+        self.assertIn("link of kind 4", " ".join(falls.caught(mesh, {0}, box, [], [], [], SETTINGS)))
 
     def test_a_fall_without_a_way_back_needs_a_kill_box(self) -> None:
         floors = [*self.FLOOR, *self.PIT]

@@ -64,7 +64,8 @@ def bake(tool: Path, level: dict[str, Any], collision: bytes, decks: list[bytes]
     mesh = navmesh.unpack(data, sha256(collision))
     spawns, waypoints = seeded.seed_level(level, mesh, seeds, seeded.kill_boxes(level, collision, seeds))
     whole = [(verts[a], verts[b], verts[c]) for a, b, c in tris]
-    killed = falls.check(mesh, whole, water, level.get("lifts", []), decks, spawns["starts"], spawns["kill"], s)
+    places = [row["position"] for row in spawns["starts"] + spawns["items"] + waypoints["points"]]
+    killed = falls.check(mesh, whole, water, level.get("lifts", []), decks, spawns["starts"], places, spawns["kill"], s)
     print(f"kill boxes {len(spawns['kill'])}, falls that end in them {killed}")
     kinds = [link.kind for link in mesh.links]
     print(f"polygons {len(mesh.polys)}, swim {sum(p.area == navmesh.SWIM for p in mesh.polys)}, links jump "
