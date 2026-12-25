@@ -110,6 +110,45 @@ class Rig(unittest.TestCase):
         with self.assertRaises(SourceError):
             light_rig.tour(LEVEL, collision(), wall(40), late)
 
+    def test_a_cut_starts_a_new_shot_that_no_leg_leads_to(self) -> None:
+        low, high = seed("starts", 0, 0, 3, 0), seed("starts", 1, 0, 3, 0)
+        under = seed("starts", 0, 0, -3, 0)
+        two = spec(low, high, under, seed("starts", 1, 0, -3, 0))
+        for n, seconds in enumerate((0, 4, 4, 8)):
+            two["keys"][n]["seconds"] = seconds
+        two["keys"][2]["cut"] = True
+        two["keys"][2]["target"] = two["keys"][3]["target"] = seed("starts", 0, 0, -1, 5)  # under the floor, as the eye
+        document = light_rig.tour(LEVEL, collision(), wall(40), two)
+        check_pack_file("levels/p/l/camera_tour.json", json.dumps(document).encode())
+        self.assertEqual([False, False, True, False], ["cut" in k for k in document["keys"]])
+
+    def test_the_refusals_of_a_cut(self) -> None:
+        low, high = seed("starts", 0, 0, 3, 0), seed("starts", 1, 0, 3, 0)
+
+        def cut_tour(seconds: tuple[int, ...], cut: int, *positions: dict[str, Any]) -> dict[str, Any]:
+            out = spec(*positions)
+            for row, second in zip(out["keys"], seconds, strict=True):
+                row["seconds"] = second
+            out["keys"][cut]["cut"] = True
+            return out
+
+        under = seed("starts", 1, 0, -3, 0)
+        cases = {
+            "without a cut": cut_tour((0, 4), 0, low, high),
+            "must keep the second": cut_tour((0, 4, 5, 8), 2, low, high, low, high),
+            "has one key": cut_tour((0, 4, 4), 2, low, high, low),
+            "crosses the level": cut_tour((0, 4, 4, 8), 2, low, high, low, under),
+        }
+        for message, bad in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(SourceError, message):
+                light_rig.tour(LEVEL, collision(), wall(40), bad)
+
+    def test_a_seed_may_name_a_point_of_the_nav_graph(self) -> None:
+        level = {**LEVEL, "nav": {"points": [[1.0, 2.0, 3.0]]}}
+        self.assertEqual((1.5, 2.0, 3.0), light_rig.place(level, seed("nav", 0, 0.5, 0, 0)))
+        with self.assertRaises(SourceError):
+            light_rig.place(level, seed("nav", 1, 0, 0, 0))
+
     def test_a_node_without_a_matrix_is_refused(self) -> None:
         glb = Glb()
         glb.add([0.0, 0.0, 0.0], "VEC3")
@@ -127,16 +166,16 @@ class Rig(unittest.TestCase):
             self.assertEqual("motech.atmosphere/1", json.loads((at / "atmosphere.json").read_bytes())["schema"])
 
     def test_the_overlays_of_the_arenas_have_the_form_of_the_tool(self) -> None:
-        folder = Path(__file__).resolve().parent.parent / "overlays" / "turok1"
         seen = 0
-        for entry, data in read_overlays(folder):
-            if entry["kind"] == "seeded" and entry["to"].endswith("lights.json"):
-                check(copy.deepcopy(json.loads(data))["dynamic"], light_rig.DYNAMIC, entry["file"])
-                seen += 1
-            if entry["to"].endswith("camera_tour.json"):
-                check(json.loads(data), light_rig.TOUR, entry["file"])
-                seen += 1
-        self.assertEqual(4, seen)
+        for pack in ("turok1", "turok3"):
+            for entry, data in read_overlays(Path(__file__).resolve().parent.parent / "overlays" / pack):
+                if entry["kind"] == "seeded" and entry["to"].endswith("lights.json"):
+                    check(copy.deepcopy(json.loads(data))["dynamic"], light_rig.DYNAMIC, entry["file"])
+                    seen += 1
+                if entry["to"].endswith("camera_tour.json"):
+                    check(json.loads(data), light_rig.TOUR, entry["file"])
+                    seen += 1
+        self.assertEqual(6, seen)
 
 
 class Authentic(unittest.TestCase):

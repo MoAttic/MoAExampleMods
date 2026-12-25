@@ -2,5 +2,5 @@
  "schema": {"const": "motech.camera-tour/1"}, "loop": {"type": "boolean"},
  "keys": {"type": "array", "minItems": 2, "items": {"type": "object", "additionalProperties": false,
   "required": ["seconds", "position", "target"], "properties": {
-  "seconds": {"type": "number", "minimum": 0}, "position": {"$ref": "vec3"}, "target": {"$ref": "vec3"}}}}
+  "cut": {"const": true}, "seconds": {"type": "number", "minimum": 0},"position": {"$ref": "vec3"}, "target": {"$ref": "vec3"}}}}
 }}

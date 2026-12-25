@@ -33,7 +33,7 @@ def record(**fields: Any) -> dict[str, Any]:
 
 SIZE: dict[str, Any] = {"type": "number", "minimum": 0}
 VEC3: dict[str, Any] = {"$ref": "vec3"}
-SEED = record(list={"type": "string", "enum": ["starts", "pickups", "instances"]},
+SEED = record(list={"type": "string", "enum": ["starts", "pickups", "instances", "nav"]},
               number={"type": "integer", "minimum": 0}, move=VEC3)
 SUN = record(color=VEC3, intensity=SIZE, direction=VEC3)
 LAMPS = record(color=VEC3, intensity=SIZE, range=SIZE, at={"type": "array", "maxItems": 32, "items": SEED})
@@ -45,7 +45,9 @@ ATMOSPHERE = {  # underwater is needed by a level with water, so it is checked a
                    "sky": record(top=VEC3, horizon=VEC3), "sampling": {"type": "string"}},
 }
 MOOD = record(authentic={"$ref": "rig_of_lights"}, atmosphere=ATMOSPHERE, dynamic=DYNAMIC)
-TOUR = record(keys={"type": "array", "minItems": 2, "items": record(seconds=SIZE, position=SEED, target=SEED)})
+KEY = record(seconds=SIZE, position=SEED, target=SEED)
+KEY["properties"]["cut"] = {"const": True}  # optional: the key starts a new shot
+TOUR = record(keys={"type": "array", "minItems": 2, "items": KEY})
 
 
 @dataclass(frozen=True)
@@ -76,11 +78,12 @@ def read_collision(data: bytes) -> Mesh:
 
 
 def place(level: dict[str, Any], seed: dict[str, Any]) -> Point:
-    """The place that a seed names."""
-    rows, number = level[seed["list"]], seed["number"]
+    """The place that a seed names. The list `nav` holds the points of the nav graph of the source."""
+    name, number = seed["list"], seed["number"]
+    rows = level["nav"]["points"] if name == "nav" else [row["position"] for row in level[name]]
     if number >= len(rows):
-        raise SourceError(f"the level has {len(rows)} {seed['list']} and no number {number}")
-    x, y, z = (round(p + m, 3) for p, m in zip(rows[number]["position"], seed["move"], strict=True))
+        raise SourceError(f"the level has {len(rows)} {name} and no number {number}")
+    x, y, z = (round(p + m, 3) for p, m in zip(rows[number], seed["move"], strict=True))
     return x, y, z
 
 
@@ -131,13 +134,10 @@ def propose(level: dict[str, Any], collision: bytes, mood: dict[str, Any]) -> tu
     return rigs, {"schema": "motech.atmosphere/1", **mood["atmosphere"]}
 
 
-def tour(level: dict[str, Any], collision: bytes, geometry: bytes, spec: dict[str, Any]) -> dict[str, Any]:
-    """camera_tour.json: the camera flies straight from key to key. `geometry` is the level.glb."""
-    check(spec, TOUR, "tour")
-    keys = [(k["seconds"], place(level, k["position"]), place(level, k["target"])) for k in spec["keys"]]
-    if keys[0][0] or any(b[0] <= a[0] for a, b in pairwise(keys)):
-        raise SourceError("the tour must start at 0 seconds and go forward")
-    solid = Solid([*read_collision(collision).corners(), *drawn(geometry)])
+def _shot(solid: Solid, keys: list[tuple[float, Point, Point]]) -> None:
+    """The camera flies through one shot, so every leg and view of it must be free."""
+    if len(keys) < 2:
+        raise SourceError(f"the shot at second {keys[0][0]} has one key and needs two")
     for (at, start, look), (_, end, after) in pairwise(keys):
         if solid.blocks(start, end):
             raise SourceError(f"the leg from second {at} crosses the level")
@@ -147,9 +147,33 @@ def tour(level: dict[str, Any], collision: bytes, geometry: bytes, spec: dict[st
             if solid.blocks((eye[0], eye[1], eye[2]), (target[0], target[1], target[2])):
                 raise SourceError(f"the view is blocked {part} into the leg from second {at}")
     if solid.blocks(keys[-1][1], keys[-1][2]):
-        raise SourceError("the view of the last key is blocked")
-    return {"schema": "motech.camera-tour/1", "loop": True, "keys": [
-        {"seconds": seconds, "position": list(position), "target": list(target)} for seconds, position, target in keys]}
+        raise SourceError(f"the view of the key at second {keys[-1][0]} is blocked")
+
+
+def tour(level: dict[str, Any], collision: bytes, geometry: bytes, spec: dict[str, Any]) -> dict[str, Any]:
+    """camera_tour.json: the camera flies straight from key to key. A key with `cut` starts a new shot at the seconds of
+    the key before it, and the camera jumps there. `geometry` is the level.glb."""
+    check(spec, TOUR, "tour")
+    shots: list[list[tuple[float, Point, Point]]] = [[]]
+    out: list[dict[str, Any]] = []
+    for row in spec["keys"]:
+        seconds, cut = row["seconds"], "cut" in row
+        position, target = place(level, row["position"]), place(level, row["target"])
+        if not out:
+            if seconds or cut:
+                raise SourceError("the tour must start at 0 seconds and without a cut")
+        elif cut:
+            if seconds != out[-1]["seconds"]:
+                raise SourceError(f"the cut at second {seconds} must keep the second {out[-1]['seconds']}")
+            shots.append([])
+        elif seconds <= out[-1]["seconds"]:
+            raise SourceError(f"the tour does not go forward at second {seconds}")
+        shots[-1].append((seconds, position, target))
+        out.append({"seconds": seconds, "position": list(position), "target": list(target), **({"cut": True} if cut else {})})
+    solid = Solid([*read_collision(collision).corners(), *drawn(geometry)])
+    for shot in shots:
+        _shot(solid, shot)
+    return {"schema": "motech.camera-tour/1", "loop": True, "keys": out}
 
 
 def main(arguments: list[str]) -> None:
