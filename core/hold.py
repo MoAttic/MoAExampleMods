@@ -185,10 +185,10 @@ def held(parents: list[int], names: list[str], rest: list[Any], pose: list[Any],
         head = number.get("head")
         if head is None:
             raise SourceError("a figure without a head joint cannot square its chest to its look")
-        looked = world(parents, out)[head][1]
+        line = world(parents, out)[head][1]
         half = (_yaw(parents, rest, out, head) - _yaw(parents, rest, out, chest)) / 2
         _face(parents, out, chest, multiply((0.0, math.sin(half), 0.0, math.cos(half)), world(parents, out)[chest][1]))
-        _face(parents, out, head, looked)
+        _face(parents, out, head, line)
     yaw = _yaw(parents, rest, out, chest)
     heading = (0.0, math.sin(yaw / 2), 0.0, math.cos(yaw / 2))
 

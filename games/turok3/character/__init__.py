@@ -51,11 +51,12 @@ def figure(source: Source) -> tuple[skin.Figure, list[dict[str, Any]]]:
         textures[number] = n64gfx.texture(data[first:last])
         rows.append(source.span(first, last, slot=3, index=number))
     clips = members(animations)
-    made = skin.Figure(
+    return skin.Figure(
         "danielle", "Danielle", 1 / 64, JOINTS, parents, batches, textures,
         {name: (number, clip(clips[number])) for name, number in CLIPS.items()},
         hand="hand_r", head="head", chest="chest",
         upper=JOINTS[7:], lower=JOINTS[1:7], stray=("hand_r", "hand_l"),
+        shoulder="l",  # the right ring covers its own shoulder and stays on the arm
         bodies=[
             skin.Body("pelvis", 10, swing=0, twist=0),
             skin.Body("chest", 18, swing=0.6, strength=0.8),
@@ -69,9 +70,7 @@ def figure(source: Source) -> tuple[skin.Figure, list[dict[str, Any]]]:
                 skin.Body(f"foot_{s}", 1, swing=0.5),
             )),
         ],
-    )
-    skin.keep_shoulder(made, "l")  # the right ring covers its own shoulder and stays on the arm
-    return made, rows
+    ), rows
 
 
 def add(pack: Pack) -> Fighter:

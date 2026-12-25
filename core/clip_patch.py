@@ -230,7 +230,8 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
              for change in spec["adjust"]}
     for name, row in rows.items():
         if name not in hold["keep"]:
-            frames = [held(parents, names, rest, pose, grasp, hold, name in hold["square"]) for pose in _frames(body, row, len(names))]
+            square = name in hold["square"]
+            frames = [held(parents, names, rest, pose, grasp, hold, square) for pose in _frames(body, row, len(names))]
             body[row["offset"] : row["offset"] + 28 * len(names) * row["frames"]] = _packed(frames)
     idle = _frames(body, rows["idle_breath"], len(names))[0]
     _aim_tags(rig, seat(parents, names, idle, grasp, hold), facings(parents, names, rest, grasp, hold)[0])

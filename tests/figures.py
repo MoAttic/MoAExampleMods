@@ -74,7 +74,7 @@ def shrink(test: unittest.TestCase, module: ModuleType, clips: dict[str, int]) -
     real = skin.Figure
 
     def small(*args: object, **fields: object) -> skin.Figure:
-        fields |= {"hand": "chest", "upper": names[1:], "lower": names[:1], "stray": None}  # two joints, no hands
+        fields |= {"hand": "chest", "upper": names[1:], "lower": names[:1], "stray": None, "shoulder": None}  # two joints, no arms
         fields["bodies"] = [skin.Body("chest", 10), skin.Body("head", 2)]
         return real(*args, **fields)  # type: ignore[arg-type]
 

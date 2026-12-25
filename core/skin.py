@@ -62,6 +62,8 @@ class Figure:
     pixel_uvs: bool = True  # whether the source counts texture places in texels and not in fractions of the picture
     # A joint whose pivot lies away from its limb, and the joint of the other side that shows where it belongs.
     stray: tuple[str, str] | None = None
+    # The side whose upper arm ring stays on the torso, see keep_shoulder.
+    shoulder: str | None = None
 
 
 def rotate(q: Quat, v: Vec) -> Vec:
@@ -409,6 +411,8 @@ def write(pack: Pack, figure: Figure, sources: list[dict[str, Any]]) -> Fighter:
     """Adds the files of the figure to the pack and returns its entry for pack.json."""
     if figure.stray is not None:
         repivot(figure, *figure.stray)
+    if figure.shoulder is not None:
+        keep_shoulder(figure, figure.shoulder)
     pose = figure.rest
     if pose is None:
         if "idle_breath" not in figure.clips:

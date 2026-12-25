@@ -5,8 +5,9 @@ import struct
 import unittest
 from unittest import mock
 
-from core import SourceError, n64gfx
+from core import SourceError, n64gfx, skin
 from core.catalog import Fighter
+from core.n64gfx import Batch, Corner
 from core.pack import Pack
 from games.turok1 import character as first
 from tests import figures
@@ -104,3 +105,19 @@ class FirstCharacter(unittest.TestCase):
         for clips in ({"run": 0}, {"idle_breath": 0, "dance": 0}):
             with mock.patch.object(first, "CLIPS", clips), self.assertRaises(SourceError):
                 first.add(Pack("fixture", self.pack.source, "fixture", "1"))
+
+
+class Shoulder(unittest.TestCase):
+    def test_the_ring_behind_the_pivot_of_the_named_arm_goes_to_the_chest(self) -> None:
+        still = (0.0, 0.0, 0.0, 1.0)
+        places = [((0.0, 10.0, 0.0), still), ((5.0, 0.0, 0.0), still), ((8.0, 0.0, 0.0), still),
+                  ((-5.0, 0.0, 0.0), still), ((-8.0, 0.0, 0.0), still)]
+        corners = [Corner(joint, (x, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0)) for joint, x in ((1, -1.0), (1, 4.0), (3, 1.0))]
+        figure = skin.Figure(
+            "fixture", "Fixture", 1.0, ["chest", "upper_arm_l", "forearm_l", "upper_arm_r", "forearm_r"],
+            [-1, 0, 1, 0, 3], [Batch(None, (255, 255, 255, 255), False, corners, [])], {},
+            {"idle_breath": (0, [places])}, hand="chest", head="chest", chest="chest", upper=[], lower=[], bodies=[])
+        skin.keep_shoulder(figure, "l")
+        ring, elbow, other = figure.batches[0].corners
+        self.assertEqual((0, (4.0, 0.0, 0.0)), (ring.joint, ring.position))  # where it was, now told from the chest
+        self.assertEqual([1, 3], [elbow.joint, other.joint])
