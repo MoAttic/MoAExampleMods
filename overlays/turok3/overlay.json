@@ -13,6 +13,16 @@
    }
   },
   {
+   "file": "audio/c2.json",
+   "sha256": "436e50fb1f2f74475b56751131027baae167356351c397593a6c413bc530a32c",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
    "file": "anims/danielle.json",
    "sha256": "3cd8c94c2767edb7d6e3e2577ec25cfaa5fa59ca97c2b0521058349858f622d8",
    "kind": "clip-patch",
