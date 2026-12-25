@@ -23,7 +23,7 @@ PARENTS = [-1, 0, 1, 2, 3, 1, 5, 6, 0]
 PLACES = [(0, 1, 0), (0, 0.4, 0), (-0.2, 0, 0), (-0.3, 0, 0), (-0.3, 0, 0), (0.2, 0, 0), (0.3, 0, 0), (0.3, 0, 0),
           (0, -1, 0)]
 REST = [(tuple(map(float, p)), STILL) for p in PLACES]
-HOLD = {"keep": ["death"], "shoulder": [0, -1, 0], "wrist": [0, 0, 1], "support": [0.1, 0, 0.1], "bend": [1, -1, 0]}
+HOLD = {"keep": ["death"], "grip": [0, -0.5, 0.5], "foregrip": [0.2, 0, 0.2], "bend": [1, -1, 0]}
 ENTRY = {"file": "anims/a.json", "to": "data/fixture/a/clips.bin", "base": {"path": "data/fixture/a/clips.bin"}}
 
 
@@ -78,19 +78,34 @@ class Close(unittest.TestCase):
 
 
 class Hold(Close):
-    def test_the_right_arm_takes_its_directions_and_the_left_hand_reaches_beside_it(self) -> None:
+    def test_the_right_wrist_goes_to_the_grip_and_the_left_to_the_foregrip(self) -> None:
         places = world(PARENTS, held(PARENTS, NAMES, REST, REST, HOLD))
-        self.assert_near((-0.2, 1.1, 0.0), places[3][0])  # the elbow hangs under the shoulder
-        self.assert_near((-0.2, 1.1, 0.3), places[4][0])  # and the forearm points ahead
-        self.assert_near((-0.1, 1.1, 0.4), places[7][0])
-        self.assertAlmostEqual(0.3, math.dist(places[5][0], places[6][0]))
+        self.assert_near((-0.2, 1.1, 0.3), places[4][0])  # half an arm of 0.6 down and ahead of the shoulder
+        self.assert_near((-0.08, 1.1, 0.42), places[7][0])
+        for a, b in ((2, 3), (3, 4), (5, 6), (6, 7)):
+            self.assertAlmostEqual(0.3, math.dist(places[a][0], places[b][0]))
+        self.assertLess(places[3][0][1], places[2][0][1])  # the elbows lean down
+        self.assertLess(places[6][0][1], places[5][0][1])
+
+    def test_a_grip_past_the_arm_is_reached_for_with_a_straight_arm(self) -> None:
+        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, HOLD | {"grip": [0, 0, 3]}))
+        self.assert_near((-0.2, 1.4, 0.5999), places[4][0], 3)
 
     def test_a_lean_does_not_tip_the_weapon_and_a_turn_takes_it_along(self) -> None:
-        for degrees, ahead in (([40, 0, 0], (0.0, 0.0, 0.3)), ([0, 90, 0], (0.3, 0.0, 0.0))):
+        for degrees, offset in (([40, 0, 0], (0.0, -0.3, 0.3)), ([0, 90, 0], (0.3, -0.3, 0.0))):
             pose = list(REST)
             pose[1] = (pose[1][0], clip_patch.turn(degrees))
             places = world(PARENTS, held(PARENTS, NAMES, REST, pose, HOLD))
-            self.assert_near(ahead, tuple(a - b for a, b in zip(places[4][0], places[3][0], strict=True)))
+            self.assert_near(offset, tuple(a - b for a, b in zip(places[4][0], places[2][0], strict=True)))
+
+    def test_the_roll_of_the_source_arm_does_not_roll_the_weapon(self) -> None:
+        rolled = list(REST)
+        rolled[2] = (rolled[2][0], clip_patch.turn([70, 0, 0]))  # about the arm itself
+        rolled[4] = (rolled[4][0], clip_patch.turn([0, 0, 50]))
+        plain = world(PARENTS, held(PARENTS, NAMES, REST, REST, HOLD))
+        turned = world(PARENTS, held(PARENTS, NAMES, REST, rolled, HOLD))
+        for hand in (4, 7):
+            self.assert_near(plain[hand][1], turned[hand][1])
 
     def test_a_figure_without_arms_is_refused(self) -> None:
         with self.assertRaisesRegex(SourceError, "upper_arm_r"):

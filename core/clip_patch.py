@@ -34,9 +34,9 @@ _CLIP = {
                    "backward": {"type": "boolean"}, "plant": {"type": "array", "items": {"$ref": "id"}},
                    "joints": {"type": "object", "additionalProperties": _KEYS}}}
 _HOLD = {
-    "type": "object", "additionalProperties": False, "required": ["keep", "shoulder", "wrist", "support", "bend"],
+    "type": "object", "additionalProperties": False, "required": ["keep", "grip", "foregrip", "bend"],
     "properties": {"keep": {"type": "array", "items": {"$ref": "clip"}},
-                   **{name: {"$ref": "vec3"} for name in ("shoulder", "wrist", "support", "bend")}}}
+                   **{name: {"$ref": "vec3"} for name in ("grip", "foregrip", "bend")}}}
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["hold", "clips"],
           "properties": {"hold": _HOLD, "clips": {"type": "array", "minItems": 1, "items": _CLIP}}}
 

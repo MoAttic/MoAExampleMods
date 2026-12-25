@@ -1,4 +1,4 @@
-{"hold": {"keep": ["death"], "shoulder": [-0.2, -1, -0.15], "wrist": [0.42, 0.12, 1], "support": [0.05, 0.02, 0.17], "bend": [0.7, -1, -0.1]},
+{"hold": {"keep": ["death"], "grip": [0.3, -0.58, 0.64], "foregrip": [0.1, 0.02, 0.4], "bend": [0.7, -1, -0.1]},
  "clips": [
  {"name": "run_back", "over": "run", "frames": 9, "backward": true, "plant": [], "joints": {}},
  {"name": "climb", "over": "idle_breath", "frames": 32, "plant": [], "joints": {
