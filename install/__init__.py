@@ -1,6 +1,7 @@
 """Extract, convert, apply and install, all on the machine of the user."""
 
 import importlib
+import json
 import os
 import pkgutil
 import tempfile
@@ -9,6 +10,7 @@ from pathlib import Path
 import games
 from core import SourceError
 from core.pack import Converter, Pack, apply_overlays
+from core.skin import CLIPS
 
 OVERLAYS = Path(__file__).resolve().parent.parent / "overlays"
 
@@ -32,8 +34,18 @@ def build(pack_id: str, converter: Converter, source_file: Path, overlays: Path 
     pack = Pack(pack_id, source, converter.name, converter.version)
     converter.convert(source, pack)
     apply_overlays(pack, overlays / pack_id, converter.handlers)
+    require_clips(pack)
     pack.finish()
     return pack.archive()
+
+
+def require_clips(pack: Pack) -> None:
+    """Every figure holds every clip of the pack form, and no other."""
+    for path, data in pack.files.items():
+        if path.endswith("/clips.json"):
+            have = {row["name"] for row in json.loads(data)["clips"]}
+            if wrong := have ^ set(CLIPS):
+                raise SourceError(f"{path}: the figure lacks or adds the clips {sorted(wrong)}")
 
 
 def install(pack_id: str, archive: bytes, ending: str, user: Path) -> Path:

@@ -24,7 +24,7 @@ JOINTS = (  # noqa: SIM905
 ).split()
 # Canonical name to source clip, chosen by eye from drawings of all 16. MISSING names the clips this object does not have.
 CLIPS = {"portrait": 12, "idle_breath": 12, "run": 14, "jump": 13, "pain": 11, "death": 1}
-MISSING = ("strafe_left", "strafe_right", "crouch", "shoot")
+MISSING = ("run_back", "strafe_left", "strafe_right", "climb", "swim_idle", "swim_forward", "shoot")
 
 
 def stream(data: bytes, channels: int) -> list[list[int]]:

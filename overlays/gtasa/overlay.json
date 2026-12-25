@@ -7,14 +7,40 @@
    "sha256": "9c24f228a1ef5213281fd67cbe8026efc89ccf28828fc384befbabf04748074e",
    "kind": "cues",
    "to": "data/gtasa/cue-table.json",
-   "base": {"path": "source", "sha256": "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"}
+   "base": {
+    "path": "source",
+    "sha256": "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"
+   }
   },
   {
    "file": "audio/big_smoke.json",
    "sha256": "1d2b72ee1ad86e580dd6d499e07e95b09e4d4eba9d64792ac44a75869171998c",
    "kind": "cues",
    "to": "data/gtasa/cue-table.json",
-   "base": {"path": "source", "sha256": "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"}
+   "base": {
+    "path": "source",
+    "sha256": "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"
+   }
+  },
+  {
+   "file": "anims/cj.json",
+   "sha256": "83d304e654f5e1f88b115a3f42bee3a3daab36ddaa95b8aa55590b3ccbc8ae6e",
+   "kind": "clip-patch",
+   "to": "data/gtasa/cj/clips.bin",
+   "base": {
+    "path": "data/gtasa/cj/clips.bin",
+    "sha256": "388fa3c9364d5fb46d26dca592861cc21aff27880b42201e71e218bc518b3a61"
+   }
+  },
+  {
+   "file": "anims/big_smoke.json",
+   "sha256": "6469ed5cb387511ea22a74ad906d04dbe007077d085bb33aa046ab614eb39b2d",
+   "kind": "clip-patch",
+   "to": "data/gtasa/big_smoke/clips.bin",
+   "base": {
+    "path": "data/gtasa/big_smoke/clips.bin",
+    "sha256": "a9f189cc91ba68eef311c9022aaf1fe9aedabae12cb6de444bae1b50e17836d9"
+   }
   }
  ]
 }

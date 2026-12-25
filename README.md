@@ -25,6 +25,11 @@ python3 -m install --pack <id> --source <your ROM or disc> --user <the MonkeyWar
 - `tools/clean_gate.py`: refuses game content. CI runs it.
 - `tools/name_scan.py`: finds names of other games in a public checkout and its commits.
 
+## Clips
+
+Every figure holds the 13 clips of `schemas/defs.json`, and a pack that lacks one is refused. The `clip-patch` overlay of
+a figure sets a two hand weapon hold on every clip but `death` and adds the clips the source does not have.
+
 ## Rules for a converter
 
 - Take every byte range through `Source.span`, so the manifest shows where each file came from.

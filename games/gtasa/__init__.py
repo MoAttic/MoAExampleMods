@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from core import SourceError
+from core import SourceError, clip_patch
 from core.disc.chd import Chd
 from core.disc.iso9660 import Iso
 from core.files import json_bytes
@@ -23,13 +23,15 @@ PACK_ID = "gtasa"
 SERIAL = "SLUS_209.46"
 SOURCES = frozenset({"3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"})
 PLAYER, MODELS, PED = "MODELS/PLAYER.IMG", "MODELS/GTA3.IMG", "ANIM/PED.IFP"
-WEAPON = "colt45.ifp"  # the entry of MODELS that holds the pistol clips
-# Clip of the pack to the animation of the game. `shoot` is the pistol shot of the upper body; the rest are of PED.
+SWIM = "swim.ifp"  # the entry of MODELS that holds the swim clips
+# Clip of the pack to the animation of the game, the armed one where the game has it. The overlay makes `climb` and
+# `shoot`. The swim strokes are of SWIM, the rest are of PED.
 CLIPS = {
-    "portrait": "IDLE_stance", "idle_breath": "IDLE_stance", "run": "run_player", "strafe_left": "GunMove_L",
-    "strafe_right": "GunMove_R", "jump": "JUMP_glide", "crouch": "WEAPON_crouch", "shoot": "colt45_fire",
-    "pain": "HIT_front", "death": "KO_shot_front",
+    "portrait": "IDLE_armed", "idle_breath": "IDLE_armed", "run": "run_armed", "run_back": "GunMove_BWD",
+    "strafe_left": "GunMove_L", "strafe_right": "GunMove_R", "jump": "JUMP_glide", "swim_idle": "Swim_Tread",
+    "swim_forward": "Swim_Breast", "pain": "HIT_front", "death": "KO_shot_front",
 }
+MISSING = ("climb", "shoot")
 # The body parts of the player as the story starts: mesh, then the textures that lie on each other, skin first.
 OUTFIT = (
     ("head", ["player_face"]), ("vest", ["player_torso", "vest"]), ("jeans", ["jeansdenim"]),
@@ -109,7 +111,7 @@ class Files:
 def motions(files: Files) -> dict[str, character.Motion]:
     """Every clip of the pack. Its number is the place of the animation in its package."""
     found: dict[str, character.Motion] = {}
-    for data in (files.file(PED), files.entry(MODELS, WEAPON)):
+    for data in (files.file(PED), files.entry(MODELS, SWIM)):
         for number, (name, tracks) in enumerate(ifp.package(data)):
             found.setdefault(name, character.Motion(number, tracks))
     if absent := sorted(set(CLIPS.values()) - set(found)):
@@ -156,5 +158,5 @@ def _banks(source: Source) -> Any:
     return source.banks, source.banks.voices
 
 
-HANDLERS: dict[str, Handler] = {"cues": cue_handler(_banks)}
-PACKS = {PACK_ID: Converter(PACK_ID, "1", "modpak", SOURCES, read, convert, HANDLERS)}
+HANDLERS: dict[str, Handler] = {"cues": cue_handler(_banks), "clip-patch": clip_patch.apply}
+PACKS = {PACK_ID: Converter(PACK_ID, "2", "modpak", SOURCES, read, convert, HANDLERS)}

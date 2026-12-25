@@ -1,10 +1,14 @@
-"""The `clip-patch` overlay: authored clips made over a converted one, on the clips.bin of a figure.
+"""The `clip-patch` overlay: the weapon hold and authored clips, on the clips.bin of a figure.
 
-An overlay holds only keys that a person wrote. Each new clip repeats the frames of the clip `over` and adds its keys.
-A key is [frame, x, y, z]: degrees about the axes of the model, where y is up, the figure faces +z and +x is its left.
-The turns apply about x, then y, then z, and are linear between keys. They bend a joint and all that hangs on it, so one
-overlay fits rigs whose own joint axes differ. `plant` names joints that keep their lowest height, so a crouch sinks the
-body instead of lifting the feet.
+`hold` sets both arms of every converted clip to carry a weapon, except in the clips that `keep` names, and turns the
+weapon tags of the rig to match. See core.hold.
+
+Then each authored clip repeats the frames of the clip `over`, backwards when `backward` is set, and adds its keys. It
+is made over the held clip, so it carries the weapon too. An overlay holds only keys that a person wrote. A key is
+[frame, x, y, z]: degrees about the axes of the model, where y is up, the figure faces +z and +x is its left. The turns
+apply about x, then y, then z, and are linear between keys. They bend a joint and all that hangs on it, so one overlay
+fits rigs whose own joint axes differ. `plant` names joints that keep their lowest height, so a bent leg sinks the body
+instead of lifting the feet.
 """
 
 import json
@@ -15,19 +19,26 @@ from typing import Any
 
 from core import SourceError
 from core.files import json_bytes
+from core.hold import held
 from core.pack import Pack
 from core.schema import check
-from core.skin import CLIPS, LOOPS, RATE, World, inverse, multiply, world
+from core.skin import CLIPS, LOOPS, RATE, World, inverse, multiply, rotate, world
+
+MUZZLE = 0.35  # metres ahead of the hand
 
 _KEYS = {"type": "array", "minItems": 1, "items": {
     "type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}}
 _CLIP = {
     "type": "object", "additionalProperties": False, "required": ["name", "over", "frames", "plant", "joints"],
     "properties": {"name": {"$ref": "clip"}, "over": {"$ref": "clip"}, "frames": {"type": "integer", "minimum": 1},
-                   "plant": {"type": "array", "items": {"$ref": "id"}},
+                   "backward": {"type": "boolean"}, "plant": {"type": "array", "items": {"$ref": "id"}},
                    "joints": {"type": "object", "additionalProperties": _KEYS}}}
-SCHEMA = {"type": "object", "additionalProperties": False, "required": ["clips"],
-          "properties": {"clips": {"type": "array", "minItems": 1, "items": _CLIP}}}
+_HOLD = {
+    "type": "object", "additionalProperties": False, "required": ["keep", "shoulder", "wrist", "support", "bend"],
+    "properties": {"keep": {"type": "array", "items": {"$ref": "clip"}},
+                   **{name: {"$ref": "vec3"} for name in ("shoulder", "wrist", "support", "bend")}}}
+SCHEMA = {"type": "object", "additionalProperties": False, "required": ["hold", "clips"],
+          "properties": {"hold": _HOLD, "clips": {"type": "array", "minItems": 1, "items": _CLIP}}}
 
 
 def angles(keys: list[list[float]], frame: int) -> list[float]:
@@ -58,6 +69,8 @@ def patched(parents: list[int], names: list[str], base: list[list[Any]], spec: d
     for keys in spec["joints"].values():
         if any(b[0] <= a[0] for a, b in pairwise(keys)) or keys[-1][0] >= spec["frames"]:
             raise SourceError(f"{spec['name']}: keys must go forward and stay inside the clip")
+    if spec.get("backward"):
+        base = base[::-1]
     out = []
     for frame in range(spec["frames"]):
         pose = list(base[frame % len(base)])
@@ -79,8 +92,32 @@ def patched(parents: list[int], names: list[str], base: list[list[Any]], spec: d
     return out
 
 
+def _frames(body: bytearray, row: dict[str, Any], joints: int) -> list[list[Any]]:
+    out = []
+    for f in range(row["frames"]):
+        at = row["offset"] + 28 * joints * f
+        values = [struct.unpack_from("<7f", body, at + 28 * j) for j in range(joints)]
+        out.append([(v[:3], v[3:]) for v in values])
+    return out
+
+
+def _packed(frames: list[list[Any]]) -> bytes:
+    return b"".join(struct.pack("<7f", *position, *rotation) for pose in frames for position, rotation in pose)
+
+
+def _aim_tags(rig: dict[str, Any], parents: list[int], names: list[str], pose: list[Any]) -> None:
+    """Gives the weapon tags the axes of the model in `pose`, so a weapon placed by them points forward."""
+    places = world(parents, pose)
+    for tag in rig["tags"]:
+        if tag["tag"] in ("tag_weapon", "tag_muzzle"):
+            back = inverse(places[names.index(tag["joint"])][1])
+            tag["rotation"] = list(back)
+            if tag["tag"] == "tag_muzzle":
+                tag["position"] = list(rotate(back, (0.0, 0.0, MUZZLE)))
+
+
 def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
-    """Appends the clips of the overlay to the clips.bin that `to` names, and lists them in the clips.json beside it."""
+    """Holds the weapon in the clips of the clips.bin that `to` names, then appends the authored clips."""
     spec = json.loads(data)
     check(spec, SCHEMA, entry["file"])
     tracks = entry["to"]
@@ -91,27 +128,30 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
     listing = json.loads(pack.files[f"{base}/clips.json"])
     names = [j["name"] for j in rig["joints"]]
     parents = [j["parent"] for j in rig["joints"]]
+    rest = [(j["position"], j["rotation"]) for j in rig["joints"]]
     body = bytearray(pack.files[tracks])
     rows = {row["name"]: row for row in listing["clips"]}
+    hold = spec["hold"]
+    if "idle_breath" not in rows or set(hold["keep"]) - set(rows):
+        raise SourceError(f"{entry['file']}: the hold needs idle_breath and may keep only clips that the figure has")
+    for name, row in rows.items():
+        if name not in hold["keep"]:
+            frames = [held(parents, names, rest, pose, hold) for pose in _frames(body, row, len(names))]
+            body[row["offset"] : row["offset"] + 28 * len(names) * row["frames"]] = _packed(frames)
+    _aim_tags(rig, parents, names, _frames(body, rows["idle_breath"], len(names))[0])
     for clip in spec["clips"]:
         name = clip["name"]
         if name in rows or name not in CLIPS or clip["over"] not in rows:
             raise SourceError(f"{entry['file']}: {name} is a clip the figure has, or {clip['over']} is one it lacks")
         over = rows[clip["over"]]
-        frames = []
-        for f in range(over["frames"]):
-            at = over["offset"] + 28 * len(names) * f
-            values = [struct.unpack_from("<7f", body, at + 28 * j) for j in range(len(names))]
-            frames.append([(v[:3], v[3:]) for v in values])
         row = {"name": name, "source_clip": over["source_clip"], "frames": clip["frames"], "rate": RATE,
                "loop": name in LOOPS, "offset": len(body)}
-        for pose in patched(parents, names, frames, clip):
-            for position, rotation in pose:
-                body += struct.pack("<7f", *position, *rotation)
+        body += _packed(patched(parents, names, _frames(body, over, len(names)), clip))
         rows[name] = row
         listing["clips"].append(row)
     struct.pack_into("<I", body, 12, len(listing["clips"]))
     source = {"overlay": f"overlays/{pack.id}/{entry['file']}"}
-    for path, content in ((tracks, bytes(body)), (f"{base}/clips.json", json_bytes(listing))):
+    for path, content in ((tracks, bytes(body)), (f"{base}/clips.json", json_bytes(listing)),
+                          (f"{base}/rig.json", json_bytes(rig))):
         pack.files[path] = content
         pack.sources[path] = [*pack.sources[path], source]

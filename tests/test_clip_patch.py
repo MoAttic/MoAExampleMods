@@ -1,4 +1,4 @@
-"""Authored clips over a figure built in code, and the overlays of this repository."""
+"""The weapon hold and authored clips over a figure built in code, and the overlays of this repository."""
 
 import json
 import math
@@ -7,78 +7,173 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-from core import SourceError, clip_patch
+from core import SourceError, clip_patch, skin
+from core.hold import held
+from core.n64gfx import Batch, Corner
 from core.pack import Pack, read_overlays
 from core.schema import check
-from core.skin import world
+from core.skin import CLIPS, inverse, rotate, world
+from install import require_clips
 from tests import figures
 
-NAMES = ["pelvis", "thigh_l", "foot_l"]
-PARENTS = [-1, 0, 1]
 STILL = (0.0, 0.0, 0.0, 1.0)
-REST = [((0.0, 1.0, 0.0), STILL), ((0.0, 0.0, 0.0), STILL), ((0.0, -1.0, 0.0), STILL)]
+# A chest with both arms held out to the sides, and one leg.
+NAMES = ["pelvis", "chest", "upper_arm_r", "forearm_r", "hand_r", "upper_arm_l", "forearm_l", "hand_l", "foot_l"]
+PARENTS = [-1, 0, 1, 2, 3, 1, 5, 6, 0]
+PLACES = [(0, 1, 0), (0, 0.4, 0), (-0.2, 0, 0), (-0.3, 0, 0), (-0.3, 0, 0), (0.2, 0, 0), (0.3, 0, 0), (0.3, 0, 0),
+          (0, -1, 0)]
+REST = [(tuple(map(float, p)), STILL) for p in PLACES]
+HOLD = {"keep": ["death"], "shoulder": [0, -1, 0], "wrist": [0, 0, 1], "support": [0.1, 0, 0.1], "bend": [1, -1, 0]}
 ENTRY = {"file": "anims/a.json", "to": "data/fixture/a/clips.bin", "base": {"path": "data/fixture/a/clips.bin"}}
 
 
 def clip(**changed: Any) -> dict[str, Any]:
-    return {"name": "crouch", "over": "idle_breath", "frames": 3, "plant": [], "joints": {"thigh_l": [[0, -90, 0, 0]]},
+    return {"name": "climb", "over": "idle_breath", "frames": 3, "plant": [], "joints": {"pelvis": [[0, -90, 0, 0]]},
             **changed}
 
 
+def patch(clips: list[dict[str, Any]] | None = None, **hold: Any) -> bytes:
+    return json.dumps({"hold": HOLD | hold, "clips": clips or [clip()]}).encode()
+
+
+def packed(pose: list[Any]) -> bytes:
+    return b"".join(struct.pack("<7f", *p, *r) for p, r in pose)
+
+
 def pack() -> Pack:
+    """idle_breath of one frame, run of two frames with the pelvis at 1 and at 2, and death."""
     out = Pack("fixture", figures.cartridge(0x100, 0x2000, b"x"), "fixture", "1")
-    data = struct.pack("<4sIII", b"MTCL", 1, 3, 1) + b"".join(struct.pack("<7f", *p, *r) for p, r in REST)
-    listing = {"schema": "motech.clips/1", "tracks": "data/fixture/a/clips.bin", "joints": 3, "clips": [
-        {"name": "idle_breath", "source_clip": 0, "frames": 1, "rate": 30, "loop": True, "offset": 16}]}
-    rig = {"joints": [{"name": n, "parent": p} for n, p in zip(NAMES, PARENTS, strict=True)]}
+    far = [((0.0, 2.0, 0.0), STILL), *REST[1:]]
+    body, rows = bytearray(), []
+    for name, poses in (("idle_breath", [REST]), ("run", [REST, far]), ("death", [REST])):
+        rows.append({"name": name, "source_clip": 0, "frames": len(poses), "rate": 30, "loop": name != "death",
+                     "offset": 16 + len(body)})
+        for pose in poses:
+            body += packed(pose)
+    data = struct.pack("<4sIII", b"MTCL", 1, len(NAMES), len(rows)) + bytes(body)
+    listing = {"schema": "motech.clips/1", "tracks": "data/fixture/a/clips.bin", "joints": len(NAMES), "clips": rows}
+    joints = [{"name": n, "parent": p, "position": list(at), "rotation": list(turn)}
+              for n, p, (at, turn) in zip(NAMES, PARENTS, REST, strict=True)]
+    tags = [{"tag": t, "joint": "hand_r", "position": [0, 0, 0], "rotation": list(STILL)}
+            for t in ("tag_weapon", "tag_muzzle")]
     for name, content in (("clips.bin", data), ("clips.json", json.dumps(listing).encode()),
-                          ("rig.json", json.dumps(rig).encode())):
+                          ("rig.json", json.dumps({"joints": joints, "tags": tags}).encode())):
         out.files[f"data/fixture/a/{name}"] = content
         out.sources[f"data/fixture/a/{name}"] = []
     return out
 
 
-class Patch(unittest.TestCase):
+def frames(made: Pack, name: str) -> list[list[Any]]:
+    listing = json.loads(made.files["data/fixture/a/clips.json"])
+    row = next(r for r in listing["clips"] if r["name"] == name)
+    values = [struct.unpack_from("<7f", made.files["data/fixture/a/clips.bin"], row["offset"] + 28 * i)
+              for i in range(row["frames"] * len(NAMES))]
+    return [[(v[:3], v[3:]) for v in values[f : f + len(NAMES)]] for f in range(0, len(values), len(NAMES))]
+
+
+class Close(unittest.TestCase):
+    def assert_near(self, want: tuple[float, ...], got: tuple[float, ...], places: int = 5) -> None:
+        for a, b in zip(want, got, strict=True):
+            self.assertAlmostEqual(a, b, places)
+
+
+class Hold(Close):
+    def test_the_right_arm_takes_its_directions_and_the_left_hand_reaches_beside_it(self) -> None:
+        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, HOLD))
+        self.assert_near((-0.2, 1.1, 0.0), places[3][0])  # the elbow hangs under the shoulder
+        self.assert_near((-0.2, 1.1, 0.3), places[4][0])  # and the forearm points ahead
+        self.assert_near((-0.1, 1.1, 0.4), places[7][0])
+        self.assertAlmostEqual(0.3, math.dist(places[5][0], places[6][0]))
+
+    def test_a_lean_does_not_tip_the_weapon_and_a_turn_takes_it_along(self) -> None:
+        for degrees, ahead in (([40, 0, 0], (0.0, 0.0, 0.3)), ([0, 90, 0], (0.3, 0.0, 0.0))):
+            pose = list(REST)
+            pose[1] = (pose[1][0], clip_patch.turn(degrees))
+            places = world(PARENTS, held(PARENTS, NAMES, REST, pose, HOLD))
+            self.assert_near(ahead, tuple(a - b for a, b in zip(places[4][0], places[3][0], strict=True)))
+
+    def test_a_figure_without_arms_is_refused(self) -> None:
+        with self.assertRaisesRegex(SourceError, "upper_arm_r"):
+            held([-1, 0], ["pelvis", "chest"], REST[:2], REST[:2], HOLD)
+
+
+class Patch(Close):
     def test_a_turn_bends_the_limb_about_the_axis_of_the_model(self) -> None:
-        pose = clip_patch.patched(PARENTS, NAMES, [REST], clip())[0]
-        foot = world(PARENTS, pose)[2][0]
-        for got, want in zip(foot, (0, 1, 1), strict=True):  # minus 90 about x swings a leg forward
-            self.assertAlmostEqual(want, got)
+        pose = clip_patch.patched([-1, 0], ["thigh", "foot"], [[REST[0], REST[8]]], clip(joints={"thigh": [[0, -90, 0, 0]]}))
+        self.assert_near((0, 1, 1), world([-1, 0], pose[0])[1][0])  # minus 90 about x swings a leg forward
 
     def test_a_planted_foot_keeps_its_height(self) -> None:
         pose = clip_patch.patched(PARENTS, NAMES, [REST], clip(plant=["foot_l"]))[0]
-        self.assertAlmostEqual(0, world(PARENTS, pose)[2][0][1])
-        self.assertAlmostEqual(0, pose[0][0][1])
+        self.assertAlmostEqual(0, world(PARENTS, pose)[8][0][1])
 
     def test_keys_are_linear_and_hold_at_the_ends(self) -> None:
         keys = [[1, 0, 0, 0], [3, 10, 0, 0]]
         self.assertEqual([0, 5, 10, 10], [clip_patch.angles(keys, f)[0] for f in (0, 2, 3, 9)])
         self.assertAlmostEqual(math.sin(math.radians(45)), clip_patch.turn([90, 0, 0])[0])
 
-    def test_apply_appends_the_clip_and_keeps_the_others(self) -> None:
+    def test_apply_holds_the_converted_clips_but_the_kept_ones_and_appends_the_authored(self) -> None:
         made = pack()
-        old = made.files["data/fixture/a/clips.bin"]
-        clip_patch.apply(made, ENTRY, json.dumps({"clips": [clip()]}).encode())
+        backward = clip(name="run_back", over="run", frames=2, backward=True, joints={})
+        clip_patch.apply(made, ENTRY, patch([clip(), backward]))
         data = made.files["data/fixture/a/clips.bin"]
-        listing = json.loads(made.files["data/fixture/a/clips.json"])
-        self.assertEqual(old[16:], data[16 : len(old)])
-        self.assertEqual(2, struct.unpack_from("<I", data, 12)[0])
-        self.assertEqual((len(old), False), (listing["clips"][1]["offset"], listing["clips"][1]["name"] != "crouch"))
-        self.assertEqual(len(old) + 3 * 3 * 28, len(data))
-        self.assertEqual([{"overlay": "overlays/fixture/anims/a.json"}], made.sources["data/fixture/a/clips.bin"])
+        self.assertEqual(5, struct.unpack_from("<I", data, 12)[0])
+        for name in ("idle_breath", "run", "climb", "run_back"):
+            forearm = world(PARENTS, frames(made, name)[0])
+            self.assertLess(math.dist(forearm[4][0], forearm[7][0]), 0.2, name)  # both hands are together
+        self.assert_near(REST[3][0], frames(made, "death")[0][3][0])
+        self.assert_near(STILL, frames(made, "death")[0][2][1])
+        self.assertEqual([2.0, 1.0], [round(f[0][0][1], 5) for f in frames(made, "run_back")])
+        self.assertEqual({"overlay": "overlays/fixture/anims/a.json"}, made.sources["data/fixture/a/rig.json"][0])
+
+    def test_the_weapon_tags_hold_the_axes_of_the_model_in_the_held_idle_pose(self) -> None:
+        made = pack()
+        clip_patch.apply(made, ENTRY, patch())
+        hand = world(PARENTS, frames(made, "idle_breath")[0])[4][1]
+        weapon, muzzle = json.loads(made.files["data/fixture/a/rig.json"])["tags"]
+        self.assert_near(tuple(inverse(hand)), tuple(weapon["rotation"]))
+        self.assert_near((0, 0, clip_patch.MUZZLE), rotate(hand, tuple(muzzle["position"])))
 
     def test_refusals(self) -> None:
-        for bad in (clip(name="idle_breath"), clip(over="run"), clip(joints={"tail": [[0, 1, 1, 1]]}),
-                    clip(joints={"thigh_l": [[3, 1, 1, 1]]}), clip(name="dance")):
+        bad = (
+            patch([clip(name="idle_breath")]), patch([clip(over="jump")]), patch([clip(joints={"tail": [[0, 1, 1, 1]]})]),
+            patch([clip(joints={"pelvis": [[3, 1, 1, 1]]})]), patch([clip(name="dance")]),
+            patch(keep=["jump"]), json.dumps({"clips": [clip()]}).encode(),
+        )
+        for data in bad:
             with self.assertRaises(SourceError):
-                clip_patch.apply(pack(), ENTRY, json.dumps({"clips": [bad]}).encode())
+                clip_patch.apply(pack(), ENTRY, data)
         with self.assertRaises(SourceError):
-            clip_patch.apply(pack(), {**ENTRY, "base": {"path": "source"}}, json.dumps({"clips": [clip()]}).encode())
+            clip_patch.apply(pack(), {**ENTRY, "base": {"path": "source"}}, patch())
+
+    def test_a_figure_that_lacks_a_clip_stops_the_pack(self) -> None:
+        made = pack()
+        with self.assertRaisesRegex(SourceError, "swim_idle"):
+            require_clips(made)
+        made.files["data/fixture/a/clips.json"] = json.dumps({"clips": [{"name": n} for n in CLIPS]}).encode()
+        require_clips(made)
+
+
+class Stray(Close):
+    def test_a_stray_pivot_moves_to_the_mirror_of_its_twin_and_the_mesh_stays(self) -> None:
+        idle = [((0.0, 0.0, 0.0), STILL), ((-8.0, 1.0, 2.0), STILL), ((3.0, 0.0, 0.0), STILL)]
+        batch = Batch(None, (255, 255, 255, 255), False, [Corner(1, (5.0, 0.0, 0.0), (0, 0, 1), (0, 0))], [])
+        made = skin.Figure(
+            "a", "A", 1.0, ["chest", "hand_r", "hand_l"], [-1, 0, 0], [batch], {}, {"idle_breath": (0, [idle])},
+            hand="hand_r", head="chest", chest="chest", upper=[], lower=[], bodies=[])
+        skin.repivot(made, "hand_r", "hand_l")
+        place = made.clips["idle_breath"][1][0][1][0]
+        self.assert_near((-3, 0, 0), place)
+        self.assert_near((-3, 1, 2), tuple(a + b for a, b in zip(place, batch.corners[0].position, strict=True)))
+        made.parents[2] = 1
+        with self.assertRaises(SourceError):
+            skin.repivot(made, "hand_r", "hand_l")
 
 
 class Overlays(unittest.TestCase):
     def test_every_listed_overlay_is_unchanged_and_well_formed(self) -> None:
-        for pack_id in ("turok1", "turok2", "turok3"):
-            for entry, data in read_overlays(Path(__file__).resolve().parent.parent / "overlays" / pack_id):
-                if entry["kind"] == "clip-patch":
-                    check(json.loads(data), clip_patch.SCHEMA, entry["file"])
+        for pack_id in ("turok1", "turok2", "turok3", "gtasa"):
+            found = [(e, d) for e, d in read_overlays(Path(__file__).resolve().parent.parent / "overlays" / pack_id)
+                     if e["kind"] == "clip-patch"]
+            self.assertTrue(found, pack_id)
+            for entry, data in found:
+                check(json.loads(data), clip_patch.SCHEMA, entry["file"])

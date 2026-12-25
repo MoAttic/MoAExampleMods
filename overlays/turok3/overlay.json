@@ -24,12 +24,12 @@
   },
   {
    "file": "anims/danielle.json",
-   "sha256": "3cd8c94c2767edb7d6e3e2577ec25cfaa5fa59ca97c2b0521058349858f622d8",
+   "sha256": "6a7d1a1c5bfd99bde2c535de7f1893dbe797ceb2fc2376295693a8343a6e5534",
    "kind": "clip-patch",
    "to": "data/turok3/danielle/clips.bin",
    "base": {
     "path": "data/turok3/danielle/clips.bin",
-    "sha256": "11fbb503cb22b93ff929bcac4f34a6b062645509702cb4410370bf59b2398429"
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
    }
   },
   {

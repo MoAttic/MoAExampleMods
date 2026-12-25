@@ -20,9 +20,9 @@ JOINTS = (  # noqa: SIM905
 ).split()
 # Canonical name to source clip, chosen by eye and by the path of the planted foot. MISSING names the clips that none of
 # the 29 was recognised as.
-CLIPS = {"portrait": 0, "idle_breath": 0, "run": 2, "strafe_left": 6, "strafe_right": 7, "jump": 4, "crouch": 5,
-         "pain": 17, "death": 18}
-MISSING = ("shoot",)
+CLIPS = {"portrait": 0, "idle_breath": 0, "run": 2, "strafe_left": 6, "strafe_right": 7, "jump": 4, "pain": 17,
+         "death": 18}
+MISSING = ("run_back", "climb", "swim_idle", "swim_forward", "shoot")
 
 
 def clip(member: bytes) -> list[list[n64gfx.Place]]:
@@ -51,7 +51,7 @@ def figure(source: Source) -> tuple[skin.Figure, list[dict[str, Any]]]:
         "turok", "Turok", 1 / 128, JOINTS, parents, batches, textures,
         {name: (number, clip(clips[number])) for name, number in CLIPS.items()},
         hand="hand_r", head="head", chest="chest",
-        upper=JOINTS[10:], lower=JOINTS[2:10],
+        upper=JOINTS[10:], lower=JOINTS[2:10], stray=("hand_r", "hand_l"),
         bodies=[
             skin.Body("pelvis", 12, swing=0, twist=0),
             skin.Body("chest", 24, swing=0.6, strength=0.8),

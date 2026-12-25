@@ -200,8 +200,9 @@ class Figures(unittest.TestCase):
         self.assertEqual(len(made.clips["run"][1]), 3)
         self.assertEqual([round(frame[0][0][1], 6) for frame in made.clips["run"][1]], [0.0] * 3)
 
-    def test_each_canonical_clip_has_an_animation(self) -> None:
-        self.assertEqual(set(gtasa.CLIPS), set(skin.CLIPS))
+    def test_every_canonical_clip_is_either_mapped_or_named_as_missing(self) -> None:
+        self.assertEqual(set(skin.CLIPS), set(gtasa.CLIPS) | set(gtasa.MISSING))
+        self.assertFalse(set(gtasa.CLIPS) & set(gtasa.MISSING))
 
 
 class Pak(unittest.TestCase):
@@ -232,5 +233,7 @@ class Pak(unittest.TestCase):
 
     def test_the_catalogs_are_listed_and_made_for_the_proved_disc(self) -> None:
         for entry, data in read_overlays(OVERLAYS / gtasa.PACK_ID):
+            if entry["kind"] != "cues":
+                continue
             self.assertIn(entry["base"]["sha256"], gtasa.SOURCES)
             self.assertIn(json.loads(data)["source_sha256"], gtasa.SOURCES)

@@ -15,11 +15,15 @@ from typing import Any
 
 from core import SourceError
 from core.files import INDICES, Glb, json_bytes, png
-from core.n64gfx import Batch, Place, Quat, Vec, unit
+from core.n64gfx import Batch, Corner, Place, Quat, Vec, unit
 from core.pack import Pack
 
-CLIPS = ("portrait", "idle_breath", "run", "strafe_left", "strafe_right", "jump", "crouch", "shoot", "pain", "death")
-LOOPS = frozenset({"idle_breath", "run", "strafe_left", "strafe_right", "crouch"})
+CLIPS = (
+    "portrait", "idle_breath", "run", "run_back", "strafe_left", "strafe_right", "jump", "climb", "swim_idle",
+    "swim_forward", "shoot", "pain", "death",
+)
+LOOPS = frozenset(
+    {"idle_breath", "run", "run_back", "strafe_left", "strafe_right", "climb", "swim_idle", "swim_forward"})
 RATE = 30
 ICON = 128
 World = list[tuple[Vec, Quat]]
@@ -55,6 +59,8 @@ class Figure:
     bodies: list[Body]
     rest: list[Place] | None = None  # the bind pose of the source; None takes the first frame of the idle clip
     pixel_uvs: bool = True  # whether the source counts texture places in texels and not in fractions of the picture
+    # A joint whose pivot lies away from its limb, and the joint of the other side that shows where it belongs.
+    stray: tuple[str, str] | None = None
 
 
 def rotate(q: Quat, v: Vec) -> Vec:
@@ -343,8 +349,34 @@ def picture(figure: Figure, parts: list[Part], focus: list[Vec], size: int = ICO
     return bytes(color)
 
 
+def repivot(figure: Figure, stray: str, twin: str) -> None:
+    """Moves the pivot of `stray` to the mirror of where `twin` hangs on its parent, at the first idle frame.
+
+    The vertices move the other way, so the figure looks as before. The pivot keeps its turn.
+    """
+    joint, other = figure.joints.index(stray), figure.joints.index(twin)
+    if joint in figure.parents:
+        raise SourceError(f"{figure.id}: {stray} carries other joints, so its pivot may not move")
+    idle = figure.clips["idle_breath"][1][0]
+    (at, turn), (x, y, z) = idle[joint], idle[other][0]
+    shift = rotate(inverse(turn), minus((-x, y, z), at))
+    seen: set[int] = set()
+    for _, frames in figure.clips.values():
+        for frame in frames:
+            if id(frame) not in seen:  # two clips may share their frames
+                seen.add(id(frame))
+                place, facing = frame[joint]
+                frame[joint] = (add(place, rotate(facing, shift)), facing)
+    for batch in figure.batches:
+        batch.corners[:] = [
+            Corner(c.joint, minus(c.position, shift), c.normal, c.uv) if c.joint == joint else c for c in batch.corners
+        ]
+
+
 def write(pack: Pack, figure: Figure, sources: list[dict[str, Any]]) -> dict[str, Any]:
     """Adds the files of the figure to the pack and returns its entry for pack.json."""
+    if figure.stray is not None:
+        repivot(figure, *figure.stray)
     pose = figure.rest
     if pose is None:
         if "idle_breath" not in figure.clips:
