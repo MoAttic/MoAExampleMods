@@ -13,7 +13,6 @@ from games.turok1.level.rom import Cart, Level, read_level, read_warps
 from games.turok1.level.scene import METRES, Library, level_glb
 
 PACK_ID = "turok1"
-NAME, VERSION = "turok1-level", "1"
 SOURCES = frozenset({"0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"})  # NTUP revision 1
 ARCHIVE = 4
 ARENAS = (("l01", "Hub Ruins"), ("l01-pools", "Hub Ruins Pools"))

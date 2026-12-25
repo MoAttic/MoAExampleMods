@@ -1,4 +1,7 @@
-"""The drawn level: one mesh for each source object, one node for each placement, nodes grouped into spatial clusters."""
+"""The drawn level: one mesh for each source object, one node for each placement, nodes grouped into spatial clusters.
+
+The turn direction, the y up object space and the 0.02 metres of a unit were measured on Turok 1 only.
+"""
 
 from typing import Any
 

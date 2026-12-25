@@ -4,10 +4,12 @@ import dataclasses
 import json
 import struct
 import unittest
+from unittest import mock
 
 from core import SourceError
 from core.image import Source
 from core.pack import Pack, sha256
+from games import turok1
 from games.turok1 import level as converter
 from games.turok1.level import ground, model, proof, rom, scene
 from tests.made import make_set
@@ -87,7 +89,7 @@ def glb_json(data: bytes) -> dict:  # type: ignore[type-arg]
 
 class Converted(unittest.TestCase):
     def setUp(self) -> None:
-        self.pack = Pack(converter.PACK_ID, cartridge(), converter.NAME, converter.VERSION)
+        self.pack = Pack(converter.PACK_ID, cartridge(), "turok1", "1")
         self.arenas = converter.convert(self.pack.source, self.pack)
 
     def read(self, level: str, name: str) -> bytes:
@@ -130,6 +132,23 @@ class Converted(unittest.TestCase):
         cut = json.loads(self.read("l01-pools", "level.json"))
         self.assertEqual(cut["pickups"], [])
         self.assertEqual(struct.unpack_from("<4s3I", self.read("l01-pools", "collision.bin"))[3], 2)
+
+
+class Composed(unittest.TestCase):
+    def test_the_pack_lists_the_arenas_and_the_character(self) -> None:
+        entry = {"id": "hero", "title": "Hero", "model": "models/turok1/hero.glb", "icon": "textures/turok1/0001.png"}
+        pack = Pack(converter.PACK_ID, cartridge(), "turok1", "1")
+
+        def character(target: Pack) -> dict[str, str]:
+            target.add("models/turok1/hero.glb", b"model", [target.source.span(0, 64, slot=0)])
+            return entry
+
+        with mock.patch.object(turok1.character, "add", side_effect=character) as add:
+            turok1.PACKS["turok1"].convert(pack.source, pack)
+        add.assert_called_once_with(pack)
+        pack.finish()  # the manifest is checked against its schema here
+        document = json.loads(pack.files["data/turok1/pack.json"])
+        self.assertEqual((document["characters"], [a["id"] for a in document["arenas"]]), ([entry], ["l01", "l01-pools"]))
 
 
 class Rules(unittest.TestCase):

@@ -1,4 +1,9 @@
-"""Readers of the Turok 1 cartridge banks: the root set, one level archive and the warp table."""
+"""Readers of the Turok 1 cartridge banks: the root set, one level archive and the warp table.
+
+All of it holds for Turok 1 only: the root offset, the slot numbers, the six parts of an archive, tables in byte planes,
+every row layout, the 38.272 tile and 5.12 height step of compact rows, their byte boxes in steps of 10.24 and the
+quaternion bytes over 127. A later game has to measure its own.
+"""
 
 import struct
 from dataclasses import dataclass

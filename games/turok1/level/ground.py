@@ -1,4 +1,8 @@
-"""The walked level: the collision mesh, its water surfaces and the cut that makes the swimming arena."""
+"""The walked level: the collision mesh, its water surfaces and the cut that makes the swimming arena.
+
+Turok 1 only: the triangle layout, water flag 1, the water height at byte 32 of a 72 byte region info, and that the
+stored corner order already faces outward. The pool cut names island 0 of archive 4.
+"""
 
 import struct
 
