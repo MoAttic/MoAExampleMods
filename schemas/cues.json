@@ -1,0 +1,13 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "owner", "source_sha256", "cues", "missing"], "properties": {
+ "schema": {"const": "modinstaller.cues/1"}, "owner": {"$ref": "owner"}, "source_sha256": {"$ref": "sha256"},
+ "missing": {"type": "array", "items": {"$ref": "cue"}},
+ "cues": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+  "required": ["cue", "source", "gain", "falloff", "pick"], "properties": {
+  "cue": {"$ref": "cue"}, "tag": {"$ref": "tag"}, "gain": {"type": "number", "minimum": 0, "maximum": 4},
+  "falloff": {"type": "string", "enum": ["steep", "square", "plain", "none", "silent"]},
+  "pick": {"type": "string", "enum": ["random", "cycle"]},
+  "source": {"type": "object", "additionalProperties": false, "required": ["bank", "key"], "properties": {
+   "bank": {"$ref": "id"}, "key": {}}},
+  "from": {"type": "object", "additionalProperties": false, "required": ["clip", "frame"], "properties": {
+   "clip": {"type": "integer", "minimum": 0}, "frame": {"type": "integer", "minimum": 0}}}}}}
+}}

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# The clean gate, ruff and strict mypy. RUFF and MYPY may name the two programs.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+status=0
+python3 -B -m tools.clean_gate || status=1
+"${RUFF:-ruff}" check --no-cache . || status=1
+"${MYPY:-mypy}" --cache-dir=/dev/null || status=1
+exit "$status"

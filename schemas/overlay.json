@@ -1,0 +1,9 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "pack", "files"], "properties": {
+ "schema": {"const": "modinstaller.overlay/1"}, "pack": {"$ref": "id"},
+ "files": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+  "required": ["file", "sha256", "kind", "to", "base"], "properties": {
+  "file": {"$ref": "path"}, "sha256": {"$ref": "sha256"}, "to": {"$ref": "path"},
+  "kind": {"type": "string", "enum": ["place", "seeded", "cues", "clip-patch"]},
+  "base": {"type": "object", "additionalProperties": false, "required": ["path", "sha256"], "properties": {
+   "path": {"type": "string", "pattern": "source|[a-z0-9_-]+(/[a-z0-9_-][a-z0-9_.-]*)+"}, "sha256": {"$ref": "sha256"}}}}}}
+}}

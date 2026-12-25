@@ -1,0 +1,84 @@
+"""Writers of glTF binary, PNG and JSON. Equal input gives equal bytes on every machine.
+
+The PNG writer stores its pixels without compression, because two builds of zlib may pack the same pixels differently.
+"""
+
+import json
+import math
+import struct
+import sys
+import zlib
+from array import array
+from collections.abc import Sequence
+from typing import Any
+
+from core import SourceError
+
+COMPONENTS = {"f32": ("f", 5126), "u32": ("I", 5125), "u16": ("H", 5123), "u8": ("B", 5121)}
+WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+VERTICES, INDICES = 34962, 34963
+
+
+def json_bytes(value: Any, indent: int | None = 1) -> bytes:
+    separators = (",", ":") if indent is None else None
+    return (json.dumps(value, indent=indent, separators=separators, sort_keys=True, allow_nan=False) + "\n").encode()
+
+
+class Glb:
+    """One glTF 2.0 file under construction. `add` returns the number of the new accessor."""
+
+    def __init__(self) -> None:
+        self.blob = bytearray()
+        self.views: list[dict[str, Any]] = []
+        self.accessors: list[dict[str, Any]] = []
+
+    def add(self, values: Sequence[float], width: str, form: str = "f32", target: int = VERTICES) -> int:
+        """Appends flat numbers, such as x, y, z, x, y, z for VEC3."""
+        code, component = COMPONENTS[form]
+        size = WIDTHS[width]
+        if not values or len(values) % size:
+            raise SourceError(f"{len(values)} numbers do not fill {width}")
+        if form == "f32" and not all(map(math.isfinite, values)):
+            raise SourceError("a vertex number is not finite")
+        try:
+            data = array(code, values)
+        except (OverflowError, TypeError) as error:
+            raise SourceError(f"a number does not fit {form}") from error
+        if sys.byteorder == "big":
+            data.byteswap()
+        self.blob += b"\0" * (-len(self.blob) % 4)
+        self.views.append({"buffer": 0, "byteOffset": len(self.blob), "byteLength": len(data.tobytes()), "target": target})
+        self.blob += data.tobytes()
+        accessor = {"bufferView": len(self.views) - 1, "componentType": component, "count": len(values) // size, "type": width}
+        if form == "f32" and width == "VEC3":
+            accessor |= {"min": [min(data[k::3]) for k in range(3)], "max": [max(data[k::3]) for k in range(3)]}
+        self.accessors.append(accessor)
+        return len(self.accessors) - 1
+
+    def finish(self, **document: Any) -> bytes:
+        """The file. `document` holds scenes, nodes, meshes, skins, materials and so on."""
+        blob = bytes(self.blob) + b"\0" * (-len(self.blob) % 4)
+        document |= {"asset": {"version": "2.0"}, "accessors": self.accessors, "bufferViews": self.views}
+        document["buffers"] = [{"byteLength": len(blob)}]
+        text = json_bytes(document, None)
+        text += b" " * (-len(text) % 4)
+        body = struct.pack("<II", len(text), 0x4E4F534A) + text + struct.pack("<II", len(blob), 0x004E4942) + blob
+        return struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body
+
+
+def png(width: int, height: int, rgba: bytes) -> bytes:
+    """An 8 bit RGBA image."""
+    if width < 1 or height < 1 or len(rgba) != 4 * width * height:
+        raise SourceError(f"{len(rgba)} bytes are no image of {width} by {height}")
+    rows = b"".join(b"\0" + rgba[4 * width * y : 4 * width * (y + 1)] for y in range(height))
+    stored = b"\x78\x01"
+    for at in range(0, len(rows), 0xFFFF):
+        block = rows[at : at + 0xFFFF]
+        stored += struct.pack("<BHH", at + 0xFFFF >= len(rows), len(block), len(block) ^ 0xFFFF) + block
+    stored += struct.pack(">I", zlib.adler32(rows))
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    head = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", stored) + chunk(b"IEND", b"")

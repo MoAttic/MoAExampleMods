@@ -1,0 +1,3 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "authentic", "dynamic"], "properties": {
+ "schema": {"const": "motech.lights/1"}, "authentic": {"$ref": "rig_of_lights"}, "dynamic": {"$ref": "rig_of_lights"}
+}}

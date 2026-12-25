@@ -1,0 +1,22 @@
+{
+ "id": {"type": "string", "pattern": "[a-z0-9][a-z0-9_-]{0,63}"},
+ "path": {"type": "string", "pattern": "[a-z0-9_-]+(/[a-z0-9_-][a-z0-9_.-]*)+"},
+ "sha256": {"type": "string", "pattern": "[0-9a-f]{64}"},
+ "offset": {"type": "string", "pattern": "0x[0-9a-f]{8,}"},
+ "vec3": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+ "quat": {"type": "array", "items": {"type": "number", "minimum": -1, "maximum": 1}, "minItems": 4, "maxItems": 4},
+ "tag": {"type": "string", "enum": ["tag_weapon", "tag_muzzle", "tag_head", "tag_chest", "tag_flag"]},
+ "clip": {"type": "string", "enum": ["portrait", "idle_breath", "run", "strafe_left", "strafe_right", "jump", "crouch", "shoot", "pain", "death"]},
+ "cue": {"type": "string", "enum": ["footstep", "jump", "land", "shoot", "pain", "death", "gib", "idle", "select", "swim", "splash", "ambient", "water", "door", "lift", "portal", "pickup", "hazard"]},
+ "fog": {"type": "object", "additionalProperties": false, "required": ["color", "near", "far"], "properties": {
+  "color": {"$ref": "vec3"}, "near": {"type": "number", "minimum": 0}, "far": {"type": "number", "minimum": 0}}},
+ "rig_of_lights": {"type": "object", "additionalProperties": false, "required": ["ambient", "lights"], "properties": {
+  "ambient": {"$ref": "vec3"},
+  "lights": {"type": "array", "maxItems": 64, "items": {"type": "object", "additionalProperties": false,
+   "required": ["type", "color", "intensity", "shadow"], "properties": {
+   "type": {"type": "string", "enum": ["directional", "point", "spot"]}, "color": {"$ref": "vec3"},
+   "intensity": {"type": "number", "minimum": 0}, "shadow": {"type": "boolean"}, "position": {"$ref": "vec3"},
+   "direction": {"$ref": "vec3"}, "range": {"type": "number", "minimum": 0}, "cone": {"type": "number", "minimum": 0, "maximum": 1.5708}}}}}},
+ "owner": {"type": "object", "additionalProperties": false, "required": ["kind", "id"], "properties": {
+  "kind": {"type": "string", "enum": ["character", "level"]}, "id": {"$ref": "id"}}}
+}

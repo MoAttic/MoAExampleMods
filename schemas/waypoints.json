@@ -1,0 +1,7 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "points"], "properties": {
+ "schema": {"const": "motech.waypoints/1"},
+ "points": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false,
+  "required": ["kind", "position"], "properties": {
+  "kind": {"type": "string", "enum": ["item", "sight", "cover", "roam", "swim"]}, "position": {"$ref": "vec3"},
+  "facing": {"$ref": "vec3"}, "radius": {"type": "number", "minimum": 0}}}}
+}}

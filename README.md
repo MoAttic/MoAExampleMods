@@ -1,0 +1,43 @@
+# MonkeyWarsModInstaller
+
+Private. Makes additive MonkeyWars packs from a ROM or disc that the user owns.
+
+1. **Extract** the game's own data on the user's machine.
+2. **Convert** it to plain MoTech pack files.
+3. **Apply** the overlays of this repository on top.
+
+No game content is ever tracked here. That covers meshes, textures, audio, geometry, clips and any slice of a ROM or disc.
+Only code, schemas and authored overlays are.
+
+```sh
+python3 -m install --pack <id> --source <your ROM or disc> --user <the MonkeyWars user folder>
+```
+
+## Layout
+
+- `core/`: readers, writers, the pack with its manifest, and overlay apply. It names no game.
+- `games/<game>/`: one converter package each. It offers `PACKS` and imports no other game.
+- `overlays/<pack>/`: `overlay.json` lists each overlay with its digest and the digest of its base. The kind `place` lays the
+  file down. The kinds `seeded`, `cues` and `clip-patch` need a handler of the converter, which joins them with converted
+  files. A seeded overlay names source placements by number, so no extracted coordinate is tracked.
+- `schemas/`: one schema for each JSON file. A file that no schema covers is refused.
+- `install/`: the command above.
+- `tools/clean_gate.py`: refuses game content. CI runs it.
+- `tools/name_scan.py`: finds names of other games in a public checkout and its commits.
+
+## Rules for a converter
+
+- Take every byte range through `Source.span`, so the manifest shows where each file came from.
+- Name the SHA-256 of each source that the converter was proved on. Any other source is refused.
+- Every path is folder, pack id, then the file. The game masks a pack that holds a file of another one.
+- Write no time, host, user or folder name. Two runs must give the same pack.
+- Raise `SourceError` on any surprise. Never guess and never fall back.
+
+## Checks
+
+```sh
+bin/test
+bin/lint
+```
+
+The tests build all their input in code. Python 3.12 or newer is enough to install a pack.

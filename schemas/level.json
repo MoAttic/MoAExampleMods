@@ -1,0 +1,15 @@
+{"type": "object", "additionalProperties": false,
+ "required": ["schema", "name", "geometry", "collision", "surfaces", "starts", "instances", "pickups"], "properties": {
+ "schema": {"const": "motech.level/1"}, "name": {"$ref": "id"}, "geometry": {"$ref": "path"}, "collision": {"$ref": "path"},
+ "surfaces": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["solid"],
+  "properties": {"solid": {"type": "boolean"}, "water_y": {"type": "number"}, "damage": {"type": "number", "minimum": 0}}}},
+ "starts": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+  "required": ["source", "position", "yaw"], "properties": {
+  "source": {"type": "integer"}, "position": {"$ref": "vec3"}, "yaw": {"type": "number"}}}},
+ "instances": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+  "required": ["object", "actor", "position", "scale"], "properties": {
+  "object": {"type": "integer"}, "actor": {"type": "integer"}, "position": {"$ref": "vec3"}, "scale": {"$ref": "vec3"}}}},
+ "pickups": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+  "required": ["object", "actor", "position", "radius"], "properties": {
+  "object": {"type": "integer"}, "actor": {"type": "integer"}, "position": {"$ref": "vec3"}, "radius": {"type": "number", "minimum": 0}}}}
+}}

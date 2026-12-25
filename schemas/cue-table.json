@@ -1,0 +1,13 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "pack", "cues"], "properties": {
+ "schema": {"const": "motech.cues/1"}, "pack": {"$ref": "id"},
+ "cues": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+  "required": ["owner", "cue", "pick", "path", "gain", "falloff", "loop", "loop_start", "loop_end", "cents", "swing_base", "swing_reach"],
+  "properties": {
+  "owner": {"$ref": "owner"}, "cue": {"$ref": "cue"}, "tag": {"$ref": "tag"}, "path": {"$ref": "path"},
+  "pick": {"type": "string", "enum": ["random", "cycle"]}, "gain": {"type": "number", "minimum": 0, "maximum": 4},
+  "falloff": {"type": "integer", "minimum": 0, "maximum": 4}, "loop": {"type": "boolean"},
+  "loop_start": {"type": "integer", "minimum": 0}, "loop_end": {"type": "integer", "minimum": 0},
+  "cents": {"type": "integer", "minimum": -32768, "maximum": 32767},
+  "swing_base": {"type": "integer", "minimum": -32768, "maximum": 32767},
+  "swing_reach": {"type": "integer", "minimum": -32768, "maximum": 32767}}}}
+}}

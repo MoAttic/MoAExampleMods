@@ -1,0 +1,7 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "fog", "sky", "sampling"], "properties": {
+ "schema": {"const": "motech.atmosphere/1"},
+ "fog": {"$ref": "fog"}, "underwater": {"$ref": "fog"},
+ "sky": {"type": "object", "additionalProperties": false, "required": ["top", "horizon"], "properties": {
+  "top": {"$ref": "vec3"}, "horizon": {"$ref": "vec3"}}},
+ "sampling": {"type": "string", "enum": ["three-point", "bilinear", "nearest"]}
+}}

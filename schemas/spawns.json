@@ -1,0 +1,13 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "bounds", "starts", "items", "kill"], "properties": {
+ "schema": {"const": "motech.spawns/1"},
+ "bounds": {"type": "object", "additionalProperties": false, "required": ["low", "high"], "properties": {
+  "low": {"$ref": "vec3"}, "high": {"$ref": "vec3"}}},
+ "starts": {"type": "array", "minItems": 6, "items": {"type": "object", "additionalProperties": false,
+  "required": ["position", "yaw"], "properties": {"position": {"$ref": "vec3"}, "yaw": {"type": "number"}}}},
+ "items": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+  "required": ["kind", "position", "seconds"], "properties": {
+  "kind": {"type": "string", "enum": ["weapon", "ammo", "health", "armor"]}, "name": {"$ref": "id"},
+  "position": {"$ref": "vec3"}, "seconds": {"type": "number", "minimum": 0}}}},
+ "kill": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+  "required": ["low", "high"], "properties": {"low": {"$ref": "vec3"}, "high": {"$ref": "vec3"}}}}
+}}
