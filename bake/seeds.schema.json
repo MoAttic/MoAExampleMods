@@ -1,5 +1,9 @@
-{"type": "object", "additionalProperties": false, "required": ["schema", "starts", "items", "points"], "properties": {
+{"type": "object", "additionalProperties": false, "required": ["schema", "kill", "starts", "items", "points"], "properties": {
  "schema": {"const": "modinstaller.nav-seeds/1"},
+ "kill": {"type": "array", "description": "Placements on floors where a fall ends the fighter.",
+  "items": {"type": "object", "additionalProperties": false, "required": ["list", "number"], "properties": {
+  "list": {"type": "string", "enum": ["starts", "pickups", "instances", "nav"]},
+  "number": {"type": "integer", "minimum": 0}, "move": {"$ref": "vec3"}}}},
  "island": {"type": "object", "description": "Bake only what joins this placement. Without it, the whole level.",
   "additionalProperties": false, "required": ["list", "number"], "properties": {
   "list": {"type": "string", "enum": ["starts", "pickups", "instances", "nav"]}, "number": {"type": "integer", "minimum": 0}}},

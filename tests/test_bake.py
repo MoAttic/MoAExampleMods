@@ -10,7 +10,7 @@ from typing import Any
 from unittest import mock
 
 from bake import __main__ as cli
-from bake import geometry, navmesh, seeded
+from bake import falls, geometry, navmesh, seeded
 from core import SourceError
 from core.files import json_bytes
 from core.pack import Pack, sha256
@@ -67,7 +67,7 @@ def arena() -> tuple[dict[str, Any], dict[str, Any]]:
         "pickups": [{"object": 1, "actor": 1, "position": p, "radius": 1} for p in spots],
     }
     seeds = {
-        "schema": "modinstaller.nav-seeds/1", "island": {"list": "pickups", "number": 0},
+        "schema": "modinstaller.nav-seeds/1", "island": {"list": "pickups", "number": 0}, "kill": [],
         "starts": [{"list": "pickups", "number": n} for n in range(8)],
         "items": [{"list": "starts", "number": 0, "kind": "health", "seconds": 30}],
         "points": [{"list": "pickups", "number": 0, "kind": "roam", "move": [1, 0, 1]}],
@@ -107,10 +107,10 @@ class Seeds(unittest.TestCase):
 
     def refused(self, why: str) -> None:
         with self.assertRaisesRegex(SourceError, why):
-            seeded.seed_level(self.level, self.mesh, self.seeds)
+            seeded.seed_level(self.level, self.mesh, self.seeds, [])
 
     def test_seeds_become_spawns_and_waypoints(self) -> None:
-        spawns, waypoints = seeded.seed_level(self.level, self.mesh, self.seeds)
+        spawns, waypoints = seeded.seed_level(self.level, self.mesh, self.seeds, [])
         self.assertEqual(spawns["starts"][0]["position"], [5.0, 0.0, 10.0])
         self.assertEqual(spawns["items"], [{"kind": "health", "position": [20.0, 0.0, 20.0], "seconds": 30}])
         self.assertEqual([p["kind"] for p in waypoints["points"]], ["item", "roam"])
@@ -141,7 +141,9 @@ class Seeds(unittest.TestCase):
         self.refused("no way out")
         link = navmesh.Link((52.0, 0.0, 2.0), (38.0, 0.0, 2.0), navmesh.SHORE, True)
         self.mesh = navmesh.read_tile(tile(polys, [link]))
-        seeded.seed_level(self.level, self.mesh, self.seeds)
+        seeded.seed_level(self.level, self.mesh, self.seeds, [])
+        with self.assertRaisesRegex(SourceError, "lies in a kill box"):
+            seeded.seed_level(self.level, self.mesh, self.seeds, [{"low": [0, -1, 0], "high": [9, 1, 39]}])
 
     def test_the_handler_writes_both_files_beside_the_navmesh(self) -> None:
         collision = mtlm(square(0, 0, 40), [0, 0])
@@ -215,6 +217,41 @@ class Dive(unittest.TestCase):
         self.assertEqual(self.kinds(-3.0), [(navmesh.DIVE, True)])
         self.assertEqual(self.kinds(-1.0), [])  # an opening of 1 m is under the agent height
         self.assertEqual(self.kinds(-3.0, wall=True), [])
+
+
+class Falls(unittest.TestCase):
+    """A floor of 10 m at height 0 and a pit floor 6 m below it on its east side."""
+
+    FLOOR = tuple(square(0, 0, 10))
+    PIT = tuple(square(10, 0, 10, -6.0))
+    MESH = tile([(quad(0.9, 0.9, 8.2), [0] * 4, 1)])
+
+    def check(self, floors: list[geometry.Triangle], kill: list[dict[str, Any]], lifts: list[dict[str, Any]] = [],  # noqa: B006
+              decks: list[bytes] = []) -> int:  # noqa: B006
+        start = [{"position": [5.0, 0.0, 5.0]}]
+        return falls.check(navmesh.read_tile(self.MESH), floors, [None] * len(floors), lifts, decks, start, kill, SETTINGS)
+
+    def test_a_fall_without_a_way_back_needs_a_kill_box(self) -> None:
+        floors = [*self.FLOOR, *self.PIT]
+        with self.assertRaisesRegex(SourceError, "no kill box covers it"):
+            self.check(floors, [])
+        self.assertGreater(self.check(floors, [{"low": [10, -7, 0], "high": [20, -4.5, 10]}]), 0)
+
+    def test_a_wall_an_open_end_a_crack_and_a_lift_deck_are_no_traps(self) -> None:
+        self.assertEqual(self.check(list(self.FLOOR), []), 0)  # nothing beyond the edge
+        wall = [((10.5, -9.0, -9.0), (10.5, 9.0, -9.0), (10.5, 0.0, 30.0))]
+        self.assertEqual(self.check([*self.FLOOR, *self.PIT, *wall], []), 0)
+        crack = [*self.FLOOR, *square(10, 0, 0.6, -6.0), *square(10.6, 0, 10)]
+        self.assertEqual(self.check(crack, []), 0)
+        lifts = [{"stops": [[14.0, 0.0, 5.0], [14.0, -6.0, 5.0]]}]
+        deck = mtlm(square(10, 0, 10), [0, 0])
+        self.assertEqual(self.check([*self.FLOOR, *self.PIT], [], lifts, [deck]), 0)
+
+    def test_a_kill_box_is_the_floor_piece_under_its_seed(self) -> None:
+        level = {"surfaces": [{"solid": True}], "nav": {"points": [[15.0, -6.0, 5.0]]}}
+        collision = mtlm([*self.FLOOR, *self.PIT], [0] * 4)
+        boxes = seeded.kill_boxes(level, collision, {"kill": [{"list": "nav", "number": 0}]})
+        self.assertEqual(boxes, [{"low": [10.0, -7.0, 0.0], "high": [20.0, -4.5, 10.0]}])
 
 
 class Lift(unittest.TestCase):

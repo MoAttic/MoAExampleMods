@@ -41,7 +41,7 @@
   },
   {
    "file": "nav/c2/seeds.json",
-   "sha256": "7542ceda768a6d7940863b554a35589ff902093b4474663d22037e7ceb0a0db7",
+   "sha256": "34ad9ef35e4d141abe670f2dc24612b83cfa3c45ac738c7cf4a4b64bc6b0f75a",
    "kind": "seeded",
    "to": "levels/turok3/c2/spawns.json",
    "base": {"path": "levels/turok3/c2/level.json", "sha256": "e5eb44297b0f2e69072ba996f7017e61b00777584a944f0ded094a70df71a403"}

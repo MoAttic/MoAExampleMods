@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from bake import geometry, navmesh, seeded
+from bake import falls, geometry, navmesh, seeded
 from core.pack import sha256
 
 FOLDER = Path(__file__).resolve().parent
@@ -62,7 +62,10 @@ def bake(tool: Path, level: dict[str, Any], collision: bytes, decks: list[bytes]
     tile = recast(tool, soup, links, s)
     data = navmesh.pack(tile, sha256(collision), sha256(tool.read_bytes()), s)
     mesh = navmesh.unpack(data, sha256(collision))
-    spawns, waypoints = seeded.seed_level(level, mesh, seeds)
+    spawns, waypoints = seeded.seed_level(level, mesh, seeds, seeded.kill_boxes(level, collision, seeds))
+    whole = [(verts[a], verts[b], verts[c]) for a, b, c in tris]
+    killed = falls.check(mesh, whole, water, level.get("lifts", []), decks, spawns["starts"], spawns["kill"], s)
+    print(f"kill boxes {len(spawns['kill'])}, falls that end in them {killed}")
     kinds = [link.kind for link in mesh.links]
     print(f"polygons {len(mesh.polys)}, swim {sum(p.area == navmesh.SWIM for p in mesh.polys)}, links jump "
           f"{kinds.count(navmesh.JUMP)} drop {kinds.count(navmesh.DROP)} shore {kinds.count(navmesh.SHORE)} lift "

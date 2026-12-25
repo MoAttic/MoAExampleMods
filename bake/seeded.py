@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from bake.geometry import is_floor, island, read_collision
 from bake.navmesh import SWIM, Mesh, Point, check_swim, graph, reached, snap, unpack
 from core import SourceError
 from core.files import json_bytes
@@ -15,6 +16,7 @@ from core.pack import Pack, sha256
 from core.schema import check
 
 FEWEST_STARTS, APART = 8, 4.0
+SETTINGS = Path(__file__).with_name("settings.json")
 
 
 def read_seeds(data: bytes) -> dict[str, Any]:
@@ -34,7 +36,22 @@ def place(level: dict[str, Any], seed: dict[str, Any]) -> Point:
     return x, y, z
 
 
-def seed_level(level: dict[str, Any], mesh: Mesh, seeds: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+def kill_boxes(level: dict[str, Any], collision: bytes, seeds: dict[str, Any]) -> list[dict[str, Any]]:
+    """For each `kill` seed the box over the piece of collision floor under it, from 1 m below to 1.5 m above."""
+    verts, tris, _ = read_collision(collision, level["surfaces"])
+    slope = json.loads(SETTINGS.read_text(encoding="utf-8"))["slope"]
+    floors = [t for t in tris if is_floor((verts[t[0]], verts[t[1]], verts[t[2]]), slope)]
+    boxes = []
+    for seed in seeds["kill"]:
+        points = [verts[v] for i in island(verts, floors, place(level, seed)) for v in floors[i]]
+        low, high = [min(p[k] for p in points) for k in range(3)], [max(p[k] for p in points) for k in range(3)]
+        boxes.append({"low": [round(low[0], 4), round(low[1] - 1, 4), round(low[2], 4)],
+                      "high": [round(high[0], 4), round(high[1] + 1.5, 4), round(high[2], 4)]})
+    return boxes
+
+
+def seed_level(level: dict[str, Any], mesh: Mesh, seeds: dict[str, Any],
+               kill: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
     """spawns.json and waypoints.json. Every seed that fails is named, and nothing is dropped."""
     lost: list[str] = []
     snapped: dict[str, list[tuple[dict[str, Any], int, list[float]]]] = {}
@@ -77,8 +94,11 @@ def seed_level(level: dict[str, Any], mesh: Mesh, seeds: dict[str, Any]) -> tupl
         "schema": "motech.spawns/1", "bounds": {"low": low, "high": [high[0], round(high[1] + 10, 4), high[2]]},
         "starts": [{"position": at, "yaw": yaw(seed, at)} for seed, _, at in starts],
         "items": [{"kind": s["kind"], "position": at, "seconds": s["seconds"]} for s, _, at in snapped["items"]],
-        "kill": [],
+        "kill": kill,
     }
+    for row in spawns["starts"] + spawns["items"]:
+        if any(all(box["low"][k] <= row["position"][k] <= box["high"][k] for k in range(3)) for box in kill):
+            raise SourceError(f"a start or item lies in a kill box at {row['position']}")
     points = [{"kind": "item", "position": at} for _, _, at in snapped["items"]]
     points += [{"kind": s["kind"], "position": at} for s, _, at in snapped["points"]]
     return spawns, {"schema": "motech.waypoints/1", "points": points}
@@ -94,7 +114,8 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
         raise SourceError(f"{entry['file']}: {missing} is not in the pack. The navmesh entry comes before the seeds")
     level, collision, navmesh = (pack.files[path] for path in needed)
     mesh = unpack(navmesh, sha256(collision))
-    spawns, waypoints = seed_level(json.loads(level), mesh, read_seeds(data))
+    document, seeds = json.loads(level), read_seeds(data)
+    spawns, waypoints = seed_level(document, mesh, seeds, kill_boxes(document, collision, seeds))
     sources = [{"overlay": f"overlays/{pack.id}/{entry['file']}"}, *pack.sources[needed[0]]]
     pack.add(entry["to"], json_bytes(spawns), sources)
     pack.add(f"{folder}/waypoints.json", json_bytes(waypoints), sources)

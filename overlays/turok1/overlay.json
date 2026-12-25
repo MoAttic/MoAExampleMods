@@ -91,7 +91,7 @@
   },
   {
    "file": "nav/l01/seeds.json",
-   "sha256": "ccd8937bc725c2b1363b25eb4048641eaf24f4469862c865107f4933cd6d86f8",
+   "sha256": "c91d02b68eed3f0417863bdc3ade19c3d0d5b86a037700ed9403889e835114cf",
    "kind": "seeded",
    "to": "levels/turok1/l01/spawns.json",
    "base": {"path": "levels/turok1/l01/level.json", "sha256": "d085f9cfcbf87adcbaf5c6ff88a606c3a221633b0d29e431825edb9fca2171a5"}
@@ -105,7 +105,7 @@
   },
   {
    "file": "nav/l01-pools/seeds.json",
-   "sha256": "8b3a6c945663989522f47cf6d77f58396637fa79c1d42284ffd51d79ca536617",
+   "sha256": "0130e9f15df75643f5d78e90d1836dc7058375d6c1841adf73adb5984aab5355",
    "kind": "seeded",
    "to": "levels/turok1/l01-pools/spawns.json",
    "base": {"path": "levels/turok1/l01-pools/level.json", "sha256": "72879aeb47a0bfdf05f3d34920994192c3efc10cc9edbaf8ccc18627cf3a0090"}

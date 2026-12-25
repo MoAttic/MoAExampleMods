@@ -77,21 +77,26 @@ def fan(corners: list[Point]) -> list[Triangle]:
     return [(corners[0], b, c) for b, c in itertools.pairwise(corners[1:])]
 
 
+def is_floor(triangle: Triangle, slope: float) -> bool:
+    """True where the face looks up and is no steeper than the slope in degrees."""
+    a, b, c = triangle
+    u, v = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
+    normal = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    return normal[1] > math.cos(math.radians(slope)) * math.hypot(*normal)
+
+
 def areas(triangles: list[Triangle], water: list[float | None], settings: dict[str, float]) -> list[tuple[Triangle, int]]:
     """Each triangle with its area: 0 wall, 1 walk, 2 swim. Every wet triangle gets the water surface over its part
     below the swim line, so a wall under water leaves no slot in it. Floor there becomes bed that nobody walks, and a
     wall stays whole. The swim depth is under the climb, so shallow floor and water surface join by themselves."""
     out: list[tuple[Triangle, int]] = []
     for triangle, height in zip(triangles, water, strict=True):
-        a, b, c = triangle
-        u, v = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
-        normal = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
-        floor = normal[1] > math.cos(math.radians(settings["slope"])) * math.hypot(*normal)
+        floor = is_floor(triangle, settings["slope"])
         if height is None:
             out.append((triangle, WALK if floor else 0))
             continue
         if floor and height <= min(p[1] for p in triangle):
-            raise SourceError(f"a wet floor triangle at {a} has no water above it")
+            raise SourceError(f"a wet floor triangle at {triangle[0]} has no water above it")
         line = height - settings["swim_depth"]
         deep = clip(list(triangle), line, below=True)
         if floor:
