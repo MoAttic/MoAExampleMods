@@ -11,11 +11,11 @@ tracked. The levels that MonkeyWars imports itself have no such lists, and their
 import json
 import math
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from core import SourceError
+from core.light_layers import Light, Placed, Sun
 from core.light_scene import Vec
 from core.schema import check, load
 from tools.light_rig import place
@@ -23,42 +23,6 @@ from tools.light_rig import place
 END = ".bake-profile.json"
 HOME = "ragewars"  # the pack that MonkeyWars imports itself
 LAMPS, LIVE = 64, 8  # lamps of one level, and those of them that may light fighters and cast their shadows at once
-
-
-@dataclass(frozen=True)
-class Sun:
-    color: Vec  # times the intensity
-    direction: Vec  # the way the light travels
-    angle: float  # degrees across
-
-
-@dataclass(frozen=True)
-class Light:
-    """A lamp. One without a direction shines to all sides, and the cones of a spot are cosines."""
-
-    name: str
-    position: Vec
-    color: Vec
-    intensity: float
-    radius: float
-    range: float
-    shadow: bool
-    live: bool
-    direction: Vec | None
-    inner: float
-    outer: float
-
-
-@dataclass(frozen=True)
-class Placed:
-    """The lights of one level at their places. `sky` and the glow of a texture hold their colour times their intensity."""
-
-    suns: list[Sun]
-    lamps: list[Light]
-    sky: Vec
-    reach: float
-    contact: float
-    glows: dict[str, Vec]
 
 
 def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:

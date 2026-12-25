@@ -1,0 +1,230 @@
+"""Bakes the light of a level in four parts that stay apart: suns, lamps, sky and bounce. It names no game.
+
+A style weighs the parts later, so a change of style needs no new bake. A texture that glows counts as a lamp: its own
+surface shines, and what it gives to others comes back as bounce. The walls of the level hold off every sun, and every lamp
+that has a shadow. A part that moves holds nothing off, since the bake does not know where it stands.
+"""
+
+import math
+import os
+from array import array
+from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
+from typing import Any
+
+from core import SourceError
+from core import light_look as look
+from core.light_scene import Vec
+from core.raybake import BALL, STEPS, WIDTH, Chart, Place, Rgb, Settings, Worker, _corners, _jobs, _put, _spread, _surface
+from core.raybake import _turned as turned
+from core.rays import across
+
+SUN_RAYS = ((0.5, 0.0), (-0.25, 0.433), (-0.25, -0.433))  # places on the disc of a sun, and one more in its middle
+PARTS = ("suns", "lamps", "sky", "bounce")
+
+
+@dataclass(frozen=True)
+class Sun:
+    color: Vec  # times the intensity
+    direction: Vec  # the way the light travels
+    angle: float  # degrees across
+
+
+@dataclass(frozen=True)
+class Light:
+    """A lamp. One without a direction shines to all sides, and the cones of a spot are cosines."""
+
+    name: str
+    position: Vec
+    color: Vec
+    intensity: float
+    radius: float
+    range: float
+    shadow: bool
+    live: bool
+    direction: Vec | None
+    inner: float
+    outer: float
+
+
+@dataclass(frozen=True)
+class Placed:
+    """The lights of one level at their places. `sky` and the glow of a texture hold their colour times their intensity."""
+
+    suns: list[Sun]
+    lamps: list[Light]
+    sky: Vec
+    reach: float
+    contact: float
+    glows: dict[str, Vec]
+
+
+@dataclass(frozen=True)
+class Layers:
+    """Linear light. Each part holds three numbers for each texel. `texels` and `weights` are the places of the surface at
+    which the level is measured, and the surface of each."""
+
+    height: int
+    parts: dict[str, "array[float]"]
+    texels: list[int]
+    weights: list[float]
+    corners: bytes
+
+    def light(self, part: str) -> list[Rgb]:
+        """A part at the measured places."""
+        values = self.parts[part]
+        return [[values[3 * t + k] for k in range(3)] for t in self.texels]
+
+
+class Lit(Worker):
+    """A worker that also holds suns, spots and lamps without a shadow."""
+
+    def __init__(self, data: bytes, document: dict[str, Any], pictures: dict[str, bytes], settings: Settings,
+                 lights: Placed) -> None:
+        super().__init__(data, document, pictures, settings)
+        self.lights = lights
+        self.glow = [lights.glows.get(m.image or "", (0.0, 0.0, 0.0)) for m in self.scene.materials]
+
+    def sun(self, sun: Sun, place: Vec, normal: Vec) -> float:
+        """How much of a sun reaches a place, with its cosine: rays to the middle of its disc and around it."""
+        toward = -sun.direction[0], -sun.direction[1], -sun.direction[2]
+        facing = sum(a * b for a, b in zip(toward, normal, strict=True))
+        if facing <= 0:
+            return 0.0
+        wide = math.tan(math.radians(sun.angle / 2))
+        p, q = turned(toward, 0)
+        ways = [toward]
+        if wide:
+            ways += [(toward[0] + wide * (a * p[0] + b * q[0]), toward[1] + wide * (a * p[1] + b * q[1]),
+                      toward[2] + wide * (a * p[2] + b * q[2])) for a, b in SUN_RAYS]
+        return facing * sum(self.tracer.hit(place, way, any_hit=True) is None for way in ways) / len(ways)
+
+    def shine(self, light: Light, place: Vec, normal: Vec) -> float:
+        """The light of one lamp, before its colour: four rays to its corners, each with its cosine and its beam."""
+        way = light.position[0] - place[0], light.position[1] - place[1], light.position[2] - place[2]
+        square = way[0] * way[0] + way[1] * way[1] + way[2] * way[2]
+        if square >= light.range * light.range:
+            return 0.0
+        fade = square / (light.range * light.range)
+        strength = light.intensity * (1 - fade * fade) ** 2 / (square + light.radius * light.radius)
+        if light.direction and square:
+            cosine = -sum(a * b for a, b in zip(way, light.direction, strict=True)) / square ** 0.5
+            strength *= look.beam(cosine, light.inner, light.outer)
+        if not strength:
+            return 0.0
+        size, total = light.radius * 3 ** -0.5, 0.0
+        for x, y, z in BALL:
+            ray = way[0] + x * size, way[1] + y * size, way[2] + z * size
+            cosine = ray[0] * normal[0] + ray[1] * normal[1] + ray[2] * normal[2]
+            if cosine > 0 and (not light.shadow or self.tracer.hit(place, ray, 1.0, True) is None):
+                total += cosine / (ray[0] * ray[0] + ray[1] * ray[1] + ray[2] * ray[2]) ** 0.5
+        return strength * total / len(BALL)
+
+    def lit(self, chart: Chart) -> tuple[list[Rgb], list[Rgb]]:
+        """The light of the suns and of the lamps on each texel of a chart, row by row."""
+        surface = _surface(chart, self.triangles)
+        glow = self.glow[self.triangles[chart.members[0]].material]
+        suns, lamps = [], []
+        for y in range(chart.size[1]):
+            for x in range(chart.size[0]):
+                place, normal = surface(x, y)
+                day, night = [0.0, 0.0, 0.0], list(glow)
+                for sun in self.lights.suns:
+                    if share := self.sun(sun, place, normal):
+                        day = [have + share * part for have, part in zip(day, sun.color, strict=True)]
+                for light in self.lights.lamps:
+                    if share := self.shine(light, place, normal):
+                        night = [have + share * part for have, part in zip(night, light.color, strict=True)]
+                suns.append(day)
+                lamps.append(night)
+        return suns, lamps
+
+
+_lit: tuple[Lit, list[Place]] | None = None
+
+
+def _start(*arguments: Any) -> None:
+    global _lit
+    worker = Lit(*arguments)
+    _lit = worker, worker.places()
+
+
+def _job(numbers: list[int]) -> list[tuple[tuple[list[Rgb], list[Rgb]], list[tuple[float, list[int]]]]]:
+    if _lit is None:
+        raise SourceError("a bake process did not start")
+    worker, where = _lit
+    return [(worker.lit(worker.charts[i]), worker.gather(worker.charts[i], where)) for i in numbers]
+
+
+def _measured(whole: Worker) -> tuple[list[int], list[float]]:
+    """Places spread over every triangle by its surface: the texel under each, and the surface that it stands for."""
+    texels, weights = [], []
+    for face, where in zip(whole.triangles, whole.places(), strict=True):
+        cross = across(*face.corners)
+        area = sum(v * v for v in cross) ** 0.5 / 2
+        if area < 1e-9:
+            continue
+        steps = min(int((2 * area) ** 0.5) + 1, STEPS)
+        for i in range(steps):
+            for j in range(steps - i):
+                texels.append(whole.texel(where, (i + 1 / 3) / steps, (j + 1 / 3) / steps))
+                weights.append(2 * area / (steps * (steps + 1)))
+    return texels, weights
+
+
+def bake(data: bytes, document: dict[str, Any], pictures: dict[str, bytes], lights: Placed, baked: dict[str, Any],
+         processes: int | None = None) -> Layers:
+    """The four parts of the light of a scene. `baked` is the block of that name of a light profile."""
+    settings = Settings(float(baked["texels_per_metre"]), baked["rays"], baked["bounces"], lights.sky, lights.reach)
+    arguments = data, document, pictures, settings, lights
+    whole = Lit(*arguments)
+    jobs, count = _jobs(whole.charts), processes or os.cpu_count() or 1
+    if len(jobs) < 8 or count == 1:
+        _start(*arguments)
+        results = list(map(_job, jobs))
+    else:
+        with ProcessPoolExecutor(count, initializer=_start, initargs=arguments) as pool:
+            results = list(pool.map(_job, jobs))
+    rows = [row for result in results for row in result]
+    size = 3 * WIDTH * whole.height
+    parts = {name: array("d", bytes(8 * size)) for name in PARTS}
+    for chart, ((suns, lamps), gathered) in zip(whole.charts, rows, strict=True):
+        _put(parts["suns"], chart, suns)
+        _put(parts["lamps"], chart, lamps)
+        weak = [[look.sky(open_part, lights.contact) * v for v in lights.sky] for open_part, _ in gathered]
+        _put(parts["sky"], chart, list(_spread(chart, weak)))
+    albedo = [m.albedo for m in whole.scene.materials]
+    first = array("d", (a + b + c for a, b, c in zip(parts["suns"], parts["lamps"], parts["sky"], strict=True)))
+    for _ in range(settings.bounces):
+        # Each round gathers the first light and the bounce of the round before, so light adds up and is counted once.
+        light = array("d", (a + b for a, b in zip(first, parts["bounce"], strict=True)))
+        back = array("d", bytes(8 * size))
+        for chart, (_, gathered) in zip(whole.charts, rows, strict=True):
+            values = []
+            for _, met in gathered:
+                rgb = [0.0, 0.0, 0.0]
+                for texel, material in zip(met[::2], met[1::2], strict=True):
+                    for k in range(3):
+                        rgb[k] += light[3 * texel + k] * albedo[material][k] / settings.rays
+                values.append(rgb)
+            _put(back, chart, list(_spread(chart, values)))
+        parts["bounce"] = back
+    texels, weights = _measured(whole)
+    return Layers(whole.height, parts, texels, weights, _corners(whole))
+
+
+def judge(layers: Layers, floor: float, limits: dict[str, Any]) -> tuple[float, float]:
+    """The exposure of the level and its key to fill ratio. `floor` is the dark floor of the source, and `limits` the block
+    `look` of a light profile. A level outside its limits is refused."""
+    suns, lamps, sky, bounce = (layers.light(part) for part in PARTS)
+
+    def both(a: Sequence[Rgb], b: Sequence[Rgb]) -> list[Rgb]:
+        return [[x + y for x, y in zip(p, q, strict=True)] for p, q in zip(a, b, strict=True)]
+
+    key, fill, allowed = both(suns, lamps), both(sky, bounce), limits["key_to_fill"]
+    ratio = look.key_to_fill(key, fill, layers.weights)
+    if not allowed["least"] <= ratio <= allowed["most"]:
+        raise SourceError(f"key to fill is {ratio:.2f} and the profile allows {allowed['least']} to {allowed['most']}")
+    target = floor * limits["floor"]["match"]
+    return look.expose(both(key, fill), layers.weights, limits["floor"]["percentile"], target, limits["ceiling"]), ratio

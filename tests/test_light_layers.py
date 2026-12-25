@@ -1,0 +1,122 @@
+"""The four parts of the baked light, on the small room of the light bake tests: a floor with a slab over its west half."""
+
+import unittest
+from typing import Any, ClassVar
+
+from core import SourceError
+from core import light_look as look
+from core.light_layers import Layers, Light, Placed, Sun, bake, judge
+from core.raybake import Settings, Worker
+from tests.test_light_bake import IMAGE, files_of, grate, room
+
+BAKED = {"texels_per_metre": 1.0, "rays": 16, "bounces": 1}
+DOWN = (0.0, -1.0, 0.0)
+NONE = (0.0, 0.0, 0.0)
+
+
+def lamp(**other: Any) -> Light:
+    values: dict[str, Any] = {
+        "name": "lamp", "position": (5.0, 4.0, 5.0), "color": (1.0, 1.0, 1.0), "intensity": 10.0, "radius": 0.2, "range": 40.0,
+        "shadow": True, "live": False, "direction": None, "inner": -1.0, "outer": -1.0, **other}
+    return Light(**values)
+
+
+def baked(suns: list[Sun] | None = None, lamps: list[Light] | None = None, sky: tuple[float, float, float] = NONE,
+          reach: float = 3.0, contact: float = 1.0, glows: dict[str, tuple[float, float, float]] | None = None,
+          material: int = 0, **form: Any) -> Layers:
+    data, document = files_of(room(material))
+    lights = Placed(suns or [], lamps or [], sky, reach, contact, glows or {})
+    return bake(data, document, {IMAGE: grate()}, lights, {**BAKED, **form}, 1)
+
+
+def floor(layers: Layers, part: str, density: float = 1.0) -> tuple[float, float]:
+    """A part on the floor under the middle of the slab, and on the floor beside it."""
+    data, document = files_of(room())
+    whole = Worker(data, document, {IMAGE: grate()}, Settings(density, 1, 0, NONE, 1.0))
+    out = []
+    for x, z in ((2.5, 5.0), (7.5, 5.0)):
+        for number, where in enumerate(whole.places()[:2]):  # the two triangles of the floor
+            a, b, c = whole.triangles[number].corners
+            across = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
+            u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / across
+            v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / across
+            if min(u, v, 1 - u - v) >= 0:
+                out.append(layers.parts[part][3 * whole.texel(where, u, v)])
+                break
+    return out[0], out[1]
+
+
+class Parts(unittest.TestCase):
+    def test_a_roof_blocks_a_sun(self) -> None:
+        layers = baked([Sun((2.0, 1.0, 0.5), DOWN, 0.0)])
+        under, beside = floor(layers, "suns")
+        self.assertEqual(0.0, under)
+        self.assertAlmostEqual(2.0, beside)
+        self.assertFalse(any(layers.parts["lamps"]) or any(layers.parts["sky"]))
+
+    def test_a_low_sun_gives_less_and_a_wide_one_has_a_soft_edge(self) -> None:
+        low = floor(baked([Sun((1.0, 1.0, 1.0), (0.0, -0.6, 0.8), 0.0)]), "suns")[1]
+        self.assertAlmostEqual(0.6, low)
+        crisp, soft = (set(baked([Sun((1.0, 1.0, 1.0), DOWN, angle)], texels_per_metre=5.0, rays=1).parts["suns"])
+                       for angle in (0.0, 10.0))
+        self.assertEqual({0.0, 1.0}, {round(v, 6) for v in crisp})
+        self.assertTrue(any(0.01 < v < 0.99 for v in soft))
+
+    def test_a_lamp_without_a_shadow_shines_through_the_slab(self) -> None:
+        held, through = (floor(baked(lamps=[lamp(position=(2.0, 6.0, 5.0), shadow=shadow)]), "lamps")
+                         for shadow in (True, False))
+        self.assertLess(held[0], 0.05 * held[1])
+        self.assertGreater(min(through), 0.05)
+
+    def test_a_spot_lights_what_its_beam_meets(self) -> None:
+        spot = lamp(position=(7.5, 4.0, 5.0), direction=DOWN, inner=0.95, outer=0.9)
+        up = lamp(position=(7.5, 4.0, 5.0), direction=(0.0, 1.0, 0.0), inner=0.95, outer=0.9)
+        self.assertGreater(floor(baked(lamps=[spot]), "lamps")[1], 0.1)
+        self.assertEqual((0.0, 0.0), floor(baked(lamps=[up]), "lamps"))
+        lit = sum(v > 0 for v in baked(lamps=[spot]).parts["lamps"])
+        self.assertLess(lit, sum(v > 0 for v in baked(lamps=[lamp(position=(7.5, 4.0, 5.0))]).parts["lamps"]))
+
+    def test_the_sky_is_held_off_by_near_surfaces_unless_contact_is_zero(self) -> None:
+        under, beside = floor(baked(sky=(0.1, 0.1, 0.1), reach=30.0), "sky")
+        self.assertLess(under, 0.8 * beside)
+        self.assertEqual({0.0, 0.1}, {round(v, 9) for v in baked(sky=(0.1, 0.1, 0.1), contact=0.0).parts["sky"]})
+
+    def test_a_glowing_texture_shines_and_lights_its_surroundings(self) -> None:
+        dark, bright = baked(material=1), baked(material=1, glows={IMAGE: (3.0, 1.0, 0.0)})
+        self.assertFalse(any(dark.parts["lamps"]) or any(dark.parts["bounce"]))
+        self.assertAlmostEqual(3.0, max(bright.parts["lamps"]))
+        self.assertGreater(floor(bright, "bounce")[1] + floor(bright, "bounce")[0], 0.0)
+
+    def test_light_comes_back_once_for_each_round(self) -> None:
+        sun = [Sun((1.0, 1.0, 1.0), DOWN, 0.0)]
+        none, one, two = (sum(baked(sun, bounces=n).parts["bounce"]) for n in (0, 1, 2))
+        self.assertEqual(0.0, none)
+        self.assertLess(0.0, one)
+        self.assertLessEqual(one, two)
+        self.assertLess(two, 2 * one)
+
+    def test_two_bakes_are_equal(self) -> None:
+        first, second = (baked([Sun((1.0, 1.0, 1.0), DOWN, 1.0)], [lamp()], (0.1, 0.1, 0.1)) for _ in range(2))
+        self.assertEqual(first, second)
+
+
+class Judge(unittest.TestCase):
+    LIMITS: ClassVar[dict[str, Any]] = {
+        "floor": {"percentile": 5, "match": 0.5}, "ceiling": 0.9, "key_to_fill": {"least": 1, "most": 1000}}
+
+    def test_the_dark_floor_shows_as_the_profile_asks(self) -> None:
+        layers = baked([Sun((1.0, 1.0, 1.0), DOWN, 0.5)], sky=(0.02, 0.02, 0.02))
+        exposure, ratio = judge(layers, 0.2, self.LIMITS)
+        whole = [[sum(layers.parts[p][3 * t + k] for p in layers.parts) for k in range(3)] for t in layers.texels]
+        shown = [look.luma(look.shown(light, exposure, 0.9)) for light in whole]
+        self.assertAlmostEqual(0.1, look.floor_of(shown, layers.weights, 5), places=6)
+        self.assertGreater(ratio, 1.0)
+
+    def test_a_level_outside_its_limits_is_refused_with_its_value(self) -> None:
+        layers = baked([Sun((1.0, 1.0, 1.0), DOWN, 0.5)], sky=(0.02, 0.02, 0.02))
+        with self.assertRaisesRegex(SourceError, r"key to fill is \d+\.\d\d and the profile allows 1 to 1\.5"):
+            judge(layers, 0.2, {**self.LIMITS, "key_to_fill": {"least": 1, "most": 1.5}})
+
+
+if __name__ == "__main__":
+    unittest.main()
