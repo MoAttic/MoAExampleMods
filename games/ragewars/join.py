@@ -200,7 +200,8 @@ def level_glb(read: Read, level: int) -> tuple[bytes, dict[str, Any]]:
     materials: list[dict[str, Any]] = []
     nodes: list[dict[str, Any]] = []
     known: dict[str, int] = {}
-    count = {"pieces": 0, "hidden": 0, "undrawn": 0, "volumes": sum(len(s.volumes) for s in sectors), "triangles": 0}
+    count = {"pieces": 0, "hidden": 0, "undrawn": 0, "volumes": sum(len(s.volumes) for s in sectors), "triangles": 0,
+             "painted": 0}
     good = whole = 0.0
 
     def material(model: Model, number: int, variation: int) -> int:
@@ -237,6 +238,8 @@ def level_glb(read: Read, level: int) -> tuple[bytes, dict[str, Any]]:
                 lit = [n for n, light in enumerate(part.baked) if light[3] > 0]
                 corners = [(part.places[n], part.normals[n], part.baked[n]) for n in lit]
                 colours = list(part.colours)
+                count["painted"] += sum(
+                    not light[3] and c != (255, 255, 255) for c, light in zip(colours, part.baked, strict=True))
                 for n, colour in zip(lit, shade.lights(sector, number, piece, corners, day), strict=True):
                     colours[n] = colour
                 attributes, faces, turned = shape(part, piece.matrix)
