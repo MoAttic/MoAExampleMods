@@ -256,11 +256,16 @@ def rig(figure: Figure, parts: list[Part], bind: World, rest: list[Place]) -> di
 
 
 def ragdoll(figure: Figure, parts: list[Part], bind: World) -> dict[str, Any]:
-    """A capsule for each body: from its joint to the next body below it, as thick as its own vertices."""
+    """A capsule for each body: from its joint to the next body below it, as thick as its own vertices. A body with no
+    vertex of its own and no body below it has no length, which the game refuses, so it is left out."""
     number = {name: i for i, name in enumerate(figure.joints)}
-    order = [number[body.joint] for body in figure.bodies]
+    listed = [number[body.joint] for body in figure.bodies]
+    bodies = [body for body, joint in zip(figure.bodies, listed, strict=True)
+              if _cloud(figure, parts, joint)
+              or any(k != joint and figure.parents[k] >= 0 and _hangs(figure.parents, k, joint, listed) for k in listed)]
+    order = [number[body.joint] for body in bodies]
     joints = []
-    for body, joint in zip(figure.bodies, order, strict=True):
+    for body, joint in zip(bodies, order, strict=True):
         above = figure.parents[joint]
         while above >= 0 and above not in order:
             above = figure.parents[above]

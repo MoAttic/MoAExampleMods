@@ -323,6 +323,20 @@ class Stray(Close):
             skin.repivot(made, "hand_r", "hand_l")
 
 
+class Dolls(unittest.TestCase):
+    def test_a_body_with_no_vertex_and_nothing_below_it_is_left_out(self) -> None:
+        rest = [((0.0, 1.0, 0.0), STILL), ((0.0, 0.5, 0.0), STILL), ((0.3, 0.0, 0.0), STILL), ((-0.3, 0.0, 0.0), STILL)]
+        # Only hand_l has a vertex: chest is kept for the body below it, hand_r has no length.
+        batch = Batch(None, (255, 255, 255, 255), False, [Corner(3, (-0.1, 0.0, 0.0), (0, 0, 1), (0, 0))], [])
+        made = skin.Figure(
+            "a", "A", 1.0, ["pelvis", "chest", "hand_r", "hand_l"], [-1, 0, 1, 1], [batch], {}, {}, hand="hand_r",
+            head="chest", chest="chest", upper=[], lower=[],
+            bodies=[skin.Body(n, 1) for n in ("pelvis", "chest", "hand_r", "hand_l")])
+        bind = world(made.parents, rest)
+        bodies = skin.ragdoll(made, skin.posed(made, bind), bind)["joints"]
+        self.assertEqual([("pelvis", -1), ("chest", 0), ("hand_l", 1)], [(b["bone"], b["parent"]) for b in bodies])
+
+
 class Overlays(unittest.TestCase):
     def test_every_listed_overlay_is_unchanged_and_well_formed(self) -> None:
         for pack_id in ("turok1", "turok2", "turok3", "gtasa"):
