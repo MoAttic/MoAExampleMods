@@ -19,7 +19,7 @@ from typing import Any
 from core import SourceError
 from core import light_look as look
 from core.light_scene import Vec
-from core.raybake import BALL, STEPS, WIDTH, Chart, Place, Rgb, Settings, Worker, _corners, _jobs, _put, _spread, _surface
+from core.raybake import BALL, STEPS, WIDTH, Chart, Place, Rgb, Settings, Worker, _corners, _dot, _jobs, _put, _spread, _surface
 from core.raybake import _turned as turned
 from core.rays import across
 
@@ -95,9 +95,10 @@ class Lit(Worker):
         self.lights = lights
         self.glow = [lights.glows.get(m.image or "", (0.0, 0.0, 0.0)) for m in self.scene.materials]
 
-    def sun(self, sun: Sun, place: Vec, normal: Vec) -> tuple[float, float]:
+    def sun(self, sun: Sun, place: Vec, normal: Vec, flat: Vec) -> tuple[float, float]:
         """What a sun gives to a place without walls, with its cosine, and the share that the walls let through: rays to the
-        middle of its disc and around it."""
+        middle of its disc and around it. A ray from behind the wall, whose own normal is `flat`, is blocked: a rounded normal
+        leans over the rim and would let it in."""
         toward = -sun.direction[0], -sun.direction[1], -sun.direction[2]
         facing = sum(a * b for a, b in zip(toward, normal, strict=True))
         if facing <= 0:
@@ -108,11 +109,12 @@ class Lit(Worker):
         if wide:
             ways += [(toward[0] + wide * (a * p[0] + b * q[0]), toward[1] + wide * (a * p[1] + b * q[1]),
                       toward[2] + wide * (a * p[2] + b * q[2])) for a, b in SUN_RAYS]
-        return facing, sum(self.tracer.hit(place, way, any_hit=True) is None for way in ways) / len(ways)
+        return facing, sum(_dot(way, flat) > 0 and self.tracer.hit(place, way, any_hit=True) is None
+                           for way in ways) / len(ways)
 
-    def shine(self, light: Light, place: Vec, normal: Vec) -> tuple[float, float]:
+    def shine(self, light: Light, place: Vec, normal: Vec, flat: Vec) -> tuple[float, float]:
         """What a lamp gives to a place without walls, before its colour, and the share that the walls let through: four rays
-        to its corners, each with its cosine."""
+        to its corners, each with its cosine. The wall itself blocks what lies behind it, as for a sun."""
         way = light.position[0] - place[0], light.position[1] - place[1], light.position[2] - place[2]
         square = way[0] * way[0] + way[1] * way[1] + way[2] * way[2]
         if square >= light.range * light.range:
@@ -131,14 +133,14 @@ class Lit(Worker):
             if cosine > 0:
                 cosine /= (ray[0] * ray[0] + ray[1] * ray[1] + ray[2] * ray[2]) ** 0.5
                 total += cosine
-                if not light.shadow or self.tracer.hit(place, ray, 1.0, True) is None:
+                if not light.shadow or (_dot(ray, flat) > 0 and self.tracer.hit(place, ray, 1.0, True) is None):
                     through += cosine
         return strength * total / len(BALL), through / total if total else 0.0
 
     def lit(self, chart: Chart) -> tuple[list[Rgb], list[Rgb], list[Rgb], list[dict[str, float]]]:
         """The light of the suns, the live lamps and the other lamps on each texel of a chart, row by row, and for each texel
         the visibility of the suns and live lamps whose reach holds it."""
-        surface = _surface(chart, self.triangles)
+        surface, flat = _surface(chart, self.triangles), chart.normal()
         glow = self.glow[self.triangles[chart.members[0]].material]
         suns, live, lamps, seen = [], [], [], []
         for y in range(chart.size[1]):
@@ -146,12 +148,12 @@ class Lit(Worker):
                 place, normal = surface(x, y)
                 day, near, night, through = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], list(glow), {}
                 for sun in self.lights.suns:
-                    share, open_part = self.sun(sun, place, normal)
+                    share, open_part = self.sun(sun, place, normal, flat)
                     if share:
                         through[sun.name] = open_part
                         day = [have + share * open_part * part for have, part in zip(day, sun.color, strict=True)]
                 for light in self.lights.lamps:
-                    share, open_part = self.shine(light, place, normal)
+                    share, open_part = self.shine(light, place, normal, flat)
                     if share and light.live:
                         through[light.name] = open_part
                         near = [have + share * open_part * part for have, part in zip(near, light.color, strict=True)]
@@ -226,7 +228,7 @@ def bake(data: bytes, document: dict[str, Any], pictures: dict[str, bytes], ligh
                 visibility[name][texel] = open_part
             if len(through) > 1:
                 meet |= {frozenset((a, b)) for a in through for b in through if a < b}
-        up = min(1.0, max(0.0, (1 + across((0.0, 0.0, 0.0), *chart.axes)[1]) / 2))
+        up = min(1.0, max(0.0, (1 + chart.normal()[1]) / 2))
         opened = [look.sky(open_part, lights.contact) for open_part, _ in gathered]
         _put(parts["sky"], chart, list(_spread(chart, [[part * up * v for v in lights.sky] for part in opened])))
         _put(below, chart, list(_spread(chart, [[part * (1 - up) * v for v in lights.ground] for part in opened])))

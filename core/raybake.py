@@ -60,6 +60,9 @@ class Chart:
     size: tuple[int, int]
     corner: tuple[int, int]
 
+    def normal(self) -> Vec:
+        return across((0.0, 0.0, 0.0), *self.axes)
+
 
 Place = tuple[Chart, list[tuple[float, float]]]  # the chart of a triangle and the texels of its corners in it
 
@@ -102,13 +105,8 @@ def charts(triangles: Sequence[Face], density: float) -> tuple[list[Chart], int]
     renderer may blend neighbours and never reads another chart."""
     flat = []
     for members in _groups(triangles):
-        sides = [(a, b) for i in members for a, b, in zip(triangles[i].corners, triangles[i].corners[1:], strict=False)]
-        length = [_dot(w, w) for w in ((b[0] - a[0], b[1] - a[1], b[2] - a[2]) for a, b in sides)]
-        a, b = sides[length.index(max(length))]
-        first = unit((b[0] - a[0], b[1] - a[1], b[2] - a[2]))
         largest = max(members, key=lambda i: _dot(across(*triangles[i].corners), across(*triangles[i].corners)))
-        normal = unit(across(*triangles[largest].corners))
-        second = unit(across((0.0, 0.0, 0.0), normal, first))
+        first, second = _along([triangles[i].corners for i in members], unit(across(*triangles[largest].corners)))
         us = [_dot(p, first) for i in members for p in triangles[i].corners]
         vs = [_dot(p, second) for i in members for p in triangles[i].corners]
         wide, tall = max(us) - min(us), max(vs) - min(vs)
@@ -129,6 +127,27 @@ def charts(triangles: Sequence[Face], density: float) -> tuple[list[Chart], int]
     if not flat or height > HIGHEST:
         raise SourceError(f"the light image would be {height} texels high")
     return [chart for chart in out if chart], height
+
+
+def _along(faces: Sequence[Sequence[Vec]], normal: Vec) -> tuple[Vec, Vec]:
+    """Two axes of a wall. The first runs along the side that gives the smallest rectangle around it, so the texels of a
+    square wall follow its sides and not the diagonal that its two triangles share. Of equal ones the longest side wins."""
+    points = sorted({p for corners in faces for p in corners})
+    best, chosen = (float("inf"), 0.0), None
+    for corners in faces:
+        for a, b in zip(corners, (*corners[1:], corners[0]), strict=True):
+            way = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+            if not any(way):
+                continue
+            first = unit(way)
+            second = unit(across((0.0, 0.0, 0.0), normal, first))
+            us, vs = [_dot(p, first) for p in points], [_dot(p, second) for p in points]
+            size = round((max(us) - min(us)) * (max(vs) - min(vs)), 6), -round(_dot(way, way), 6)
+            if size < best:
+                best, chosen = size, (first, second)
+    if chosen is None:
+        raise SourceError("a wall has no side with a length")
+    return chosen
 
 
 def _nearest(u: float, v: float, triangle: Sequence[tuple[float, float]]) -> tuple[float, tuple[float, float, float]]:
@@ -237,8 +256,9 @@ class Worker:
         self.charts, self.height = charts(self.triangles, settings.texels_per_metre)
         self.directions = hemisphere(settings.rays)
 
-    def lamp(self, lamp: Lamp, place: Vec, normal: Vec) -> float:
-        """The light of one lamp, before its colour: four rays to its corners, each with its cosine."""
+    def lamp(self, lamp: Lamp, place: Vec, normal: Vec, flat: Vec) -> float:
+        """The light of one lamp, before its colour: four rays to its corners, each with its cosine. A ray that starts behind
+        the wall, whose own normal is `flat`, is blocked: a rounded normal leans over the rim and would let it in."""
         way = (lamp.position[0] - place[0], lamp.position[1] - place[1], lamp.position[2] - place[2])
         square = _dot(way, way)
         if square >= lamp.range * lamp.range:
@@ -249,20 +269,20 @@ class Worker:
         for x, y, z in BALL:
             ray = (way[0] + x * size, way[1] + y * size, way[2] + z * size)
             cosine = _dot(ray, normal)
-            if cosine > 0 and self.tracer.hit(place, ray, 1.0, True) is None:
+            if cosine > 0 and _dot(ray, flat) > 0 and self.tracer.hit(place, ray, 1.0, True) is None:
                 total += cosine / _dot(ray, ray) ** 0.5
         return strength * total / len(BALL)
 
     def direct(self, chart: Chart) -> list[Rgb]:
         """The light of the lamps on each texel of a chart, row by row."""
-        surface = _surface(chart, self.triangles)
+        surface, flat = _surface(chart, self.triangles), chart.normal()
         out = []
         for y in range(chart.size[1]):
             for x in range(chart.size[0]):
                 place, normal = surface(x, y)
                 rgb = [0.0, 0.0, 0.0]
                 for lamp in self.scene.lamps:
-                    light = self.lamp(lamp, place, normal)
+                    light = self.lamp(lamp, place, normal, flat)
                     if light:
                         rgb = [have + light * part for have, part in zip(rgb, lamp.color, strict=True)]
                 out.append(rgb)

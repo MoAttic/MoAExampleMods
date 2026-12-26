@@ -5,8 +5,8 @@ from typing import Any, ClassVar
 
 from core import SourceError
 from core import light_look as look
-from core.light_layers import Layers, Light, Placed, Sun, bake, channels, judge
-from core.raybake import Settings, Worker
+from core.light_layers import Layers, Light, Lit, Placed, Sun, bake, channels, judge
+from core.raybake import Settings, Worker, _along
 from tests.test_light_bake import IMAGE, files_of, grate, room
 
 BAKED = {"texels_per_metre": 1.0, "rays": 16, "bounces": 1}
@@ -62,6 +62,24 @@ class Parts(unittest.TestCase):
                        for angle in (0.0, 10.0))
         self.assertEqual({0.0, 1.0}, {round(v, 6) for v in crisp})
         self.assertTrue(any(0.01 < v < 0.99 for v in soft))
+
+    def test_no_light_from_behind_a_wall_reaches_its_rim(self) -> None:
+        # The rounded normal of a rim leans over it, and a ray that starts there passes the edge of the wall itself.
+        data, document = files_of(room())
+        whole = Lit(data, document, {IMAGE: grate()}, Settings(1.0, 1, 0, NONE, 1.0), Placed([], [], NONE, NONE, 3.0, 1.0, {}))
+        place, leaning = (9.98, 0.05, 5.0), (0.8, 0.6, 0.0)
+        below, sun = lamp(position=(12.0, -0.5, 5.0)), Sun("sun", (1.0, 1.0, 1.0), (-0.96, 0.28, 0.0), 0.0)
+        self.assertEqual(1.0, whole.shine(below, place, leaning, leaning)[1])
+        self.assertEqual(0.0, whole.shine(below, place, leaning, (0.0, 1.0, 0.0))[1])
+        self.assertEqual(1.0, whole.sun(sun, place, leaning, leaning)[1])
+        self.assertEqual(0.0, whole.sun(sun, place, leaning, (0.0, 1.0, 0.0))[1])
+
+    def test_the_texels_of_a_square_wall_follow_its_sides(self) -> None:
+        wall = [((2.0, 0.0, 0.0), (0.0, 7.0, 0.0), (0.0, 0.0, 0.0)), ((0.0, 7.0, 0.0), (2.0, 0.0, 0.0), (2.0, 7.0, 0.0))]
+        for turned in (wall, [(b, c, a) for a, b, c in wall]):
+            first, second = _along(turned, (0.0, 0.0, 1.0))
+            self.assertEqual([0.0, 1.0, 0.0], [abs(v) for v in first])
+            self.assertEqual([1.0, 0.0, 0.0], [abs(v) for v in second])
 
     def test_a_lamp_without_a_shadow_shines_through_the_slab(self) -> None:
         held, through = (floor(baked(lamps=[lamp(position=(2.0, 6.0, 5.0), shadow=shadow)]), "lamps")
