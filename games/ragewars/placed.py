@@ -193,7 +193,10 @@ def _members(part: bytes, count: int) -> list[frozenset[int]]:
 
 
 def sector(data: bytes, spacing: float) -> Sector:
+    """One sector. A sector without parts is empty space."""
     parts = directory(data)
+    if not parts:
+        return Sector([], [])
     if len(parts) != 5:
         raise SourceError(f"a sector has {len(parts)} parts and not 5")
     pieces = [packed_piece(r, spacing) for r in rows(parts[0], PACKED.size)]

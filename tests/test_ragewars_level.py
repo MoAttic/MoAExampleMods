@@ -124,6 +124,11 @@ class Placement(unittest.TestCase):
     def test_a_flat_volume_lights_nothing(self) -> None:
         self.assertEqual(placed.sector(sector([], [], [light((0, 0, 0), 0, (1, 1, 1))]), 100.0).volumes, [])
 
+    def test_a_sector_without_parts_is_empty(self) -> None:
+        self.assertEqual(placed.sector(pack([]), 100.0), placed.Sector([], []))
+        with self.assertRaises(SourceError):
+            placed.sector(pack([b""] * 4), 100.0)
+
     def test_broken_parts_are_refused(self) -> None:
         for data in (b"", struct.pack("<I", 9), struct.pack("<4I", 2, 12, 8, 4), struct.pack("<3I", 1, 12, 99)):
             with self.assertRaises(SourceError):
