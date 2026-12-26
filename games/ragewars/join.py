@@ -211,16 +211,17 @@ def level_glb(read: Read, level: int) -> tuple[bytes, dict[str, Any]]:
             materials.append(entry)
         return known[key]
 
-    def shape(part: Part, matrix: placed.Matrix) -> tuple[dict[str, int], int]:
+    def shape(part: Part, matrix: placed.Matrix) -> tuple[dict[str, int], int, bool]:
         """The attributes and the faces of one part in the world. The swap of y and z is a mirror, which turns faces over."""
         normals, mirrored = unit_normals(part, matrix)
         return {
             "POSITION": glb.add([v * METRES for p in part.places for v in weld(matrix, p)], "VEC3"),
             "NORMAL": glb.add(normals, "VEC3"),
             "TEXCOORD_0": glb.add([v for uv in part.coordinates for v in uv], "VEC2"),
-        }, glb.add([n for a, b, c in part.faces for n in ((a, c, b) if mirrored else (a, b, c))], "SCALAR", "u32", INDICES)
+        }, glb.add([n for a, b, c in part.faces for n in ((a, c, b) if mirrored else (a, b, c))], "SCALAR", "u32",
+                   INDICES), mirrored
 
-    for sector in sectors:
+    for place, sector in enumerate(sectors):
         for number, piece in enumerate(sector.pieces):
             variant, variation = (-1, 0) if piece.hidden else placed.look(actors, piece)
             count["hidden"] += piece.hidden
@@ -231,20 +232,22 @@ def level_glb(read: Read, level: int) -> tuple[bytes, dict[str, Any]]:
             if not model.parts:
                 count["undrawn"] += 1
                 continue
-            primitives = []
+            primitives, turned = [], False
             for part in model.parts:
                 lit = [n for n, light in enumerate(part.baked) if light[3] > 0]
                 corners = [(part.places[n], part.normals[n], part.baked[n]) for n in lit]
                 colours = list(part.colours)
                 for n, colour in zip(lit, shade.lights(sector, number, piece, corners, day), strict=True):
                     colours[n] = colour
-                attributes, faces = shape(part, piece.matrix)
+                attributes, faces, turned = shape(part, piece.matrix)
                 attributes["COLOR_0"] = glb.add([v for c in colours for v in (*c, 255)], "VEC4", "u8")
                 glb.accessors[attributes["COLOR_0"]]["normalized"] = True
                 primitives.append({"attributes": attributes, "indices": faces,
                                    "material": material(model, part.material, variation)})
                 count["triangles"] += len(part.faces)
-            nodes.append({"mesh": len(meshes), "matrix": STILL, "extras": {"actor": piece.actor}})
+            nodes.append({"mesh": len(meshes), "matrix": STILL, "extras": {
+                "sector": place, "prop": number, "object": piece.object, "variant": variant, "turned": turned,
+                "corners": 3 * sum(len(part.faces) for part in model.parts)}})
             meshes.append({"name": f"object{piece.object:04d}", "primitives": primitives})
             count["pieces"] += 1
             a, b = agreement(model)

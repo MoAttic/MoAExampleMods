@@ -195,6 +195,15 @@ class Join(unittest.TestCase):
         self.assertEqual(colours(glb, 0)[0], (10, 20, 30))
         self.assertEqual(colours(glb, 1)[0], (110, 70, 30))
 
+    def test_a_node_names_its_piece_as_the_game_numbers_it(self) -> None:
+        near = [packed(0, 0, flags=0x40), packed(1, 1)]
+        loose = [free((0, 0, 0), actor=3), free((9, 0, 0), scale=(-1, 1, 1))]
+        glb, _ = self.join([sector([], [], []), sector(near, loose, [])])
+        named = [node["extras"] for node in opened(glb)[0]["nodes"] if "mesh" in node]
+        self.assertEqual([(1, 1, 7, 0, True), (1, 2, 7, 2, True), (1, 3, 7, 0, False)],
+                         [tuple(row[k] for k in ("sector", "prop", "object", "variant", "turned")) for row in named])
+        self.assertEqual({3}, {row["corners"] for row in named})
+
     def test_a_volume_lights_only_its_members(self) -> None:
         lamp = light((0, 0, 0), 1000, (100, 50, 0), chosen=1)
         lists = pack([struct.pack(">Hh", 1, 2001)])

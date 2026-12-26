@@ -226,7 +226,7 @@ def bake(data: bytes, document: dict[str, Any], pictures: dict[str, bytes], ligh
                 visibility[name][texel] = open_part
             if len(through) > 1:
                 meet |= {frozenset((a, b)) for a in through for b in through if a < b}
-        up = (1 + across((0.0, 0.0, 0.0), *chart.axes)[1]) / 2
+        up = min(1.0, max(0.0, (1 + across((0.0, 0.0, 0.0), *chart.axes)[1]) / 2))
         opened = [look.sky(open_part, lights.contact) for open_part, _ in gathered]
         _put(parts["sky"], chart, list(_spread(chart, [[part * up * v for v in lights.sky] for part in opened])))
         _put(below, chart, list(_spread(chart, [[part * (1 - up) * v for v in lights.ground] for part in opened])))
