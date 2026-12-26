@@ -6,7 +6,7 @@ from typing import Any, ClassVar
 from core import SourceError
 from core import light_look as look
 from core.files import INDICES, Glb
-from core.light_layers import Layers, Light, Lit, Placed, Sun, bake, channels, judge
+from core.light_layers import Direct, Layers, Light, Lit, Placed, Sun, _mean, bake, channels, judge
 from core.raybake import WIDTH, Settings, Worker, _along
 from tests.test_light_bake import GREY, IMAGE, SAME, files_of, grate, room
 
@@ -109,6 +109,18 @@ class Parts(unittest.TestCase):
         self.assertEqual(0.0, whole.shine(below, place, leaning, (0.0, 1.0, 0.0))[1])
         self.assertEqual(1.0, whole.sun(sun, place, leaning, leaning)[1])
         self.assertEqual(0.0, whole.sun(sun, place, leaning, (0.0, 1.0, 0.0))[1])
+
+    def test_a_rounded_normal_that_looks_away_throws_no_shadow(self) -> None:
+        # At the corner of a pillar the normal of a point may be that of the next side. The lamp still sees the wall.
+        data, document = files_of(room())
+        whole = Lit(data, document, {IMAGE: grate()}, Settings(1.0, 1, 0, NONE, 1.0), Placed([], [], NONE, NONE, 3.0, 1.0, {}))
+        place, flat, away = (8.0, 0.05, 5.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0)
+        near, sun = lamp(position=(9.5, 1.5, 5.0)), Sun("sun", (1.0, 1.0, 1.0), (-0.6, -0.8, 0.0), 0.0)
+        self.assertEqual((0.0, 1.0), whole.shine(near, place, away, flat))
+        self.assertEqual((0.0, 1.0), whole.sun(sun, place, away, flat))
+        under = lamp(position=(9.5, -1.5, 5.0))
+        self.assertEqual((0.0, 0.0), whole.shine(under, place, away, flat))
+        self.assertEqual({near.name: (0.0, 1.0)}, _mean([Direct([0.0] * 3, [0.0] * 3, [0.0] * 3, {near.name: (0.0, 1.0)})] * 2).reached)
 
     def test_the_edge_of_a_shadow_is_blended_and_the_rest_stays(self) -> None:
         # The slab ends at 4 metres, and a sun that leans throws its edge across the texels of the floor.

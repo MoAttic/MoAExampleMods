@@ -171,7 +171,8 @@ def _mean(lights: Sequence[Direct]) -> Direct:
     for name in sorted({name for light in lights for name in light.reached}):
         given = [light.reached[name] for light in lights if name in light.reached]
         whole = sum(share for share, _ in given)
-        reached[name] = whole / len(lights), sum(share * open_part for share, open_part in given) / whole
+        middle_part = sum(share * open_part for share, open_part in given) / whole if whole else sum(p for _, p in given) / len(given)
+        reached[name] = whole / len(lights), middle_part
     return Direct(middle([light.suns for light in lights]), middle([light.live for light in lights]),
                   middle([light.lamps for light in lights]), reached)
 
@@ -211,10 +212,11 @@ class Lit(Worker):
     def sun(self, sun: Sun, place: Vec, normal: Vec, flat: Vec) -> tuple[float, float]:
         """What a sun gives to a place without walls, with its cosine, and the share that the walls let through: rays to the
         middle of its disc and around it. A ray from behind the wall, whose own normal is `flat`, is blocked: a rounded normal
-        leans over the rim and would let it in."""
+        leans over the rim and would let it in. Where only the rounded normal looks away the share is still that of the walls:
+        the game weighs it with an angle of its own, and a zero there would show as a shadow that nothing throws."""
         toward = -sun.direction[0], -sun.direction[1], -sun.direction[2]
         facing = sum(a * b for a, b in zip(toward, normal, strict=True))
-        if facing <= 0:
+        if facing <= 0 and _dot(toward, flat) <= 0:
             return 0.0, 0.0
         wide = math.tan(math.radians(sun.angle / 2))
         p, q = turned(toward, 0)
@@ -222,12 +224,13 @@ class Lit(Worker):
         if wide:
             ways += [(toward[0] + wide * (a * p[0] + b * q[0]), toward[1] + wide * (a * p[1] + b * q[1]),
                       toward[2] + wide * (a * p[2] + b * q[2])) for a, b in SUN_RAYS]
-        return facing, sum(_dot(way, flat) > 0 and self.tracer.hit(place, way, any_hit=True) is None
+        return max(facing, 0.0), sum(_dot(way, flat) > 0 and self.tracer.hit(place, way, any_hit=True) is None
                            for way in ways) / len(ways)
 
     def shine(self, light: Light, place: Vec, normal: Vec, flat: Vec) -> tuple[float, float]:
         """What a lamp gives to a place without walls, before its colour, and the share that the walls let through: four rays
-        to its corners, each with its cosine. The wall itself blocks what lies behind it, as for a sun."""
+        to its corners, each with its cosine. The wall itself blocks what lies behind it, as for a sun. A rounded normal that
+        looks away from the whole lamp leaves the share of the walls to the cosines of the wall itself."""
         way = light.position[0] - place[0], light.position[1] - place[1], light.position[2] - place[2]
         square = way[0] * way[0] + way[1] * way[1] + way[2] * way[2]
         if square >= light.range * light.range:
@@ -240,15 +243,16 @@ class Lit(Worker):
         if not strength:
             return 0.0, 0.0
         size, total, through = light.radius * 3 ** -0.5, 0.0, 0.0
-        for x, y, z in BALL:
-            ray = way[0] + x * size, way[1] + y * size, way[2] + z * size
-            cosine = ray[0] * normal[0] + ray[1] * normal[1] + ray[2] * normal[2]
+        rays = [(way[0] + x * size, way[1] + y * size, way[2] + z * size) for x, y, z in BALL]
+        away = all(_dot(ray, normal) <= 0 for ray in rays)
+        for ray in rays:
+            cosine = _dot(ray, flat if away else normal)
             if cosine > 0:
                 cosine /= (ray[0] * ray[0] + ray[1] * ray[1] + ray[2] * ray[2]) ** 0.5
                 total += cosine
                 if not light.shadow or (_dot(ray, flat) > 0 and self.tracer.hit(place, ray, 1.0, True) is None):
                     through += cosine
-        return strength * total / len(BALL), through / total if total else 0.0
+        return 0.0 if away else strength * total / len(BALL), through / total if total else 0.0
 
     def direct_light(self, place: Vec, normal: Vec, flat: Vec, glow: Vec) -> Direct:
         """What the suns, the live lamps and the other lamps give to a place. Each light that reaches it has its share there
@@ -256,12 +260,12 @@ class Lit(Worker):
         day, near, night, reached = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], list(glow), {}
         for sun in self.lights.suns:
             share, open_part = self.sun(sun, place, normal, flat)
-            if share:
+            if share or open_part:
                 reached[sun.name] = share, open_part
                 day = [have + share * open_part * part for have, part in zip(day, sun.color, strict=True)]
         for light in self.lights.lamps:
             share, open_part = self.shine(light, place, normal, flat)
-            if share:
+            if share or open_part:
                 reached[light.name] = share, open_part
                 into = near if light.live else night
                 into[:] = [have + share * open_part * part for have, part in zip(into, light.color, strict=True)]
@@ -269,7 +273,7 @@ class Lit(Worker):
 
     def buried(self, light: Direct, place: Vec) -> bool:
         """Whether a place gets nothing since it lies in a wall."""
-        return not any(open_part for _, open_part in light.reached.values()) and self.inside(place)
+        return not any(share * open_part for share, open_part in light.reached.values()) and self.inside(place)
 
     def lit(self, chart: Chart) -> tuple[list[Rgb], list[Rgb], list[Rgb], list[dict[str, float]]]:
         """The light of the suns, the live lamps and the other lamps on each texel of a chart, row by row, and for each texel
