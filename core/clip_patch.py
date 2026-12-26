@@ -15,7 +15,8 @@ model, the rig joints and the ragdoll lengths move into the held pose too.
 
 Each `adjust` adds its keys to a clip the figure has, before the hold.
 
-Then each authored clip repeats the frames of the clip `over`, backwards when `backward` is set, and adds its keys. It
+Then each authored clip repeats the frames of the clip `over`, backwards when `backward` is set, and adds its keys. With
+`still` set it repeats only the first of them, so a clip that plays once ends where it began. It
 is made over the held clip, so it carries the weapon too. An overlay holds only keys that a person wrote. A key is
 [frame, x, y, z]: degrees about the axes of the model, where y is up, the figure faces +z and +x is its left. The turns
 apply about x, then y, then z, and are linear between keys. They bend a joint and all that hangs on it, so one overlay
@@ -59,7 +60,8 @@ _KEYS = {"type": "array", "minItems": 1, "items": {
 _CLIP = {
     "type": "object", "additionalProperties": False, "required": ["name", "over", "frames", "plant", "joints"],
     "properties": {"name": {"$ref": "clip"}, "over": {"$ref": "clip"}, "frames": {"type": "integer", "minimum": 1},
-                   "backward": {"type": "boolean"}, "plant": {"type": "array", "items": {"$ref": "id"}},
+                   "backward": {"type": "boolean"}, "still": {"type": "boolean"},
+                   "plant": {"type": "array", "items": {"$ref": "id"}},
                    "joints": {"type": "object", "additionalProperties": _KEYS}}}
 _HOLD = {
     "type": "object", "additionalProperties": False,
@@ -163,6 +165,8 @@ def patched(parents: list[int], names: list[str], base: list[list[Any]], spec: d
             raise SourceError(f"{spec['name']}: keys must go forward and stay inside the clip")
     if spec.get("backward"):
         base = base[::-1]
+    if spec.get("still"):
+        base = base[:1]
     out = []
     for frame in range(spec["frames"]):
         pose = list(base[frame % len(base)])

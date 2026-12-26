@@ -231,6 +231,16 @@ class Patch(Close):
         self.assertEqual([2.0, 1.0], [round(f[0][0][1], 5) for f in frames(made, "run_back")])
         self.assertEqual({"overlay": "overlays/fixture/anims/a.json"}, made.sources["data/fixture/a/rig.json"][0])
 
+    def test_a_still_clip_repeats_only_the_first_frame_and_ends_where_it_began(self) -> None:
+        moving = [REST, [((0.0, 2.0, 0.0), STILL), *REST[1:]]]
+        keys = {"chest": [[0, 0, 0, 0], [1, -9, 0, 0], [3, 0, 0, 0]]}
+        made = clip_patch.patched(PARENTS, NAMES, moving, clip(frames=4, still=True, joints=keys))
+        self.assertEqual([1.0] * 4, [pose[0][0][1] for pose in made])
+        for (at, turned), (first, start) in zip(made[3], made[0], strict=True):
+            self.assert_near(first, at)
+            self.assert_near(start, turned)
+        self.assert_near(clip_patch.turn([-9, 0, 0]), made[1][1][1])
+
     def test_an_adjust_adds_its_keys_to_the_held_clip_and_not_to_an_authored_one(self) -> None:
         made = pack()
         spec = json.loads(patch([clip(joints={})]))
