@@ -12,7 +12,13 @@
   {"list": "pickups", "number": 171},
   {"list": "pickups", "number": 178},
   {"list": "pickups", "number": 182},
-  {"list": "pickups", "number": 184}
+  {"list": "pickups", "number": 184},
+  {"list": "instances", "number": 82},
+  {"list": "instances", "number": 83},
+  {"list": "instances", "number": 88},
+  {"list": "instances", "number": 93},
+  {"list": "instances", "number": 96},
+  {"list": "instances", "number": 97}
  ],
  "items": [
   {"list": "pickups", "number": 162, "kind": "health", "seconds": 30},

@@ -91,7 +91,7 @@
   },
   {
    "file": "nav/l01/seeds.json",
-   "sha256": "c91d02b68eed3f0417863bdc3ade19c3d0d5b86a037700ed9403889e835114cf",
+   "sha256": "8e9b388087a8ff1c3c98d70205abd3525604c25e7ffce15fd660625316d2888b",
    "kind": "seeded",
    "to": "levels/turok1/l01/spawns.json",
    "base": {"path": "levels/turok1/l01/level.json", "sha256": "d085f9cfcbf87adcbaf5c6ff88a606c3a221633b0d29e431825edb9fca2171a5"}
