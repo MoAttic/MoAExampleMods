@@ -171,8 +171,10 @@ def _mean(lights: Sequence[Direct]) -> Direct:
     for name in sorted({name for light in lights for name in light.reached}):
         given = [light.reached[name] for light in lights if name in light.reached]
         whole = sum(share for share, _ in given)
-        middle_part = sum(share * open_part for share, open_part in given) / whole if whole else sum(p for _, p in given) / len(given)
-        reached[name] = whole / len(lights), middle_part
+        if whole:
+            reached[name] = whole / len(lights), sum(share * open_part for share, open_part in given) / whole
+        else:
+            reached[name] = 0.0, sum(open_part for _, open_part in given) / len(given)
     return Direct(middle([light.suns for light in lights]), middle([light.live for light in lights]),
                   middle([light.lamps for light in lights]), reached)
 

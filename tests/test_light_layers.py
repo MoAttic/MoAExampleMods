@@ -120,7 +120,8 @@ class Parts(unittest.TestCase):
         self.assertEqual((0.0, 1.0), whole.sun(sun, place, away, flat))
         under = lamp(position=(9.5, -1.5, 5.0))
         self.assertEqual((0.0, 0.0), whole.shine(under, place, away, flat))
-        self.assertEqual({near.name: (0.0, 1.0)}, _mean([Direct([0.0] * 3, [0.0] * 3, [0.0] * 3, {near.name: (0.0, 1.0)})] * 2).reached)
+        seen = {near.name: (0.0, 1.0)}
+        self.assertEqual(seen, _mean([Direct([0.0] * 3, [0.0] * 3, [0.0] * 3, seen)] * 2).reached)
 
     def test_the_edge_of_a_shadow_is_blended_and_the_rest_stays(self) -> None:
         # The slab ends at 4 metres, and a sun that leans throws its edge across the texels of the floor.
