@@ -255,9 +255,10 @@ def rig(figure: Figure, parts: list[Part], bind: World, rest: list[Place]) -> di
     return {"schema": "motech.rig/1", "joints": joints, "tags": tags, "upper": figure.upper, "lower": figure.lower}
 
 
-def ragdoll(figure: Figure, parts: list[Part], bind: World) -> dict[str, Any]:
-    """A capsule for each body: from its joint to the next body below it, as thick as its own vertices. A body with no
-    vertex of its own and no body below it has no length, which the game refuses, so it is left out."""
+def ragdoll(figure: Figure, parts: list[Part]) -> dict[str, Any]:
+    """The bodies with their limits. The game gives each one a box around the skin that it carries, so no size stands
+    here. A body with no vertex of its own and no body below it has no length, which the game refuses, so it is left
+    out."""
     number = {name: i for i, name in enumerate(figure.joints)}
     listed = [number[body.joint] for body in figure.bodies]
     bodies = [body for body, joint in zip(figure.bodies, listed, strict=True)
@@ -269,25 +270,12 @@ def ragdoll(figure: Figure, parts: list[Part], bind: World) -> dict[str, Any]:
         above = figure.parents[joint]
         while above >= 0 and above not in order:
             above = figure.parents[above]
-        points = _cloud(figure, parts, joint) or [bind[joint][0]]
-        below = [bind[k][0] for k in order if figure.parents[k] >= 0 and _hangs(figure.parents, k, joint, order)]
-        start = bind[joint][0]
-        end = below[0] if below else box_centre(points)
-        axis = minus(end, start)
-        length = math.hypot(*axis)
-        sides = []
-        for p in points:
-            off = minus(p, start)
-            along = sum(a * b for a, b in zip(off, axis, strict=True)) / length**2 if length else 0.0
-            sides.append(math.dist(off, (axis[0] * along, axis[1] * along, axis[2] * along)))
-        radius = max(sorted(sides)[len(sides) // 2], 0.03)
         joints.append({
             "bone": body.joint, "parent": order.index(above) if above >= 0 else -1,
-            "kind": "hinge" if body.hinge else "ball", "radius": radius,
-            "half_length": max(length / 2 - radius, 0.0), "mass": body.mass, "swing": body.swing,
+            "kind": "hinge" if body.hinge else "ball", "mass": body.mass, "swing": body.swing,
             "twist_min": -body.twist, "twist_max": body.twist, "strength": body.strength,
         })
-    return {"schema": "motech.ragdoll/1", "joints": joints}
+    return {"schema": "motech.ragdoll/2", "joints": joints}
 
 
 def _hangs(parents: list[int], child: int, joint: int, order: list[int]) -> bool:
@@ -443,7 +431,7 @@ def write(pack: Pack, figure: Figure, sources: list[dict[str, Any]]) -> Fighter:
     for path, data in (
         (mesh, model(figure, parts, bind, rest, images)),
         (f"{base}/rig.json", json_bytes(rig(figure, parts, bind, rest))),
-        (f"{base}/ragdoll.json", json_bytes(ragdoll(figure, parts, bind))),
+        (f"{base}/ragdoll.json", json_bytes(ragdoll(figure, parts))),
         (f"{base}/clips.bin", track_bytes),
         (f"{base}/clips.json", json_bytes(track_list)),
         (icon, png(ICON, ICON, picture(figure, parts, head))),

@@ -103,7 +103,7 @@ def pack() -> Pack:
     parts = skin.posed(figure, bind)
     for name, content in (("clips.bin", data), ("clips.json", json.dumps(listing).encode()),
                           ("rig.json", json.dumps({"joints": joints, "tags": tags}).encode()),
-                          ("ragdoll.json", json_bytes(skin.ragdoll(figure, parts, bind)))):
+                          ("ragdoll.json", json_bytes(skin.ragdoll(figure, parts)))):
         out.files[f"data/fixture/a/{name}"] = content
         out.sources[f"data/fixture/a/{name}"] = []
     out.files["models/fixture/a.glb"] = skin.model(figure, parts, bind, REST, {})
@@ -274,7 +274,7 @@ class Patch(Close):
         with self.assertRaisesRegex(SourceError, "a.glb"):
             clip_patch.apply(made, ENTRY, patch())
 
-    def test_the_model_the_rig_and_the_ragdoll_are_bound_to_the_held_idle_pose(self) -> None:
+    def test_the_model_and_the_rig_are_bound_to_the_held_idle_pose(self) -> None:
         made = pack()
         clip_patch.apply(made, ENTRY, patch())
         idle = frames(made, "idle_breath")[0]
@@ -293,9 +293,6 @@ class Patch(Close):
         for point, want in zip(mine, mesh_of(hand), strict=True):
             local = rotate(inverse(bind[hand][1]), tuple(a - b for a, b in zip(point, bind[hand][0], strict=True)))
             self.assert_near(want, local, 4)
-        body = next(b for b in json.loads(made.files["data/fixture/a/ragdoll.json"])["joints"] if b["bone"] == "hand_l")
-        end = skin.box_centre([tuple(p) for p in mine])
-        self.assertAlmostEqual(max(math.dist(bind[hand][0], end) / 2 - body["radius"], 0.0), body["half_length"], 5)
 
     def test_refusals(self) -> None:
         bad = (
@@ -445,7 +442,7 @@ class Dolls(unittest.TestCase):
             head="chest", chest="chest", upper=[], lower=[],
             bodies=[skin.Body(n, 1) for n in ("pelvis", "chest", "hand_r", "hand_l")])
         bind = world(made.parents, rest)
-        bodies = skin.ragdoll(made, skin.posed(made, bind), bind)["joints"]
+        bodies = skin.ragdoll(made, skin.posed(made, bind))["joints"]
         self.assertEqual([("pelvis", -1), ("chest", 0), ("hand_l", 1)], [(b["bone"], b["parent"]) for b in bodies])
 
 
