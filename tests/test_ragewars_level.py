@@ -182,7 +182,9 @@ class Join(unittest.TestCase):
         self.assertEqual((held["pieces"], held["triangles"], held["volumes"], held["front"]), (2, 2, 1, 1.0))
         self.assertEqual(len(scene.instances), 2)
         self.assertEqual(list(scene.normals[:3]), [0, 1, 0])
-        self.assertEqual(scene.instances[0].matrix[3::4], (2.0, 0.0, 4.0))
+        self.assertEqual(scene.instances[0].matrix[3::4], (0.0, 0.0, 0.0))
+        for value, wanted in zip(scene.positions[:3], (100, 0, 200), strict=True):
+            self.assertAlmostEqual(value, wanted * join.METRES, 5)
         a, b, c = (tuple(scene.positions[3 * scene.indices[n] + k] for k in range(3)) for n in range(3))
         self.assertGreater(join.across(a, b, c)[1], 0)  # the front of the floor looks up
         self.assertTrue(scene.materials[0].mirror)
@@ -192,8 +194,6 @@ class Join(unittest.TestCase):
         glb, _ = self.join([sector([packed(9, 9)], [free((0, 0, 0))], [lamp])])
         self.assertEqual(colours(glb, 0)[0], (10, 20, 30))
         self.assertEqual(colours(glb, 1)[0], (110, 70, 30))
-        shapes = [m["primitives"][0]["attributes"]["POSITION"] for m in opened(glb)[0]["meshes"]]
-        self.assertEqual(len(set(shapes)), 1)
 
     def test_a_volume_lights_only_its_members(self) -> None:
         lamp = light((0, 0, 0), 1000, (100, 50, 0), chosen=1)
@@ -223,6 +223,22 @@ class Join(unittest.TestCase):
         self.assertEqual((wall["extras"]["image"], fence["extras"]["image"]), (PICTURE, FENCE))
         self.assertNotIn("alphaMode", wall)
         self.assertEqual(fence["alphaMode"], "MASK")
+
+    def test_neighbours_that_miss_the_grid_meet_on_it(self) -> None:
+        near = placed.free_piece(free((0, 0, 0))).matrix
+        far = placed.free_piece(free((51.2, 0, 0), (0, 127, 0, 0))).matrix
+        self.assertEqual(join.weld(near, (25.41, 7.0, 0.0))[0], join.weld(far, (25.78, 7.0, 0.0))[0])
+        self.assertEqual(join.weld(near, (12.0, 0.0, 0.0))[0], 12.0)
+
+    def test_a_piece_with_a_mirrored_scale_keeps_its_front(self) -> None:
+        for scale in ((1.0, 1.0, 1.0), (-1.0, 1.0, 1.0), (2.0, 1.0, 0.5)):
+            glb, _ = self.join([sector([], [free((0, 0, 0), scale=scale)], [])])
+            scene = from_glb(glb, files([]), [])
+            corners = [scene.positions[3 * scene.indices[n] : 3 * scene.indices[n] + 3] for n in range(3)]
+            a, b, c = ((p[0], p[1], p[2]) for p in corners)
+            front = join.across(a, b, c)
+            self.assertGreater(sum(u * v for u, v in zip(front, scene.normals[:3], strict=True)), 0)
+            self.assertEqual([round(v, 6) for v in scene.normals[:3]], [0, 1, 0])
 
     def test_a_level_inside_out_is_refused(self) -> None:
         turned = join.read_model(thing())

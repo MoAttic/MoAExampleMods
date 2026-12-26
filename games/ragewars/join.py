@@ -1,8 +1,11 @@
 """Joins the still pieces of a Rage Wars level to one glTF file with the vertex light that the game gives them.
 
 The native importer writes each object once and never the whole level. A bake needs the level, so this step places every
-piece as the game does. The file is y up, in metres, in the axes of the game world. A piece keeps its own vertex colours,
-because two pieces of one object stand in different light. `COLOR_0` holds the value that a texel is multiplied with.
+piece as the game does. The file is y up, in metres, in the axes of the game world. A piece keeps its own vertices, because
+two pieces of one object stand in different light. `COLOR_0` holds the value that a texel is multiplied with.
+
+The models miss the grid of the level by up to 0.19 units, so two neighbours would leave a gap that light leaks through.
+The renderer of the game puts each corner near the grid exactly on it, and this step does the same.
 """
 
 import json
@@ -17,9 +20,11 @@ from core.light_scene import Vec
 from games.ragewars import placed, shade
 
 METRES = 0.02
+STEP, REACH = 5.12, 0.3  # units of the level grid, and how far from it a corner still moves onto it
 MIRROR = 33648  # the glTF code of a texture that repeats mirrored
 FORMS = {5126: "f", 5123: "H", 5121: "B", 5125: "I"}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+STILL = [float(n % 5 == 0) for n in range(16)]  # the matrix that moves nothing
 Read = Callable[[str], bytes]
 
 
@@ -46,6 +51,10 @@ def across(a: Vec, b: Vec, c: Vec) -> Vec:
     """The normal of a face whose corners turn counter clockwise. Its length is twice the area."""
     u, v = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
     return u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]
+
+
+def _three(row: Sequence[float]) -> Vec:
+    return row[0], row[1], row[2]
 
 
 def _dot(a: Sequence[float], b: Sequence[float]) -> float:
@@ -97,8 +106,31 @@ def agreement(model: Model) -> tuple[float, float]:
     return good, whole
 
 
-def unit_normals(part: Part) -> list[float]:
-    """The normals, y up. A vertex without one takes the normal of its first face that has an area."""
+def _on_grid(at: float) -> float:
+    line = round(at / STEP) * STEP
+    return line if abs(line - at) <= REACH else at
+
+
+def weld(matrix: placed.Matrix, point: Vec) -> Vec:
+    """A corner in the world, first put on the grid in the scaled frame of its piece and then on the level."""
+    total = [0.0, 0.0, 0.0]
+    for axis in range(3):
+        column = [matrix[r][axis] for r in range(3)]
+        scale = _dot(column, column) ** 0.5
+        if scale:
+            local = _on_grid(point[axis] * scale)
+            total = [t + c / scale * local for t, c in zip(total, column, strict=True)]
+    x, y, z = (_on_grid(t + matrix[r][3]) for r, t in enumerate(total))
+    return x, y, z
+
+
+def unit_normals(part: Part, matrix: placed.Matrix) -> tuple[list[float], bool]:
+    """The normals in the world, and whether the piece is mirrored. A vertex without one takes that of its first face."""
+    a, b, c = (_three(row) for row in matrix)
+    # the rows of cofactors turn a normal as the matrix turns the surface, for every scale
+    turn = [across((0, 0, 0), u, v) for u, v in ((b, c), (c, a), (a, b))]
+    mirrored = _dot(a, turn[0]) < 0
+    side = -1.0 if mirrored else 1.0
     faces: dict[int, Vec] = {}
     for face in part.faces:
         facing = across(*(part.places[n] for n in face))
@@ -107,10 +139,13 @@ def unit_normals(part: Part) -> list[float]:
                 faces.setdefault(n, facing)
     out: list[float] = []
     for n, stored in enumerate(part.normals):
-        x, y, z = stored if any(stored) else faces.get(n, (0.0, 0.0, 1.0))
-        length = (x * x + y * y + z * z) ** 0.5
-        out += [x / length, z / length, y / length]
-    return out
+        local = stored if any(stored) else faces.get(n, (0.0, 0.0, 1.0))
+        world = [side * _dot(row, local) for row in turn]
+        length = _dot(world, world) ** 0.5
+        if not length:
+            raise SourceError("a piece is flat, so a surface of it has no side")
+        out += [v / length for v in world]
+    return out, mirrored
 
 
 class Library:
@@ -165,7 +200,6 @@ def level_glb(read: Read, level: int) -> tuple[bytes, dict[str, Any]]:
     materials: list[dict[str, Any]] = []
     nodes: list[dict[str, Any]] = []
     known: dict[str, int] = {}
-    shared: dict[tuple[int, int], list[dict[str, int]]] = {}
     count = {"pieces": 0, "hidden": 0, "undrawn": 0, "volumes": sum(len(s.volumes) for s in sectors), "triangles": 0}
     good = whole = 0.0
 
@@ -177,16 +211,14 @@ def level_glb(read: Read, level: int) -> tuple[bytes, dict[str, Any]]:
             materials.append(entry)
         return known[key]
 
-    def shape(key: tuple[int, int], model: Model) -> list[dict[str, int]]:
-        """The accessors that all pieces of an object share. The swap of y and z is a mirror, so each face turns over."""
-        if key not in shared:
-            shared[key] = [{
-                "POSITION": glb.add([v for x, y, z in p.places for v in (x, z, y)], "VEC3"),
-                "NORMAL": glb.add(unit_normals(p), "VEC3"),
-                "TEXCOORD_0": glb.add([v for uv in p.coordinates for v in uv], "VEC2"),
-                "indices": glb.add([n for a, b, c in p.faces for n in (a, c, b)], "SCALAR", "u32", INDICES),
-            } for p in model.parts]
-        return shared[key]
+    def shape(part: Part, matrix: placed.Matrix) -> tuple[dict[str, int], int]:
+        """The attributes and the faces of one part in the world. The swap of y and z is a mirror, which turns faces over."""
+        normals, mirrored = unit_normals(part, matrix)
+        return {
+            "POSITION": glb.add([v * METRES for p in part.places for v in weld(matrix, p)], "VEC3"),
+            "NORMAL": glb.add(normals, "VEC3"),
+            "TEXCOORD_0": glb.add([v for uv in part.coordinates for v in uv], "VEC2"),
+        }, glb.add([n for a, b, c in part.faces for n in ((a, c, b) if mirrored else (a, b, c))], "SCALAR", "u32", INDICES)
 
     for sector in sectors:
         for number, piece in enumerate(sector.pieces):
@@ -200,22 +232,19 @@ def level_glb(read: Read, level: int) -> tuple[bytes, dict[str, Any]]:
                 count["undrawn"] += 1
                 continue
             primitives = []
-            for part, have in zip(model.parts, shape((piece.object, variant), model), strict=True):
+            for part in model.parts:
                 lit = [n for n, light in enumerate(part.baked) if light[3] > 0]
                 corners = [(part.places[n], part.normals[n], part.baked[n]) for n in lit]
                 colours = list(part.colours)
                 for n, colour in zip(lit, shade.lights(sector, number, piece, corners, day), strict=True):
                     colours[n] = colour
-                attributes = {name: have[name] for name in ("POSITION", "NORMAL", "TEXCOORD_0")}
+                attributes, faces = shape(part, piece.matrix)
                 attributes["COLOR_0"] = glb.add([v for c in colours for v in (*c, 255)], "VEC4", "u8")
                 glb.accessors[attributes["COLOR_0"]]["normalized"] = True
-                primitives.append({"attributes": attributes, "indices": have["indices"],
+                primitives.append({"attributes": attributes, "indices": faces,
                                    "material": material(model, part.material, variation)})
                 count["triangles"] += len(part.faces)
-            m = piece.matrix
-            columns = [[m[r][c] * METRES for r in range(3)] + [float(c == 3)] for c in (0, 2, 1, 3)]
-            nodes.append({"mesh": len(meshes), "matrix": [round(v, 7) + 0.0 for column in columns for v in column],
-                          "extras": {"actor": piece.actor}})
+            nodes.append({"mesh": len(meshes), "matrix": STILL, "extras": {"actor": piece.actor}})
             meshes.append({"name": f"object{piece.object:04d}", "primitives": primitives})
             count["pieces"] += 1
             a, b = agreement(model)
