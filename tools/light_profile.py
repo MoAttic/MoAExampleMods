@@ -133,7 +133,8 @@ def placed(profile: dict[str, Any], level: dict[str, Any], textures: set[str]) -
     glows = {glow["texture"]: _vec(glow["color"], glow["intensity"]) for glow in scene["glows"]}
     if absent := sorted(set(glows) - textures):
         raise SourceError(f"{profile['level']}: the level draws no {absent}")
-    suns = [Sun(_vec(sun["color"], sun["intensity"]), _vec(sun["direction"]), float(sun["angle"])) for sun in scene["suns"]]
+    suns = [Sun(sun["name"], _vec(sun["color"], sun["intensity"]), _vec(sun["direction"]), float(sun["angle"]))
+            for sun in scene["suns"]]
     lamps = [_lamp(lamp, level) for lamp in scene["points"] + scene["spots"]]
     sky, ground = scene["sky"], scene["ground"]
     return Placed(suns, lamps, _vec(sky["color"], sky["intensity"]), _vec(ground["color"], ground["intensity"]),

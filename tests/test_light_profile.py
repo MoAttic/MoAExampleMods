@@ -117,7 +117,7 @@ class Places(unittest.TestCase):
         home = light_profile.placed(profile(HOME), {}, set(self.DRAWN))
         self.assertEqual((1.0, 2.0, 3.0), home.lamps[0].position)
         self.assertIsNone(home.lamps[0].direction)
-        self.assertEqual(light_profile.Sun((2.0, 1.0, 0.5), (0.6, -0.8, 0.0), 0.5), home.suns[0])
+        self.assertEqual(light_profile.Sun("key", (2.0, 1.0, 0.5), (0.6, -0.8, 0.0), 0.5), home.suns[0])
         self.assertEqual({"textures/a/lava.png": (2.0, 1.0, 0.0)}, home.glows)
         self.assertEqual((0.05, 0.05, 0.1), home.sky)
         silo = light_profile.placed(profile(SILO), LEVEL, set(self.DRAWN)).lamps[0]

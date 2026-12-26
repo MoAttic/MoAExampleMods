@@ -5,7 +5,7 @@ from typing import Any, ClassVar
 
 from core import SourceError
 from core import light_look as look
-from core.light_layers import Layers, Light, Placed, Sun, bake, judge
+from core.light_layers import Layers, Light, Placed, Sun, bake, channels, judge
 from core.raybake import Settings, Worker
 from tests.test_light_bake import IMAGE, files_of, grate, room
 
@@ -49,16 +49,16 @@ def floor(layers: Layers, part: str, density: float = 1.0) -> tuple[float, float
 
 class Parts(unittest.TestCase):
     def test_a_roof_blocks_a_sun(self) -> None:
-        layers = baked([Sun((2.0, 1.0, 0.5), DOWN, 0.0)])
+        layers = baked([Sun("sun", (2.0, 1.0, 0.5), DOWN, 0.0)])
         under, beside = floor(layers, "suns")
         self.assertEqual(0.0, under)
         self.assertAlmostEqual(2.0, beside)
         self.assertFalse(any(layers.parts["lamps"]) or any(layers.parts["sky"]))
 
     def test_a_low_sun_gives_less_and_a_wide_one_has_a_soft_edge(self) -> None:
-        low = floor(baked([Sun((1.0, 1.0, 1.0), (0.0, -0.6, 0.8), 0.0)]), "suns")[1]
+        low = floor(baked([Sun("sun", (1.0, 1.0, 1.0), (0.0, -0.6, 0.8), 0.0)]), "suns")[1]
         self.assertAlmostEqual(0.6, low)
-        crisp, soft = (set(baked([Sun((1.0, 1.0, 1.0), DOWN, angle)], texels_per_metre=5.0, rays=1).parts["suns"])
+        crisp, soft = (set(baked([Sun("sun", (1.0, 1.0, 1.0), DOWN, angle)], texels_per_metre=5.0, rays=1).parts["suns"])
                        for angle in (0.0, 10.0))
         self.assertEqual({0.0, 1.0}, {round(v, 6) for v in crisp})
         self.assertTrue(any(0.01 < v < 0.99 for v in soft))
@@ -92,7 +92,7 @@ class Parts(unittest.TestCase):
         self.assertGreater(floor(bright, "bounce")[1] + floor(bright, "bounce")[0], 0.0)
 
     def test_light_comes_back_once_for_each_round(self) -> None:
-        sun = [Sun((1.0, 1.0, 1.0), DOWN, 0.0)]
+        sun = [Sun("sun", (1.0, 1.0, 1.0), DOWN, 0.0)]
         none, one, two = (sum(baked(sun, bounces=n).parts["bounce"]) for n in (0, 1, 2))
         self.assertEqual(0.0, none)
         self.assertLess(0.0, one)
@@ -100,8 +100,30 @@ class Parts(unittest.TestCase):
         self.assertLess(two, 2 * one)
 
     def test_two_bakes_are_equal(self) -> None:
-        first, second = (baked([Sun((1.0, 1.0, 1.0), DOWN, 1.0)], [lamp()], (0.1, 0.1, 0.1)) for _ in range(2))
+        first, second = (baked([Sun("sun", (1.0, 1.0, 1.0), DOWN, 1.0)], [lamp()], (0.1, 0.1, 0.1)) for _ in range(2))
         self.assertEqual(first, second)
+
+
+class Channels(unittest.TestCase):
+    def test_a_live_lamp_leaves_the_lamps_part_and_keeps_its_visibility(self) -> None:
+        still, live = baked(lamps=[lamp()]), baked(lamps=[lamp(live=True)])
+        self.assertEqual(still.parts["lamps"], live.parts["live"])
+        self.assertFalse(any(live.parts["lamps"]) or still.visibility)
+        self.assertEqual(still.parts["bounce"], live.parts["bounce"])
+        seen = live.visibility["lamp"]
+        self.assertEqual((0.0, 1.0), (min(seen), max(seen)))  # the slab holds it off somewhere, and elsewhere nothing does
+
+    def test_lights_that_a_wall_keeps_apart_still_meet(self) -> None:
+        above, under = lamp(name="above", live=True), lamp(name="under", live=True, position=(2.5, 0.5, 5.0), range=6.0)
+        layers = baked(lamps=[above, under])
+        self.assertEqual({frozenset(("above", "under"))}, layers.meet)
+        self.assertEqual({"above": "r", "under": "g"}, channels(layers))
+
+    def test_lights_far_apart_share_a_channel_and_a_fifth_that_meets_is_refused(self) -> None:
+        near = [lamp(name=f"l{i}", live=True, position=(x, 0.5, 5.0), range=1.5) for i, x in enumerate((1.0, 9.0))]
+        self.assertEqual({"l0": "r", "l1": "r"}, channels(baked(lamps=near)))
+        with self.assertRaisesRegex(SourceError, "all four channels"):
+            channels(baked(lamps=[lamp(name=f"l{i}", live=True) for i in range(5)]))
 
 
 class Judge(unittest.TestCase):
@@ -109,7 +131,7 @@ class Judge(unittest.TestCase):
         "floor": {"percentile": 5, "match": 0.5}, "ceiling": 0.9, "key_to_fill": {"least": 1, "most": 1000}}
 
     def test_the_dark_floor_shows_as_the_profile_asks(self) -> None:
-        layers = baked([Sun((1.0, 1.0, 1.0), DOWN, 0.5)], sky=(0.02, 0.02, 0.02))
+        layers = baked([Sun("sun", (1.0, 1.0, 1.0), DOWN, 0.5)], sky=(0.02, 0.02, 0.02))
         exposure, ratio = judge(layers, 0.2, self.LIMITS)
         whole = [[sum(layers.parts[p][3 * t + k] for p in layers.parts) for k in range(3)] for t in layers.texels]
         shown = [look.luma(look.shown(light, exposure, 0.9)) for light in whole]
@@ -117,7 +139,7 @@ class Judge(unittest.TestCase):
         self.assertGreater(ratio, 1.0)
 
     def test_a_level_outside_its_limits_is_refused_with_its_value(self) -> None:
-        layers = baked([Sun((1.0, 1.0, 1.0), DOWN, 0.5)], sky=(0.02, 0.02, 0.02))
+        layers = baked([Sun("sun", (1.0, 1.0, 1.0), DOWN, 0.5)], sky=(0.02, 0.02, 0.02))
         with self.assertRaisesRegex(SourceError, r"key to fill is \d+\.\d\d and the profile allows 1 to 1\.5"):
             judge(layers, 0.2, {**self.LIMITS, "key_to_fill": {"least": 1, "most": 1.5}})
 
