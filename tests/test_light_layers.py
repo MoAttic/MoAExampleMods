@@ -5,9 +5,10 @@ from typing import Any, ClassVar
 
 from core import SourceError
 from core import light_look as look
+from core.files import INDICES, Glb
 from core.light_layers import Layers, Light, Lit, Placed, Sun, bake, channels, judge
-from core.raybake import Settings, Worker, _along
-from tests.test_light_bake import IMAGE, files_of, grate, room
+from core.raybake import WIDTH, Settings, Worker, _along
+from tests.test_light_bake import GREY, IMAGE, SAME, files_of, grate, room
 
 BAKED = {"texels_per_metre": 1.0, "rays": 16, "bounces": 1}
 DOWN = (0.0, -1.0, 0.0)
@@ -47,7 +48,42 @@ def floor(layers: Layers, part: str, density: float = 1.0) -> tuple[float, float
     return out[0], out[1]
 
 
+def pillar() -> bytes:
+    """A floor of 10 by 10 metres with a pillar on it from 4 to 6 metres, open at its foot as in a cartridge level."""
+    glb = Glb()
+
+    def wall(corners: list[tuple[float, float, float]], look: tuple[float, float, float]) -> dict[str, Any]:
+        return {"attributes": {"POSITION": glb.add([v for c in corners for v in c], "VEC3"),
+                               "NORMAL": glb.add([*look] * 4, "VEC3"),
+                               "TEXCOORD_0": glb.add([0.0] * 8, "VEC2")},
+                "indices": glb.add([0, 1, 2, 0, 2, 3], "SCALAR", "u32", INDICES), "material": 0}
+
+    a, b, h = 4.0, 6.0, 3.0
+    faces = [wall([(0.0, 0.0, 0.0), (0.0, 0.0, 10.0), (10.0, 0.0, 10.0), (10.0, 0.0, 0.0)], (0.0, 1.0, 0.0)),
+             wall([(a, h, a), (a, h, b), (b, h, b), (b, h, a)], (0.0, 1.0, 0.0)),
+             wall([(a, 0.0, b), (b, 0.0, b), (b, h, b), (a, h, b)], (0.0, 0.0, 1.0)),
+             wall([(b, 0.0, a), (a, 0.0, a), (a, h, a), (b, h, a)], (0.0, 0.0, -1.0)),
+             wall([(b, 0.0, b), (b, 0.0, a), (b, h, a), (b, h, b)], (1.0, 0.0, 0.0)),
+             wall([(a, 0.0, a), (a, 0.0, b), (a, h, b), (a, h, a)], (-1.0, 0.0, 0.0))]
+    return glb.finish(meshes=[{"primitives": faces}], materials=[GREY], nodes=[{"mesh": 0, "matrix": SAME}])
+
+
 class Parts(unittest.TestCase):
+    def test_the_floor_under_a_pillar_takes_the_light_beside_it(self) -> None:
+        data, document = files_of(pillar())
+        lights = Placed([Sun("sun", (2.0, 2.0, 2.0), DOWN, 0.0)], [], (1.0, 1.0, 1.0), NONE, 3.0, 1.0, {})
+        whole = Lit(data, document, {IMAGE: grate()}, Settings(1.0, 16, 0, NONE, 3.0), lights)
+        self.assertTrue(whole.inside((5.0, 0.01, 5.0)))
+        self.assertFalse(whole.inside((3.9, 0.01, 5.0)) or whole.inside((5.0, 3.01, 5.0)) or whole.inside((6.01, 1.0, 5.0)))
+        layers = bake(data, document, {IMAGE: grate()}, lights, BAKED, 1)
+        chart = whole.charts[0]
+        for y in range(chart.size[1]):
+            for x in range(chart.size[0]):
+                texel = (chart.corner[1] + y) * WIDTH + chart.corner[0] + x
+                self.assertAlmostEqual(2.0, layers.parts["suns"][3 * texel])
+                self.assertAlmostEqual(1.0, layers.visibility["sun"][texel])
+                self.assertGreater(layers.parts["sky"][3 * texel], 0.4)
+
     def test_a_roof_blocks_a_sun(self) -> None:
         layers = baked([Sun("sun", (2.0, 1.0, 0.5), DOWN, 0.0)])
         under, beside = floor(layers, "suns")

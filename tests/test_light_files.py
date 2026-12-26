@@ -76,7 +76,7 @@ class Probes(unittest.TestCase):
         data, document = files_of(room())
         level = _Measure((data, document, {IMAGE: grate()}, Settings(1.0, 16, 0, LIGHTS.sky, 3.0), LIGHTS), array("d"))
         # the floor has one face, so below it a probe sees the back of a surface and above it the front
-        self.assertEqual([True, False], [level.inside((5.0, y, 5.0)) for y in (-1.0, 1.0)])
+        self.assertEqual([True, False], [level.lit.inside((5.0, y, 5.0)) for y in (-1.0, 1.0)])
         lost = Air(air.origin, 2.0, (1, 1, 2), [None, air.probes[0]])
         data = probes(lost)
         self.assertEqual((b"MTLP", 1), struct.unpack_from("<4sI", data))

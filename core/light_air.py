@@ -9,22 +9,16 @@ is marked as not valid. A thin plate has two faces in one place, back to back, a
 import math
 import os
 from array import array
-from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
 from core import light_look as look
-from core.light_layers import PARTS, Layers, Lit, Placed
+from core.light_layers import PARTS, SIDES, Layers, Lit, Placed
 from core.light_scene import Vec
 from core.raybake import Place, Rgb, Settings
 from core.raybake import _turned as turned
-from core.rays import across, unit
 
-SIDES: tuple[Vec, ...] = (
-    (1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0))
-CORNERS: tuple[Vec, ...] = tuple((x, y, z) for x in (-1.0, 1.0) for y in (-1.0, 1.0) for z in (-1.0, 1.0))
-BACKS = 0.25  # a probe that sees more backs than this share stands in a wall
 JOB = 64  # probes that one job of a process handles
 Probe = tuple[list[Rgb], list[Rgb]]  # the sky and the bounce of the six sides
 
@@ -37,18 +31,6 @@ class Air:
     probes: list[Probe | None]  # x fastest, then y, then z. None stands in a wall
 
 
-def _thin(faces: Sequence[tuple[Vec, Vec, Vec]]) -> set[int]:
-    """The faces that lie in one plane with a face that looks the other way."""
-    planes: dict[tuple[int, ...], list[int]] = {}
-    for number, (a, b, c) in enumerate(faces):
-        normal = across(a, b, c)
-        if any(normal):
-            x, y, z = unit(normal)
-            far = x * a[0] + y * a[1] + z * a[2]
-            planes.setdefault(tuple(round(v * 1000) for v in (x, y, z, far)), []).append(number)
-    return {number for plane, held in planes.items() if tuple(-v for v in plane) in planes for number in held}
-
-
 class _Measure:
     def __init__(self, arguments: Any, light: "array[float]") -> None:
         self.lit = Lit(*arguments)
@@ -56,19 +38,9 @@ class _Measure:
         self.where: list[Place] = self.lit.places()
         self.light = light
         self.albedo = [m.albedo for m in self.lit.scene.materials]
-        self.thin = _thin([face.corners for face in self.lit.triangles])
-
-    def inside(self, place: Vec) -> bool:
-        backs = 0
-        for way in SIDES + CORNERS:
-            hit = self.lit.tracer.hit(place, way)
-            if hit is not None and hit[1] not in self.thin:
-                facing = across(*self.lit.triangles[hit[1]].corners)
-                backs += sum(a * b for a, b in zip(way, facing, strict=True)) > 0
-        return backs > BACKS * len(SIDES + CORNERS)
 
     def at(self, place: Vec) -> Probe | None:
-        if self.inside(place):
+        if self.lit.inside(place):
             return None
         sky, bounce = [], []
         for number, side in enumerate(SIDES):

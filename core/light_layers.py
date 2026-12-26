@@ -19,13 +19,34 @@ from typing import Any
 from core import SourceError
 from core import light_look as look
 from core.light_scene import Vec
-from core.raybake import BALL, STEPS, WIDTH, Chart, Place, Rgb, Settings, Worker, _corners, _dot, _jobs, _put, _spread, _surface
+from core.raybake import (
+    BALL,
+    STEPS,
+    WIDTH,
+    Chart,
+    Place,
+    Rgb,
+    Settings,
+    Worker,
+    _corners,
+    _dot,
+    _jobs,
+    _put,
+    _spread,
+    _surface,
+    coarse,
+)
 from core.raybake import _turned as turned
-from core.rays import across
+from core.rays import across, unit
 
 SUN_RAYS = ((0.5, 0.0), (-0.25, 0.433), (-0.25, -0.433))  # places on the disc of a sun, and one more in its middle
 PARTS = ("suns", "live", "lamps", "sky", "bounce")
 CHANNELS = "rgba"
+SIDES: tuple[Vec, ...] = (
+    (1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0))
+CORNERS: tuple[Vec, ...] = tuple((x, y, z) for x in (-1.0, 1.0) for y in (-1.0, 1.0) for z in (-1.0, 1.0))
+BACKS = 0.25  # a place that sees more backs than this share lies in a wall
+RIM = 2  # texels that open light runs on under a wall: the renderer blends one, and one more for the coarse mips
 
 
 @dataclass(frozen=True)
@@ -86,6 +107,35 @@ class Layers:
         return [[values[3 * t + k] for k in range(3)] for t in self.texels]
 
 
+def _thin(faces: Sequence[tuple[Vec, Vec, Vec]]) -> set[int]:
+    """The faces that lie in one plane with a face that looks the other way."""
+    planes: dict[tuple[int, ...], list[int]] = {}
+    for number, (a, b, c) in enumerate(faces):
+        normal = across(a, b, c)
+        if any(normal):
+            x, y, z = unit(normal)
+            far = x * a[0] + y * a[1] + z * a[2]
+            planes.setdefault(tuple(round(v * 1000) for v in (x, y, z, far)), []).append(number)
+    return {number for plane, held in planes.items() if tuple(-v for v in plane) in planes for number in held}
+
+
+def _beside(size: tuple[int, int], buried: set[int]) -> list[tuple[int, list[int]]]:
+    """Each buried texel near the open ones, with the texels whose mean it takes. A later one may take from an earlier."""
+    out: list[tuple[int, list[int]]] = []
+    left = set(buried)
+    for _ in range(RIM):
+        found = []
+        for n in sorted(left):
+            y, x = divmod(n, size[0])
+            open_ones = [k for v in range(max(y - 1, 0), min(y + 2, size[1])) for u in range(max(x - 1, 0), min(x + 2, size[0]))
+                         if (k := v * size[0] + u) not in left]
+            if open_ones:
+                found.append((n, open_ones))
+        out += found
+        left -= {n for n, _ in found}
+    return out
+
+
 class Lit(Worker):
     """A worker that also holds suns, spots and lamps without a shadow."""
 
@@ -93,7 +143,30 @@ class Lit(Worker):
                  lights: Placed) -> None:
         super().__init__(data, document, pictures, settings)
         self.lights = lights
+        self.thin = _thin([face.corners for face in self.triangles])
         self.glow = [lights.glows.get(m.image or "", (0.0, 0.0, 0.0)) for m in self.scene.materials]
+
+    def inside(self, place: Vec) -> bool:
+        """Whether a place lies in a wall, which mostly shows it the backs of its faces."""
+        backs = 0
+        for way in SIDES + CORNERS:
+            hit = self.tracer.hit(place, way)
+            if hit is not None and hit[1] not in self.thin:
+                backs += _dot(way, across(*self.triangles[hit[1]].corners)) > 0
+        return backs > BACKS * len(SIDES + CORNERS)
+
+    def gather(self, chart: Chart, where: Sequence[Place]) -> list[tuple[float, list[int]]]:
+        """As for any worker, but a place in a wall takes what the nearest open one meets. Its dark would else spread over the
+        floor round a pillar, as far as the next place."""
+        rows, surface = super().gather(chart, where), _surface(chart, self.triangles)
+        spots = [(x, y) for y in coarse(chart.size[1]) for x in coarse(chart.size[0])]
+        buried = {n for n, (x, y) in enumerate(spots) if self.inside(surface(x, y)[0])}
+        free = [n for n in range(len(spots)) if n not in buried]
+        if free:
+            for n in buried:
+                x, y = spots[n]
+                rows[n] = rows[min(free, key=lambda k: ((spots[k][0] - x) ** 2 + (spots[k][1] - y) ** 2, k))]
+        return rows
 
     def sun(self, sun: Sun, place: Vec, normal: Vec, flat: Vec) -> tuple[float, float]:
         """What a sun gives to a place without walls, with its cosine, and the share that the walls let through: rays to the
@@ -139,10 +212,15 @@ class Lit(Worker):
 
     def lit(self, chart: Chart) -> tuple[list[Rgb], list[Rgb], list[Rgb], list[dict[str, float]]]:
         """The light of the suns, the live lamps and the other lamps on each texel of a chart, row by row, and for each texel
-        the visibility of the suns and live lamps whose reach holds it."""
+        the visibility of the suns and live lamps whose reach holds it. A texel in a wall takes the mean of the open ones beside
+        it, since the renderer blends it into the floor that a player sees."""
         surface, flat = _surface(chart, self.triangles), chart.normal()
         glow = self.glow[self.triangles[chart.members[0]].material]
-        suns, live, lamps, seen = [], [], [], []
+        suns: list[Rgb] = []
+        live: list[Rgb] = []
+        lamps: list[Rgb] = []
+        seen: list[dict[str, float]] = []
+        buried: set[int] = set()
         for y in range(chart.size[1]):
             for x in range(chart.size[0]):
                 place, normal = surface(x, y)
@@ -159,10 +237,18 @@ class Lit(Worker):
                         near = [have + share * open_part * part for have, part in zip(near, light.color, strict=True)]
                     elif share:
                         night = [have + share * open_part * part for have, part in zip(night, light.color, strict=True)]
+                if not (any(day) or any(near) or night != list(glow)) and self.inside(place):
+                    buried.add(len(suns))
                 suns.append(day)
                 live.append(near)
                 lamps.append(night)
                 seen.append(through)
+        for n, beside in _beside(chart.size, buried):
+            for values in (suns, live, lamps):
+                values[n] = [sum(values[k][c] for k in beside) / len(beside) for c in range(3)]
+            names = sorted({name for k in beside for name in seen[k]})
+            held = {name: [seen[k][name] for k in beside if name in seen[k]] for name in names}
+            seen[n] = {name: sum(given) / len(given) for name, given in held.items()}
         return suns, live, lamps, seen
 
 
