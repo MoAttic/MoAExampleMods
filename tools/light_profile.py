@@ -69,9 +69,11 @@ def rules(profile: dict[str, Any]) -> None:
         raise SourceError(f"a level has at most {LAMPS} lamps, and {LIVE} of them live")
     for light in scene["suns"] + scene["spots"]:
         _unit(light["name"], light["direction"])
-    for light in [*lights, scene["sky"], *scene["glows"]]:
+    _unit("rim", scene["rim"]["direction"])
+    weak = [{"name": name, **scene[name]} for name in ("sky", "ground", "shadow_tint", "rim")]
+    for light in [*lights, *weak, *scene["glows"]]:
         if min(light["color"]) < 0 or not 0 < max(light["color"]) <= 1:
-            raise SourceError(f"{light.get('name', light.get('texture', 'sky'))}: a colour lies from 0 to 1 and is not black")
+            raise SourceError(f"{light.get('name', light.get('texture'))}: a colour lies from 0 to 1 and is not black")
     for lamp in lamps:
         if lamp["radius"] >= lamp["range"]:
             raise SourceError(f"{lamp['name']}: the radius is not below the range")
@@ -133,8 +135,9 @@ def placed(profile: dict[str, Any], level: dict[str, Any], textures: set[str]) -
         raise SourceError(f"{profile['level']}: the level draws no {absent}")
     suns = [Sun(_vec(sun["color"], sun["intensity"]), _vec(sun["direction"]), float(sun["angle"])) for sun in scene["suns"]]
     lamps = [_lamp(lamp, level) for lamp in scene["points"] + scene["spots"]]
-    sky = scene["sky"]
-    return Placed(suns, lamps, _vec(sky["color"], sky["intensity"]), float(sky["reach"]), float(sky["contact"]), glows)
+    sky, ground = scene["sky"], scene["ground"]
+    return Placed(suns, lamps, _vec(sky["color"], sky["intensity"]), _vec(ground["color"], ground["intensity"]),
+                  float(sky["reach"]), float(sky["contact"]), glows)
 
 
 def main(arguments: list[str]) -> None:

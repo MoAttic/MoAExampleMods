@@ -50,11 +50,13 @@ class Light:
 
 @dataclass(frozen=True)
 class Placed:
-    """The lights of one level at their places. `sky` and the glow of a texture hold their colour times their intensity."""
+    """The lights of one level at their places. `sky`, `ground` and the glow of a texture hold their colour times their
+    intensity. A surface that faces up gets the sky, one that faces down the ground, and a wall half of each."""
 
     suns: list[Sun]
     lamps: list[Light]
     sky: Vec
+    ground: Vec
     reach: float
     contact: float
     glows: dict[str, Vec]
@@ -189,13 +191,16 @@ def bake(data: bytes, document: dict[str, Any], pictures: dict[str, bytes], ligh
     rows = [row for result in results for row in result]
     size = 3 * WIDTH * whole.height
     parts = {name: array("d", bytes(8 * size)) for name in PARTS}
+    below = array("d", bytes(8 * size))  # the light of the ground, which a style weighs with the bounce
     for chart, ((suns, lamps), gathered) in zip(whole.charts, rows, strict=True):
         _put(parts["suns"], chart, suns)
         _put(parts["lamps"], chart, lamps)
-        weak = [[look.sky(open_part, lights.contact) * v for v in lights.sky] for open_part, _ in gathered]
-        _put(parts["sky"], chart, list(_spread(chart, weak)))
+        up = (1 + across((0.0, 0.0, 0.0), *chart.axes)[1]) / 2
+        opened = [look.sky(open_part, lights.contact) for open_part, _ in gathered]
+        _put(parts["sky"], chart, list(_spread(chart, [[part * up * v for v in lights.sky] for part in opened])))
+        _put(below, chart, list(_spread(chart, [[part * (1 - up) * v for v in lights.ground] for part in opened])))
     albedo = [m.albedo for m in whole.scene.materials]
-    first = array("d", (a + b + c for a, b, c in zip(parts["suns"], parts["lamps"], parts["sky"], strict=True)))
+    first = array("d", (sum(all_four) for all_four in zip(parts["suns"], parts["lamps"], parts["sky"], below, strict=True)))
     for _ in range(settings.bounces):
         # Each round gathers the first light and the bounce of the round before, so light adds up and is counted once.
         light = array("d", (a + b for a, b in zip(first, parts["bounce"], strict=True)))
@@ -210,6 +215,7 @@ def bake(data: bytes, document: dict[str, Any], pictures: dict[str, bytes], ligh
                 values.append(rgb)
             _put(back, chart, list(_spread(chart, values)))
         parts["bounce"] = back
+    parts["bounce"] = array("d", (a + b for a, b in zip(parts["bounce"], below, strict=True)))
     texels, weights = _measured(whole)
     return Layers(whole.height, parts, texels, weights, _corners(whole))
 

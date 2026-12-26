@@ -31,10 +31,13 @@ def profile(level: str) -> dict[str, Any]:
     home = level == HOME
     spot = lamp("wall", False, direction=[0.0, -1.0, 0.0], inner=25, outer=45)
     return {
-        "schema": "motech.light-profile/1", "level": level,
+        "schema": "motech.light-profile/2", "level": level,
         "scene": {"suns": [copy.deepcopy(SUN)] if home else [], "points": [lamp("door", True)] if home else [],
                   "spots": [] if home else [spot],
                   "sky": {"color": [0.5, 0.5, 1.0], "intensity": 0.1, "reach": 3.0, "contact": 1.0},
+                  "ground": {"color": [1.0, 0.5, 0.25], "intensity": 0.04},
+                  "shadow_tint": {"color": [0.2, 0.2, 1.0], "intensity": 0.0},
+                  "rim": {"color": [1.0, 0.9, 0.8], "intensity": 0.3, "direction": [0.0, -0.6, 0.8]},
                   "glows": [{"texture": "textures/a/lava.png", "color": [1.0, 0.5, 0.0], "intensity": 2.0}]},
         "baked": {"texels_per_metre": 2.0, "rays": 48, "bounces": 2},
         "look": {"style": "clean-directional", "floor": {"percentile": 5, "match": 1.0}, "ceiling": 0.9,
@@ -88,6 +91,10 @@ class Files(unittest.TestCase):
         self.refused("nothing gives light", lambda p: p["scene"].update(suns=[], points=[], glows=[]))
         self.refused("8 of them live", lambda p: p["scene"].update(points=[lamp(f"l{i}", True) for i in range(9)]))
         self.refused("length 2.0000", lambda p: p["scene"]["suns"][0].update(direction=[0, -2, 0]))
+        self.refused("light-profile/1. is not allowed", lambda p: p.update(schema="motech.light-profile/1"))
+        self.refused("rim: the direction", lambda p: p["scene"]["rim"].update(direction=[0, 0, 0]))
+        self.refused("ground: a colour", lambda p: p["scene"]["ground"].update(color=[0, 0, 0]))
+        self.refused("shadow_tint", lambda p: p["scene"].pop("shadow_tint"))
         self.refused("sky: a colour", lambda p: p["scene"]["sky"].update(color=[1.2, 1, 1]))
         self.refused("radius is not below", lambda p: p["scene"]["points"][0].update(radius=1.0, range=0.5))
         self.refused("least is not below", lambda p: p["look"]["key_to_fill"].update(least=40))
@@ -134,12 +141,18 @@ class Look(unittest.TestCase):
         self.assertEqual(g, b)
         self.assertEqual((1.0, 1.0, 1.0), look.hue((0.0, 0.0, 0.0)))
 
-    def test_light_shows_as_its_root_and_stays_below_the_ceiling(self) -> None:
-        self.assertAlmostEqual(0.1, look.shown((0.01, 0, 0), 1.0, 1.0)[0], places=3)
-        self.assertLess(look.shown((1e6, 0, 0), 1.0, 0.9)[0], 0.9)
-        self.assertGreater(look.shown((1e6, 0, 0), 1.0, 0.9)[0], 0.899)
-        part = 2.0 * 0.7 / 0.9**2
-        self.assertAlmostEqual(0.9 * (part / (1 + part)) ** 0.5, look.shown((0.7, 0, 0), 2.0, 0.9)[0])
+    def test_dark_light_shows_as_it_is_and_bright_light_stays_below_the_ceiling(self) -> None:
+        for value in (0.0, 0.02, 0.2, 0.735, 1.0):
+            self.assertAlmostEqual(value, look.encoded(look.decoded(value)), places=6)
+        self.assertAlmostEqual(0.5, look.shown((look.decoded(0.5) / 2, 0, 0), 2.0, 0.9)[0])
+        self.assertEqual((0.54, 0.1, 0.0), look.bend((0.54, 0.1, 0.0), 0.9))
+        r, g, b = look.bend((8.0, 4.0, 0.0), 0.9)
+        self.assertAlmostEqual(0.9, r, places=6)
+        self.assertAlmostEqual(r / 2, g)
+        self.assertEqual(0.0, b)
+        steps = [look.bend((0.01 * i, 0, 0), 0.9)[0] for i in range(400)]
+        self.assertEqual(sorted(steps), steps)
+        self.assertLessEqual(steps[-1], 0.9)
 
     def test_the_floor_is_measured_by_surface_and_not_by_count(self) -> None:
         self.assertEqual(0.1, look.floor_of([0.9, 0.1, 0.5], [90, 5, 5], 5))
@@ -157,7 +170,7 @@ class Look(unittest.TestCase):
         self.assertAlmostEqual(0.1, look.luma(look.shown(dark, few, 1.0)), places=6)
 
     def test_a_floor_that_no_light_can_match_is_refused(self) -> None:
-        for lights, target in (([(0.0, 0.0, 0.0)], 0.1), ([(1.0, 1.0, 1.0)], 0.0), ([(1.0, 1.0, 1.0)], 0.95)):
+        for lights, target in (([(0.0, 0.0, 0.0)], 0.1), ([(1.0, 1.0, 1.0)], 0.0), ([(1.0, 1.0, 1.0)], 0.8)):
             with self.assertRaises(SourceError):
                 look.expose(lights, [1.0], 5, target, 0.9)
 

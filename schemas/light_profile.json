@@ -11,7 +11,7 @@
  ],
  "properties": {
   "schema": {
-   "const": "motech.light-profile/1"
+   "const": "motech.light-profile/2"
   },
   "level": {
    "type": "string",
@@ -25,6 +25,9 @@
    "required": [
     "suns",
     "sky",
+    "ground",
+    "shadow_tint",
+    "rim",
     "points",
     "spots",
     "glows"
@@ -71,7 +74,7 @@
     "sky": {
      "type": "object",
      "additionalProperties": false,
-     "description": "weak light from all sides",
+     "description": "weak light from above: what a surface that faces up gets where nothing is near",
      "required": [
       "color",
       "intensity",
@@ -98,6 +101,67 @@
        "minimum": 0,
        "maximum": 1,
        "description": "how much of it a touching surface holds off: 1 is all of it"
+      }
+     }
+    },
+    "ground": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "weak light from below: what a surface that faces down gets. A wall gets half of the sky and half of the ground. The reach and the contact of the sky hold it off too",
+     "required": [
+      "color",
+      "intensity"
+     ],
+     "properties": {
+      "color": {
+       "$ref": "vec3"
+      },
+      "intensity": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 100
+      }
+     }
+    },
+    "shadow_tint": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "what is left of a sun where a fighter or a moving part holds it off. Intensity 0 is black. The bake does not read it",
+     "required": [
+      "color",
+      "intensity"
+     ],
+     "properties": {
+      "color": {
+       "$ref": "vec3"
+      },
+      "intensity": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 100
+      }
+     }
+    },
+    "rim": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "the light on the outline of characters, weapons and projectiles. Intensity 0 is none. The bake does not read it",
+     "required": [
+      "color",
+      "intensity",
+      "direction"
+     ],
+     "properties": {
+      "color": {
+       "$ref": "vec3"
+      },
+      "intensity": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "direction": {
+       "$ref": "vec3"
       }
      }
     },
@@ -383,7 +447,7 @@
      "type": "number",
      "minimum": 0.2,
      "maximum": 1,
-     "description": "the brightest that light may show, where 1 is the texture at its full brightness"
+     "description": "the brightest linear light that a surface may show, before it is encoded for the screen"
     },
     "key_to_fill": {
      "type": "object",

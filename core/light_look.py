@@ -1,9 +1,11 @@
 """How baked light shows: its hue, its dark floor, its ceiling and its share of key light. It names no game and no level.
 
-Light is linear. What shows is the value that a pixel of a texture is multiplied by, the square root of the light. Dark
-light shows as it is, and bright light bends softly towards the ceiling and never passes it.
+Light is linear. The game decodes a texel from sRGB, multiplies it with the light, scales that by the exposure of the level,
+bends it under the ceiling and encodes it to sRGB again. The bend is the one of MoTech: it changes nothing up to six tenths
+of the ceiling. So the dark floor shows exactly as asked, and bright light nears the ceiling and never passes it.
 """
 
+import math
 from collections.abc import Sequence
 
 from core import SourceError
@@ -11,8 +13,7 @@ from core.light_scene import Vec
 
 LUMA = (0.2126, 0.7152, 0.0722)
 GREY = 0.04  # added to a colour before its hue is taken, so a near black one fades to white and gives no odd tint
-ROUNDS = 40  # halvings of the search for the exposure
-MOST = 1e9  # an exposure above this means that the light reaches too little of the level
+KNEE = 0.6  # the share of the ceiling below which light shows as it is
 
 
 def hue(shade: Sequence[float]) -> Vec:
@@ -26,10 +27,30 @@ def luma(rgb: Sequence[float]) -> float:
     return sum(part * value for part, value in zip(LUMA, rgb, strict=True))
 
 
+def decoded(value: float) -> float:
+    """The linear light of a stored sRGB value."""
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def encoded(light: float) -> float:
+    """The sRGB value that stores a linear light."""
+    return light * 12.92 if light <= 0.0031308 else 1.055 * light ** (1 / 2.4) - 0.055
+
+
+def bend(color: Sequence[float], ceiling: float) -> Vec:
+    """Bright light under the ceiling, with its hue kept."""
+    r, g, b = color
+    peak, knee = max(r, g, b), KNEE * ceiling
+    if peak <= knee:
+        return r, g, b
+    room = ceiling - knee
+    share = (knee + room * (1 - math.exp((knee - peak) / room))) / peak
+    return r * share, g * share, b * share
+
+
 def shown(light: Sequence[float], exposure: float, ceiling: float) -> Vec:
-    """What a light shows as, each part below the ceiling."""
-    most = ceiling * ceiling
-    r, g, b = ((exposure * v * most / (most + exposure * v)) ** 0.5 for v in light)
+    """What a white texel shows in a light, as stored values. The ceiling is linear."""
+    r, g, b = (encoded(v) for v in bend([exposure * v for v in light], ceiling))
     return r, g, b
 
 
@@ -50,22 +71,14 @@ def floor_of(values: Sequence[float], weights: Sequence[float], percentile: floa
 
 def expose(lights: Sequence[Sequence[float]], weights: Sequence[float], percentile: float, target: float,
            ceiling: float) -> float:
-    """The exposure at which the dark floor of the level shows as bright as `target`."""
-    if not 0 < target < ceiling:
-        raise SourceError(f"a dark floor of {target:.4f} does not lie between black and the ceiling {ceiling}")
-
-    def floor(exposure: float) -> float:
-        return floor_of([luma(shown(light, exposure, ceiling)) for light in lights], weights, percentile)
-
-    low, high = 0.0, 1.0
-    while floor(high) < target:
-        low, high = high, 2 * high
-        if high > MOST:
-            raise SourceError("no light reaches the dark floor of the level, so no exposure can match it")
-    for _ in range(ROUNDS):
-        middle = (low + high) / 2
-        low, high = (middle, high) if floor(middle) < target else (low, middle)
-    return high
+    """The exposure at which the dark floor of the level shows as bright as `target`, a stored value."""
+    wanted = decoded(target)
+    if not 0 < wanted <= KNEE * ceiling:
+        raise SourceError(f"a dark floor of {target:.4f} does not lie between black and the bend of bright light")
+    floor = floor_of([luma(light) for light in lights], weights, percentile)
+    if floor <= 0:
+        raise SourceError(f"the darkest {percentile} percent of the level get no light, so no exposure shows them")
+    return wanted / floor
 
 
 def key_to_fill(key: Sequence[Sequence[float]], fill: Sequence[Sequence[float]], weights: Sequence[float]) -> float:

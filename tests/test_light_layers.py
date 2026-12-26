@@ -22,10 +22,11 @@ def lamp(**other: Any) -> Light:
 
 
 def baked(suns: list[Sun] | None = None, lamps: list[Light] | None = None, sky: tuple[float, float, float] = NONE,
+          ground: tuple[float, float, float] = NONE,
           reach: float = 3.0, contact: float = 1.0, glows: dict[str, tuple[float, float, float]] | None = None,
           material: int = 0, **form: Any) -> Layers:
     data, document = files_of(room(material))
-    lights = Placed(suns or [], lamps or [], sky, reach, contact, glows or {})
+    lights = Placed(suns or [], lamps or [], sky, ground, reach, contact, glows or {})
     return bake(data, document, {IMAGE: grate()}, lights, {**BAKED, **form}, 1)
 
 
@@ -79,7 +80,10 @@ class Parts(unittest.TestCase):
     def test_the_sky_is_held_off_by_near_surfaces_unless_contact_is_zero(self) -> None:
         under, beside = floor(baked(sky=(0.1, 0.1, 0.1), reach=30.0), "sky")
         self.assertLess(under, 0.8 * beside)
-        self.assertEqual({0.0, 0.1}, {round(v, 9) for v in baked(sky=(0.1, 0.1, 0.1), contact=0.0).parts["sky"]})
+        even = baked(sky=(0.1, 0.1, 0.1), ground=(0.3, 0.3, 0.3), contact=0.0, bounces=0)
+        # a surface that faces up gets the sky alone, and one that faces down the ground alone
+        self.assertEqual({0.0, 0.1}, {round(v, 6) for v in even.parts["sky"]})
+        self.assertEqual({0.0, 0.3}, {round(v, 6) for v in even.parts["bounce"]})
 
     def test_a_glowing_texture_shines_and_lights_its_surroundings(self) -> None:
         dark, bright = baked(material=1), baked(material=1, glows={IMAGE: (3.0, 1.0, 0.0)})
