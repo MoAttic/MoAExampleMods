@@ -11,7 +11,7 @@ The renderer of the game puts each corner near the grid exactly on it, and this 
 import json
 import struct
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from core import SourceError
@@ -26,6 +26,8 @@ FORMS = {5126: "f", 5123: "H", 5121: "B", 5125: "I"}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 STILL = [float(n % 5 == 0) for n in range(16)]  # the matrix that moves nothing
 Read = Callable[[str], bytes]
+CREASE = 0.5  # the cosine between two faces under which the game keeps the edge between them hard
+PLANE = 0.9999  # above it two faces lie in one plane, and share their vertices
 
 
 @dataclass(frozen=True)
@@ -148,6 +150,39 @@ def unit_normals(part: Part, matrix: placed.Matrix) -> tuple[list[float], bool]:
     return out, mirrored
 
 
+def creased(part: Part) -> Part:
+    """A part that the game lights itself, with the normals that its lamps meet. Each vertex takes the flat normal of its face,
+    and one that faces of several planes share is split. Then the vertices of one place take the sum of the normals that
+    stand less than 60 degrees from their own. The stored normals only serve the light of the cartridge."""
+    split: list[tuple[int, Vec]] = []
+    of: dict[int, list[int]] = {}
+    faces: list[tuple[int, int, int]] = []
+    for face in part.faces:
+        normal = across(*(part.places[n] for n in face))
+        length = _dot(normal, normal) ** 0.5
+        if length:
+            normal = normal[0] / length, normal[1] / length, normal[2] / length
+        corners = []
+        for n in face:
+            at = next((k for k in of.get(n, []) if split[k][1] == normal or _dot(split[k][1], normal) > PLANE), None)
+            if at is None:
+                at = len(split)
+                split.append((n, normal))
+                of.setdefault(n, []).append(at)
+            corners.append(at)
+        faces.append((corners[0], corners[1], corners[2]))
+    together: dict[Vec, list[Vec]] = {}
+    for n, normal in split:
+        together.setdefault(part.places[n], []).append(normal)
+    normals = []
+    for n, own in split:
+        near = [other for other in together[part.places[n]] if _dot(own, other) > CREASE]
+        normals.append((sum(v[0] for v in near), sum(v[1] for v in near), sum(v[2] for v in near)) if near else own)
+    used = [n for n, _ in split]
+    return Part(part.material, [part.places[n] for n in used], normals, [part.coordinates[n] for n in used],
+                [part.colours[n] for n in used], [part.baked[n] for n in used], faces)
+
+
 class Library:
     """The objects and pictures that the pieces of a level share. Each is read once."""
 
@@ -242,8 +277,11 @@ def level_glb(read: Read, level: int) -> tuple[bytes, dict[str, Any]]:
                     not light[3] and c != (255, 255, 255) for c, light in zip(colours, part.baked, strict=True))
                 for n, colour in zip(lit, shade.lights(sector, number, piece, corners, day), strict=True):
                     colours[n] = colour
+                part = replace(part, colours=colours)
+                if lit:
+                    part = creased(part)
                 attributes, faces, turned = shape(part, piece.matrix)
-                attributes["COLOR_0"] = glb.add([v for c in colours for v in (*c, 255)], "VEC4", "u8")
+                attributes["COLOR_0"] = glb.add([v for c in part.colours for v in (*c, 255)], "VEC4", "u8")
                 glb.accessors[attributes["COLOR_0"]]["normalized"] = True
                 primitives.append({"attributes": attributes, "indices": faces,
                                    "material": material(model, part.material, variation)})

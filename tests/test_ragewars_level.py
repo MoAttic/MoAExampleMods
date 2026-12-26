@@ -256,6 +256,23 @@ class Join(unittest.TestCase):
         back = join.Part(part.material, part.places, part.normals, part.coordinates, part.colours, part.baked, [(0, 2, 1)])
         self.assertEqual(join.agreement(join.Model([back], []))[0], 0.0)
 
+    def test_the_corner_of_a_pillar_is_hard_and_a_gentle_bend_is_smooth(self) -> None:
+        def bend(x: float, y: float) -> list[tuple[float, ...]]:
+            # two walls that share the edge at 0, 0. The stored normal of the edge is that of the second one.
+            places = [(-1.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 1.0), (x, y, 0.0)]
+            part = join.Part(0, places, [(1.0, 0.0, 0.0)] * 4, [(0.0, 0.0)] * 4, [(255, 255, 255)] * 4,
+                             [(0.0, 0.0, 0.0, 1.0)] * 4, [(0, 1, 2), (1, 3, 2)])
+            made = join.creased(part)
+            before, after = ([[each.places[n] for n in face] for face in each.faces] for each in (part, made))
+            self.assertEqual(before, after)
+            rows, _ = join.unit_normals(made, ((1.0, 0.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0), (0.0, 0.0, 1.0, 0.0)))
+            return [tuple(round(v, 3) for v in rows[3 * made.faces[face][corner]:][:3]) for face, corner in ((0, 1), (1, 0))]
+
+        self.assertEqual([(0.0, -1.0, 0.0), (1.0, 0.0, 0.0)], bend(0.0, 1.0))
+        first, second = bend(0.9, 0.436)
+        self.assertEqual(first, second)
+        self.assertTrue(first[0] > 0 > first[1])
+
     def test_equal_packs_give_equal_bytes(self) -> None:
         level = [sector([packed(1, 2)], [free((0, 0, 0))], [light((0, 0, 0), 1000, (100, 50, 0))])]
         self.assertEqual(self.join(level), self.join(level))
