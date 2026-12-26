@@ -390,18 +390,23 @@ class Timing(Close):
             with self.assertRaises(SourceError, msg=str(bad)):
                 clip_patch.apply(pack(), ENTRY, json.dumps(spec).encode())
 
-    def test_turok_1_keeps_the_time_of_the_clips_of_the_game(self) -> None:
+    def test_every_fighter_keeps_the_time_of_the_clips_of_the_game(self) -> None:
         """Seconds of each clip against those of the player clips of the game, which holds 15 frames a second."""
-        overlay = Path(__file__).resolve().parent.parent / "overlays" / "turok1" / "anims" / "turok.json"
-        spec = json.loads(overlay.read_text(encoding="utf-8"))
-        seconds = {c["name"]: c["frames"] / skin.RATE for c in spec["clips"]}
-        for change in spec["timing"]:
-            source = line(*range(change["trim"][1] + 1))
-            seconds[change["clip"]] = len(clip_patch.timed(source, change, change["clip"] in skin.LOOPS)) / skin.RATE
-        game = {"idle_breath": 15, "run": 9, "run_back": 8, "strafe_left": 8, "strafe_right": 8, "jump": 6, "shoot": 7,
-                "pain": 12, "death": 21}
-        for name, length in game.items():
-            self.assertAlmostEqual(length / 15, seconds[name], delta=0.07, msg=name)
+        game = {"run": 9, "run_back": 8, "strafe_left": 8, "strafe_right": 8, "jump": 6, "shoot": 7, "pain": 12, "death": 21}
+        overlays = Path(__file__).resolve().parent.parent / "overlays"
+        found = [path for path in sorted(overlays.glob("*/anims/*.json"))]
+        self.assertEqual(["big_smoke", "cj", "turok", "turok", "danielle"], [path.stem for path in found])
+        for path in found:
+            spec = json.loads(path.read_text(encoding="utf-8"))
+            seconds = {c["name"]: c["frames"] / skin.RATE for c in spec["clips"]}
+            for change in spec["timing"]:
+                source = line(*range(change["trim"][1] + 1))
+                seconds[change["clip"]] = len(clip_patch.timed(source, change, change["clip"] in skin.LOOPS)) / skin.RATE
+            for name, length in game.items():
+                where = f"{path.parent.parent.name} {path.stem} {name}"
+                self.assertAlmostEqual(length / 15, seconds[name], delta=0.07, msg=where)
+            breaths = 2 if path.parent.parent.name == "gtasa" else 1  # the idle of CJ and Big Smoke breathes twice
+            self.assertAlmostEqual(breaths, seconds["idle_breath"], msg=str(path))
 
 
 class Stray(Close):
