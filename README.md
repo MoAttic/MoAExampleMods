@@ -30,6 +30,14 @@ python3 -m install --pack <id> --source <your ROM or disc> --user <the MonkeyWar
 A figure may lack any of the 13 clips of `schemas/defs.json`. Its entry in `pack.json` lists the moves that it has, and the
 game holds the first one for each that it lacks. The `clip-patch` overlay of a figure sets a two hand weapon hold on every clip but `death` and adds the clips the source does not have.
 
+Its `timing` list fits the pace of a converted clip to the game. The export itself stays as the source has it.
+
+- `trim`: the first and the last source frame to keep.
+- `speed`: source frames for each frame of the clip. 0.5 lasts twice as long, and a smooth curve fills the frames between.
+- `close`: frames that ease from the last pose back to the first. With 0 a loop runs straight on from its last pose.
+
+The game's own player clips hold 15 frames a second. A run lasts 0.60 s, a side step 0.53 s and a death 1.40 s.
+
 ## The contract
 
 `core/catalog.py` holds the types that every part of an as is export shares. `games/<game>/layout.py` holds the one data row

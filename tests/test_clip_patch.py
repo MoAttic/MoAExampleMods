@@ -67,7 +67,7 @@ def clip(**changed: Any) -> dict[str, Any]:
 
 
 def patch(clips: list[dict[str, Any]] | None = None, **hold: Any) -> bytes:
-    return json.dumps({"hold": HOLD | hold, "clips": clips or [clip()], "adjust": []}).encode()
+    return json.dumps({"timing": [], "hold": HOLD | hold, "clips": clips or [clip()], "adjust": []}).encode()
 
 
 def packed(pose: list[Any]) -> bytes:
@@ -305,6 +305,103 @@ class Patch(Close):
         listing = json.loads(made.files["data/fixture/pack.json"])
         names = [row["name"] for row in json.loads(made.files["data/fixture/a/clips.json"])["clips"]]
         self.assertEqual((4, names), (len(names), listing["characters"][0]["moves"]))
+
+
+def heights(clip_frames: list[list[Any]]) -> list[float]:
+    return [round(pose[0][0][1], 5) for pose in clip_frames]
+
+
+def line(*high: float) -> list[list[Any]]:
+    """Frames of one joint at these heights."""
+    return [[((0.0, y, 0.0), STILL)] for y in high]
+
+
+def timing(**changed: Any) -> dict[str, Any]:
+    return {"clip": "run", "trim": [0, 1], "speed": 1, "close": 0, **changed}
+
+
+class Timing(Close):
+    def test_half_speed_lasts_twice_as_long_and_keeps_every_source_pose(self) -> None:
+        slow = clip_patch.timed(line(0, 1, 2, 1), timing(trim=[0, 3], speed=0.5), True)
+        self.assertEqual(8, len(slow))
+        self.assertEqual([0, 1, 2, 1], heights(slow)[::2])
+        self.assertEqual(heights(slow)[1], heights(slow)[7])  # the way from the last pose to the first is a step like any
+
+    def test_a_clip_that_plays_once_keeps_both_ends(self) -> None:
+        slow = heights(clip_patch.timed(line(0, 1, 2, 3), timing(trim=[0, 3], speed=0.5), False))
+        self.assertEqual((7, [0, 1, 2, 3]), (len(slow), slow[::2]))
+        self.assertEqual(1.5, slow[3])
+        self.assertEqual(sorted(slow), slow)
+
+    def test_double_speed_drops_every_other_pose(self) -> None:
+        self.assertEqual([0, 2, 4], heights(clip_patch.timed(line(0, 1, 2, 3, 4), timing(trim=[0, 4], speed=2), False)))
+
+    def test_a_trim_leaves_out_what_lies_before_and_after(self) -> None:
+        self.assertEqual([1, 2], heights(clip_patch.timed(line(9, 1, 2, 9), timing(trim=[1, 2]), False)))
+
+    def test_a_close_eases_back_to_the_first_pose(self) -> None:
+        self.assertEqual([0, 4, 2, 0], heights(clip_patch.timed(line(0, 4), timing(close=2), False)))
+        # A loop plays its first frame next, so it stops one short of it.
+        self.assertEqual([0, 4, 2], heights(clip_patch.timed(line(0, 4), timing(close=1), True)))
+
+    def test_a_rotation_goes_the_short_way_and_stays_of_unit_length(self) -> None:
+        turned = tuple(-v for v in clip_patch.turn([0, 60, 0]))  # the same rotation, written with the other sign
+        poses = [[((0.0, 0.0, 0.0), STILL)], [((0.0, 0.0, 0.0), turned)]]
+        middle = clip_patch.timed(poses, timing(speed=0.5), False)[1][0][1]
+        self.assert_near(clip_patch.turn([0, 30, 0]), middle)
+
+    def test_one_frame_can_be_held(self) -> None:
+        self.assertEqual([3, 3], heights(clip_patch.timed(line(3), timing(trim=[0, 0], speed=0.5), True)))
+        self.assertEqual([3], heights(clip_patch.timed(line(3), timing(trim=[0, 0], speed=0.5), False)))
+
+    def test_apply_times_a_clip_before_the_hold_and_the_authored_clips(self) -> None:
+        made = pack()
+        spec = json.loads(patch([clip(name="run_back", over="run", frames=4, backward=True, joints={})]))
+        spec["timing"] = [timing(speed=0.5)]
+        clip_patch.apply(made, ENTRY, json.dumps(spec).encode())
+        run = heights(frames(made, "run"))
+        self.assertEqual([1, 2], run[::2])
+        self.assertEqual(run[::-1], heights(frames(made, "run_back")))
+        places = world(PARENTS, frames(made, "run")[1])
+        self.assertAlmostEqual(0.6 * math.hypot(0.2, 0.2), math.dist(palm(places, 4), palm(places, 7)), 5)
+        rows = json.loads(made.files["data/fixture/a/clips.json"])["clips"]
+        self.assertEqual({"idle_breath": 1, "run": 4, "death": 1, "run_back": 4}, {r["name"]: r["frames"] for r in rows})
+        at = 16
+        for row in rows:
+            self.assertEqual(at, row["offset"])
+            at += 28 * len(NAMES) * row["frames"]
+        self.assertEqual(at, len(made.files["data/fixture/a/clips.bin"]))
+
+    def test_an_adjust_counts_the_frames_of_the_timed_clip(self) -> None:
+        made = pack()
+        spec = json.loads(patch())
+        spec["timing"] = [timing(speed=0.5)]
+        spec["adjust"] = [{"clip": "run", "joints": {"chest": [[0, 0, 0, 0], [3, -9, 0, 0]]}}]
+        clip_patch.apply(made, ENTRY, json.dumps(spec).encode())
+        self.assert_near(clip_patch.turn([-9, 0, 0]), tuple(frames(made, "run")[3][1][1]))
+
+    def test_refusals(self) -> None:
+        for bad in ([timing(trim=[0, 2])], [timing(trim=[1, 0])], [timing(speed=0)], [timing(speed=9)], [timing(clip="jump")],
+                    [timing(), timing()], [timing(close=-1)], [{"clip": "run", "speed": 1}], None):
+            spec = json.loads(patch())
+            spec["timing"] = bad
+            if bad is None:
+                del spec["timing"]
+            with self.assertRaises(SourceError, msg=str(bad)):
+                clip_patch.apply(pack(), ENTRY, json.dumps(spec).encode())
+
+    def test_turok_1_keeps_the_time_of_the_clips_of_the_game(self) -> None:
+        """Seconds of each clip against those of the player clips of the game, which holds 15 frames a second."""
+        overlay = Path(__file__).resolve().parent.parent / "overlays" / "turok1" / "anims" / "turok.json"
+        spec = json.loads(overlay.read_text(encoding="utf-8"))
+        seconds = {c["name"]: c["frames"] / skin.RATE for c in spec["clips"]}
+        for change in spec["timing"]:
+            source = line(*range(change["trim"][1] + 1))
+            seconds[change["clip"]] = len(clip_patch.timed(source, change, change["clip"] in skin.LOOPS)) / skin.RATE
+        game = {"idle_breath": 15, "run": 9, "run_back": 8, "strafe_left": 8, "strafe_right": 8, "jump": 6, "shoot": 7,
+                "pain": 12, "death": 21}
+        for name, length in game.items():
+            self.assertAlmostEqual(length / 15, seconds[name], delta=0.07, msg=name)
 
 
 class Stray(Close):

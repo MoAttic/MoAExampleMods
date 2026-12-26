@@ -1,4 +1,5 @@
-{"hold": {"keep": ["death"], "square": ["strafe_left", "strafe_right"], "grip": [-0.36, -0.62, 0.28], "foregrip": [0.02, 0.03, 0.55], "bend": [0.45, -1.0, -0.3], "carried": "hand", "fingers": [[0.2, -0.1, 1], [-1, 0.2, 0.4]], "blade": 50},
+{"timing": [],
+ "hold": {"keep": ["death"], "square": ["strafe_left", "strafe_right"], "grip": [-0.36, -0.62, 0.28], "foregrip": [0.02, 0.03, 0.55], "bend": [0.45, -1.0, -0.3], "carried": "hand", "fingers": [[0.2, -0.1, 1], [-1, 0.2, 0.4]], "blade": 50},
  "clips": [
  {"name": "jump", "over": "idle_breath", "frames": 16, "plant": [], "joints": {
   "thigh_r": [[0, 0, 0, 0], [5, -38, 0, 0], [15, -22, 0, 0]],

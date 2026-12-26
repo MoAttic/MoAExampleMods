@@ -24,7 +24,7 @@
   },
   {
    "file": "anims/cj.json",
-   "sha256": "8726f2d3f1449e69b78071927e6da1ca18526ce2a2c5d684801d6eb24f9bcde2",
+   "sha256": "721a1ac87996419ee2d03abdf835ada0063a26a4aa4eaec3ad059b5f23f8df9e",
    "kind": "clip-patch",
    "to": "data/gtasa/cj/clips.bin",
    "base": {
@@ -34,7 +34,7 @@
   },
   {
    "file": "anims/big_smoke.json",
-   "sha256": "785b71aa66e67504cd9a996d66bb53f5cbea811de0424697a2725401f73781e5",
+   "sha256": "0d2dcc32e6d1699b4a63cd42c25b6189031e2bfa0b3713bee2e60d064d35da76",
    "kind": "clip-patch",
    "to": "data/gtasa/big_smoke/clips.bin",
    "base": {
