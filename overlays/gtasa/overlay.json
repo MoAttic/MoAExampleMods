@@ -29,7 +29,7 @@
    "to": "data/gtasa/cj/clips.bin",
    "base": {
     "path": "data/gtasa/cj/clips.bin",
-    "sha256": "388fa3c9364d5fb46d26dca592861cc21aff27880b42201e71e218bc518b3a61"
+    "sha256": "b83bd879ae01a22b2427bb504089853abe5cdaf35c4eb16668d98060ab14c3df"
    }
   },
   {
@@ -39,7 +39,7 @@
    "to": "data/gtasa/big_smoke/clips.bin",
    "base": {
     "path": "data/gtasa/big_smoke/clips.bin",
-    "sha256": "a9f189cc91ba68eef311c9022aaf1fe9aedabae12cb6de444bae1b50e17836d9"
+    "sha256": "bee7f597cf66084ced09d73ade69a0b127c4d809ad4b98f1d8ccc2fd09ebc4f3"
    }
   }
  ]
