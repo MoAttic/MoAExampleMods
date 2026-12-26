@@ -134,13 +134,6 @@ class Places(unittest.TestCase):
 
 
 class Look(unittest.TestCase):
-    def test_the_hue_of_a_room_stays_and_black_has_none(self) -> None:
-        r, g, b = look.hue((0.8, 0.1, 0.1))
-        self.assertEqual(1.0, r)
-        self.assertAlmostEqual(1 / 6, g)
-        self.assertEqual(g, b)
-        self.assertEqual((1.0, 1.0, 1.0), look.hue((0.0, 0.0, 0.0)))
-
     def test_dark_light_shows_as_it_is_and_bright_light_stays_below_the_ceiling(self) -> None:
         for value in (0.0, 0.02, 0.2, 0.735, 1.0):
             self.assertAlmostEqual(value, look.encoded(look.decoded(value)), places=6)

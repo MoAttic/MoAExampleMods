@@ -1,4 +1,4 @@
-"""How baked light shows: its hue, its dark floor, its ceiling and its share of key light. It names no game and no level.
+"""How baked light shows: its dark floor, its ceiling and its share of key light. It names no game and no level.
 
 Light is linear. The game decodes a texel from sRGB, multiplies it with the light, scales that by the exposure of the level,
 bends it under the ceiling and encodes it to sRGB again. The bend is the one of MoTech: it changes nothing up to six tenths
@@ -12,15 +12,7 @@ from core import SourceError
 from core.light_scene import Vec
 
 LUMA = (0.2126, 0.7152, 0.0722)
-GREY = 0.04  # added to a colour before its hue is taken, so a near black one fades to white and gives no odd tint
 KNEE = 0.6  # the share of the ceiling below which light shows as it is
-
-
-def hue(shade: Sequence[float]) -> Vec:
-    """The hue of the light that a source game stored in a vertex. Its largest part is 1."""
-    peak = max(shade) + GREY
-    r, g, b = ((part + GREY) / peak for part in shade)
-    return r, g, b
 
 
 def luma(rgb: Sequence[float]) -> float:
