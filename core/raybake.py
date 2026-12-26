@@ -172,11 +172,11 @@ def _nearest(u: float, v: float, triangle: Sequence[tuple[float, float]]) -> tup
     return best, weights
 
 
-def _surface(chart: Chart, triangles: Sequence[Face]) -> Callable[[int, int], tuple[Vec, Vec]]:
+def _surface(chart: Chart, triangles: Sequence[Face]) -> Callable[[float, float], tuple[Vec, Vec]]:
     """Gives the place and the normal under a texel. A texel outside of the triangles takes their nearest place."""
     planes = [[(_dot(p, chart.axes[0]), _dot(p, chart.axes[1])) for p in triangles[i].corners] for i in chart.members]
 
-    def at(x: int, y: int) -> tuple[Vec, Vec]:
+    def at(x: float, y: float) -> tuple[Vec, Vec]:
         u = chart.low[0] + (x / chart.scale[0] if chart.scale[0] else 0.0)
         v = chart.low[1] + (y / chart.scale[1] if chart.scale[1] else 0.0)
         best, weights, member = 1e30, (1.0, 0.0, 0.0), chart.members[0]

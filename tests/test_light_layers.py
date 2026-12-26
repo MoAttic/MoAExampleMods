@@ -110,6 +110,20 @@ class Parts(unittest.TestCase):
         self.assertEqual(1.0, whole.sun(sun, place, leaning, leaning)[1])
         self.assertEqual(0.0, whole.sun(sun, place, leaning, (0.0, 1.0, 0.0))[1])
 
+    def test_the_edge_of_a_shadow_is_blended_and_the_rest_stays(self) -> None:
+        # The slab ends at 4 metres, and a sun that leans throws its edge across the texels of the floor.
+        data, document = files_of(room())
+        lean = Sun("sun", (1.0, 1.0, 1.0), (0.31, -0.93, 0.196), 0.0)
+        lights = Placed([lean], [], NONE, NONE, 3.0, 1.0, {})
+        whole = Lit(data, document, {IMAGE: grate()}, Settings(1.0, 1, 0, NONE, 3.0), lights)
+        chart = whole.charts[0]
+        suns, _, _, seen = whole.lit(chart)
+        parts = [through["sun"] for through in seen]
+        self.assertEqual({0.0, 0.25, 0.5, 0.75, 1.0} | set(parts), {0.0, 0.25, 0.5, 0.75, 1.0})
+        self.assertTrue({0.0, 1.0} < set(parts))
+        for light, part in zip(suns, parts, strict=True):
+            self.assertAlmostEqual(0.93 * part, light[0], 3)
+
     def test_the_texels_of_a_square_wall_follow_its_sides(self) -> None:
         wall = [((2.0, 0.0, 0.0), (0.0, 7.0, 0.0), (0.0, 0.0, 0.0)), ((0.0, 7.0, 0.0), (2.0, 0.0, 0.0), (2.0, 7.0, 0.0))]
         for turned in (wall, [(b, c, a) for a, b, c in wall]):

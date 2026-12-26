@@ -14,7 +14,7 @@ from array import array
 from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 from core import SourceError
 from core import light_look as look
@@ -46,7 +46,17 @@ SIDES: tuple[Vec, ...] = (
     (1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0))
 CORNERS: tuple[Vec, ...] = tuple((x, y, z) for x in (-1.0, 1.0) for y in (-1.0, 1.0) for z in (-1.0, 1.0))
 BACKS = 0.25  # a place that sees more backs than this share lies in a wall
+EDGE = 0.01  # two texels beside each other between which a light differs by more hold the edge of a shadow
 RIM = 2  # texels that open light runs on under a wall: the renderer blends one, and one more for the coarse mips
+
+
+class Direct(NamedTuple):
+    """The light that a place gets without a bounce."""
+
+    suns: Rgb
+    live: Rgb
+    lamps: Rgb
+    reached: dict[str, tuple[float, float]]  # for each light its share without walls, and the part that the walls let through
 
 
 @dataclass(frozen=True)
@@ -136,6 +146,36 @@ def _beside(size: tuple[int, int], buried: set[int]) -> list[tuple[int, list[int
     return out
 
 
+def _edges(size: tuple[int, int], texels: Sequence[Direct], buried: set[int]) -> list[int]:
+    """The open texels beside which the walls let another part of some light through: the edge of a shadow runs there."""
+    out = []
+    for n, light in enumerate(texels):
+        if n in buried:
+            continue
+        y, x = divmod(n, size[0])
+        around = [texels[k].reached for v in range(max(y - 1, 0), min(y + 2, size[1]))
+                  for u in range(max(x - 1, 0), min(x + 2, size[0])) if (k := v * size[0] + u) not in buried]
+        if any(abs(open_part - reached[name][1]) > EDGE for reached in around
+               for name, (_, open_part) in light.reached.items() if name in reached):
+            out.append(n)
+    return out
+
+
+def _mean(lights: Sequence[Direct]) -> Direct:
+    """The mean of the light of some places. The part of a light that the walls let through counts by its share, so the light
+    without walls times that part is again the light that the places get."""
+    def middle(values: Sequence[Rgb]) -> Rgb:
+        return [sum(value[k] for value in values) / len(values) for k in range(3)]
+
+    reached = {}
+    for name in sorted({name for light in lights for name in light.reached}):
+        given = [light.reached[name] for light in lights if name in light.reached]
+        whole = sum(share for share, _ in given)
+        reached[name] = whole / len(lights), sum(share * open_part for share, open_part in given) / whole
+    return Direct(middle([light.suns for light in lights]), middle([light.live for light in lights]),
+                  middle([light.lamps for light in lights]), reached)
+
+
 class Lit(Worker):
     """A worker that also holds suns, spots and lamps without a shadow."""
 
@@ -210,39 +250,55 @@ class Lit(Worker):
                     through += cosine
         return strength * total / len(BALL), through / total if total else 0.0
 
+    def direct_light(self, place: Vec, normal: Vec, flat: Vec, glow: Vec) -> Direct:
+        """What the suns, the live lamps and the other lamps give to a place. Each light that reaches it has its share there
+        without walls, and the part of it that the walls let through."""
+        day, near, night, reached = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], list(glow), {}
+        for sun in self.lights.suns:
+            share, open_part = self.sun(sun, place, normal, flat)
+            if share:
+                reached[sun.name] = share, open_part
+                day = [have + share * open_part * part for have, part in zip(day, sun.color, strict=True)]
+        for light in self.lights.lamps:
+            share, open_part = self.shine(light, place, normal, flat)
+            if share:
+                reached[light.name] = share, open_part
+                into = near if light.live else night
+                into[:] = [have + share * open_part * part for have, part in zip(into, light.color, strict=True)]
+        return Direct(day, near, night, reached)
+
+    def buried(self, light: Direct, place: Vec) -> bool:
+        """Whether a place gets nothing since it lies in a wall."""
+        return not any(open_part for _, open_part in light.reached.values()) and self.inside(place)
+
     def lit(self, chart: Chart) -> tuple[list[Rgb], list[Rgb], list[Rgb], list[dict[str, float]]]:
         """The light of the suns, the live lamps and the other lamps on each texel of a chart, row by row, and for each texel
-        the visibility of the suns and live lamps whose reach holds it. A texel in a wall takes the mean of the open ones beside
-        it, since the renderer blends it into the floor that a player sees."""
+        the visibility of the suns and live lamps whose reach holds it. A texel that the edge of a shadow crosses takes the mean
+        of four places in it, so a slanted edge has no steps. A texel in a wall takes the mean of the open ones beside it, since
+        the renderer blends it into the floor that a player sees."""
         surface, flat = _surface(chart, self.triangles), chart.normal()
         glow = self.glow[self.triangles[chart.members[0]].material]
-        suns: list[Rgb] = []
-        live: list[Rgb] = []
-        lamps: list[Rgb] = []
-        seen: list[dict[str, float]] = []
+        texels: list[Direct] = []
         buried: set[int] = set()
         for y in range(chart.size[1]):
             for x in range(chart.size[0]):
                 place, normal = surface(x, y)
-                day, near, night, through = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], list(glow), {}
-                for sun in self.lights.suns:
-                    share, open_part = self.sun(sun, place, normal, flat)
-                    if share:
-                        through[sun.name] = open_part
-                        day = [have + share * open_part * part for have, part in zip(day, sun.color, strict=True)]
-                for light in self.lights.lamps:
-                    share, open_part = self.shine(light, place, normal, flat)
-                    if share and light.live:
-                        through[light.name] = open_part
-                        near = [have + share * open_part * part for have, part in zip(near, light.color, strict=True)]
-                    elif share:
-                        night = [have + share * open_part * part for have, part in zip(night, light.color, strict=True)]
-                if not (any(day) or any(near) or night != list(glow)) and self.inside(place):
-                    buried.add(len(suns))
-                suns.append(day)
-                live.append(near)
-                lamps.append(night)
-                seen.append(through)
+                light = self.direct_light(place, normal, flat, glow)
+                if self.buried(light, place):
+                    buried.add(len(texels))
+                texels.append(light)
+        smooth = {}
+        for n in _edges(chart.size, texels, buried):
+            y, x = divmod(n, chart.size[0])
+            places = [surface(x + right, y + down) for down in (-0.25, 0.25) for right in (-0.25, 0.25)]
+            parts = [(self.direct_light(place, normal, flat, glow), place) for place, normal in places]
+            smooth[n] = _mean([light for light, place in parts if not self.buried(light, place)] or [texels[n]])
+        for n, light in smooth.items():
+            texels[n] = light
+        suns, live = [light.suns for light in texels], [light.live for light in texels]
+        lamps = [light.lamps for light in texels]
+        shown = {lamp.name for lamp in self.lights.lamps if lamp.live} | {sun.name for sun in self.lights.suns}
+        seen = [{name: open_part for name, (_, open_part) in light.reached.items() if name in shown} for light in texels]
         for n, beside in _beside(chart.size, buried):
             for values in (suns, live, lamps):
                 values[n] = [sum(values[k][c] for k in beside) / len(beside) for c in range(3)]
