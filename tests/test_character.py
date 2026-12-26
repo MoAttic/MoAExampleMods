@@ -3,10 +3,12 @@
 import json
 import struct
 import unittest
+from pathlib import Path
 from unittest import mock
 
-from core import SourceError, n64gfx, skin
+from core import SourceError, clip_patch, n64gfx, skin
 from core.catalog import Fighter
+from core.files import glb_parts
 from core.n64gfx import Batch, Corner
 from core.pack import Pack
 from games.turok1 import character as first
@@ -61,7 +63,7 @@ def first_model() -> bytes:
     nodes = []
     for children in ((1,), ()):
         links = struct.pack(f">II{len(children)}I", 4, len(children), *children)
-        words = figures.table(2, [struct.pack(">H", 0x8000 | 1 << 5 | 2)])
+        words = figures.table(2, [struct.pack(">H", 0x8000 | 2 << 5 | 1)])  # clockwise around the normals, as stored
         batch = make_set([figures.head(), words, figures.vertex_block(figures.CORNERS, planes=True)])
         nodes.append(make_set([links, b"", make_set([make_set([batch])])]))
     moving = struct.pack(">i4f6f", 0, 0, 0, 0, 1, 0, 0, 40, 0, 40, 50)  # two frames of x, y, z
@@ -101,10 +103,61 @@ class FirstCharacter(unittest.TestCase):
         self.assertIn("textures/fixture/0000.png", self.pack.files)
         self.pack.finish()
 
+    def test_every_triangle_winds_around_its_outward_normals(self) -> None:
+        first.add(self.pack)
+        glb = self.pack.files["models/fixture/turok.glb"]
+        document, blob = glb_parts(glb)
+
+        def rows(index: int) -> list[tuple[float, ...]]:
+            accessor = document["accessors"][index]
+            view = document["bufferViews"][accessor["bufferView"]]
+            code, width = {5126: ("f", 3), 5123: ("H", 1)}[accessor["componentType"]]
+            raw = blob[view["byteOffset"] : view["byteOffset"] + view["byteLength"]]
+            return list(struct.iter_unpack(f"<{width}{code}", raw))
+
+        primitives = document["meshes"][0]["primitives"]
+        self.assertEqual(2, len(primitives))
+        for primitive in primitives:
+            points, normals = (rows(primitive["attributes"][name]) for name in ("POSITION", "NORMAL"))
+            indices = [i for (i,) in rows(primitive["indices"])]
+            a, b, c = (points[i] for i in indices)
+            (ux, uy, uz), (vx, vy, vz) = ([q[k] - a[k] for k in range(3)] for q in (b, c))
+            face = (uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)
+            for i in indices:
+                self.assertEqual((0.0, 0.0, 1.0), normals[i])  # the side the fixture faces, away from its source -y
+                self.assertGreater(sum(f * n for f, n in zip(face, normals[i], strict=True)), 0)
+
+    def test_run_stays_in_place_and_other_clips_keep_their_root(self) -> None:
+        made, _ = first.figure(self.pack.source)
+        self.assertEqual((0.0, 0.0, 50.0), made.clips["run"][1][1][0][0])  # the height stays, the walk goes
+        self.assertEqual((0.0, 40.0, 50.0), made.clips["idle_breath"][1][1][0][0])
+
     def test_a_figure_without_an_idle_clip_or_with_an_unknown_name_is_refused(self) -> None:
         for clips in ({"run": 0}, {"idle_breath": 0, "dance": 0}):
             with mock.patch.object(first, "CLIPS", clips), self.assertRaises(SourceError):
                 first.add(Pack("fixture", self.pack.source, "fixture", "1"))
+
+
+class RunInPlace(unittest.TestCase):
+    def test_run_and_run_back_keep_the_pelvis_bounded_after_the_overlay_timing(self) -> None:
+        still = (0.0, 0.0, 0.0, 1.0)
+        sway, gait = (0, 2, 3, 2, 0, -2, -3, -2, 0), (0, 5, -5, 0, 0, 4, -4, 0, 0)
+        walked = [[((sway[i], -160.0 * i + gait[i], 250.0 + sway[i]), still), ((0.0, 0.0, 40.0), still)] for i in range(9)]
+        run = first.in_place(walked, [-1, 0])
+        self.assertEqual([p[1] for p in walked], [p[1] for p in run])  # a child keeps its place under its parent
+        self.assertEqual([(p[0][0][0], p[0][0][2]) for p in walked], [(p[0][0][0], p[0][0][2]) for p in run])
+        spec = json.loads((Path(__file__).parents[1] / "overlays/turok1/anims/turok.json").read_text())
+        timing = next(t for t in spec["timing"] if t["clip"] == "run")
+        back = next(c for c in spec["clips"] if c["name"] == "run_back")
+        forward = clip_patch.timed(run, timing, True)
+        for frames in (forward, clip_patch.patched([-1, 0], ["pelvis", "chest"], forward, back)):
+            along = [pose[0][0][1] for pose in frames]
+            self.assertLess(max(along) - min(along), 15)
+            self.assertLess(max(abs(b - a) for a, b in zip(along, along[1:] + along[:1], strict=True)), 8)  # the loop too
+
+    def test_a_clip_of_one_frame_is_refused(self) -> None:
+        with self.assertRaises(SourceError):
+            first.in_place([[((0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0))]], [-1])
 
 
 class Shoulder(unittest.TestCase):

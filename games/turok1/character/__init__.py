@@ -80,6 +80,22 @@ def clip(member: bytes) -> list[list[n64gfx.Place]]:
     return n64gfx.poses(chunks[1], chunks[2], frames, moves, turns)
 
 
+def in_place(frames: list[list[n64gfx.Place]], parents: list[int]) -> list[list[n64gfx.Place]]:
+    """A looping clip without the walk of its roots. The last frame stands one stride ahead of the first, and the game
+    moves the player itself, so each root loses that straight line along the ground. Sway and height stay."""
+    if len(frames) < 2:
+        raise SourceError("a clip of one frame has no stride")
+    stride = [skin.minus(last[0], first[0]) for first, last in zip(frames[0], frames[-1], strict=True)]
+    out = []
+    for number, pose in enumerate(frames):
+        part = number / (len(frames) - 1)
+        out.append([
+            ((at[0] - stride[j][0] * part, at[1] - stride[j][1] * part, at[2]), turn) if parents[j] < 0 else (at, turn)
+            for j, (at, turn) in enumerate(pose)
+        ])
+    return out
+
+
 def figure(source: Source) -> tuple[skin.Figure, list[dict[str, Any]]]:
     data = source.data
     start, end = spans(data, OBJECTS)[OBJECT]
@@ -97,7 +113,9 @@ def figure(source: Source) -> tuple[skin.Figure, list[dict[str, Any]]]:
             header = struct.unpack(">6I", head)
             points = n64gfx.vertices(block, planes=True)
             count = struct.unpack_from(">I", words, 4)[0]
-            faces = n64gfx.ring_faces(list(struct.unpack_from(f">{count}H", words, 8)), len(points))
+            # The words wind clockwise seen from the side of the normals, and a model file winds the other way.
+            stored = n64gfx.ring_faces(list(struct.unpack_from(f">{count}H", words, 8)), len(points))
+            faces = [(a, c, b) for a, b, c in stored]
             texture = None if header[0] == n64gfx.NO_TEXTURE else header[0]
             colour = n64gfx.WHITE if texture is not None else tuple(header[2].to_bytes(4, "big"))
             used |= {texture} - {None}
@@ -110,9 +128,12 @@ def figure(source: Source) -> tuple[skin.Figure, list[dict[str, Any]]]:
         textures[number] = n64gfx.texture(data[first:last])
         rows.append(source.span(first, last, slot=3, index=number))
     clips = members(animations)
+    moves = {name: (number, clip(clips[number])) for name, number in CLIPS.items()}
+    if "run" in moves:
+        moves["run"] = (moves["run"][0], in_place(moves["run"][1], parents))
     return skin.Figure(
         "turok", "Turok", 1 / 240, JOINTS, parents, batches, textures,
-        {name: (number, clip(clips[number])) for name, number in CLIPS.items()},
+        moves,
         hand="hand_r", head="head", chest="chest",
         upper=JOINTS[13:], lower=JOINTS[1:13],
         bodies=[
