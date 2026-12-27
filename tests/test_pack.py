@@ -3,12 +3,13 @@
 import io
 import json
 import struct
-import subprocess
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest import mock
 
 from core import SourceError, files, schema
 from core.catalog import Arena, add_listing
@@ -44,9 +45,29 @@ class Temporary(unittest.TestCase):
         self.addCleanup(holder.cleanup)
         self.root = Path(holder.name)
 
-    def git(self, *command: str) -> None:
-        user = ("-c", "user.name=t", "-c", "user.email=t@example.invalid")
-        subprocess.run(["git", "-C", str(self.root), *user, *command], check=True, capture_output=True)
+
+class FakeGit:
+    """Answers the questions of the two gates about a folder in which git tracks every file. Any other question is an error."""
+
+    def __init__(self, root: Path) -> None:
+        self.root, self.branch, self.messages = root, "main", list[str]()
+
+    def run(self, command: list[str], check: bool, capture_output: bool) -> SimpleNamespace:
+        if command[:3] != ["git", "-C", str(self.root)] or not (check and capture_output):
+            raise AssertionError(command)
+        match command[3:]:
+            case ["ls-files", "-z"] | ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]:
+                names = [p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file()]
+                said = "".join(f"{name}\0" for name in names)
+            case ["branch", "--show-current"]:
+                said = f"{self.branch}\n"
+            case ["rev-list", "HEAD"]:
+                said = "".join(f"{number:040d}\n" for number in reversed(range(len(self.messages))))
+            case ["show", "-s", "--format=%B", commit]:
+                said = f"{self.messages[int(commit)]}\n\n"
+            case other:
+                raise AssertionError(other)
+        return SimpleNamespace(stdout=said.encode())
 
 
 class Packs(Temporary):
@@ -143,8 +164,14 @@ class Packs(Temporary):
 
 
 class Gates(Temporary):
+    def setUp(self) -> None:
+        super().setUp()
+        self.git = FakeGit(self.root)
+        patched = mock.patch("subprocess.run", self.git.run)
+        patched.start()
+        self.addCleanup(patched.stop)
+
     def test_planted_content_is_refused_under_a_harmless_name(self) -> None:
-        self.git("init", "-q")
         (self.root / "notes.md").write_text("clean\n")
         write_overlay(self.root / "overlays")
         self.assertEqual(clean_gate.findings(self.root), [])
@@ -163,7 +190,6 @@ class Gates(Temporary):
                 self.assertRegex("\n".join(clean_gate.findings(self.root)), f"notes.md: .*{what}")
 
     def test_an_overlay_without_a_true_base_or_listing_is_refused(self) -> None:
-        self.git("init", "-q")
         folder = write_overlay(self.root / "overlays")
         (folder / "nav" / "arena").mkdir(parents=True)
         mesh, good, bad = "nav/arena/navmesh.bin", b"MTNV\xff\0", b"\xff\0"
@@ -177,18 +203,15 @@ class Gates(Temporary):
         self.assertEqual(len(clean_gate.findings(self.root)), 1)
 
     def test_the_name_scan_reads_text_paths_branch_and_commits(self) -> None:
-        self.git("init", "-q", "-b", "main")
         own = self.root / "code/game/src/DATA/NATIVE/gameplay_constants.c"
         own.parent.mkdir(parents=True)
         own.write_text('static char name[] = "TUROK 2"; /* Turok: Rage Wars, an afterlife */\n')
-        self.git("add", ".")
-        self.git("commit", "-qm", "feat(pack): add the fixture pack")
+        self.git.messages.append("feat(pack): add the fixture pack")
         self.assertEqual(name_scan.scan(self.root, "HEAD"), [])
         own.write_text('static char name[] = "TUROK 2"; /* like Turok 3 */\n')
         (self.root / "half_life.txt").write_text("plain\n")
-        self.git("add", ".")
-        self.git("commit", "-qm", "feat(pack): add San Andreas")
-        self.git("checkout", "-qb", "turok1-pack")
+        self.git.messages.append("feat(pack): add San Andreas")
+        self.git.branch = "turok1-pack"
         found = "\n".join(name_scan.scan(self.root, "HEAD"))
         for place in ("constants.c:1: Turok 3", "half_life.txt: half_life in the path", "branch:1: turok1", "San Andreas"):
             self.assertIn(place, found)
