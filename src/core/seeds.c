@@ -8,7 +8,8 @@
 #include "core/schema.h"
 
 enum { FEWEST_STARTS = 8 };
-static const double APART = 4; /* metres between two starts */
+static const double APART = 4;   /* metres between two starts */
+static const double REACH = 0.7; /* metres that a polygon may miss the ground by */
 
 const Json *seeds_read(Bytes data)
 {
@@ -106,16 +107,38 @@ typedef struct {
     double at[3];
 } Placed;
 
-static Placed *snapped(const Json *level, const NavMesh *mesh, const Json *seeds, const char *group)
+/* Puts a place of the navmesh on the ground under or over it. Its polygons are coarse, so a start would stand in the rubble. */
+static void put_on_ground(const Soup *ground, Vec *at)
+{
+    enum { STEEPEST = 60 }; /* degrees */
+    double nearest = REACH, found = 0;
+    for (size_t i = 0; i < ground->face_count; i++) {
+        Vec corner[3];
+        double height;
+        corners_of(ground, i, corner);
+        if (triangle_over(corner, at->v[0], at->v[2], 0.01, &height) && fabs(height - at->v[1]) < nearest && is_floor(corner, STEEPEST)) {
+            nearest = fabs(height - at->v[1]);
+            found = height;
+        }
+    }
+    NEED(nearest < REACH, "no ground lies within %g m of the navmesh at %g, %g, %g", REACH, at->v[0], at->v[1], at->v[2]);
+    at->v[1] = found;
+}
+
+static Placed *snapped(const Json *level, const NavMesh *mesh, const Soup *ground, const Json *seeds, const char *group)
 {
     Placed *out = mem(seeds->count, sizeof *out);
     for (size_t i = 0; i < seeds->count; i++) {
         const Json *seed = seeds->items[i], *kind = json_find(seed, "kind");
+        bool swims = kind && !strcmp(kind->text, "swim");
         Vec at;
         out[i].seed = seed;
-        out[i].poly = nav_snap(mesh, seed_place(level, seed), kind && !strcmp(kind->text, "swim") ? NAV_SWIM : 0, &at);
+        out[i].poly = nav_snap(mesh, seed_place(level, seed), swims ? NAV_SWIM : 0, &at);
         NEED(out[i].poly >= 0, "%s: no floor within 1 m sideways and 2 m below %s %lld", group, json_get_text(seed, "list"),
              (long long)json_get_int(seed, "number"));
+        if (mesh->polys[out[i].poly].area == NAV_WALK) {
+            put_on_ground(ground, &at);
+        }
         for (int k = 0; k < 3; k++) {
             out[i].at[k] = rounded(at.v[k], 4);
         }
@@ -154,8 +177,9 @@ SeededLevel seeds_place(const Json *level, const NavMesh *mesh, const Soup *coll
 {
     const Json *start_seeds = json_get(seeds, "starts"), *item_seeds = json_get(seeds, "items"),
                *point_seeds = json_get(seeds, "points");
-    const Placed *starts = snapped(level, mesh, start_seeds, "starts"), *items = snapped(level, mesh, item_seeds, "items");
-    const Placed *points = snapped(level, mesh, point_seeds, "points");
+    const Placed *starts = snapped(level, mesh, collision, start_seeds, "starts");
+    const Placed *items = snapped(level, mesh, collision, item_seeds, "items");
+    const Placed *points = snapped(level, mesh, collision, point_seeds, "points");
     const uint8_t *steps = nav_steps(mesh);
     check_starts(starts, start_seeds->count, steps, mesh->poly_count);
     nav_check_swim(mesh, steps);

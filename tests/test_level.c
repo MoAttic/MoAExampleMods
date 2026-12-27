@@ -126,8 +126,11 @@ static SeededLevel place_seeds(const NavMesh *mesh, const char *starts)
     const char *seeds = text("{\"schema\": \"modinstaller.nav-seeds/1\", \"kill\": [], \"starts\": [%s], \"items\": [{\"list\": \"starts\", "
                              "\"number\": 0, \"kind\": \"weapon\", \"seconds\": 30}], \"points\": []}",
                              starts);
+    /* the ground lies 0.25 m over the polygons, which are coarse */
+    const Vec corner[] = {{{-1, 0.25, -1}}, {{-1, 0.25, 11}}, {{31, 0.25, -1}}, {{31, 0.25, 11}}};
     Triangles ground = {0};
-    PUSH(&ground, flat(0, 0, 0, 0));
+    PUSH(&ground, (Triangle){{corner[0], corner[1], corner[2]}, 0});
+    PUSH(&ground, (Triangle){{corner[2], corner[1], corner[3]}, 0});
     Soup soup = collision_read(collision_write_triangles(&ground));
     return seeds_place(level, mesh, &soup, seeds_read(bytes_text(seeds)));
 }
@@ -141,7 +144,7 @@ static void seeds_become_starts_on_the_floor(void)
     const Json *starts = json_get(made.spawns, "starts");
     double at[3];
     json_numbers(json_get(starts->items[1], "position"), at, 3);
-    CHECK(starts->count == 10 && at[0] == 6 && at[1] == 0 && at[2] == 1 && json_get_number(starts->items[1], "yaw") == 1.5);
+    CHECK(starts->count == 10 && at[0] == 6 && at[1] == 0.25 && at[2] == 1 && json_get_number(starts->items[1], "yaw") == 1.5);
     CHECK(json_get(made.waypoints, "points")->count == 1);
     REFUSED("closer than", (void)place_seeds(&mesh, seed_rows(10, 1)));
     REFUSED("8 are needed", (void)place_seeds(&mesh, seed_rows(5, 5)));
