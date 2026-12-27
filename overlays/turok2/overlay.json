@@ -21,6 +21,56 @@
     "path": "data/turok2/turok/clips.bin",
     "sha256": "aa99cda09c618f5af51a29e9ffc126c73a42d10a88fbfd33fad889d8fe2059bc"
    }
+  },
+  {
+   "file": "audio/adia.json",
+   "sha256": "bdc81dc6ba669df83da37f5d2df04a8eb4f8651f61d0252d7308ab9c0b711fc3",
+   "kind": "cues",
+   "to": "data/turok2/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"
+   }
+  },
+  {
+   "file": "nav/adia/navmesh.bin",
+   "sha256": "f0fb609f0ec700f9a39a39d2ef18b79b0394990f4d4b22ae98efd92b60358221",
+   "kind": "place",
+   "to": "levels/turok2/adia/navmesh.bin",
+   "base": {
+    "path": "levels/turok2/adia/collision.bin",
+    "sha256": "4b72144b7c729c0130746552496bd17e5ca3420a96e7ac268a1da382c39f51bf"
+   }
+  },
+  {
+   "file": "nav/adia/seeds.json",
+   "sha256": "32a32b5c56532dced45bdd4be55d2185157d9ccade65880c7ce239703d6967fc",
+   "kind": "seeded",
+   "to": "levels/turok2/adia/spawns.json",
+   "base": {
+    "path": "levels/turok2/adia/level.json",
+    "sha256": "62de0deca24a2a5ae34ee33a7edb7af535ad4f7f4deef5b704c918434f75dbc1"
+   }
+  },
+  {
+   "file": "lights/adia.json",
+   "sha256": "32185fc5403d38101a34434f558da767a768ff31ef2b49e0e0221771d06b1193",
+   "kind": "seeded",
+   "to": "levels/turok2/adia/lights.json",
+   "base": {
+    "path": "levels/turok2/adia/level.glb",
+    "sha256": "f958448d837c7e4b59f6cec439ace3279990aed0f266b72cb8a639773d6135c6"
+   }
+  },
+  {
+   "file": "camera/adia.json",
+   "sha256": "ec3cdc46bb859de64ce5c699b107672d7eb5449f6aaddfef42eff6469fd3fb7b",
+   "kind": "seeded",
+   "to": "levels/turok2/adia/camera_tour.json",
+   "base": {
+    "path": "levels/turok2/adia/level.glb",
+    "sha256": "f958448d837c7e4b59f6cec439ace3279990aed0f266b72cb8a639773d6135c6"
+   }
   }
  ]
 }

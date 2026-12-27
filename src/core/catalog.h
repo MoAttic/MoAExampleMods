@@ -1,0 +1,74 @@
+/* What a cartridge holds and what a pack shows.
+ *
+ * catalog_add writes pack.json, the one file that both sides of the contract share. It names every fighter and every arena in
+ * menu order. */
+#ifndef CORE_CATALOG_H
+#define CORE_CATALOG_H
+
+#include "core/pack.h"
+#include "core/sets.h"
+
+typedef struct {
+    const char *name;
+    size_t slot;
+} Slot;
+
+/* One data row for a cartridge. Its banks are the slots of one root set, so a bank is a slot number. */
+typedef struct {
+    const char *pack, *title, *sha256;
+    size_t root; /* offset of the root set */
+    Slot slots[8];
+    bool planes; /* the vertex rows lie in one plane for each byte */
+    size_t colour_word, flag_word; /* words of a batch header */
+} Layout;
+
+/* The number of the slot of a bank. */
+[[nodiscard]] size_t layout_slot(const Layout *layout, const char *name);
+/* The byte range of a bank. */
+[[nodiscard]] Span layout_span(const Layout *layout, const Source *source, const char *name);
+/* The byte ranges of the members of a bank that is not packed as a whole. */
+[[nodiscard]] Spans layout_bank(const Layout *layout, const Source *source, const char *name);
+
+/* How the bay of character select shows a fighter, beside the crop that the game takes itself. */
+typedef struct {
+    double yaw;       /* degrees, more turns the face to the right of the picture */
+    double zoom;      /* 1 for the crop of the game, more comes closer. The top of the figure stays where it is */
+    double right, up; /* a move in shares of the width and of the height of the bay */
+} Preview;
+
+/* A character entry of pack.json. The game holds the first move for each one that the fighter lacks. */
+typedef struct {
+    const char *id, *title, *model, *portrait;
+    Texts moves; /* in the order of its clips.json */
+    const Preview *preview; /* NULL leaves the crop of the game as it is */
+} Fighter;
+
+/* One music track of an arena. It plays on the instruments of its pack, data/<pack>/music.bin. */
+typedef struct {
+    const char *path;
+    double gain; /* 0 to 1 */
+    int fade_ms; /* how long it fades out when another one follows */
+} Track;
+
+typedef struct {
+    Track *items;
+    size_t count, room;
+} Tracks;
+
+typedef struct {
+    const char *id, *title, *level;
+    Tracks music; /* a match plays one of them, picked at random. An empty list leaves the music to the game */
+} Arena;
+
+typedef struct {
+    Arena *items;
+    size_t count, room;
+} Arenas;
+
+void catalog_add(Pack *pack, const char *kind, const char *title, const Fighter *fighters, size_t count, const Arenas *arenas);
+/* Writes the names of clips.json into the entry of a fighter, for an overlay that adds clips after the listing. */
+void catalog_refresh_moves(Pack *pack, const char *fighter);
+/* The rules of pack.json that its schema cannot say. Call it on a pack whose overlays are applied. */
+void catalog_check(const Pack *pack);
+
+#endif

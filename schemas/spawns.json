@@ -6,7 +6,7 @@
   "required": ["position", "yaw"], "properties": {"position": {"$ref": "vec3"}, "yaw": {"type": "number"}}}},
  "items": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["kind", "position", "seconds"], "properties": {
-  "kind": {"type": "string", "enum": ["weapon", "ammo", "health", "armor"]}, "name": {"$ref": "id"},
+  "kind": {"type": "string", "enum": ["weapon", "ammo", "health"]}, "name": {"$ref": "id"},
   "position": {"$ref": "vec3"}, "seconds": {"type": "number", "minimum": 0}}}},
  "kill": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["low", "high"], "properties": {"low": {"$ref": "vec3"}, "high": {"$ref": "vec3"}}}}

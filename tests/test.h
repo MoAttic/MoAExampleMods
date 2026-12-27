@@ -1,0 +1,60 @@
+/* The unit tests. They build all their input in code and need no ROM and no disc. */
+#ifndef TESTS_TEST_H
+#define TESTS_TEST_H
+
+#include <stdio.h>
+
+#include "core/common.h"
+#include "core/image.h"
+
+extern int test_failures;
+
+#define CHECK(condition)                                                              \
+    do {                                                                              \
+        if (!(condition)) {                                                           \
+            printf("%s:%d: %s: %s\n", __FILE__, __LINE__, __func__, #condition);      \
+            test_failures++;                                                          \
+        }                                                                             \
+    } while (0)
+
+/* Checks that a statement is refused with a message that holds a part. */
+#define REFUSED(part, ...)                                                                                      \
+    do {                                                                                                        \
+        jmp_buf *outer_ = fail_trap, inner_;                                                                    \
+        fail_trap = &inner_;                                                                                    \
+        if (!setjmp(inner_)) {                                                                                  \
+            __VA_ARGS__;                                                                                        \
+            printf("%s:%d: %s was not refused: %s\n", __FILE__, __LINE__, __func__, #__VA_ARGS__);              \
+            test_failures++;                                                                                    \
+        } else if (!strstr(fail_message, (part))) {                                                             \
+            printf("%s:%d: %s was refused with: %s\n", __FILE__, __LINE__, __func__, fail_message);             \
+            test_failures++;                                                                                    \
+        }                                                                                                       \
+        fail_trap = outer_;                                                                                     \
+    } while (0)
+
+typedef struct {
+    const char *name;
+    void (*run)(void);
+} Test;
+typedef struct {
+    const Test *tests;
+    size_t count;
+} TestList;
+
+[[nodiscard]] TestList core_tests(void);
+[[nodiscard]] TestList media_tests(void);
+[[nodiscard]] TestList level_tests(void);
+[[nodiscard]] TestList disc_tests(void);
+[[nodiscard]] TestList pack_tests(void);
+
+/* A made cartridge image and its source. */
+[[nodiscard]] Bytes made_cartridge(size_t size);
+[[nodiscard]] Source made_source(void);
+/* A set of members, and a packed block of a stream. */
+[[nodiscard]] Bytes made_set(const Bytes *members, size_t count);
+[[nodiscard]] Bytes made_block(unsigned method, Bytes plain, Bytes stream);
+[[nodiscard]] Bytes bytes_text(const char *value);
+#define SET(...) made_set((const Bytes[]){__VA_ARGS__}, sizeof((const Bytes[]){__VA_ARGS__}) / sizeof(Bytes))
+
+#endif

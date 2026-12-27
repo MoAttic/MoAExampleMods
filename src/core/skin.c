@@ -1,0 +1,630 @@
+#include "core/skin.h"
+
+#include <math.h>
+
+#include "core/files.h"
+#include "core/number.h"
+
+enum { ICON = 128 };
+
+const char *const CLIP_NAMES[13] = {"portrait", "idle_breath", "run",          "run_back", "strafe_left", "strafe_right", "jump",
+                                    "climb",    "swim_idle",   "swim_forward", "shoot",    "pain",        "death"};
+
+bool clip_loops(const char *name)
+{
+    static const char *const once[] = {"jump", "shoot", "pain", "death"};
+    return text_index(once, COUNT(once), name) < 0;
+}
+
+int joint_index(const char *const *names, size_t count, const char *name)
+{
+    int out = text_index(names, count, name);
+    NEED(out >= 0, "the figure has no joint %s", name);
+    return out;
+}
+
+const Body *human_bodies(const Masses *m)
+{
+    Body *out = mem(BODY_COUNT, sizeof *out);
+    size_t count = 0;
+    out[count++] = (Body){.joint = "pelvis", .mass = m->pelvis, .strength = 0.5};
+    out[count++] = (Body){.joint = "chest", .mass = m->chest, .swing = 0.6, .twist = 0.4, .strength = 0.8};
+    out[count++] = (Body){.joint = "head", .mass = m->head, .swing = 0.7, .twist = 0.4, .strength = 0.5};
+    for (const char *side = "lr"; *side; side++) {
+        const struct {
+            const char *name;
+            double mass, swing, twist;
+            bool hinge;
+        } rows[] = {{"upper_arm", m->upper_arm, 1.4, 0.8, false}, {"forearm", m->forearm, 0, 1.3, true},
+                    {"hand", m->hand, 0.6, 0.4, false},           {"thigh", m->thigh, 1.1, 0.4, false},
+                    {"shin", m->shin, 0, 1.3, true},              {"foot", m->foot, 0.5, 0.4, false}};
+        for (size_t i = 0; i < COUNT(rows); i++) {
+            out[count++] = (Body){text("%s_%c", rows[i].name, *side), rows[i].mass, rows[i].swing, rows[i].twist, 0.5,
+                                  rows[i].hinge};
+        }
+    }
+    return out;
+}
+
+static Vec turned(Vec v, double scale) { return (Vec){{v.v[0] * scale, v.v[2] * scale, -v.v[1] * scale}}; }
+
+static Place converted(Place place, double metres)
+{
+    const double *q = place.turn.v;
+    return (Place){turned(place.at, metres), {{q[0], q[2], -q[1], q[3]}}};
+}
+
+/* One batch in the bind pose: places and normals in the space of the model. */
+typedef struct {
+    const Batch *batch;
+    const Texture *picture; /* or NULL */
+    Vec *positions, *normals;
+    double (*uvs)[2];
+} Part;
+
+static const Texture *picture_of(const Figure *figure, int number)
+{
+    for (size_t i = 0; i < figure->texture_count; i++) {
+        if (figure->textures[i].number == number) {
+            return &figure->textures[i].picture;
+        }
+    }
+    NEED(number == NO_TEXTURE, "%s lacks the texture %d", figure->id, number);
+    return nullptr;
+}
+
+static Part *posed(const Figure *figure, const Place *bind)
+{
+    Part *out = mem(figure->batches.count, sizeof *out);
+    for (size_t i = 0; i < figure->batches.count; i++) {
+        const Batch *batch = &figure->batches.items[i];
+        Part *part = &out[i];
+        *part = (Part){batch, picture_of(figure, batch->skin.texture), mem(batch->corner_count, sizeof(Vec)),
+                       mem(batch->corner_count, sizeof(Vec)), mem(batch->corner_count, sizeof *part->uvs)};
+        bool sized = part->picture && !figure->fraction_uvs;
+        double width = sized ? (double)part->picture->width : 1, height = sized ? (double)part->picture->height : 1;
+        for (size_t k = 0; k < batch->corner_count; k++) {
+            const Corner *corner = &batch->corners[k];
+            Place joint = bind[corner->joint];
+            Vec normal = turned(corner->normal, 1);
+            double length = vec_length(normal);
+            NEED(length != 0, "a vertex has no normal");
+            part->positions[k] = vec_add(joint.at, quat_rotate(joint.turn, turned(corner->position, figure->metres)));
+            part->normals[k] =
+                quat_rotate(joint.turn, (Vec){{normal.v[0] / length, normal.v[1] / length, normal.v[2] / length}});
+            part->uvs[k][0] = corner->uv[0] / width;
+            part->uvs[k][1] = corner->uv[1] / height;
+        }
+    }
+    return out;
+}
+
+static void push_vec(Doubles *out, const double *values, size_t count)
+{
+    for (size_t i = 0; i < count; i++) {
+        PUSH(out, values[i]);
+    }
+}
+
+Doubles inverse_binds(const Place *bind, size_t count)
+{
+    Doubles out = {0};
+    for (size_t i = 0; i < count; i++) {
+        Quat back = quat_inverse(bind[i].turn);
+        for (int axis = 0; axis < 3; axis++) {
+            Vec unit = {{axis == 0, axis == 1, axis == 2}}, row = quat_rotate(back, unit);
+            push_vec(&out, row.v, 3);
+            PUSH(&out, 0.0);
+        }
+        const double *at = bind[i].at.v;
+        Vec row = quat_rotate(back, (Vec){{-at[0], -at[1], -at[2]}});
+        push_vec(&out, row.v, 3);
+        PUSH(&out, 1.0);
+    }
+    return out;
+}
+
+static const char *texture_path(const Pack *pack, int number) { return text("textures/%s/%04d.png", pack->id, number); }
+
+/* The place of the value in the list, which gets it when it is new. */
+static int64_t place_in(Json *list, Json *value)
+{
+    for (size_t i = 0; i < list->count; i++) {
+        if (json_equal(list->items[i], value)) {
+            return (int64_t)i;
+        }
+    }
+    json_push(list, value);
+    return (int64_t)list->count - 1;
+}
+
+typedef struct {
+    Json *materials, *samplers, *textures;
+    const Batch **keys;
+    size_t key_count;
+    const Ints *numbers; /* of the textures that the model draws */
+} Surfaces;
+
+static int64_t material_of(const Pack *pack, Surfaces *s, const Part *part)
+{
+    const Batch *batch = part->batch;
+    for (size_t i = 0; i < s->key_count; i++) {
+        const Batch *key = s->keys[i];
+        if (key->skin.texture == batch->skin.texture && key->mirror == batch->mirror && !memcmp(key->colour, batch->colour, 4)) {
+            return (int64_t)i;
+        }
+    }
+    s->keys[s->key_count++] = batch;
+    Json *prim = json_list(), *env = json_list();
+    for (int k = 0; k < 4; k++) {
+        json_push(prim, json_int(batch->colour[k]));
+        json_push(env, json_int(k == 3 ? 255 : 0));
+    }
+    Json *shade = JSON_NEW({"metallicFactor", json_int(0)}, {"roughnessFactor", json_int(1)});
+    Json *extras = JSON_NEW({"prim", prim}, {"env", env});
+    Json *material = JSON_NEW({"pbrMetallicRoughness", shade}, {"doubleSided", json_bool(true)}, {"extras", extras});
+    if (part->picture) {
+        Json *sampler = JSON_NEW({"wrapS", json_int(batch->mirror ? 33648 : 10497)}, {"wrapT", json_int(10497)},
+                                 {"magFilter", json_int(9729)});
+        Json *entry = JSON_NEW({"source", json_int(ints_index(s->numbers, batch->skin.texture))},
+                               {"sampler", json_int(place_in(s->samplers, sampler))});
+        const char *path = texture_path(pack, batch->skin.texture);
+        json_set(shade, "baseColorTexture", JSON_NEW({"index", json_int(place_in(s->textures, entry))}));
+        json_set(extras, "variations", json_texts(&path, 1));
+        json_set(extras, "frame_ticks", json_int(0));
+        if (has_holes(part->picture->frames[0], part->picture->width * part->picture->height)) {
+            json_set(material, "alphaMode", json_text("MASK"));
+            json_set(material, "alphaCutoff", json_float(0.5));
+        }
+    }
+    json_push(s->materials, material);
+    return (int64_t)s->key_count - 1;
+}
+
+static Json *primitive_of(Glb *glb, const Part *part, int64_t material)
+{
+    const Batch *batch = part->batch;
+    Doubles positions = {0}, normals = {0}, uvs = {0}, joints = {0}, weights = {0}, indices = {0};
+    for (size_t i = 0; i < batch->corner_count; i++) {
+        push_vec(&positions, part->positions[i].v, 3);
+        push_vec(&normals, part->normals[i].v, 3);
+        push_vec(&uvs, part->uvs[i], 2);
+        push_vec(&joints, (double[]){batch->corners[i].joint, 0, 0, 0}, 4);
+        push_vec(&weights, (double[]){1, 0, 0, 0}, 4);
+    }
+    for (size_t i = 0; i < 3 * batch->faces.count; i++) {
+        PUSH(&indices, batch->faces.items[i / 3].corner[i % 3]);
+    }
+    NEED(batch->corner_count, "a batch holds no vertex");
+    Json *attributes = json_object_of(nullptr, 0);
+    json_set(attributes, "POSITION", glb_add(glb, &positions, "VEC3", FORM_F32, GL_VERTICES));
+    json_set(attributes, "NORMAL", glb_add(glb, &normals, "VEC3", FORM_F32, GL_VERTICES));
+    json_set(attributes, "TEXCOORD_0", glb_add(glb, &uvs, "VEC2", FORM_F32, GL_VERTICES));
+    json_set(attributes, "JOINTS_0", glb_add(glb, &joints, "VEC4", FORM_U16, GL_VERTICES));
+    json_set(attributes, "WEIGHTS_0", glb_add(glb, &weights, "VEC4", FORM_F32, GL_VERTICES));
+    Json *faces = glb_add(glb, &indices, "SCALAR", FORM_U16, GL_INDICES);
+    return JSON_NEW({"attributes", attributes}, {"indices", faces}, {"material", json_int(material)},
+                    {"extras", JSON_NEW({"bone", json_int(batch->corners[0].joint)})});
+}
+
+static Json *model_nodes(const Figure *figure, const Place *rest)
+{
+    Json *nodes = json_list();
+    for (size_t i = 0; i < figure->joint_count; i++) {
+        Json *node = JSON_NEW({"name", json_text(figure->joints[i])}, {"translation", json_floats(rest[i].at.v, 3)},
+                              {"rotation", json_floats(rest[i].turn.v, 4)});
+        Json *children = json_list();
+        for (size_t k = 0; k < figure->joint_count; k++) {
+            if (figure->parents[k] == (int)i) {
+                json_push(children, json_int((int64_t)k));
+            }
+        }
+        if (children->count) {
+            json_set(node, "children", children);
+        }
+        json_push(nodes, node);
+    }
+    json_push(nodes, JSON_NEW({"name", json_text(figure->id)}, {"mesh", json_int(0)}, {"skin", json_int(0)}));
+    return nodes;
+}
+
+static Json *one_of(Json *value)
+{
+    Json *out = json_list();
+    json_push(out, value);
+    return out;
+}
+
+static Bytes model_file(const Pack *pack, const Figure *figure, const Part *parts, const Place *bind, const Place *rest)
+{
+    Glb glb = glb_new();
+    Ints numbers = {0};
+    for (size_t i = 0; i < figure->batches.count; i++) {
+        if (parts[i].picture) {
+            PUSH(&numbers, parts[i].batch->skin.texture);
+        }
+    }
+    ints_unique(&numbers);
+    Surfaces surfaces = {json_list(), json_list(), json_list(), mem(figure->batches.count, sizeof(Batch *)), 0, &numbers};
+    Json *primitives = json_list(), *roots = json_list(), *joints = json_list(), *images = json_list();
+    for (size_t i = 0; i < figure->batches.count; i++) {
+        int64_t material = material_of(pack, &surfaces, &parts[i]);
+        json_push(primitives, primitive_of(&glb, &parts[i], material));
+    }
+    for (size_t i = 0; i < figure->joint_count; i++) {
+        json_push(joints, json_int((int64_t)i));
+        if (figure->parents[i] < 0) {
+            json_push(roots, json_int((int64_t)i));
+        }
+    }
+    json_push(roots, json_int((int64_t)figure->joint_count));
+    Doubles matrices = inverse_binds(bind, figure->joint_count);
+    Json *skin = JSON_NEW({"joints", joints}, {"inverseBindMatrices", glb_add(&glb, &matrices, "MAT4", FORM_F32, GL_VERTICES)});
+    Json *mesh = JSON_NEW({"name", json_text(figure->id)}, {"primitives", primitives});
+    Json *document = JSON_NEW({"scene", json_int(0)}, {"scenes", one_of(JSON_NEW({"nodes", roots}))},
+                              {"nodes", model_nodes(figure, rest)}, {"skins", one_of(skin)}, {"meshes", one_of(mesh)},
+                              {"materials", surfaces.materials});
+    for (size_t i = 0; i < numbers.count; i++) {
+        json_push(images, JSON_NEW({"uri", json_text(texture_path(pack, numbers.items[i]))}));
+    }
+    if (numbers.count) {
+        json_set(document, "images", images);
+        json_set(document, "textures", surfaces.textures);
+        json_set(document, "samplers", surfaces.samplers);
+    }
+    return glb_finish(&glb, document);
+}
+
+typedef struct {
+    Vec *items;
+    size_t count, room;
+} Cloud;
+
+/* The vertices that a joint carries. */
+static Cloud cloud_of(const Figure *figure, const Part *parts, int joint)
+{
+    Cloud out = {0};
+    for (size_t i = 0; i < figure->batches.count; i++) {
+        for (size_t k = 0; k < parts[i].batch->corner_count; k++) {
+            if (parts[i].batch->corners[k].joint == joint) {
+                PUSH(&out, parts[i].positions[k]);
+            }
+        }
+    }
+    return out;
+}
+
+static void cloud_box(const Cloud *cloud, double low[static 3], double high[static 3])
+{
+    NEED(cloud->count, "a part of the figure has no vertex");
+    for (size_t i = 0; i < cloud->count; i++) {
+        for (int k = 0; k < 3; k++) {
+            double value = cloud->items[i].v[k];
+            low[k] = !i || value < low[k] ? value : low[k];
+            high[k] = !i || value > high[k] ? value : high[k];
+        }
+    }
+}
+
+static Vec box_centre(const Cloud *cloud)
+{
+    double low[3], high[3];
+    cloud_box(cloud, low, high);
+    return (Vec){{(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2}};
+}
+
+/* Joints and the five mounts. A mount has the axes of the model in the bind pose. */
+static Json *rig_file(const Figure *figure, const Part *parts, const Place *bind, const Place *rest)
+{
+    int hand = joint_index(figure->joints, figure->joint_count, figure->hand);
+    int head = joint_index(figure->joints, figure->joint_count, figure->head);
+    int chest = joint_index(figure->joints, figure->joint_count, figure->chest);
+    Cloud chest_cloud = cloud_of(figure, parts, chest), head_cloud = cloud_of(figure, parts, head);
+    Vec grip = bind[hand].at, middle = box_centre(&chest_cloud);
+    const struct {
+        const char *tag;
+        int joint;
+        Vec at;
+    } mounts[] = {{"tag_weapon", hand, grip},
+                  {"tag_muzzle", hand, vec_add(grip, (Vec){{0, 0, 0.35}})},
+                  {"tag_head", head, box_centre(&head_cloud)},
+                  {"tag_chest", chest, middle},
+                  {"tag_flag", chest, vec_add(middle, (Vec){{0, 0, -0.2}})}};
+    Json *joints = json_list(), *tags = json_list();
+    for (size_t i = 0; i < figure->joint_count; i++) {
+        json_push(joints, JSON_NEW({"name", json_text(figure->joints[i])}, {"parent", json_int(figure->parents[i])},
+                                   {"position", json_floats(rest[i].at.v, 3)}, {"rotation", json_floats(rest[i].turn.v, 4)}));
+    }
+    for (size_t i = 0; i < COUNT(mounts); i++) {
+        Quat back = quat_inverse(bind[mounts[i].joint].turn);
+        Vec at = quat_rotate(back, vec_minus(mounts[i].at, bind[mounts[i].joint].at));
+        json_push(tags, JSON_NEW({"tag", json_text(mounts[i].tag)}, {"joint", json_text(figure->joints[mounts[i].joint])},
+                                 {"position", json_floats(at.v, 3)}, {"rotation", json_floats(back.v, 4)}));
+    }
+    return JSON_NEW({"schema", json_text("motech.rig/1")}, {"joints", joints}, {"tags", tags},
+                    {"upper", json_texts(figure->upper, figure->upper_count)},
+                    {"lower", json_texts(figure->lower, figure->lower_count)});
+}
+
+/* The place in the list of the nearest listed joint above a joint, or -1. */
+static int body_above(const Figure *figure, const Ints *listed, int joint)
+{
+    int above = figure->parents[joint];
+    while (above >= 0 && ints_index(listed, above) < 0) {
+        above = figure->parents[above];
+    }
+    return above >= 0 ? ints_index(listed, above) : -1;
+}
+
+/* The bodies with their limits. The game gives each one a box around the skin that it carries, so no size stands here. A body
+ * with no vertex of its own and no body below it has no length, which the game refuses, so it is left out. */
+static Json *ragdoll_file(const Figure *figure, const Part *parts)
+{
+    Ints listed = {0}, kept = {0}, order = {0};
+    for (size_t i = 0; i < figure->body_count; i++) {
+        PUSH(&listed, joint_index(figure->joints, figure->joint_count, figure->bodies[i].joint));
+    }
+    for (size_t i = 0; i < listed.count; i++) {
+        bool carries = cloud_of(figure, parts, listed.items[i]).count > 0;
+        for (size_t k = 0; k < listed.count; k++) {
+            carries = carries || (k != i && body_above(figure, &listed, listed.items[k]) == (int)i);
+        }
+        if (carries) {
+            PUSH(&kept, (int)i);
+            PUSH(&order, listed.items[i]);
+        }
+    }
+    Json *joints = json_list();
+    for (size_t i = 0; i < kept.count; i++) {
+        const Body *body = &figure->bodies[kept.items[i]];
+        json_push(joints, JSON_NEW({"bone", json_text(body->joint)},
+                                   {"parent", json_int(body_above(figure, &order, order.items[i]))},
+                                   {"kind", json_text(body->hinge ? "hinge" : "ball")}, {"mass", json_tidy(body->mass)},
+                                   {"swing", json_tidy(body->swing)}, {"twist_min", json_tidy(-body->twist)},
+                                   {"twist_max", json_tidy(body->twist)}, {"strength", json_tidy(body->strength)}));
+    }
+    return JSON_NEW({"schema", json_text("motech.ragdoll/2")}, {"joints", joints});
+}
+
+static Bytes clips_file(const Figure *figure, const char *tracks, Json **listing, Texts *moves)
+{
+    Buffer out = {0};
+    Json *rows = json_list();
+    put_text(&out, "MTCL");
+    put_le32(&out, 1);
+    put_le32(&out, (uint32_t)figure->joint_count);
+    put_le32(&out, (uint32_t)figure->clip_count);
+    for (size_t n = 0; n < COUNT(CLIP_NAMES); n++) {
+        for (size_t i = 0; i < figure->clip_count; i++) {
+            const FigureClip *clip = &figure->clips[i];
+            if (strcmp(clip->name, CLIP_NAMES[n])) {
+                continue;
+            }
+            PUSH(moves, clip->name);
+            json_push(rows, JSON_NEW({"name", json_text(clip->name)}, {"source_clip", json_int(clip->source)},
+                                     {"frames", json_int((int64_t)clip->frames.count)}, {"rate", json_int(CLIP_RATE)},
+                                     {"loop", json_bool(clip_loops(clip->name))}, {"offset", json_int((int64_t)out.size)}));
+            for (size_t f = 0; f < clip->frames.count * figure->joint_count; f++) {
+                Place place = converted(clip->frames.items[f / figure->joint_count][f % figure->joint_count], figure->metres);
+                for (int k = 0; k < 7; k++) {
+                    put_f32(&out, k < 3 ? place.at.v[k] : place.turn.v[k - 3]);
+                }
+            }
+        }
+    }
+    NEED(rows->count == figure->clip_count, "%s has a clip of an unknown name", figure->id);
+    *listing = JSON_NEW({"schema", json_text("motech.clips/1")}, {"tracks", json_text(tracks)},
+                        {"joints", json_int((int64_t)figure->joint_count)}, {"clips", rows});
+    return bytes_of(&out);
+}
+
+/* The pixels of an icon with the depth of what each shows. */
+typedef struct {
+    uint8_t *rgba;
+    double *depth;
+    double scale, middle[2];
+} Canvas;
+
+static double weighed(const double weights[static 3], double a, double b, double c)
+{
+    return total((double[]){weights[0] * a, weights[1] * b, weights[2] * c}, 3);
+}
+
+static const uint8_t *texel_at(const Part *part, const int *face, const double weights[static 3])
+{
+    const Batch *batch = part->batch;
+    if (!part->picture) {
+        return batch->colour;
+    }
+    double u = weighed(weights, part->uvs[face[0]][0], part->uvs[face[1]][0], part->uvs[face[2]][0]);
+    double v = weighed(weights, part->uvs[face[0]][1], part->uvs[face[1]][1], part->uvs[face[2]][1]);
+    u = batch->mirror ? 1 - fabs(modulo(u, 2) - 1) : modulo(u, 1);
+    size_t width = part->picture->width, height = part->picture->height;
+    size_t x = (size_t)(u * (double)width), y = (size_t)(modulo(v, 1) * (double)height);
+    return part->picture->frames[0] + 4 * ((y < height ? y : height - 1) * width + (x < width ? x : width - 1));
+}
+
+static void draw_face(Canvas *canvas, const Part *part, const int *face)
+{
+    static const double light[3] = {0.4, 0.5, 0.77};
+    double x[3], y[3], z[3], shade[3];
+    for (int i = 0; i < 3; i++) {
+        const double *at = part->positions[face[i]].v, *normal = part->normals[face[i]].v;
+        x[i] = (at[0] - canvas->middle[0]) * canvas->scale + ICON / 2.0;
+        y[i] = ICON / 2.0 - (at[1] - canvas->middle[1]) * canvas->scale;
+        z[i] = at[2];
+        shade[i] = 0.45 + 0.65 * fmax(total((double[]){normal[0] * light[0], normal[1] * light[1], normal[2] * light[2]}, 3), 0);
+    }
+    double area = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]);
+    if (fabs(area) < 1e-9) {
+        return;
+    }
+    int left = (int)fmin(fmin(x[0], x[1]), x[2]), right = (int)fmax(fmax(x[0], x[1]), x[2]);
+    int top = (int)fmin(fmin(y[0], y[1]), y[2]), bottom = (int)fmax(fmax(y[0], y[1]), y[2]);
+    for (int row = top < 0 ? 0 : top; row <= bottom && row < ICON; row++) {
+        for (int column = left < 0 ? 0 : left; column <= right && column < ICON; column++) {
+            double px = column + 0.5, py = row + 0.5;
+            double b = ((px - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (py - y[0])) / area;
+            double c = ((x[1] - x[0]) * (py - y[0]) - (px - x[0]) * (y[1] - y[0])) / area;
+            double weights[3] = {1 - b - c, b, c};
+            size_t pixel = (size_t)(row * ICON + column);
+            if (fmin(fmin(weights[0], b), c) < -1e-6) {
+                continue;
+            }
+            double depth = weighed(weights, z[0], z[1], z[2]);
+            const uint8_t *texel = depth > canvas->depth[pixel] ? texel_at(part, face, weights) : nullptr;
+            if (!texel || texel[3] < 128) {
+                continue;
+            }
+            double lit = weighed(weights, shade[0], shade[1], shade[2]);
+            canvas->depth[pixel] = depth;
+            for (int k = 0; k < 3; k++) {
+                int value = (int)(texel[k] * lit);
+                canvas->rgba[4 * pixel + (size_t)k] = (uint8_t)(value > 255 ? 255 : value);
+            }
+            canvas->rgba[4 * pixel + 3] = 255;
+        }
+    }
+}
+
+/* The parts seen from the front, framed on the head and lit by their normals. */
+static Bytes icon_file(const Figure *figure, const Part *parts)
+{
+    Cloud focus = cloud_of(figure, parts, joint_index(figure->joints, figure->joint_count, figure->head));
+    double low[3], high[3];
+    cloud_box(&focus, low, high);
+    double extent = fmax(high[0] - low[0], high[1] - low[1]);
+    NEED(extent > 0, "the points to frame have no size");
+    Canvas canvas = {mem(ICON * ICON, 4), mem(ICON * ICON, sizeof(double)), ICON * 0.9 / extent,
+                     {(low[0] + high[0]) / 2, (low[1] + high[1]) / 2}};
+    for (size_t i = 0; i < ICON * ICON; i++) {
+        canvas.depth[i] = -INFINITY;
+    }
+    for (size_t i = 0; i < figure->batches.count; i++) {
+        for (size_t f = 0; f < parts[i].batch->faces.count; f++) {
+            draw_face(&canvas, &parts[i], parts[i].batch->faces.items[f].corner);
+        }
+    }
+    return png_write(ICON, ICON, canvas.rgba);
+}
+
+double figure_lowest(const Figure *figure)
+{
+    Place *rest = mem(figure->joint_count, sizeof *rest);
+    for (size_t i = 0; i < figure->joint_count; i++) {
+        rest[i] = converted(figure->rest[i], figure->metres);
+    }
+    const Part *parts = posed(figure, world_of(figure->parents, rest, figure->joint_count));
+    double out = INFINITY;
+    for (size_t i = 0; i < figure->batches.count; i++) {
+        for (size_t k = 0; k < parts[i].batch->corner_count; k++) {
+            out = fmin(out, parts[i].positions[k].v[1]);
+        }
+    }
+    return out;
+}
+
+static const Place *first_idle(const Figure *figure)
+{
+    for (size_t i = 0; i < figure->clip_count; i++) {
+        if (!strcmp(figure->clips[i].name, "idle_breath") && figure->clips[i].frames.count) {
+            return figure->clips[i].frames.items[0];
+        }
+    }
+    fail("%s has no idle clip to take its bind pose from", figure->id);
+}
+
+/* Moves the pivot of the stray joint to the mirror of where its twin hangs on its parent, at the first idle frame. The vertices
+ * move the other way, so the figure looks as before. The pivot keeps its turn. */
+static void repivot(Figure *figure)
+{
+    int joint = joint_index(figure->joints, figure->joint_count, figure->stray);
+    int other = joint_index(figure->joints, figure->joint_count, figure->twin);
+    for (size_t i = 0; i < figure->joint_count; i++) {
+        NEED(figure->parents[i] != joint, "%s: %s carries other joints, so its pivot may not move", figure->id, figure->stray);
+    }
+    const Place *idle = first_idle(figure);
+    Vec mirror = {{-idle[other].at.v[0], idle[other].at.v[1], idle[other].at.v[2]}};
+    Vec shift = quat_rotate(quat_inverse(idle[joint].turn), vec_minus(mirror, idle[joint].at));
+    for (size_t i = 0; i < figure->clip_count; i++) {
+        bool shared = false; /* two clips may share their frames */
+        for (size_t k = 0; k < i; k++) {
+            shared = shared || figure->clips[k].frames.items == figure->clips[i].frames.items;
+        }
+        for (size_t f = 0; !shared && f < figure->clips[i].frames.count; f++) {
+            Place *place = &figure->clips[i].frames.items[f][joint];
+            place->at = vec_add(place->at, quat_rotate(place->turn, shift));
+        }
+    }
+    for (size_t i = 0; i < figure->batches.count; i++) {
+        for (size_t k = 0; k < figure->batches.items[i].corner_count; k++) {
+            Corner *corner = &figure->batches.items[i].corners[k];
+            if (corner->joint == joint) {
+                corner->position = vec_minus(corner->position, shift);
+            }
+        }
+    }
+}
+
+/* Gives the vertices of an upper arm that lie behind its pivot to the chest. A figure binds a vertex to one joint. The top ring
+ * of an arm then swings up out of the torso when the arm goes back, and shows as a loose shell over the shoulder. On the chest
+ * the ring stays put and the arm stretches from it. */
+static void keep_shoulder(Figure *figure)
+{
+    const Place *pose = figure->rest ? figure->rest : first_idle(figure);
+    const Place *bind = world_of(figure->parents, pose, figure->joint_count);
+    int chest = joint_index(figure->joints, figure->joint_count, figure->chest);
+    int arm = joint_index(figure->joints, figure->joint_count, text("upper_arm_%s", figure->shoulder));
+    Vec bone = pose[joint_index(figure->joints, figure->joint_count, text("forearm_%s", figure->shoulder))].at;
+    Quat back = quat_inverse(bind[chest].turn), across = quat_multiply(back, bind[arm].turn);
+    for (size_t i = 0; i < figure->batches.count; i++) {
+        for (size_t k = 0; k < figure->batches.items[i].corner_count; k++) {
+            Corner *corner = &figure->batches.items[i].corners[k];
+            const double *at = corner->position.v;
+            double along[3] = {at[0] * bone.v[0], at[1] * bone.v[1], at[2] * bone.v[2]};
+            if (corner->joint == arm && total(along, 3) < 0) {
+                Vec place = vec_add(bind[arm].at, quat_rotate(bind[arm].turn, corner->position));
+                corner->joint = chest;
+                corner->position = quat_rotate(back, vec_minus(place, bind[chest].at));
+                corner->normal = quat_rotate(across, corner->normal);
+            }
+        }
+    }
+}
+
+Fighter figure_write(Pack *pack, Figure *figure, Json *sources)
+{
+    if (figure->stray) {
+        repivot(figure);
+    }
+    if (figure->shoulder) {
+        keep_shoulder(figure);
+    }
+    const Place *pose = figure->rest ? figure->rest : first_idle(figure);
+    Place *rest = mem(figure->joint_count, sizeof *rest);
+    for (size_t i = 0; i < figure->joint_count; i++) {
+        rest[i] = converted(pose[i], figure->metres);
+    }
+    const Place *bind = world_of(figure->parents, rest, figure->joint_count);
+    const Part *parts = posed(figure, bind);
+    for (size_t i = 0; i < figure->texture_count; i++) {
+        const Texture *picture = &figure->textures[i].picture;
+        NEED(picture->count == 1, "texture %d has %zu frames, and a figure draws one", figure->textures[i].number, picture->count);
+        /* an arena of the same pack may hold the texture already */
+        pack_share(pack, texture_path(pack, figure->textures[i].number),
+                   png_write(picture->width, picture->height, picture->frames[0]), sources);
+    }
+    const char *base = text("data/%s/%s", pack->id, figure->id);
+    Fighter out = {.id = figure->id, .title = figure->title, .model = text("models/%s/%s.glb", pack->id, figure->id),
+                   .portrait = text("images/%s/%s.png", pack->id, figure->id)};
+    Json *listing;
+    const char *tracks = text("%s/clips.bin", base);
+    Bytes clips = clips_file(figure, tracks, &listing, &out.moves);
+    pack_add(pack, out.model, model_file(pack, figure, parts, bind, rest), json_copy(sources));
+    pack_add(pack, text("%s/rig.json", base), json_write(rig_file(figure, parts, bind, rest), false), json_copy(sources));
+    pack_add(pack, text("%s/ragdoll.json", base), json_write(ragdoll_file(figure, parts), false), sources);
+    pack_add(pack, tracks, clips, json_copy(sources));
+    pack_add(pack, text("%s/clips.json", base), json_write(listing, false), json_copy(sources));
+    pack_add(pack, out.portrait, icon_file(figure, parts), sources);
+    return out;
+}

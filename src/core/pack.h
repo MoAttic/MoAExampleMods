@@ -1,0 +1,73 @@
+/* A pack under construction: its files, where each came from, the overlays on top and the finished archive. */
+#ifndef CORE_PACK_H
+#define CORE_PACK_H
+
+#include "core/image.h"
+
+typedef struct {
+    const char *path;
+    Bytes data;
+    Json *sources;
+} PackFile;
+
+typedef struct {
+    const char *id, *converter, *version;
+    const Source *source;
+    PackFile *items;
+    size_t count, room;
+    Json *overlays;
+    bool finished;
+} Pack;
+
+[[nodiscard]] Pack pack_new(const char *id, const Source *source, const char *converter, const char *version);
+/* The file at a path, or NULL. */
+[[nodiscard]] PackFile *pack_find(const Pack *pack, const char *path);
+/* The bytes of a file, which has to be there. */
+[[nodiscard]] Bytes pack_bytes(const Pack *pack, const char *path);
+[[nodiscard]] Json *pack_json(const Pack *pack, const char *path);
+/* Adds one file. sources is a list of the rows of source_span_of, or of the overlay that it came from. */
+void pack_add(Pack *pack, const char *path, Bytes data, Json *sources);
+/* Adds one file that has one source row. */
+void pack_add_from(Pack *pack, const char *path, Bytes data, Json *row);
+/* Adds a file that another part of the pack may hold already with the same bytes. */
+void pack_share(Pack *pack, const char *path, Bytes data, Json *sources);
+/* Takes a file out and answers its sources, or an empty list when there is no such file. */
+[[nodiscard]] Json *pack_take(Pack *pack, const char *path);
+
+/* One line of an overlay.json with its bytes. */
+typedef struct {
+    const char *file, *to, *base;
+    Bytes data;
+    Json *row; /* its row in the sources of a file */
+} Overlay;
+
+/* Applies one overlay of a kind that changes converted files. */
+typedef struct {
+    const char *kind;
+    const char *target; /* the file name that the overlay writes, or NULL for any */
+    void (*apply)(Pack *pack, const Overlay *overlay);
+} Handler;
+
+/* Lays the overlays of a folder on the converted files. An overlay made for another base is refused. */
+void pack_apply_overlays(Pack *pack, const Handler *handlers, size_t count);
+/* Writes the manifest. It names no time, host, user or folder, so equal input gives an equal pack. */
+void pack_finish(Pack *pack);
+/* The finished pack as a stored ZIP file, the one form that the game reads. */
+[[nodiscard]] Bytes pack_archive(const Pack *pack);
+
+/* What a game offers for one pack id. */
+typedef struct {
+    const char *id, *version;
+    const char *ending; /* rompack for a cartridge source, modpak for a disc source */
+    const char *const *sources; /* SHA-256 of each source that it was proved on */
+    size_t source_count;
+    Source (*read)(const char *path);
+    void (*convert)(Pack *pack);
+    const Handler *handlers;
+    size_t handler_count;
+} Converter;
+
+/* The finished archive of one pack from the file of its source. */
+[[nodiscard]] Bytes pack_build(const Converter *converter, const char *source_path);
+
+#endif

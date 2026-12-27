@@ -1,0 +1,98 @@
+cmake_minimum_required(VERSION 3.25)
+project(MonkeyWarsModInstaller VERSION 2.0.0 LANGUAGES C)
+
+set(CMAKE_C_STANDARD 23)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+include(CTest)
+
+# Shimmy at one pinned commit brings the payload reader and the paths of an install. FETCHCONTENT_SOURCE_DIR_SHIMMY names a local
+# checkout for an offline build.
+include(FetchContent)
+set(MODINSTALLER_TESTS ${BUILD_TESTING})
+set(BUILD_TESTING OFF)
+set(SHIMMY_BUILD_GUI OFF CACHE BOOL "The installer runs on the command line")
+FetchContent_Declare(shimmy
+    GIT_REPOSITORY https://github.com/MoAttic/Shimmy.git
+    GIT_TAG 6ca65cd48794fc23451508026ac0dfc83b6670ed
+    EXCLUDE_FROM_ALL)
+FetchContent_MakeAvailable(shimmy)
+set(BUILD_TESTING ${MODINSTALLER_TESTS})
+
+# The schemas and the overlays go into the program as one archive.
+file(GLOB_RECURSE assets CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" schemas/*.json overlays/*)
+set(assets_zip "${CMAKE_CURRENT_BINARY_DIR}/assets.zip")
+set(assets_c "${CMAKE_CURRENT_BINARY_DIR}/assets.c")
+add_custom_command(
+    OUTPUT "${assets_c}"
+    COMMAND "${CMAKE_COMMAND}" -E tar cf "${assets_zip}" --format=zip "--mtime=1980-01-02 00:00:00 UTC" -- ${assets}
+    COMMAND "${CMAKE_COMMAND}" "-DIN=${assets_zip}" "-DOUT=${assets_c}" -DSYMBOL=installer_assets
+            -P "${shimmy_SOURCE_DIR}/cmake/ShimmyEmbedFile.cmake"
+    DEPENDS ${assets}
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    COMMENT "Embedding the schemas and the overlays"
+    VERBATIM)
+
+file(GLOB core_sources CONFIGURE_DEPENDS src/core/*.c src/disc/*.c src/ps2/*.c)
+file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS src/games/*.c)
+add_library(modinstaller STATIC ${core_sources} ${game_sources} src/install/install.c "${assets_c}")
+target_include_directories(modinstaller PUBLIC src)
+target_compile_definitions(modinstaller PUBLIC _GNU_SOURCE)
+target_link_libraries(modinstaller PUBLIC shimmy)
+if(UNIX)
+    target_link_libraries(modinstaller PUBLIC m)
+endif()
+
+# One pack has the same bytes on every machine: no multiply and add in one step, and no square root in place of a power.
+function(modinstaller_options target)
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror -Wshadow -Wvla -Wstrict-prototypes
+        -Wmissing-prototypes -Wwrite-strings -Wimplicit-fallthrough -ffp-contract=off -fno-builtin-pow)
+endfunction()
+modinstaller_options(modinstaller)
+
+add_executable(monkeywars-modinstaller src/install/main.c)
+target_link_libraries(monkeywars-modinstaller PRIVATE modinstaller)
+target_compile_definitions(monkeywars-modinstaller PRIVATE INSTALLER_VERSION="${PROJECT_VERSION}")
+modinstaller_options(monkeywars-modinstaller)
+
+# Refuses game content in this repository.
+add_executable(clean_gate tools/clean_gate.c tools/clean_gate_main.c)
+target_link_libraries(clean_gate PRIVATE modinstaller)
+modinstaller_options(clean_gate)
+
+# The navmesh bake of the author. It alone needs C++, for Recast.
+option(MODINSTALLER_BAKE "Build the navmesh bake" OFF)
+if(MODINSTALLER_BAKE)
+    enable_language(CXX)
+    set(CMAKE_CXX_STANDARD 17)
+    set(RECASTNAVIGATION_DEMO OFF CACHE BOOL "" FORCE)
+    set(RECASTNAVIGATION_TESTS OFF CACHE BOOL "" FORCE)
+    set(RECASTNAVIGATION_EXAMPLES OFF CACHE BOOL "" FORCE)
+    file(STRINGS bake/recast.h recast_line REGEX "define RECAST_COMMIT")
+    string(REGEX REPLACE ".*\"([0-9a-f]+)\".*" "\\1" recast_commit "${recast_line}")
+    set(BUILD_TESTING OFF)
+    FetchContent_Declare(recast
+        GIT_REPOSITORY https://github.com/recastnavigation/recastnavigation.git
+        GIT_TAG ${recast_commit}
+        EXCLUDE_FROM_ALL)
+    FetchContent_MakeAvailable(recast)
+    set(BUILD_TESTING ${MODINSTALLER_TESTS})
+    add_library(recast_tile STATIC bake/recast.cpp)
+    target_link_libraries(recast_tile PRIVATE Recast Detour)
+    add_executable(navbake bake/main.c bake/links.c bake/falls.c)
+    target_link_libraries(navbake PRIVATE modinstaller recast_tile)
+    modinstaller_options(navbake)
+endif()
+
+if(BUILD_TESTING)
+    file(GLOB test_sources CONFIGURE_DEPENDS tests/*.c)
+    add_executable(modinstaller_tests ${test_sources} tools/clean_gate.c)
+    target_include_directories(modinstaller_tests PRIVATE tests tools)
+    target_link_libraries(modinstaller_tests PRIVATE modinstaller)
+    modinstaller_options(modinstaller_tests)
+    add_test(NAME unit COMMAND modinstaller_tests)
+    add_test(NAME clean_gate COMMAND clean_gate "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()

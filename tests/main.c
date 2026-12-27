@@ -1,0 +1,75 @@
+#include "test.h"
+
+#include "core/assets.h"
+#include "core/sets.h"
+
+int test_failures;
+
+Bytes bytes_text(const char *value) { return (Bytes){(const uint8_t *)value, strlen(value)}; }
+
+Bytes made_cartridge(size_t size)
+{
+    uint8_t *out = mem(size, 1);
+    for (size_t i = 0; i < size; i++) {
+        out[i] = (uint8_t)i;
+    }
+    memcpy(out, "\x80\x37\x12\x40", 4);
+    memcpy(out + 0x3B, "NTST\2", 5);
+    return (Bytes){out, size};
+}
+
+Source made_source(void) { return n64_source(made_cartridge(0x100)); }
+
+Bytes made_set(const Bytes *members, size_t count)
+{
+    Buffer out = {0};
+    size_t at = 8 + 4 * count;
+    put_be32(&out, (uint32_t)count);
+    put_be32(&out, (uint32_t)at);
+    for (size_t i = 0; i < count; i++) {
+        at += members[i].size;
+        put_be32(&out, (uint32_t)at);
+    }
+    for (size_t i = 0; i < count; i++) {
+        put_bytes(&out, members[i]);
+    }
+    return bytes_of(&out);
+}
+
+Bytes made_block(unsigned method, Bytes plain, Bytes stream)
+{
+    Buffer out = {0};
+    put_text(&out, "RNC");
+    put_u8(&out, method);
+    put_be32(&out, (uint32_t)plain.size);
+    put_be32(&out, (uint32_t)stream.size);
+    put_be16(&out, rnc_crc(plain));
+    put_be16(&out, rnc_crc(stream));
+    put_be16(&out, 1);
+    put_bytes(&out, stream);
+    return bytes_of(&out);
+}
+
+int main(void)
+{
+    const TestList lists[] = {core_tests(), media_tests(), level_tests(), disc_tests(), pack_tests()};
+    size_t ran = 0;
+    for (size_t i = 0; i < COUNT(lists); i++) {
+        for (size_t k = 0; k < lists[i].count; k++) {
+            jmp_buf trap;
+            fail_trap = &trap;
+            if (!setjmp(trap)) {
+                lists[i].tests[k].run();
+            } else {
+                printf("%s was refused: %s\n", lists[i].tests[k].name, fail_message);
+                test_failures++;
+            }
+            fail_trap = nullptr;
+            ran++;
+            assets_forget();
+            mem_free_all();
+        }
+    }
+    printf("%zu tests, %d failures\n", ran, test_failures);
+    return test_failures != 0;
+}

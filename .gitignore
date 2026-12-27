@@ -1,3 +1,5 @@
-__pycache__/
-out/
-roms/
+/build*/
+/out/
+/roms/
+/.tmp/
+/workers/

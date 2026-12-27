@@ -1,0 +1,16 @@
+/* Puts a finished pack into the user folder of the game. */
+#ifndef INSTALL_INSTALL_H
+#define INSTALL_INSTALL_H
+
+#include "core/pack.h"
+
+/* The converter of a pack id, which has to be offered. */
+[[nodiscard]] const Converter *converter_find(const char *id);
+/* The ids of all packs in one line. */
+[[nodiscard]] const char *converter_names(void);
+/* The user folder of the game: the given one, or where Shimmy finds it for an install or beside a portable game. */
+[[nodiscard]] const char *user_folder(const char *given);
+/* Writes the archive to mods/<id>/<id>.<ending> in one step and answers the path. Nothing else in the folder is touched. */
+[[nodiscard]] const char *pack_install(const Converter *converter, Bytes archive, const char *user);
+
+#endif

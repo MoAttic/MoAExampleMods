@@ -1,0 +1,4 @@
+{"type": "object", "additionalProperties": false, "required": ["rise", "slide", "drift", "fade", "tile"], "properties": {
+ "rise": {"$ref": "size"}, "slide": {"$ref": "size"}, "tile": {"$ref": "size"},
+ "drift": {"type": "array", "items": {"type": "number"}}, "fade": {"type": "array", "items": {"$ref": "size"}}
+}}

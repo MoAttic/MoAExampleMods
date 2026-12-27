@@ -1,0 +1,175 @@
+/* The pack of the first game: Turok 1 Level 1, cartridge archive 4, as the Frag arena l01 and the swimming arena l01-pools, and the
+ * player character. */
+#include "games/turok1/turok1.h"
+
+#include "core/clip_patch.h"
+#include "core/light_rig.h"
+#include "core/number.h"
+#include "core/seeds.h"
+#include "games/games.h"
+
+const Layout TUROK1 = {
+    .pack = "turok1",
+    .title = "Turok: Dinosaur Hunter",
+    .sha256 = "0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44",
+    .root = 0x1F00,
+    .slots = {{"objects", 0}, {"pictures", 3}, {"sounds", 5}, {"levels", 6}, {"warps", 8}, {"songs", 9}, {"numbers", 10}},
+    .planes = true,
+    .colour_word = 2,
+};
+
+/* The songs are the members of slot 9 of the root set at start, and slot 10 holds their numbers. A song has no header, so it names
+ * no fade. */
+static Songs read_songs(const Source *source, size_t start)
+{
+    enum { FADE_MS = 1000 };
+    Spans root = spans(source->data, start);
+    Span numbers_at = span_at(&root, layout_slot(&TUROK1, "numbers"), "bank");
+    BytesList numbers = rows(cut(source->data, numbers_at.start, numbers_at.end), 4);
+    Spans found = spans(source->data, span_at(&root, layout_slot(&TUROK1, "songs"), "bank").start);
+    NEED(numbers.count == found.count, "the song numbers and the songs do not match");
+    Songs out = {0};
+    for (size_t i = 0; i < found.count; i++) {
+        Span at = found.items[i];
+        PUSH(&out, (Song){(int)be32(numbers.items[i], 0), plain(cut(source->data, at.start, at.end)), FADE_MS,
+                          SOURCE_SPAN(source, at.start, at.end, {"slot", 9}, {"index", (int64_t)i})});
+    }
+    return out;
+}
+
+static const SongLevels LEVELS[] = {{"l01", TUROK1_ARCHIVE, TUROK1_ARCHIVE}, {"l01-pools", TUROK1_ARCHIVE, TUROK1_ARCHIVE}};
+static const SongGain GAINS[] = {{0, 0.87}};
+const Score TUROK1_SCORE = {.bank = {0x626DD0, 0, 0x628350}, .start = 0x1F00, .songs = read_songs, .region = 0x44,
+                            .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
+
+static bool inside(Vec at, const Box *box)
+{
+    return !box || (box->low_x <= at.v[0] && at.v[0] <= box->high_x && box->low_z <= at.v[2] && at.v[2] <= box->high_z);
+}
+
+static Json *metres(Vec at)
+{
+    double out[3];
+    for (int k = 0; k < 3; k++) {
+        out[k] = rounded(at.v[k] * TUROK1_METRES, 4);
+    }
+    return json_floats(out, 3);
+}
+
+/* Starts are warps. Lists keep source order, so an overlay names a source placement by list and number. */
+static Json *level_document(const char *id, const char *base, Json *surfaces, const Level *level, const Warps *warps, const Box *box)
+{
+    Json *starts = json_list(), *instances = json_list(), *pickups = json_list();
+    for (size_t i = 0; i < warps->count; i++) {
+        const Warp *warp = &warps->items[i];
+        if (inside(warp->at, box)) {
+            json_push(starts, JSON_NEW({"source", json_int(warp->source)}, {"position", metres(warp->at)},
+                                       {"yaw", json_float(rounded(warp->yaw, 5))}));
+        }
+    }
+    for (size_t i = 0; i < level->instances.count; i++) {
+        const Thing *thing = &level->instances.items[i];
+        const double *scale = thing->scale.v;
+        if (inside(thing->at, box)) {
+            Json *size = json_floats((double[]){rounded(scale[0], 5), rounded(scale[1], 5), rounded(scale[2], 5)}, 3);
+            json_push(instances, JSON_NEW({"object", json_int(thing->object)}, {"actor", json_int(thing->actor)},
+                                          {"position", metres(thing->at)}, {"scale", size}));
+        }
+    }
+    for (size_t i = 0; i < level->pickups.count; i++) {
+        const Thing *thing = &level->pickups.items[i];
+        if (inside(thing->at, box)) {
+            json_push(pickups, JSON_NEW({"object", json_int(thing->object)}, {"actor", json_int(thing->actor)},
+                                        {"position", metres(thing->at)},
+                                        {"radius", json_float(rounded(thing->radius * TUROK1_METRES, 4))}));
+        }
+    }
+    return JSON_NEW({"schema", json_text("motech.level/1")}, {"name", json_text(id)},
+                    {"geometry", json_text(text("%s/level.glb", base))}, {"collision", json_text(text("%s/collision.bin", base))},
+                    {"surfaces", surfaces}, {"starts", starts}, {"instances", instances}, {"pickups", pickups});
+}
+
+static Arena add_arena(Pack *pack, Library *library, const Level *level, const Warps *warps, const char *id, const char *title)
+{
+    Box cut_box, *box = nullptr;
+    const uint8_t *chosen = nullptr;
+    if (strstr(id, "-pools")) {
+        chosen = level_pools(level, &cut_box);
+        box = &cut_box;
+    }
+    const Placement **placements = mem(level->placements.count, sizeof *placements);
+    size_t count = 0;
+    for (size_t i = 0; i < level->placements.count; i++) {
+        if (inside(level->placements.items[i].at, box)) {
+            placements[count++] = &level->placements.items[i];
+        }
+    }
+    const char *base = text("levels/%s/%s", pack->id, id);
+    Ints objects = {0};
+    Json *sources = json_list(), *own = json_list(), *surfaces;
+    Bytes model = level_model(library, placements, count, &objects);
+    json_push(sources, level->source);
+    ints_unique(&objects);
+    for (size_t i = 0; i < objects.count; i++) {
+        json_push(sources, library_object(library, objects.items[i])->source);
+    }
+    pack_add(pack, text("%s/level.glb", base), model, sources);
+    pack_add_from(pack, text("%s/collision.bin", base), level_collision(level, chosen, &surfaces), level->source);
+    json_push(own, level->source);
+    json_push(own, warps->source);
+    const char *path = text("%s/level.json", base);
+    pack_add(pack, path, json_write(level_document(id, base, surfaces, level, warps, box), false), own);
+    return (Arena){.id = id, .title = title, .level = path};
+}
+
+static void convert(Pack *pack)
+{
+    Level level = level_read(pack->source, TUROK1_ARCHIVE);
+    Warps warps = warps_read(pack->source, TUROK1_ARCHIVE);
+    Library library = library_open(pack);
+    Arenas arenas = {0};
+    PUSH(&arenas, add_arena(pack, &library, &level, &warps, "l01", "Hub Ruins"));
+    PUSH(&arenas, add_arena(pack, &library, &level, &warps, "l01-pools", "Hub Ruins Pools"));
+    music_add(pack, &TUROK1, &TUROK1_SCORE, &arenas);
+    Fighter fighter = turok1_character(pack);
+    catalog_add(pack, "rompack", TUROK1.title, &fighter, 1, &arenas);
+}
+
+/* A sound number is a key of slot 5: a set of a key table and, for each key, a table of 32 byte layers. A layer starts with the sound of
+ * the bank and holds its pitch at byte 20, in cents, as the upper half of a float. Only the first layer is played here. The random
+ * pitch of this game is not decoded, so its swing is 0. */
+static CueSounds find_cue(Pack *pack, int64_t number)
+{
+    Bank bank = bank_open_effects(pack->source, (BankPlace){0x667230, 0, 0x672500});
+    Span at = layout_span(&TUROK1, pack->source, "sounds");
+    BytesList parts = members(cut(pack->source->data, at.start, at.end));
+    BytesList keys = rows(member(&parts, 0), 4), found = members(member(&parts, 1));
+    NEED(keys.count == found.count, "the sound keys and their layers do not match");
+    for (size_t i = keys.count; i-- > 0;) {
+        if (be32(keys.items[i], 0) != number) {
+            continue;
+        }
+        BytesList layers = rows(found.items[i], 32);
+        Voices voices = {0};
+        if (layers.count) {
+            PUSH(&voices, (Voice){.number = (int)be16(layers.items[0], 0), .cents = (int)whole(be_half(layers.items[0], 20))});
+        }
+        return bank_cue(pack, &bank, &voices);
+    }
+    fail("slot 5 holds no sound key %lld", (long long)number);
+}
+
+static void apply_cues(Pack *pack, const Overlay *overlay) { cues_apply(pack, overlay, find_cue); }
+
+static const Handler HANDLERS[] = {
+    {"cues", nullptr, apply_cues},
+    {"clip-patch", nullptr, clip_patch_apply},
+    {"seeded", "lights.json", turok1_lights},
+    {"seeded", "camera_tour.json", camera_tour_apply},
+    {"seeded", "spawns.json", seeds_apply},
+};
+static const char *const SOURCES[] = {"0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"};
+
+const Converter turok1_converter = {.id = "turok1", .version = "6", .ending = "rompack", .sources = SOURCES,
+                                    .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
+                                    .handler_count = COUNT(HANDLERS)};

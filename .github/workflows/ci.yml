@@ -11,15 +11,13 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    container: python:3.12-bookworm
-    timeout-minutes: 10
+    container: debian:trixie
+    timeout-minutes: 15
     steps:
+      - name: Tools
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates cmake make gcc libc6-dev
       - uses: actions/checkout@v4
       - name: Trust the checkout
         run: git config --global --add safe.directory "$PWD"
-      - name: Tests
-        run: bin/test
-      - name: Lint tools
-        run: pip install --quiet ruff==0.17.8 mypy==2.5.0
-      - name: Lint
-        run: bin/lint
+      - name: Build and test
+        run: CC=gcc ci/build

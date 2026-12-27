@@ -1,0 +1,90 @@
+/* The second game, the cartridge NT2X revision 0: its arenas and the player character. */
+#ifndef GAMES_TUROK2_H
+#define GAMES_TUROK2_H
+
+#include "core/catalog.h"
+#include "core/level.h"
+#include "core/skin.h"
+
+extern const Layout TUROK2;
+static const double TUROK2_METRES = 0.02; /* of a source unit */
+
+/* One arena. Nothing else in this folder knows a level. */
+typedef struct {
+    const char *id, *title;
+    size_t archive;
+    const char *name; /* that the archive gives itself */
+} ArenaRow;
+[[nodiscard]] const ArenaRow *arena_row(const char *id);
+
+typedef struct {
+    int object, actor; /* actor is 0 for scenery */
+    Vec at, scale;
+    Quat turn;
+    int yaw;          /* of an instance: half turns over 32767 */
+    double radius;    /* of a pickup */
+    double bounds[6]; /* of scenery: the low and high corner around the position */
+} Thing;
+
+typedef struct {
+    Thing *items;
+    size_t count, room;
+} Things;
+
+typedef struct {
+    Skin skin;
+    double height, opacity; /* height is in source units over zero */
+} CloudLayer;
+
+typedef struct {
+    int region, flags, corner[3], neighbour[3];
+} Walked;
+
+typedef struct {
+    const char *name;
+    Bytes light;
+    BytesList regions;
+    Vec *points;
+    Walked *triangles;
+    size_t triangle_count;
+    Things instances, scenery, pickups;
+    struct {
+        CloudLayer *items;
+        size_t count, room;
+    } clouds;
+    Json *source;
+} Archive;
+
+[[nodiscard]] Archive turok2_archive(const Source *source, size_t number);
+
+enum { ACTOR_DOOR = 6, ACTOR_PROP = 10, ACTOR_PLAYER = 11, OPEN_EDGE = 0xFFFF };
+
+/* The banks that the levels of one pack share. Each object is read once. */
+typedef struct {
+    const Source *source;
+    Spans objects;
+    ObjectModel *models;
+    BytesList actors;
+    Json *actor_source;
+    Ints grey; /* the numbers of the grey textures */
+    LevelPictures pictures;
+} Cart;
+
+[[nodiscard]] Cart cart_open(Pack *pack);
+/* The type of an actor. */
+[[nodiscard]] uint32_t cart_actor(const Cart *cart, int actor);
+/* The first variant of an object as it stands in the start of its first clip. An object may draw nothing. */
+[[nodiscard]] const ObjectModel *cart_model(Cart *cart, int object);
+
+/* The walked mesh in reach of the starts in metres, and its surfaces. Surface 0 is dry, the others one for each water height. */
+[[nodiscard]] Triangles ground_walked(const Archive *archive, const Things *starts, Json **surfaces);
+/* Adds the drawn walls. A face with holes in its picture lets a shot through and stays out. */
+void ground_add_walls(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures);
+/* Whether the walked mesh goes on behind a door, seen from both of its sides. */
+[[nodiscard]] bool ground_leads_on(const PlacedObject *door, const Triangles *floors);
+
+void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arenas);
+[[nodiscard]] Fighter turok2_character(Pack *pack);
+void turok2_lights(Pack *pack, const Overlay *overlay);
+
+#endif

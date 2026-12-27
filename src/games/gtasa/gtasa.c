@@ -1,0 +1,136 @@
+/* The pack of the third source: the player character and Big Smoke. */
+#include "games/gtasa/gtasa.h"
+
+#include "core/clip_patch.h"
+#include "games/games.h"
+
+static const char SERIAL[] = "SLUS_209.46";
+static const char PLAYER[] = "MODELS/PLAYER.IMG", MODELS[] = "MODELS/GTA3.IMG", MOTIONS[] = "ANIM/PED.IFP";
+static const char SWIM[] = "swim.ifp"; /* the entry of MODELS that holds the swim clips */
+
+/* Clip of the pack to the animation of the game, the armed one where the game has it. The overlay makes climb and shoot. The disc has no
+ * jump: its glide pose tears a mesh that binds each vertex to one joint. */
+static const struct {
+    const char *clip, *animation;
+} CLIPS[] = {
+    {"portrait", "IDLE_armed"},      {"idle_breath", "IDLE_HBHB"},    {"run", "run_armed"},         {"run_back", "GunMove_BWD"},
+    {"strafe_left", "GunMove_L"},    {"strafe_right", "GunMove_R"},   {"swim_idle", "Swim_Tread"},  {"swim_forward", "Swim_Breast"},
+    {"pain", "HIT_walk"},            {"death", "KO_shot_front"},
+};
+
+/* The body parts of the player as the story starts: mesh, then the textures that lie on each other, skin first. */
+static const struct {
+    const char *part, *skin, *cloth;
+} OUTFIT[] = {{"head", "player_face", nullptr},
+              {"vest", "player_torso", "vest"},
+              {"jeans", "jeansdenim", nullptr},
+              {"sneaker", "sneakerbincblk", nullptr},
+              {"hands", "hands", nullptr}};
+
+/* The bay of character select for each fighter, read on the portrait that its clip overlay makes. */
+static const Preview PLAYER_VIEW = {.yaw = -4, .zoom = 1.12, .right = 0.04, .up = -0.044};
+static const Preview SMOKE_VIEW = {.yaw = -4, .zoom = 0.96, .right = -0.025, .up = -0.044};
+
+static ClipSource *read_clips(DiscReader *reader)
+{
+    Animations *all = mem(1, sizeof *all);
+    animations_add(all, reader_file(reader, MOTIONS));
+    animations_add(all, reader_entry(reader, MODELS, SWIM));
+    ClipSource *out = mem(COUNT(CLIPS), sizeof *out);
+    for (size_t i = 0; i < COUNT(CLIPS); i++) {
+        out[i].name = CLIPS[i].clip;
+        for (size_t k = 0; k < all->count; k++) {
+            out[i].animation = !strcmp(all->items[k].name, CLIPS[i].animation) ? &all->items[k] : out[i].animation;
+        }
+        NEED(out[i].animation, "the animation packages do not hold %s", CLIPS[i].animation);
+    }
+    return out;
+}
+
+static Picture read_texture(DiscReader *reader, const char *path, const char *stem)
+{
+    return texture_read(reader_entry(reader, path, text("%s.txd", stem)), stem);
+}
+
+/* Lays clothing on skin by the alpha of the clothing. The result is opaque. */
+static Picture covered(Picture skin, Picture cloth)
+{
+    NEED(skin.width == cloth.width && skin.height == cloth.height, "a piece of %zu by %zu does not fit a skin of %zu by %zu",
+         cloth.width, cloth.height, skin.width, skin.height);
+    uint8_t *out = mem(skin.width * skin.height, 4);
+    for (size_t i = 0; i < 4 * skin.width * skin.height; i++) {
+        unsigned share = cloth.rgba[i / 4 * 4 + 3];
+        out[i] = i % 4 == 3 ? 255 : (uint8_t)((cloth.rgba[i] * share + skin.rgba[i] * (255 - share) + 127) / 255);
+    }
+    return (Picture){skin.width, skin.height, out};
+}
+
+static FigureTexture figure_texture(int number, Picture picture)
+{
+    uint8_t **frames = mem(1, sizeof *frames), *pixels = mem(picture.width * picture.height, 4);
+    memcpy(pixels, picture.rgba, 4 * picture.width * picture.height);
+    frames[0] = pixels;
+    return (FigureTexture){number, {picture.width, picture.height, frames, 1}};
+}
+
+static Fighter add_player(Pack *pack)
+{
+    DiscReader reader = {pack->source->disc, json_list()};
+    const ClipSource *clips = read_clips(&reader);
+    SkinnedMesh parts[COUNT(OUTFIT)];
+    FigureTexture textures[COUNT(OUTFIT)];
+    int numbers[COUNT(OUTFIT)];
+    for (size_t i = 0; i < COUNT(OUTFIT); i++) {
+        numbers[i] = (int)i;
+        parts[i] = mesh_read(reader_entry(&reader, PLAYER, text("%s.dff", OUTFIT[i].part)), "Normal");
+        Picture picture = read_texture(&reader, PLAYER, OUTFIT[i].skin);
+        if (OUTFIT[i].cloth) {
+            picture = covered(picture, read_texture(&reader, PLAYER, OUTFIT[i].cloth));
+        }
+        textures[i] = figure_texture((int)i, picture);
+    }
+    Figure figure = gtasa_figure("cj", "CJ", parts, numbers, COUNT(OUTFIT), textures, clips, COUNT(CLIPS));
+    Fighter out = figure_write(pack, &figure, reader.rows);
+    out.preview = &PLAYER_VIEW;
+    return out;
+}
+
+static Fighter add_smoke(Pack *pack)
+{
+    DiscReader reader = {pack->source->disc, json_list()};
+    const ClipSource *clips = read_clips(&reader);
+    const int number = COUNT(OUTFIT);
+    SkinnedMesh mesh = mesh_read(reader_entry(&reader, MODELS, "smoke.dff"), nullptr);
+    FigureTexture texture = figure_texture(number, read_texture(&reader, MODELS, "smoke"));
+    Figure figure = gtasa_figure("big_smoke", "Big Smoke", &mesh, &number, 1, &texture, clips, COUNT(CLIPS));
+    Fighter out = figure_write(pack, &figure, reader.rows);
+    out.preview = &SMOKE_VIEW;
+    return out;
+}
+
+static void convert(Pack *pack)
+{
+    const Fighter fighters[] = {add_player(pack), add_smoke(pack)};
+    catalog_add(pack, "modpak", "San Andreas", fighters, COUNT(fighters), &(Arenas){0});
+}
+
+/* Hashes the file and its data track, and checks the SHA-1 that the image holds of itself. */
+static Source read_source(const char *path)
+{
+    Disc *disc = disc_open(path);
+    uint64_t size;
+    NEED(disc_find(disc, SERIAL), "the disc has no boot program %s", SERIAL);
+    Source out = {.sha256 = disc_digest(disc, &size), .disc = disc};
+    out.identity = JSON_NEW({"kind", json_text("ps2-chd")}, {"serial", json_text(SERIAL)}, {"size", json_int((int64_t)size)},
+                            {"sha256", json_text(out.sha256)}, {"track_sha256", json_text(disc_verify(disc))});
+    return out;
+}
+
+static void apply_cues(Pack *pack, const Overlay *overlay) { cues_apply(pack, overlay, gtasa_cue); }
+
+static const Handler HANDLERS[] = {{"cues", nullptr, apply_cues}, {"clip-patch", nullptr, clip_patch_apply}};
+static const char *const SOURCES[] = {"3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"};
+
+const Converter gtasa_converter = {.id = "gtasa", .version = "6", .ending = "modpak", .sources = SOURCES,
+                                   .source_count = COUNT(SOURCES), .read = read_source, .convert = convert, .handlers = HANDLERS,
+                                   .handler_count = COUNT(HANDLERS)};

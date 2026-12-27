@@ -1,0 +1,8 @@
+{"type": "object", "additionalProperties": false, "required": ["ambient", "sun", "fill", "lamps", "water"], "properties": {
+ "ambient": {"$ref": "vec3"}, "sun": {"$ref": "sun"}, "fill": {"$ref": "sun"},
+ "lamps": {"type": "object", "additionalProperties": false, "required": ["color", "intensity", "range", "shadow", "at"],
+  "properties": {"color": {"$ref": "vec3"}, "intensity": {"$ref": "size"}, "range": {"$ref": "size"},
+   "shadow": {"type": "boolean"}, "at": {"type": "array", "maxItems": 32, "items": {"$ref": "seed"}}}},
+ "water": {"type": "object", "additionalProperties": false, "required": ["height", "color", "intensity", "range"],
+  "properties": {"height": {"$ref": "size"}, "color": {"$ref": "vec3"}, "intensity": {"$ref": "size"}, "range": {"$ref": "size"}}}
+}}

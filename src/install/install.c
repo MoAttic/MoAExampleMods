@@ -1,0 +1,87 @@
+#include "install/install.h"
+
+#include <errno.h>
+#include <stdio.h>
+#include <sys/stat.h>
+
+#ifdef _WIN32
+#include <direct.h>
+#include <windows.h>
+#endif
+
+#include "games/games.h"
+#include "shimmy/paths.h"
+
+static const Converter *const CONVERTERS[] = {&turok1_converter, &turok2_converter, &turok3_converter, &gtasa_converter};
+
+const Converter *converter_find(const char *id)
+{
+    for (size_t i = 0; i < COUNT(CONVERTERS); i++) {
+        if (!strcmp(CONVERTERS[i]->id, id)) {
+            return CONVERTERS[i];
+        }
+    }
+    fail("no game offers the pack %s, only %s", id, converter_names());
+}
+
+const char *converter_names(void)
+{
+    const char *out = CONVERTERS[0]->id;
+    for (size_t i = 1; i < COUNT(CONVERTERS); i++) {
+        out = text("%s, %s", out, CONVERTERS[i]->id);
+    }
+    return out;
+}
+
+const char *user_folder(const char *given)
+{
+    static const ShimmyGameDescriptor game = {.id = "monkeywars", .title = "MonkeyWars", .executable_name = "monkeywars"};
+    static ShimmyPaths paths;
+    char error[256];
+    NEED(shimmy_paths_resolve_user(&game, given, &paths, error, sizeof error), "the user folder of the game is not known: %s",
+         error);
+    return paths.user_dir;
+}
+
+static bool is_folder(const char *path)
+{
+    struct stat found;
+    return !stat(path, &found) && S_ISDIR(found.st_mode);
+}
+
+static void make_folder(const char *path)
+{
+#ifdef _WIN32
+    int made = _mkdir(path);
+#else
+    int made = mkdir(path, 0777);
+#endif
+    NEED(!made || (errno == EEXIST && is_folder(path)), "%s cannot be made: %s", path, strerror(errno));
+}
+
+static bool replace(const char *from, const char *to)
+{
+#ifdef _WIN32
+    return MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+#else
+    return !rename(from, to);
+#endif
+}
+
+const char *pack_install(const Converter *converter, Bytes archive, const char *user)
+{
+    NEED(is_folder(user), "%s is no folder. Start the game once so that it makes its own", user);
+    const char *mods = text("%s/mods", user), *folder = text("%s/%s", mods, converter->id);
+    make_folder(mods);
+    make_folder(folder);
+    const char *target = text("%s/%s.%s", folder, converter->id, converter->ending), *fresh = text("%s.new", target);
+    FILE *file = fopen(fresh, "wb");
+    NEED(file, "%s cannot be written: %s", fresh, strerror(errno));
+    bool whole = fwrite(archive.data, 1, archive.size, file) == archive.size;
+    whole = !fclose(file) && whole;
+    if (!whole || !replace(fresh, target)) {
+        remove(fresh);
+        fail("%s cannot be written", target);
+    }
+    return target;
+}

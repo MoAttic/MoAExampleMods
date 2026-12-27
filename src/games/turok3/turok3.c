@@ -1,0 +1,60 @@
+/* The pack of the third game: its character and its arena. */
+#include "games/turok3/turok3.h"
+
+#include "core/clip_patch.h"
+#include "core/light_rig.h"
+#include "core/n64music.h"
+#include "core/seeds.h"
+#include "games/games.h"
+
+const Layout TUROK3 = {
+    .pack = "turok3",
+    .title = "Turok 3",
+    .sha256 = "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706",
+    .root = 0xDD59A4,
+    .slots = {{"objects", 0}, {"actors", 1}, {"pictures", 3}, {"levels", 5}},
+    .planes = false,
+    .colour_word = 3,
+    .flag_word = 1,
+};
+
+enum { SOUND_FILE = 0xAC98D4, SAMPLES = 0x2182AC };
+
+/* Chapter 2 is the archives 14 to 30. The arena stands for all of them, so a match picks one song of the whole chapter. */
+static const SongLevels LEVELS[] = {{"c2", 14, 30}};
+static const SongGain GAINS[] = {{17, 0.5}, {18, 0.37}, {19, 0.45}, {20, 0.51}, {21, 0.46}, {22, 0.41}};
+static const Score SCORE = {.bank = {0x1E0034, 0x800014, SAMPLES}, .start = SOUND_FILE, .songs = table_songs, .region = 0x62,
+                            .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
+
+static void convert(Pack *pack)
+{
+    Fighter fighter = turok3_character(pack);
+    Arenas arenas = {0};
+    turok3_add_arena(pack, &arenas);
+    music_add(pack, &TUROK3, &SCORE, &arenas);
+    catalog_add(pack, "rompack", TUROK3.title, &fighter, 1, &arenas);
+}
+
+/* A sound number is a key of the effect tables of the sound data file. Its layers name sounds of the one instrument of the second bank,
+ * and that is the table between the two numberings. */
+static CueSounds find_cue(Pack *pack, int64_t number)
+{
+    Bank bank = bank_open_effects(pack->source, (BankPlace){0x1E8F94, 0x808F74, SAMPLES});
+    Voices voices = effect_voices(pack->source, SOUND_FILE, (uint32_t)number);
+    return bank_cue(pack, &bank, &voices);
+}
+
+static void apply_cues(Pack *pack, const Overlay *overlay) { cues_apply(pack, overlay, find_cue); }
+
+static const Handler HANDLERS[] = {
+    {"cues", nullptr, apply_cues},
+    {"clip-patch", nullptr, clip_patch_apply},
+    {"seeded", "lights.json", turok3_lights},
+    {"seeded", "camera_tour.json", camera_tour_apply},
+    {"seeded", "spawns.json", seeds_apply},
+};
+static const char *const SOURCES[] = {"26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"};
+
+const Converter turok3_converter = {.id = "turok3", .version = "8", .ending = "rompack", .sources = SOURCES,
+                                    .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
+                                    .handler_count = COUNT(HANDLERS)};

@@ -1,0 +1,178 @@
+#include "core/catalog.h"
+
+size_t layout_slot(const Layout *layout, const char *name)
+{
+    for (size_t i = 0; i < COUNT(layout->slots) && layout->slots[i].name; i++) {
+        if (!strcmp(layout->slots[i].name, name)) {
+            return layout->slots[i].slot;
+        }
+    }
+    fail("the layout of %s names no bank %s", layout->pack, name);
+}
+
+Span layout_span(const Layout *layout, const Source *source, const char *name)
+{
+    NEED(!strcmp(source->sha256, layout->sha256), "the layout of %s is made for another cartridge", layout->pack);
+    Spans root = spans(source->data, layout->root);
+    return span_at(&root, layout_slot(layout, name), "bank");
+}
+
+Spans layout_bank(const Layout *layout, const Source *source, const char *name)
+{
+    return spans(source->data, layout_span(layout, source, name).start);
+}
+
+static const char *listing_path(const Pack *pack) { return text("data/%s/pack.json", pack->id); }
+
+static Json *track_row(const Track *track)
+{
+    return JSON_NEW({"path", json_text(track->path)}, {"gain", json_float(track->gain)}, {"fade_ms", json_int(track->fade_ms)});
+}
+
+static Json *entry_row(const char *id, const char *title, size_t order)
+{
+    return JSON_NEW({"id", json_text(id)}, {"title", json_text(title)}, {"order", json_int((int64_t)order)});
+}
+
+static Json *fighter_row(const Fighter *fighter, size_t order)
+{
+    Json *row = entry_row(fighter->id, fighter->title, order);
+    json_set(row, "model", json_text(fighter->model));
+    json_set(row, "moves", json_texts(fighter->moves.items, fighter->moves.count));
+    if (fighter->preview) {
+        const Preview *view = fighter->preview;
+        json_set(row, "preview", JSON_NEW({"yaw", json_tidy(view->yaw)}, {"zoom", json_tidy(view->zoom)},
+                                          {"right", json_tidy(view->right)}, {"up", json_tidy(view->up)}));
+    }
+    if (fighter->portrait) {
+        json_set(row, "portrait", json_text(fighter->portrait));
+    }
+    return row;
+}
+
+static Json *arena_row(const Arena *arena, size_t order)
+{
+    static const char *const modes[] = {"frag"};
+    Json *row = entry_row(arena->id, arena->title, order);
+    json_set(row, "level", json_text(arena->level));
+    json_set(row, "modes", json_texts(modes, COUNT(modes)));
+    if (arena->music.count) {
+        Json *music = json_list();
+        for (size_t i = 0; i < arena->music.count; i++) {
+            json_push(music, track_row(&arena->music.items[i]));
+        }
+        json_set(row, "music", music);
+    }
+    return row;
+}
+
+/* Adds the sources of a file that an entry names, each once. */
+static void add_sources(Json *out, const Pack *pack, const char *path)
+{
+    const PackFile *file = pack_find(pack, path);
+    NEED(file, "pack.json names %s, which the pack does not hold", path);
+    for (size_t i = 0; i < file->sources->count; i++) {
+        bool held = false;
+        for (size_t k = 0; k < out->count; k++) {
+            held = held || json_equal(out->items[k], file->sources->items[i]);
+        }
+        if (!held) {
+            json_push(out, file->sources->items[i]);
+        }
+    }
+}
+
+void catalog_add(Pack *pack, const char *kind, const char *title, const Fighter *fighters, size_t count, const Arenas *arenas)
+{
+    Json *characters = json_list(), *places = json_list(), *sources = json_list();
+    for (size_t i = 0; i < count; i++) {
+        json_push(characters, fighter_row(&fighters[i], i));
+        add_sources(sources, pack, fighters[i].model);
+    }
+    for (size_t i = 0; i < arenas->count; i++) {
+        json_push(places, arena_row(&arenas->items[i], i));
+        add_sources(sources, pack, arenas->items[i].level);
+    }
+    Json *listing = JSON_NEW({"schema", json_text("motech.pack/2")}, {"id", json_text(pack->id)}, {"kind", json_text(kind)},
+                             {"title", json_text(title)}, {"characters", characters}, {"arenas", places},
+                             {"weapons", json_list()});
+    pack_add(pack, listing_path(pack), json_write(listing, false), sources);
+}
+
+static Json *clip_names(const Pack *pack, const char *fighter)
+{
+    const Json *clips = json_get(pack_json(pack, text("data/%s/%s/clips.json", pack->id, fighter)), "clips");
+    Json *out = json_list();
+    for (size_t i = 0; i < clips->count; i++) {
+        json_push(out, json_get(clips->items[i], "name"));
+    }
+    return out;
+}
+
+void catalog_refresh_moves(Pack *pack, const char *fighter)
+{
+    const char *path = listing_path(pack);
+    Json *listing = pack_json(pack, path), *characters = json_get(listing, "characters");
+    for (size_t i = 0; i < characters->count; i++) {
+        if (!strcmp(json_get_text(characters->items[i], "id"), fighter)) {
+            json_set(characters->items[i], "moves", clip_names(pack, fighter));
+            pack_find(pack, path)->data = json_write(listing, false);
+            return;
+        }
+    }
+    fail("%s names no fighter %s", path, fighter);
+}
+
+static void check_unique(const Json *entries, const char *key, const char *name)
+{
+    for (size_t i = 0; i < entries->count; i++) {
+        for (size_t k = 0; k < i; k++) {
+            NEED(!json_equal(json_get(entries->items[i], key), json_get(entries->items[k], key)),
+                 "pack.json: two %s share one %s", name, key);
+        }
+    }
+}
+
+static void check_held(const Pack *pack, const char *id, const char *path)
+{
+    NEED(pack_find(pack, path), "pack.json: %s names %s, which the pack does not hold", id, path);
+}
+
+static void check_moves(const Pack *pack, const Json *entry, const char *id)
+{
+    const Json *moves = json_get(entry, "moves");
+    NEED(json_equal(moves, clip_names(pack, id)), "pack.json: the moves of %s are not the names of its clips.json", id);
+    for (size_t i = 0; i < moves->count; i++) {
+        for (size_t k = 0; k < i; k++) {
+            NEED(!json_equal(moves->items[i], moves->items[k]), "pack.json: the moves of %s name one twice", id);
+        }
+    }
+}
+
+void catalog_check(const Pack *pack)
+{
+    static const struct {
+        const char *list, *main;
+    } lists[] = {{"characters", "model"}, {"arenas", "level"}, {"weapons", "model"}};
+    const Json *listing = pack_json(pack, listing_path(pack));
+    for (size_t i = 0; i < COUNT(lists); i++) {
+        const Json *entries = json_get(listing, lists[i].list);
+        check_unique(entries, "id", lists[i].list);
+        check_unique(entries, "order", lists[i].list);
+        for (size_t k = 0; k < entries->count; k++) {
+            const Json *entry = entries->items[k], *music = json_find(entry, "music");
+            const char *id = json_get_text(entry, "id");
+            check_held(pack, id, json_get_text(entry, lists[i].main));
+            if (json_find(entry, "portrait")) {
+                check_held(pack, id, json_get_text(entry, "portrait"));
+            }
+            for (size_t n = 0; music && n < music->count; n++) {
+                check_held(pack, id, json_get_text(music->items[n], "path"));
+                check_held(pack, id, text("data/%s/music.bin", pack->id));
+            }
+            if (!i) {
+                check_moves(pack, entry, id);
+            }
+        }
+    }
+}

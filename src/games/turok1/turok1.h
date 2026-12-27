@@ -1,0 +1,132 @@
+/* The first game, the cartridge NTUP revision 1: the arenas of Level 1 and the player character.
+ *
+ * All of it holds for Turok 1 only: the root offset, the slot numbers, the six parts of an archive, tables in byte planes, every row
+ * layout, the 38.272 tile and 5.12 height step of compact rows and the quaternion bytes over 127. A later game has to measure its
+ * own. */
+#ifndef GAMES_TUROK1_H
+#define GAMES_TUROK1_H
+
+#include "core/catalog.h"
+#include "core/n64gfx.h"
+#include "core/n64music.h"
+
+extern const Layout TUROK1;
+extern const Score TUROK1_SCORE;
+static const double TUROK1_METRES = 0.02; /* of a source unit */
+enum { TUROK1_ARCHIVE = 4, NO_NEIGHBOUR = 0xFFFF };
+
+/* One scenery row in source units. A compact row has quarter turns, a static row a rotation. */
+typedef struct {
+    int object, variation;
+    Vec at, scale;
+    int turns; /* or -1 */
+    Quat quat;
+} Placement;
+
+typedef struct {
+    int object, actor;
+    Vec at, scale;
+    double radius; /* of a pickup */
+} Thing;
+
+typedef struct {
+    int source; /* the key of the warp table */
+    Vec at;
+    double yaw;
+} Warp;
+
+typedef struct {
+    int info, flags, corner[3], neighbour[3];
+} Walked;
+
+typedef struct {
+    BytesList parts, infos;
+    Vec *points;
+    size_t point_count;
+    Walked *triangles;
+    size_t triangle_count;
+    struct {
+        Placement *items;
+        size_t count, room;
+    } placements;
+    struct {
+        Thing *items;
+        size_t count, room;
+    } instances, pickups;
+    Json *source;
+} Level;
+
+/* A box seen from above. */
+typedef struct {
+    double low_x, low_z, high_x, high_z;
+} Box;
+
+/* The rows of a table in byte planes. An empty one is eight zero bytes. A table may keep 4 more bytes. */
+[[nodiscard]] Level level_read(const Source *source, size_t archive);
+typedef struct {
+    Warp *items;
+    size_t count, room;
+    Json *source;
+} Warps;
+/* The warps that lead into an archive, in source units. */
+[[nodiscard]] Warps warps_read(const Source *source, size_t archive);
+
+/* The triangle batches of one scenery object. */
+typedef struct {
+    int texture; /* or -1 */
+    int flags;
+    double scale[2]; /* texels for one unit of the stored coordinates, before the image size */
+    N64Vertices vertices;
+    Vec *normals;
+    Faces faces;
+    Tint tint;
+} SceneBatch;
+
+typedef struct {
+    SceneBatch *items;
+    size_t count;
+    Json *source;
+    bool read;
+} SceneObject;
+
+typedef struct {
+    Skin skin;
+    Texture texture;
+    const char **paths;
+    bool variations, cutout;
+    Json *source;
+} SceneTexture;
+
+/* The objects and textures that the levels of one pack share. Each is read once. */
+typedef struct {
+    Pack *pack;
+    Spans objects, pictures;
+    SceneObject *read; /* by the number of the object */
+    struct {
+        SceneTexture *items;
+        size_t count, room;
+    } textures;
+} Library;
+
+[[nodiscard]] Library library_open(Pack *pack);
+/* The finest detail level of a scenery object, which has one node. An object may draw nothing. */
+[[nodiscard]] const SceneObject *library_object(Library *library, int number);
+[[nodiscard]] const SceneTexture *library_texture(Library *library, const SceneBatch *batch);
+/* A texture of the cartridge as its game draws it. */
+[[nodiscard]] Texture scene_texture(Bytes member, const Tint *tint, bool *variations);
+
+/* The glTF file of placements: one mesh for each source object, one node for each placement, nodes grouped into clusters. objects
+ * gets the numbers of the objects that it draws. */
+[[nodiscard]] Bytes level_model(Library *library, const Placement *const *placements, size_t count, Ints *objects);
+
+/* The triangles of the swimming arena, one byte for each, with the box around them: the largest pool of island 0 and the island
+ * around it. */
+[[nodiscard]] uint8_t *level_pools(const Level *level, Box *box);
+/* The collision file of the chosen triangles, or of all, and the surfaces they number. Surface 0 is dry, the others one for each
+ * water height. */
+[[nodiscard]] Bytes level_collision(const Level *level, const uint8_t *chosen, Json **surfaces);
+
+[[nodiscard]] Fighter turok1_character(Pack *pack);
+void turok1_lights(Pack *pack, const Overlay *overlay);
+
+#endif

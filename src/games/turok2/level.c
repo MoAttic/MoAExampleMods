@@ -1,0 +1,114 @@
+/* The level files of one Turok 2 arena. The scenery and the props of an archive stand in the arena. A door with floor on both sides stands
+ * open and is left out, and one at the end of the walked mesh is shut. Animals, pickups and the player are not drawn. */
+#include "core/number.h"
+#include "games/turok2/turok2.h"
+
+static const double FITTING = 0.9; /* of the scenery rows that draw, at least this share fills its bounds, else the rows are misread */
+static const double SLACK = 13;    /* source units, a step of a byte box and what the rows cut off */
+
+static Matrix matrix_of(const Thing *thing) { return level_placement(thing->at, thing->scale, thing->turn, TUROK2_METRES); }
+
+static void check_rows(const Archive *archive, Cart *cart, const char *id)
+{
+    size_t drawing = 0, fitting = 0;
+    for (size_t i = 0; i < archive->scenery.count; i++) {
+        const Thing *thing = &archive->scenery.items[i];
+        const Batches *batches = &cart_model(cart, thing->object)->batches;
+        Matrix matrix = matrix_of(thing);
+        drawing += batches->count > 0;
+        fitting += level_fits(&matrix, thing->bounds, SLACK, batches, TUROK2_METRES);
+    }
+    NEED((double)fitting >= FITTING * (double)drawing, "%s: only %zu of %zu scenery rows fill their bounds", id, fitting, drawing);
+}
+
+/* The object where it stands, with the batches that can be drawn. */
+static PlacedObject placed_of(Cart *cart, const Thing *thing)
+{
+    PlacedObject out = {.object = thing->object, .matrix = matrix_of(thing)};
+    const Batches *batches = &cart_model(cart, thing->object)->batches;
+    for (size_t i = 0; i < batches->count; i++) {
+        if (level_picture_add(&cart->pictures, &batches->items[i])) {
+            PUSH(&out.batches, batches->items[i]);
+        }
+    }
+    return out;
+}
+
+/* Everything that the arena draws. */
+static PlacedObjects stand(const Archive *archive, Cart *cart, const Triangles *floors)
+{
+    PlacedObjects out = {0};
+    for (size_t i = 0; i < archive->scenery.count + archive->instances.count; i++) {
+        bool still = i < archive->scenery.count;
+        const Thing *thing = still ? &archive->scenery.items[i] : &archive->instances.items[i - archive->scenery.count];
+        uint32_t kind = still ? ACTOR_PROP : cart_actor(cart, thing->actor);
+        if (kind != ACTOR_PROP && (kind != ACTOR_DOOR || !cart_model(cart, thing->object)->batches.count)) {
+            continue;
+        }
+        PlacedObject placed = placed_of(cart, thing);
+        if (placed.batches.count && (kind != ACTOR_DOOR || !ground_leads_on(&placed, floors))) {
+            PUSH(&out, placed);
+        }
+    }
+    return out;
+}
+
+static Json *place(const Thing *thing) { return rounded_vec(level_metres(thing->at, TUROK2_METRES)); }
+
+static Json *level_document(const ArenaRow *row, const char *base, const Archive *archive, const Cart *cart, Json *surfaces)
+{
+    Json *starts = json_list(), *instances = json_list(), *pickups = json_list();
+    for (size_t i = 0; i < archive->instances.count; i++) {
+        const Thing *thing = &archive->instances.items[i];
+        const double *scale = thing->scale.v;
+        if (cart_actor(cart, thing->actor) == ACTOR_PLAYER) {
+            json_push(starts, JSON_NEW({"source", json_int((int64_t)i)}, {"position", place(thing)},
+                                       {"yaw", json_float(level_heading(thing->yaw))}));
+        }
+        Json *size = json_floats((double[]){rounded(scale[0], 5), rounded(scale[1], 5), rounded(scale[2], 5)}, 3);
+        json_push(instances, JSON_NEW({"object", json_int(thing->object)}, {"actor", json_int(thing->actor)},
+                                      {"position", place(thing)}, {"scale", size}));
+    }
+    for (size_t i = 0; i < archive->pickups.count; i++) {
+        const Thing *thing = &archive->pickups.items[i];
+        json_push(pickups, JSON_NEW({"object", json_int(thing->object)}, {"actor", json_int(thing->actor)},
+                                    {"position", place(thing)}, {"radius", json_float(rounded(thing->radius * TUROK2_METRES, 4))}));
+    }
+    return JSON_NEW({"schema", json_text("motech.level/1")}, {"name", json_text(row->id)},
+                    {"geometry", json_text(text("%s/level.glb", base))}, {"collision", json_text(text("%s/collision.bin", base))},
+                    {"surfaces", surfaces}, {"starts", starts}, {"instances", instances}, {"pickups", pickups});
+}
+
+void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arenas)
+{
+    Archive archive = turok2_archive(pack->source, row->archive);
+    NEED(!strcmp(archive.name, row->name), "level %zu is named %s and not %s", row->archive, archive.name, row->name);
+    check_rows(&archive, cart, row->id);
+    Things players = {0};
+    for (size_t i = 0; i < archive.instances.count; i++) {
+        if (cart_actor(cart, archive.instances.items[i].actor) == ACTOR_PLAYER) {
+            PUSH(&players, archive.instances.items[i]);
+        }
+    }
+    Json *surfaces, *sources = json_list(), *own = json_list();
+    Triangles solid = ground_walked(&archive, &players, &surfaces);
+    PlacedObjects placed = stand(&archive, cart, &solid);
+    ground_add_walls(&solid, &placed, &cart->pictures);
+    Ints objects = {0};
+    for (size_t i = 0; i < placed.count; i++) {
+        PUSH(&objects, placed.items[i].object);
+    }
+    ints_unique(&objects);
+    json_push(own, archive.source);
+    json_push(own, cart->actor_source);
+    json_push(sources, archive.source);
+    json_push(sources, cart->actor_source);
+    for (size_t i = 0; i < objects.count; i++) {
+        json_push(sources, cart_model(cart, objects.items[i])->source);
+    }
+    const char *base = text("levels/%s/%s", pack->id, row->id), *path = text("%s/level.json", base);
+    pack_add(pack, text("%s/level.glb", base), level_glb(&placed, &cart->pictures), sources);
+    pack_add(pack, text("%s/collision.bin", base), collision_write_triangles(&solid), sources);
+    pack_add(pack, path, json_write(level_document(row, base, &archive, cart, surfaces), false), own);
+    PUSH(arenas, (Arena){.id = row->id, .title = row->title, .level = path});
+}

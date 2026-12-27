@@ -1,0 +1,80 @@
+/* Writes the pack files of one skinned figure: model, rig, clips, ragdoll, textures and icon.
+ *
+ * A reader gives the figure in the units of its source, z up and facing -y. The files are in metres, y up and facing +z, so every
+ * vector turns by (x, y, z) to (x, z, -y). Each vertex follows one joint.
+ *
+ * clips.bin holds MTCL, version, joint count and clip count as four 32 bit little endian words. Then comes each clip: for each
+ * frame, for each joint, seven 32 bit floats: position x, y, z and rotation x, y, z, w in the space of the parent. clips.json
+ * gives the byte offset of each clip. */
+#ifndef CORE_SKIN_H
+#define CORE_SKIN_H
+
+#include "core/catalog.h"
+#include "core/n64gfx.h"
+
+enum { CLIP_RATE = 30 };
+
+/* The names that a clip can have, in the order of a file. */
+extern const char *const CLIP_NAMES[13];
+[[nodiscard]] bool clip_loops(const char *name);
+
+/* One bone of the ragdoll. The bone it hangs on is the nearest joint above it that is a bone too. */
+typedef struct {
+    const char *joint;
+    double mass, swing, twist, strength;
+    bool hinge;
+} Body;
+
+typedef struct {
+    int number;
+    Texture picture;
+} FigureTexture;
+
+typedef struct {
+    const char *name;
+    int source;
+    Poses frames;
+} FigureClip;
+
+typedef struct {
+    const char *id, *title;
+    double metres; /* for one unit of the source */
+    const char *const *joints;
+    const int *parents; /* -1 for a root, else a lower number */
+    size_t joint_count;
+    Batches batches;
+    const FigureTexture *textures; /* sorted by number */
+    size_t texture_count;
+    FigureClip *clips;
+    size_t clip_count;
+    const char *hand, *head, *chest; /* hand is the joint that holds the weapon */
+    const char *const *upper, *const *lower;
+    size_t upper_count, lower_count;
+    const Body *bodies;
+    size_t body_count;
+    const Place *rest;     /* the bind pose of the source. NULL takes the first frame of the idle clip */
+    bool fraction_uvs;     /* the source counts texture places in fractions of the picture and not in texels */
+    const char *stray;     /* a joint whose pivot lies away from its limb, or NULL */
+    const char *twin;      /* the joint of the other side that shows where the stray one belongs */
+    const char *shoulder;  /* the side whose upper arm ring stays on the torso, r or l, or NULL */
+} Figure;
+
+/* Adds the files of the figure to the pack and answers its entry for pack.json. */
+[[nodiscard]] Fighter figure_write(Pack *pack, Figure *figure, Json *sources);
+
+/* The height of the lowest vertex of a figure with a rest pose, in metres. */
+[[nodiscard]] double figure_lowest(const Figure *figure);
+
+/* The column major matrices that take a vertex of the model into the space of each joint. */
+[[nodiscard]] Doubles inverse_binds(const Place *bind, size_t count);
+/* The index of a joint, which has to be there. */
+[[nodiscard]] int joint_index(const char *const *names, size_t count, const char *name);
+
+/* The bones that the figures of the cartridges share. weight scales nothing: each row holds its own mass. */
+typedef struct {
+    double pelvis, chest, head, upper_arm, forearm, hand, thigh, shin, foot;
+} Masses;
+enum { BODY_COUNT = 15 };
+[[nodiscard]] const Body *human_bodies(const Masses *masses);
+
+#endif

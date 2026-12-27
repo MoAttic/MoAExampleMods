@@ -1,0 +1,20 @@
+{"type": "object", "additionalProperties": false, "required": ["timing", "hold", "clips", "adjust"], "properties": {
+ "timing": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+  "required": ["clip", "trim", "speed", "close"], "properties": {
+  "clip": {"$ref": "clip"}, "speed": {"type": "number", "minimum": 0.05, "maximum": 20},
+  "trim": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0}},
+  "close": {"type": "integer", "minimum": 0, "maximum": 240}}}},
+ "hold": {"type": "object", "additionalProperties": false,
+  "required": ["keep", "grip", "foregrip", "bend", "fingers", "blade", "carried"], "properties": {
+  "keep": {"type": "array", "items": {"$ref": "clip"}}, "blade": {"type": "number"},
+  "carried": {"type": "string", "enum": ["hand", "forearm"]},
+  "fingers": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "vec3"}},
+  "grip": {"$ref": "vec3"}, "foregrip": {"$ref": "vec3"}, "bend": {"$ref": "vec3"}}},
+ "clips": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false,
+  "required": ["name", "over", "frames", "plant", "joints"], "properties": {
+  "name": {"$ref": "clip"}, "over": {"$ref": "clip"}, "frames": {"type": "integer", "minimum": 1},
+  "backward": {"type": "boolean"}, "still": {"type": "boolean"}, "plant": {"type": "array", "items": {"$ref": "id"}},
+  "joints": {"$ref": "joint_keys"}}}},
+ "adjust": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["clip", "joints"],
+  "properties": {"clip": {"$ref": "clip"}, "joints": {"$ref": "joint_keys"}}}}
+}}

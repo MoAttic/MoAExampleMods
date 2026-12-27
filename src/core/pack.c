@@ -1,0 +1,237 @@
+#include "core/pack.h"
+
+#include <stdlib.h>
+
+#include "core/assets.h"
+#include "core/catalog.h"
+#include "core/schema.h"
+#include "core/sha256.h"
+
+/* Folder, pack id, then the file. The game masks a mod that holds a file of another one, so every path carries the pack id. */
+static const char PATH[] = "[a-z]+/[a-z0-9][a-z0-9_-]{0,63}(/[a-z0-9_-]([a-z0-9_.-]*[a-z0-9_-])?)+";
+
+/* The folders and endings that the game reads, with its size limits in MiB. */
+static const struct {
+    const char *folder, *ending;
+    size_t limit;
+} LAYOUT[] = {
+    {"images", ".png", 32}, {"images", ".txt", 1},  {"textures", ".png", 32}, {"textures", ".txt", 1}, {"data", ".json", 8},
+    {"data", ".txt", 1},    {"data", ".bin", 32},   {"data", ".cfg", 1},      {"levels", ".json", 8},  {"levels", ".bin", 32},
+    {"levels", ".glb", 64}, {"audio", ".wav", 64},  {"audio", ".mid", 4},     {"fonts", ".png", 32},   {"music", ".mid", 4},
+    {"models", ".glb", 64},
+};
+
+Pack pack_new(const char *id, const Source *source, const char *converter, const char *version)
+{
+    return (Pack){.id = id, .source = source, .converter = converter, .version = version, .overlays = json_list()};
+}
+
+PackFile *pack_find(const Pack *pack, const char *path)
+{
+    for (size_t i = 0; i < pack->count; i++) {
+        if (!strcmp(pack->items[i].path, path)) {
+            return &pack->items[i];
+        }
+    }
+    return nullptr;
+}
+
+Bytes pack_bytes(const Pack *pack, const char *path)
+{
+    const PackFile *file = pack_find(pack, path);
+    NEED(file, "the pack holds no %s", path);
+    return file->data;
+}
+
+Json *pack_json(const Pack *pack, const char *path) { return json_read(pack_bytes(pack, path), path); }
+
+static bool ends(const char *value, const char *ending)
+{
+    size_t size = strlen(value), tail = strlen(ending);
+    return size >= tail && !strcmp(value + size - tail, ending);
+}
+
+static size_t size_limit(const Pack *pack, const char *path)
+{
+    const char *owner = strchr(path, '/');
+    if (!owner || strlen(path) > 255 || !pattern_fits(PATH, path) || strncmp(owner + 1, pack->id, strlen(pack->id)) ||
+        owner[1 + strlen(pack->id)] != '/') {
+        return 0;
+    }
+    for (size_t i = 0; i < COUNT(LAYOUT); i++) {
+        size_t size = strlen(LAYOUT[i].folder);
+        if ((size_t)(owner - path) == size && !strncmp(path, LAYOUT[i].folder, size) && ends(path, LAYOUT[i].ending)) {
+            return LAYOUT[i].limit << 20;
+        }
+    }
+    return 0;
+}
+
+void pack_add(Pack *pack, const char *path, Bytes data, Json *sources)
+{
+    size_t limit = size_limit(pack, path);
+    NEED(limit, "%s: the game reads no such path, or it is not under the pack id %s", path, pack->id);
+    NEED(!pack->finished && !pack_find(pack, path), "%s: the file exists or the pack is finished", path);
+    NEED(data.size && data.size <= limit && sources->count, "%s: the file is empty, too large or has no source", path);
+    if (ends(path, ".json")) {
+        schema_check_file(path, data);
+    }
+    PUSH(pack, (PackFile){path, data, sources});
+}
+
+void pack_add_from(Pack *pack, const char *path, Bytes data, Json *row)
+{
+    Json *sources = json_list();
+    json_push(sources, row);
+    pack_add(pack, path, data, sources);
+}
+
+void pack_share(Pack *pack, const char *path, Bytes data, Json *sources)
+{
+    const PackFile *held = pack_find(pack, path);
+    if (!held || !same_bytes(held->data, data)) {
+        pack_add(pack, path, data, sources);
+    }
+}
+
+Json *pack_take(Pack *pack, const char *path)
+{
+    PackFile *file = pack_find(pack, path);
+    if (!file) {
+        return json_list();
+    }
+    Json *sources = file->sources;
+    pack->count--;
+    memmove(file, file + 1, (size_t)(pack->items + pack->count - file) * sizeof *file);
+    return sources;
+}
+
+/* The lines of overlay.json. Each file is listed once and each listed file is unchanged. */
+static const Json *read_index(const char *id, size_t *found)
+{
+    const char *folder = text("overlays/%s/", id), *path = text("%soverlay.json", folder);
+    const Json *index = asset_json(path);
+    schema_check(index, schema_load("overlay"), id);
+    NEED(!strcmp(json_get_text(index, "pack"), id), "%s names another pack", path);
+    const Json *files = json_get(index, "files");
+    size_t held = 0;
+    for (size_t i = 0; i < assets()->count; i++) {
+        const char *name = assets()->items[i].name;
+        if (strncmp(name, folder, strlen(folder)) || !strcmp(name, path)) {
+            continue;
+        }
+        size_t listed = 0;
+        for (size_t k = 0; k < files->count; k++) {
+            listed += !strcmp(json_get_text(files->items[k], "file"), name + strlen(folder));
+        }
+        NEED(listed == 1, "%s lists %s %zu times and not once", path, name, listed);
+        held++;
+    }
+    *found = held;
+    return files;
+}
+
+void pack_apply_overlays(Pack *pack, const Handler *handlers, size_t count)
+{
+    size_t held;
+    const Json *files = read_index(pack->id, &held);
+    NEED(files->count == held, "the overlays of %s list a file that is not there", pack->id);
+    for (size_t i = 0; i < files->count; i++) {
+        const Json *entry = files->items[i], *base = json_get(entry, "base");
+        const char *file = json_get_text(entry, "file"), *kind = json_get_text(entry, "kind");
+        const char *path = text("overlays/%s/%s", pack->id, file), *digest = json_get_text(entry, "sha256");
+        Overlay overlay = {.file = file, .to = json_get_text(entry, "to"), .base = json_get_text(base, "path"),
+                           .data = asset(path), .row = JSON_NEW({"overlay", json_text(path)})};
+        NEED(!strcmp(sha256_text(overlay.data), digest), "%s: the overlay changed after it was listed", file);
+        const PackFile *under = pack_find(pack, overlay.base);
+        const char *have = !strcmp(overlay.base, "source") ? pack->source->sha256
+                                                           : sha256_text(under ? under->data : (Bytes){0});
+        const char *want = json_get_text(base, "sha256");
+        NEED(!strcmp(have, want), "%s: made for %s %s, and this one is %s", file, overlay.base, want, have);
+        const char *target = strrchr(overlay.to, '/') + 1;
+        const Handler *handler = nullptr;
+        for (size_t k = 0; k < count; k++) {
+            if (!strcmp(handlers[k].kind, kind) && (!handlers[k].target || !strcmp(handlers[k].target, target))) {
+                handler = &handlers[k];
+            }
+        }
+        if (!strcmp(kind, "place")) {
+            pack_add_from(pack, overlay.to, overlay.data, overlay.row);
+        } else {
+            NEED(handler, "%s: no handler applies the kind %s to %s", file, kind, target);
+            handler->apply(pack, &overlay);
+        }
+        json_push(pack->overlays, JSON_NEW({"path", json_text(path)}, {"sha256", json_text(digest)}));
+    }
+}
+
+static int by_path(const void *a, const void *b)
+{
+    const PackFile *x = a, *y = b;
+    return strcmp(x->path, y->path);
+}
+
+static PackFile *sorted(const Pack *pack)
+{
+    PackFile *out = mem(pack->count, sizeof *out);
+    memcpy(out, pack->items, pack->count * sizeof *out);
+    qsort(out, pack->count, sizeof *out, by_path);
+    return out;
+}
+
+void pack_finish(Pack *pack)
+{
+    NEED(pack->count, "the pack holds no file");
+    const PackFile *files = sorted(pack);
+    Json *listed = json_object_of(nullptr, 0);
+    Sha256 tree;
+    sha256_start(&tree);
+    for (size_t i = 0; i < pack->count; i++) {
+        const PackFile *file = &files[i];
+        if (ends(file->path, ".json")) {
+            schema_check_file(file->path, file->data); /* an overlay may have rewritten it after it was added */
+        }
+        Sha256 hash;
+        uint8_t digest[32];
+        sha256_start(&hash);
+        sha256_add(&hash, file->data.data, file->data.size);
+        sha256_end(&hash, digest);
+        sha256_add(&tree, file->path, strlen(file->path) + 1);
+        sha256_add(&tree, digest, sizeof digest);
+        json_set(listed, file->path, JSON_NEW({"sha256", json_text(hex_text(digest))}, {"sources", file->sources}));
+    }
+    uint8_t digest[32];
+    sha256_end(&tree, digest);
+    Json *manifest = JSON_NEW(
+        {"schema", json_text("modinstaller.extract-manifest/1")},
+        {"converter", JSON_NEW({"name", json_text(pack->converter)}, {"version", json_text(pack->version)})},
+        {"source", pack->source->identity}, {"overlays", pack->overlays}, {"output_sha256", json_text(hex_text(digest))},
+        {"files", listed});
+    pack_add_from(pack, text("data/%s/extract-manifest.json", pack->id), json_write(manifest, false),
+                  JSON_NEW({"made", json_text("manifest")}));
+    pack->finished = true;
+}
+
+Bytes pack_archive(const Pack *pack)
+{
+    NEED(pack->finished, "the pack is not finished");
+    const PackFile *files = sorted(pack);
+    ZipFiles out = {0};
+    for (size_t i = 0; i < pack->count; i++) {
+        PUSH(&out, (ZipFile){files[i].path, files[i].data});
+    }
+    return zip_write(&out);
+}
+
+Bytes pack_build(const Converter *converter, const char *source_path)
+{
+    Source source = converter->read(source_path);
+    NEED(text_index(converter->sources, converter->source_count, source.sha256) >= 0,
+         "%s has no proof for a source with SHA-256 %s", converter->id, source.sha256);
+    Pack pack = pack_new(converter->id, &source, converter->id, converter->version);
+    converter->convert(&pack);
+    pack_apply_overlays(&pack, converter->handlers, converter->handler_count);
+    catalog_check(&pack);
+    pack_finish(&pack);
+    return pack_archive(&pack);
+}

@@ -1,0 +1,43 @@
+/* Bakes the navmesh of an arena on the machine of the author. The installer only reads the result. */
+#ifndef BAKE_BAKE_H
+#define BAKE_BAKE_H
+
+#include "core/collision.h"
+#include "core/json.h"
+#include "core/navmesh.h"
+
+/* All lengths are metres, and the slope is in degrees. */
+typedef struct {
+    double cell, cell_height, radius, height, climb, slope, jump, drop, swim_depth;
+} BakeSettings;
+
+typedef struct {
+    NavLink *items;
+    size_t count, room;
+} NavLinks;
+
+/* A lift of the level: its two stops, and its deck where it rests. */
+typedef struct {
+    Vec stops[2];
+    Triangles deck;
+} BakeLift;
+
+/* Each triangle with its area as its surface: 0 wall, 1 walk, 2 swim. Every wet triangle gets the water surface over its part below the
+ * swim line, so a wall under water leaves no slot in it. Floor there becomes bed that nobody walks, and a wall stays whole. The swim depth
+ * is under the climb, so shallow floor and water surface join by themselves. only marks the faces that count, or is NULL for all. */
+[[nodiscard]] Triangles bake_areas(const Soup *soup, const uint8_t *only, const Json *surfaces, const BakeSettings *settings);
+/* The triangles of one area, or with 0 the walls. */
+[[nodiscard]] Triangles bake_walls(const Triangles *areas);
+/* Shore links between open edges of water and floor, jumps and drops between separate floors, and dives between separate water surfaces,
+ * of different height or parted by something that hangs down to the water. */
+[[nodiscard]] NavLinks bake_links(const NavMesh *mesh, const Triangles *walls, const BakeSettings *settings);
+/* The link of a lift. A stop is the middle of the deck, which is no floor of the navmesh, so each end is the nearest floor beside the deck
+ * at the height of that stop. */
+[[nodiscard]] NavLink bake_lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings);
+
+/* Refuses an arena with a place that a fighter falls to and never leaves, unless a kill box covers it, or with a kill box that touches a
+ * normal place. areas is the whole collision with its areas. Answers how many landings lie in kill boxes. */
+[[nodiscard]] size_t bake_check_falls(const NavMesh *mesh, const Triangles *areas, const BakeLift *lifts, size_t lift_count,
+                                      const Json *spawns, const Json *waypoints, const BakeSettings *settings);
+
+#endif
