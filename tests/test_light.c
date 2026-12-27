@@ -165,7 +165,7 @@ static Baked bake(const Source *source, Vec lamp, double radius)
 static double shows(const Baked *baked, size_t part, double along, double across)
 {
     /* The triangles of a part are 0 1 2 and 0 2 3. The four corners span a rectangle, so three of them place it. */
-    size_t first = 12 + 8 * 6 * part;
+    size_t first = 12 + (size_t)8 * 6 * part;
     double origin[2], side[2], other[2];
     for (size_t k = 0; k < 2; k++) {
         origin[k] = le_float(baked->corners, first + 4 * k);
@@ -197,8 +197,8 @@ static void the_shadow_of_a_ramp_runs_on_under_its_landing(void)
     Baked baked = bake(&source, (Vec){{9.5, 12, 8}}, 0.05);
     double beside = floor_at(&baked, 3, 8);
     CHECK(beside > 0.2);
-    for (double z = 1.5; z < 12.5; z += 0.1) { /* from the landing over the crease to the foot */
-        CHECK(floor_at(&baked, 9.3, z) < 0.35 * beside);
+    for (int i = 0; i < 110; i++) { /* from the landing over the crease to the foot */
+        CHECK(floor_at(&baked, 9.3, 1.5 + 0.1 * i) < 0.35 * beside);
     }
     CHECK(floor_at(&baked, 3.5, 15.5) > 0.5 * beside); /* the lift throws none */
 }
@@ -225,7 +225,8 @@ static void a_ramp_and_its_landing_meet_in_the_light_of_their_slopes(void)
     Source source = made_source();
     Vec lamp = {{9.5, 12, 8}};
     Baked baked = bake(&source, lamp, 0.05);
-    for (double part = 0.1; part < 0.95; part += 0.1) {
+    for (int i = 1; i < 10; i++) {
+        double part = i / 10.0;
         /* The crease has one place and two normals, so its light differs by the two cosines alone. */
         double ramp = shows(&baked, SLOPE, 0, part), landing = shows(&baked, LANDING, 1, part);
         Vec way = vec_minus(lamp, (Vec){{RAMP[0] + part * (RAMP[1] - RAMP[0]), HIGH, RAMP[2]}}), slope = {{0, 8 / sqrt(80), 4 / sqrt(80)}};

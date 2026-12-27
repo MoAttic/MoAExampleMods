@@ -78,7 +78,7 @@ static void read_meshes(Scene *scene, const Json *document, Bytes blob)
             append(&normals, &normal);
             append(&coordinates, &uv);
             for (size_t i = 0; i < faces.count; i++) {
-                NEED(faces.items[i] < (double)(at.count / 3), "a triangle of the level names no vertex");
+                NEED((size_t)faces.items[i] < at.count / 3, "a triangle of the level names no vertex");
                 PUSH(&indices, (int)(base + (size_t)faces.items[i]));
                 if (i % 3 == 2) {
                     PUSH(&materials, (int)json_get_int(primitive, "material"));

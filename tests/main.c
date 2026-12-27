@@ -13,8 +13,9 @@ Bytes made_cartridge(size_t size)
     for (size_t i = 0; i < size; i++) {
         out[i] = (uint8_t)i;
     }
-    memcpy(out, "\x80\x37\x12\x40", 4);
-    memcpy(out + 0x3B, "NTST\2", 5);
+    static const uint8_t mark[] = {0x80, 0x37, 0x12, 0x40}, code[] = {'N', 'T', 'S', 'T', 2};
+    memcpy(out, mark, sizeof mark);
+    memcpy(out + 0x3B, code, sizeof code);
     return (Bytes){out, size};
 }
 

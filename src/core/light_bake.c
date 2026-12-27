@@ -242,7 +242,7 @@ static void make_charts(Bake *bake)
         x += chart->size[0];
         row = chart->size[1] > row ? chart->size[1] : row;
     }
-    bake->height = (size_t)(y + row);
+    bake->height = (size_t)y + (size_t)row;
     NEED(bake->height <= HIGHEST, "the light image would be %zu texels high", bake->height);
 }
 
@@ -401,7 +401,7 @@ static size_t chart_texel(const Chart *chart, int x, int y)
 /* The light of the lamps on every texel. */
 static double *direct_light(const Bake *bake)
 {
-    double *out = mem(3 * WIDTH * bake->height, sizeof *out);
+    double *out = mem((size_t)3 * WIDTH * bake->height, sizeof *out);
     for (size_t i = 0; i < bake->chart_count; i++) {
         const Chart *chart = &bake->charts[i];
         Vec flat = vec_cross(chart->axes[0], chart->axes[1]);
@@ -512,8 +512,8 @@ static const double *all_light(const Bake *bake)
 {
     const Settings *settings = bake->settings;
     const double *lamps = direct_light(bake), *light = lamps;
-    size_t size = 3 * WIDTH * bake->height;
-    Gathered **gathered = mem(bake->chart_count, sizeof *gathered);
+    size_t size = (size_t)3 * WIDTH * bake->height;
+    Gathered **gathered = (Gathered **)mem(bake->chart_count, sizeof *gathered);
     size_t *counts = mem(bake->chart_count, sizeof *counts);
     for (size_t i = 0; i < bake->chart_count; i++) {
         const Chart *chart = &bake->charts[i];
@@ -647,8 +647,8 @@ static Measured measure(const Bake *bake, const double *light, const Json *rig)
 static Bytes light_image(const Bake *bake, const double *light, double exposure)
 {
     uint8_t *pixels = mem(WIDTH * bake->height, 4);
-    for (size_t i = 0; i < 4 * WIDTH * bake->height; i++) {
-        pixels[i] = i % 4 == 3 ? 255 : (uint8_t)(255 * pow(shoulder(exposure * light[i / 4 * 3 + i % 4]), 0.5) + 0.5);
+    for (size_t i = 0; i < (size_t)4 * WIDTH * bake->height; i++) {
+        pixels[i] = i % 4 == 3 ? 255 : (uint8_t)lround(255 * pow(shoulder(exposure * light[i / 4 * 3 + i % 4]), 0.5));
     }
     return png_write(WIDTH, bake->height, pixels);
 }
@@ -677,7 +677,7 @@ static Lamp *read_lamps(const Json *look, const Json *rigs, size_t *count)
     *count = 0;
     for (size_t i = 0; i < lights->count; i++) {
         const Json *light = lights->items[i];
-        if (strcmp(json_get_text(light, "type"), "point") || !json_get(light, "shadow")->truth) {
+        if (strcmp(json_get_text(light, "type"), "point") != 0 || !json_get(light, "shadow")->truth) {
             continue;
         }
         NEED(*count < strengths->count, "the level has more lamps than the bake gives intensities");
