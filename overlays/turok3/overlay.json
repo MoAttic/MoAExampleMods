@@ -48,7 +48,7 @@
   },
   {
    "file": "lights/c2.json",
-   "sha256": "569da90b29332b2548efacf078aabcd660629d69befc6815a16d72a7e44bd228",
+   "sha256": "e4f32b9112a6a7b824e590e101ddb82faabe071eb648a63efa44c8621af4f62e",
    "kind": "seeded",
    "to": "levels/turok3/c2/lights.json",
    "base": {"path": "levels/turok3/c2/level.glb", "sha256": "fc9229bcfbaec073cba87b870613d62ca7a8c3fe35f70ee5cc8499c3bf3ea619"}

@@ -2,10 +2,10 @@
  "archive": 18,
  "region": 0,
  "dynamic": {
-  "ambient": [0.12, 0.13, 0.15],
-  "sun": {"color": [0.92, 0.95, 1.0], "intensity": 0.12, "direction": [0.45, -0.8, 0.4]},
-  "fill": {"color": [1.0, 0.62, 0.4], "intensity": 0.05, "direction": [-0.7, -0.35, -0.6]},
-  "lamps": {"color": [1.0, 0.86, 0.68], "intensity": 0.5, "range": 9.0, "shadow": true, "at": [
+  "ambient": [0.2, 0.22, 0.26],
+  "sun": {"color": [0.92, 0.95, 1.0], "intensity": 0.55, "direction": [0.45, -0.8, 0.4]},
+  "fill": {"color": [1.0, 0.62, 0.4], "intensity": 0.2, "direction": [-0.7, -0.35, -0.6]},
+  "lamps": {"color": [1.0, 0.86, 0.68], "intensity": 1.1, "range": 24.0, "shadow": true, "at": [
    {"list": "nav", "number": 1, "move": [-6.4, 4.8, 6.6]},
    {"list": "instances", "number": 10, "move": [9.5, 4.8, 19.4]},
    {"list": "nav", "number": 0, "move": [-0.6, 4.8, 4.4]},

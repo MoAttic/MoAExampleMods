@@ -54,6 +54,9 @@ bake reads `light_scene.bin` and `light_scene.json`: triangles, instances, mater
 tracing renderer needs. It writes `<level>_lightmap.png` and `lightmap.bin`, the place of each corner in it. A person sets
 the lamps. The exposure comes from the light of the cartridge, so a dark level stays dark.
 
+The game lights a pack arena by `lights.json` and does not read this bake yet. The live rig of a level must therefore
+light it on its own, with or without a bake.
+
 ## Rules for a converter
 
 - Take every byte range through `Source.span`, so the manifest shows where each file came from.

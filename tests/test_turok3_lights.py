@@ -1,7 +1,9 @@
 """The light handler of the third game on records built in code."""
 
+import json
 import struct
 import unittest
+from pathlib import Path
 
 from core import SourceError
 from games import turok3
@@ -10,6 +12,18 @@ from games.turok3 import lights
 REGION = struct.pack(">4s4sII4f", b"\x80\x40\xc0\xff", b"\x10\x20\x30\x7f", 999, 990, 4000, 60, 2000, 40) + bytes(104)
 # The ambient twice, the light twice and the direction towards it, each in four bytes.
 BLOCK = b"\x40\x40\x40\x00" * 2 + b"\xff\xff\xff\x00" * 2 + struct.pack(">3bx4x", -10, 20, -30)
+
+
+class LiveRig(unittest.TestCase):
+    def test_the_live_rig_lights_a_floor_without_the_bake(self) -> None:
+        """The game reads lights.json alone, so a rig that waits for its bake leaves the arena dark."""
+        path = Path(__file__).parents[1] / "overlays/turok3/lights/c2.json"
+        rig = json.loads(path.read_bytes())["dynamic"]
+        sun = rig["sun"]
+        x, y, z = sun["direction"]
+        facing = -y / (x * x + y * y + z * z) ** 0.5
+        floor = [a + facing * sun["intensity"] * c for a, c in zip(rig["ambient"], sun["color"], strict=True)]
+        self.assertGreater(min(floor), 0.5)
 
 
 class Authentic(unittest.TestCase):
