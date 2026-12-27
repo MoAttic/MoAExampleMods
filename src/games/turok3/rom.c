@@ -13,6 +13,7 @@ enum {
     ACTORS_END = 0x017041DC,
     HIDDEN = 0x1000, /* the flag of an actor that the game leaves out when it lists what to draw. Level makers stretched crates and beams
                         into walls that a player can not see */
+    VARIATION = 22,  /* the variation byte of an actor, one word further than in Turok 2 */
     TICKS = 15,      /* actor times are counted in fifteenths of a second */
     REGION = 136,    /* bytes of a region record */
 };
@@ -104,6 +105,8 @@ Actor actor_at(const Actors *actors, int number)
     }
     return out;
 }
+
+int actor_variation(const Actors *actors, int number) { return n64_variation(member(&actors->records, (size_t)number), VARIATION); }
 
 static Triangles read_solid(Bytes part, int object)
 {

@@ -8,7 +8,7 @@
 
 #include "games/turok2/turok2.h"
 
-enum { PARTS = 9, ACTORS_START = 0x0171BB84, ACTORS_END = 0x0171F88C, NEGATIVE_X = 16, NEGATIVE_Z = 32 };
+enum { PARTS = 9, ACTORS_START = 0x0171BB84, ACTORS_END = 0x0171F88C, NEGATIVE_X = 16, NEGATIVE_Z = 32, VARIATION = 18 };
 static const double FIXED = 0.029296875; /* source units for one step of a vertex of the walked mesh */
 static const double GRID = 51.2;         /* source units between two places of compact scenery: tiles of 921.6 stand 18 apart */
 
@@ -27,7 +27,8 @@ static Thing compact(Bytes row)
     double scale = be_float(row, 4), x = GRID * u8(row, 25), z = GRID * u8(row, 26);
     unsigned bits = u8(row, 24);
     double half = (bits & 3) * M_PI / 4;
-    Thing out = {.object = (int)be16(row, 8), .scale = {{scale, scale, scale}}, .turn = {{0, sin(half), 0, cos(half)}},
+    Thing out = {.object = (int)be16(row, 8), .actor = (int)be16(row, 14), .scale = {{scale, scale, scale}},
+                 .turn = {{0, sin(half), 0, cos(half)}},
                  .at = {{bits & NEGATIVE_X ? -x : x, 5.12 * be16s(row, 16), bits & NEGATIVE_Z ? -z : z}}};
     for (size_t k = 0; k < 6; k++) {
         out.bounds[k] = 10.24 * s8(row, 18 + (k < 3 ? 2 * k : 2 * (k - 3) + 1));
@@ -37,7 +38,7 @@ static Thing compact(Bytes row)
 
 static Thing placed_free(Bytes row)
 {
-    Thing out = {.object = (int)be16(row, 40), .at = floats_at(row, 4), .scale = floats_at(row, 16)};
+    Thing out = {.object = (int)be16(row, 40), .actor = (int)be16(row, 44), .at = floats_at(row, 4), .scale = floats_at(row, 16)};
     for (size_t k = 0; k < 6; k++) {
         out.bounds[k] = be_half(row, 28 + 2 * k);
     }
@@ -191,6 +192,8 @@ Cart cart_open(Pack *pack)
 }
 
 uint32_t cart_actor(const Cart *cart, int actor) { return be32(member(&cart->actors, (size_t)actor), 0); }
+
+int cart_variation(const Cart *cart, int actor) { return n64_variation(member(&cart->actors, (size_t)actor), VARIATION); }
 
 const ObjectModel *cart_model(Cart *cart, int object)
 {

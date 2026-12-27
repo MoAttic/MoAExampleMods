@@ -83,15 +83,20 @@ typedef struct {
     size_t width, height;
     uint8_t **frames; /* RGBA, rows from the top */
     size_t count;
+    unsigned ticks; /* game frames that each picture shows while a draw runs through them, thirty in a second */
 } Texture;
 
 /* Whether a set of the texture bank holds a grey picture, which only shows in the tints of a batch. */
 [[nodiscard]] bool n64_is_grey(Bytes member);
 /* One set of the texture bank: header, frames, palettes. A grey picture needs tints, and no other takes them. */
 [[nodiscard]] Texture n64_texture(Bytes member, const Tint *tint);
-/* The same for the first layout, where a palette belongs to the frame of its number. A set with one palette shares it, and one
- * frame with several palettes is one picture for each, which are colour variations. */
-[[nodiscard]] Texture n64_paired_texture(Bytes member, const Tint *tint, bool *variations);
+/* The same for the scenery of a level, where a palette belongs to the frame of its number. A set with one palette shares it, and one
+ * frame with several palettes is one picture for each. The pictures alone do not say whether they move: a placement shows one of them
+ * for good or runs through all. */
+[[nodiscard]] Texture n64_paired_texture(Bytes member, const Tint *tint);
+/* What the variation byte of an actor asks its scenery to show: the number of one picture, or RUNS_THROUGH for all of them in turn. */
+enum { RUNS_THROUGH = -1 };
+[[nodiscard]] int n64_variation(Bytes actor, size_t at);
 void n64_rgba(unsigned word, uint8_t out[static 4]);
 /* A pair of grey and alpha in two tints: white takes the first one and black the second. */
 void n64_tinted(unsigned pair, Tint tint, uint8_t out[static 4]);

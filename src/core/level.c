@@ -101,8 +101,9 @@ bool level_picture_add(LevelPictures *pictures, const Batch *batch)
     const Source *source = pictures->pack->source;
     int number = batch->skin.texture;
     Span span = span_at(&pictures->bank, (size_t)number, "texture");
-    Texture texture = n64_texture(cut(source->data, span.start, span.end), batch->skin.tinted ? &batch->skin.tint : nullptr);
-    LevelPicture out = {.skin = batch->skin, .count = texture.count, .width = texture.width, .height = texture.height};
+    Texture texture = n64_paired_texture(cut(source->data, span.start, span.end), batch->skin.tinted ? &batch->skin.tint : nullptr);
+    LevelPicture out = {.skin = batch->skin, .count = texture.count, .width = texture.width, .height = texture.height,
+                        .ticks = texture.ticks};
     size_t pixels = texture.width * texture.height;
     for (size_t f = 0; f < texture.count; f++) {
         out.cutout = out.cutout || has_holes(texture.frames[f], pixels);
@@ -182,7 +183,8 @@ static int64_t material_of(Model *model, const Batch *batch)
                            {"pbrMetallicRoughness", surface});
     if (picture) {
         json_set(entry, "extras", JSON_NEW({"image", json_text(picture->paths[0])},
-                                           {"frames", json_texts(picture->paths, picture->count)},
+                                           {"variations", json_texts(picture->paths, picture->count)},
+                                           {"frame_ticks", json_int(picture->ticks)},
                                            {"mirror_s", json_bool(batch->mirror)}));
         if (picture->cutout) {
             json_set(entry, "alphaMode", json_text("MASK"));
@@ -288,7 +290,8 @@ Bytes level_glb(const PlacedObjects *placed, const LevelPictures *pictures)
     qsort(order, placed->count, sizeof *order, by_place);
     for (size_t i = 0; i < placed->count; i++) {
         const PlacedObject *item = order[i].item;
-        Json *node = JSON_NEW({"mesh", json_int(mesh_of(&model, item))}, {"matrix", matrix_columns(&item->matrix)});
+        Json *node = JSON_NEW({"mesh", json_int(mesh_of(&model, item))}, {"matrix", matrix_columns(&item->matrix)},
+                              {"extras", JSON_NEW({"variation", json_int(item->variation)})});
         Json *number = json_int((int64_t)nodes->count);
         if (item->node) {
             json_set(node, "name", json_text(item->node));

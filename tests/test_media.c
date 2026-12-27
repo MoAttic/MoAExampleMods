@@ -4,6 +4,7 @@
 #include "core/n64audio.h"
 #include "core/n64gfx.h"
 #include "core/n64music.h"
+#include "games/turok2/turok2.h"
 #include "test.h"
 
 static bool same_face(const Face *face, int a, int b, int c)
@@ -67,11 +68,12 @@ static void a_batch_runs_its_commands_over_one_ring(void)
     REFUSED("load 3 of 4", (void)n64_batches(&block, &commands, 2, 3, nullptr));
 }
 
-/* A texture of 2 by 2 pixels. */
+/* A texture of 2 by 2 pixels whose pictures show for three game frames each. */
 static Bytes texture_set(unsigned kind, Bytes texels, Bytes palettes)
 {
     uint8_t *head = mem(4, 1);
     head[0] = (uint8_t)kind;
+    head[1] = 3;
     head[2] = head[3] = 1;
     return SET({head, 4}, texels, palettes);
 }
@@ -92,14 +94,27 @@ static void textures_read_through_their_palettes(void)
     REFUSED("past its palette", (void)n64_texture(texture_set(1, SET({picks, 2}), SET({colours, 2})), nullptr));
 }
 
-static void one_frame_with_two_palettes_is_two_variations(void)
+static void each_picture_of_a_level_takes_its_own_palette(void)
 {
     static const uint8_t picks[] = {0x00, 0x00}, red[] = {0xF8, 0x01}, blue[] = {0x00, 0x3F};
-    bool variations;
-    Texture made = n64_paired_texture(texture_set(1, SET({picks, 2}), SET({red, 2}, {blue, 2})), nullptr, &variations);
-    CHECK(variations && made.count == 2 && made.frames[0][0] == 255 && made.frames[1][2] == 255);
-    Texture still = n64_paired_texture(texture_set(1, SET({picks, 2}, {picks, 2}), SET({red, 2})), nullptr, &variations);
-    CHECK(!variations && still.count == 2 && still.frames[1][0] == 255);
+    Texture one = n64_paired_texture(texture_set(1, SET({picks, 2}), SET({red, 2}, {blue, 2})), nullptr);
+    CHECK(one.count == 2 && one.ticks == 3 && one.frames[0][0] == 255 && one.frames[1][2] == 255);
+    Texture both = n64_paired_texture(texture_set(1, SET({picks, 2}, {picks, 2}), SET({red, 2}, {blue, 2})), nullptr);
+    CHECK(both.count == 2 && both.frames[0][0] == 255 && both.frames[1][0] == 0 && both.frames[1][2] == 255);
+    Texture shared = n64_paired_texture(texture_set(1, SET({picks, 2}, {picks, 2}), SET({red, 2})), nullptr);
+    CHECK(shared.count == 2 && shared.frames[1][0] == 255);
+    REFUSED("3 palettes for 2 frames",
+            (void)n64_paired_texture(texture_set(1, SET({picks, 2}, {picks, 2}), SET({red, 2}, {blue, 2}, {red, 2})), nullptr));
+    static const uint8_t timeless[] = {1, 0, 1, 1};
+    REFUSED("no time", (void)n64_paired_texture(SET({timeless, 4}, SET({picks, 2}), SET({red, 2})), nullptr));
+}
+
+static void an_actor_of_turok_2_says_which_picture_shows(void)
+{
+    Bytes records[] = {made_actor(40, 18, 0), made_actor(40, 18, RUNS_THROUGH), made_actor(40, 18, -2)};
+    Cart cart = {.actors = {records, COUNT(records)}};
+    CHECK(cart_variation(&cart, 0) == 0 && cart_variation(&cart, 1) == RUNS_THROUGH);
+    REFUSED("names the picture -2", (void)cart_variation(&cart, 2));
 }
 
 static void bits_come_low_bit_first(void)
@@ -177,7 +192,8 @@ TestList media_tests(void)
         {"a_full_ring_is_refilled_from_its_oldest_slots", a_full_ring_is_refilled_from_its_oldest_slots},
         {"a_batch_runs_its_commands_over_one_ring", a_batch_runs_its_commands_over_one_ring},
         {"textures_read_through_their_palettes", textures_read_through_their_palettes},
-        {"one_frame_with_two_palettes_is_two_variations", one_frame_with_two_palettes_is_two_variations},
+        {"each_picture_of_a_level_takes_its_own_palette", each_picture_of_a_level_takes_its_own_palette},
+        {"an_actor_of_turok_2_says_which_picture_shows", an_actor_of_turok_2_says_which_picture_shows},
         {"bits_come_low_bit_first", bits_come_low_bit_first},
         {"samples_follow_their_predictor", samples_follow_their_predictor},
         {"a_note_ends_after_its_length", a_note_ends_after_its_length},

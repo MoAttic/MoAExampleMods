@@ -1,12 +1,14 @@
-/* Levels: collision, sight, the navmesh with its seeds, and the poses of a figure. */
+/* Levels: collision, sight, the navmesh with its seeds, the pictures of the scenery and the poses of a figure. */
 #include <math.h>
 
 #include "core/collision.h"
+#include "core/files.h"
 #include "core/hold.h"
 #include "core/level.h"
 #include "core/navmesh.h"
 #include "core/seeds.h"
 #include "core/sight.h"
+#include "games/turok1/turok1.h"
 #include "test.h"
 
 static Triangle flat(double x, double z, double y, int surface)
@@ -161,6 +163,51 @@ static void a_placed_object_turns_z_over(void)
     CHECK(level_heading(0) == 0 && !signbit(level_heading(0)) && fabs(level_heading(32767) + M_PI) < 1e-4);
 }
 
+/* One triangle in the first texture of a bank. */
+static Batch made_batch(void)
+{
+    static Corner corners[] = {{.normal = {{0, 0, 1}}}, {.position = {{1, 0, 0}}, .normal = {{0, 0, 1}}},
+                               {.position = {{0, 1, 0}}, .normal = {{0, 0, 1}}}};
+    static Face face = {{0, 1, 2}};
+    return (Batch){.corners = corners, .corner_count = COUNT(corners), .faces = {&face, 1, 1}, .colour = {255, 255, 255, 255}};
+}
+
+/* Four stone pictures whose header names two game frames for each, on a wall that stands still and on water that runs. */
+static void a_wall_names_its_picture_and_water_runs_through_all(void)
+{
+    static const uint8_t head[] = {1, 2, 1, 1}, picks[] = {0, 0}, colour[] = {0xF8, 0x01};
+    Bytes picture = {picks, sizeof picks};
+    Source source = made_source();
+    source.data = SET(SET({head, sizeof head}, SET(picture, picture, picture, picture), SET({colour, sizeof colour})));
+    Pack pack = pack_new("demo", &source, "demo", "1");
+    LevelPictures pictures = {.pack = &pack, .bank = spans(source.data, 0)};
+    Batch batch = made_batch();
+    CHECK(level_picture_add(&pictures, &batch));
+    PlacedObjects placed = {0};
+    static const int shown[] = {2, RUNS_THROUGH};
+    for (size_t i = 0; i < COUNT(shown); i++) {
+        PUSH(&placed, (PlacedObject){.object = 7, .variation = shown[i], .batches = {&batch, 1, 1},
+                                     .matrix = level_placement((Vec){{(double)i, 0, 0}}, (Vec){{1, 1, 1}}, NO_TURN, 1)});
+    }
+    Bytes blob;
+    const Json *file = glb_parts(level_glb(&placed, &pictures), &blob), *nodes = json_get(file, "nodes");
+    CHECK(json_get(file, "meshes")->count == 1 && json_get(file, "materials")->count == 1);
+    for (size_t i = 0; i < COUNT(shown); i++) {
+        CHECK(json_get_int(json_get(nodes->items[i], "extras"), "variation") == shown[i]);
+    }
+    const Json *extras = json_get(json_get(file, "materials")->items[0], "extras");
+    CHECK(json_get(extras, "variations")->count == 4 && json_get_int(extras, "frame_ticks") == 2 && !json_find(extras, "frames"));
+}
+
+static void an_actor_of_turok_1_says_which_picture_shows(void)
+{
+    Bytes records[] = {made_actor(80, 77, 0), made_actor(80, 77, 3), made_actor(80, 77, RUNS_THROUGH), made_actor(80, 77, -2)};
+    BytesList actors = {records, COUNT(records)};
+    CHECK(turok1_variation(&actors, 0) == 0 && turok1_variation(&actors, 1) == 3 && turok1_variation(&actors, 2) == RUNS_THROUGH);
+    REFUSED("names the picture -2", (void)turok1_variation(&actors, 3));
+    REFUSED("no member 4", (void)turok1_variation(&actors, 4));
+}
+
 /* A figure of a chest with two arms of two bones, whose hands hang down. */
 static const char *const NAMES[] = {"chest", "upper_arm_r", "forearm_r", "hand_r", "upper_arm_l", "forearm_l", "hand_l"};
 static const int PARENTS[] = {-1, 0, 1, 2, 0, 4, 5};
@@ -196,6 +243,8 @@ TestList level_tests(void)
         {"a_tile_gives_its_floors_and_ways", a_tile_gives_its_floors_and_ways},
         {"seeds_become_starts_on_the_floor", seeds_become_starts_on_the_floor},
         {"a_placed_object_turns_z_over", a_placed_object_turns_z_over},
+        {"a_wall_names_its_picture_and_water_runs_through_all", a_wall_names_its_picture_and_water_runs_through_all},
+        {"an_actor_of_turok_1_says_which_picture_shows", an_actor_of_turok_1_says_which_picture_shows},
         {"a_held_weapon_stays_on_the_line_of_fire", a_held_weapon_stays_on_the_line_of_fire},
     };
     return (TestList){tests, COUNT(tests)};

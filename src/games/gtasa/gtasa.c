@@ -70,7 +70,7 @@ static FigureTexture figure_texture(int number, Picture picture)
     uint8_t **frames = mem(1, sizeof *frames), *pixels = mem(picture.width * picture.height, 4);
     memcpy(pixels, picture.rgba, 4 * picture.width * picture.height);
     frames[0] = pixels;
-    return (FigureTexture){number, {picture.width, picture.height, frames, 1}};
+    return (FigureTexture){number, {picture.width, picture.height, frames, 1, 1}};
 }
 
 static Fighter add_player(Pack *pack)

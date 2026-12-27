@@ -59,7 +59,7 @@
    "to": "levels/turok2/adia/lights.json",
    "base": {
     "path": "levels/turok2/adia/level.glb",
-    "sha256": "edfd77c36870947448fecfaa18337cfb5e71bbc3b7f70ce40db12d2324b8913e"
+    "sha256": "9998694081da92f1eb836d38e0847130bb52068c52ba1f4e46ba52e404cd3816"
    }
   },
   {
@@ -69,7 +69,7 @@
    "to": "levels/turok2/adia/camera_tour.json",
    "base": {
     "path": "levels/turok2/adia/level.glb",
-    "sha256": "edfd77c36870947448fecfaa18337cfb5e71bbc3b7f70ce40db12d2324b8913e"
+    "sha256": "9998694081da92f1eb836d38e0847130bb52068c52ba1f4e46ba52e404cd3816"
    }
   }
  ]

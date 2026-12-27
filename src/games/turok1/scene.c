@@ -99,7 +99,7 @@ const SceneTexture *library_texture(Library *library, const SceneBatch *batch)
         }
     }
     SceneTexture out = {.skin = skin, .blended = blended, .source = member_row(source, "pictures", span, skin.texture)};
-    out.texture = n64_paired_texture(data, skin.tinted ? &skin.tint : nullptr, &out.variations);
+    out.texture = n64_paired_texture(data, skin.tinted ? &skin.tint : nullptr);
     out.paths = mem(out.texture.count, sizeof *out.paths);
     const char *tints = skin.tinted ? text("_%08x_%08x", skin.tint.light, skin.tint.dark) : "";
     size_t pixels = out.texture.width * out.texture.height;
@@ -171,7 +171,8 @@ static int64_t material_of(Model *model, const SceneBatch *batch, const SceneTex
                            {"pbrMetallicRoughness", surface}, {"extras", extras});
     if (texture) {
         json_set(extras, "image", json_text(texture->paths[0]));
-        json_set(extras, texture->variations ? "variations" : "frames", json_texts(texture->paths, texture->texture.count));
+        json_set(extras, "variations", json_texts(texture->paths, texture->texture.count));
+        json_set(extras, "frame_ticks", json_int(texture->texture.ticks));
         if (texture->blended) {
             json_set(entry, "alphaMode", json_text("BLEND"));
         }

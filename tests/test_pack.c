@@ -12,6 +12,7 @@
 #include "clean_gate.h"
 #include "core/zip.h"
 #include "games/games.h"
+#include "games/turok3/turok3.h"
 #include "install/install.h"
 #include "test.h"
 
@@ -32,6 +33,15 @@ static void only_paths_that_the_game_reads_go_into_a_pack(void)
     REFUSED("no source", pack_add(&pack, "textures/demo/0002.png", bytes_text("y"), json_list()));
     pack_share(&pack, "textures/demo/0001.png", bytes_text("x"), json_list());
     REFUSED("exists", pack_share(&pack, "textures/demo/0001.png", bytes_text("y"), json_list()));
+}
+
+/* An actor that nobody draws may flicker, which no placement can show. */
+static void an_actor_of_turok_3_says_which_picture_shows(void)
+{
+    Bytes records[] = {made_actor(48, 22, 4), made_actor(48, 22, RUNS_THROUGH), made_actor(48, 22, -2)};
+    Actors actors = {.records = {records, COUNT(records)}};
+    CHECK(actor_variation(&actors, 0) == 4 && actor_variation(&actors, 1) == RUNS_THROUGH && !actor_at(&actors, 2).hidden);
+    REFUSED("names the picture -2", (void)actor_variation(&actors, 2));
 }
 
 static Bytes made_archive(bool turned)
@@ -186,6 +196,7 @@ TestList pack_tests(void)
 {
     static const Test tests[] = {
         {"only_paths_that_the_game_reads_go_into_a_pack", only_paths_that_the_game_reads_go_into_a_pack},
+        {"an_actor_of_turok_3_says_which_picture_shows", an_actor_of_turok_3_says_which_picture_shows},
         {"equal_input_gives_an_equal_pack", equal_input_gives_an_equal_pack},
         {"a_listing_names_each_entry_once_and_only_what_the_pack_holds", a_listing_names_each_entry_once_and_only_what_the_pack_holds},
         {"a_catalog_names_every_cue_of_its_owner", a_catalog_names_every_cue_of_its_owner},

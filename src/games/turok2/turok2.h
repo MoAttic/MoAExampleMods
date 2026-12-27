@@ -26,7 +26,7 @@ typedef struct {
 [[nodiscard]] const ArenaRow *arena_row(const char *id);
 
 typedef struct {
-    int object, actor; /* actor is 0 for scenery */
+    int object, actor;
     Vec at, scale;
     Quat turn;
     int yaw;          /* of an instance: half turns over 32767 */
@@ -82,6 +82,8 @@ typedef struct {
 [[nodiscard]] Cart cart_open(Pack *pack);
 /* The type of an actor. */
 [[nodiscard]] uint32_t cart_actor(const Cart *cart, int actor);
+/* The picture that an actor shows of each texture, or RUNS_THROUGH. */
+[[nodiscard]] int cart_variation(const Cart *cart, int actor);
 /* The first variant of an object as it stands in the start of its first clip. An object may draw nothing. */
 [[nodiscard]] const ObjectModel *cart_model(Cart *cart, int object);
 

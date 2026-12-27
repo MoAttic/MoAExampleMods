@@ -152,7 +152,7 @@ static unsigned texel(Bytes data, unsigned bits, size_t at)
 /* The header of a set of the texture bank with its two other parts. */
 typedef struct {
     size_t width, height, size; /* size is the bytes of a frame */
-    unsigned bits;
+    unsigned bits, ticks;
     BytesList frames, palettes; /* no palettes for a frame of 16 bits */
 } TextureSet;
 
@@ -165,7 +165,8 @@ static TextureSet read_set(Bytes member, const Tint *tint)
     NEED(kind < COUNT(depths) && depths[kind], "texture format %u is not known", kind);
     NEED((kind == GREY) == (tint != nullptr), "a texture of format %u was read %s tints", kind, tint ? "with" : "without");
     NEED(u8(head, 2) <= 10 && u8(head, 3) <= 10, "a texture is too large");
-    TextureSet out = {.width = (size_t)1 << u8(head, 2), .height = (size_t)1 << u8(head, 3), .bits = depths[kind]};
+    TextureSet out = {.width = (size_t)1 << u8(head, 2), .height = (size_t)1 << u8(head, 3), .bits = depths[kind],
+                      .ticks = u8(head, 1)};
     out.size = out.width * out.height * out.bits / 8;
     out.frames = members(texture_part(&parts, 1));
     out.palettes = out.bits == 16 ? (BytesList){0} : members(texture_part(&parts, 2));
@@ -196,7 +197,7 @@ static uint8_t *read_frame(const TextureSet *set, Bytes frame, Bytes palette, co
 Texture n64_texture(Bytes member, const Tint *tint)
 {
     TextureSet set = read_set(member, tint);
-    Texture out = {set.width, set.height, mem(set.frames.count, sizeof *out.frames), set.frames.count};
+    Texture out = {set.width, set.height, mem(set.frames.count, sizeof *out.frames), set.frames.count, set.ticks};
     Bytes palette = {0};
     for (size_t i = 0; i < set.palettes.count; i++) {
         palette = set.palettes.items[i].size > palette.size ? set.palettes.items[i] : palette;
@@ -207,19 +208,25 @@ Texture n64_texture(Bytes member, const Tint *tint)
     return out;
 }
 
-Texture n64_paired_texture(Bytes member, const Tint *tint, bool *variations)
+Texture n64_paired_texture(Bytes member, const Tint *tint)
 {
     TextureSet set = read_set(member, tint);
-    size_t frames = set.frames.count, palettes = set.palettes.count;
-    *variations = frames == 1 && palettes > 1;
-    NEED(set.bits == 16 || *variations || palettes == 1 || palettes == frames, "a texture has %zu palettes for %zu frames",
-         palettes, frames);
-    size_t count = *variations ? palettes : frames;
-    Texture out = {set.width, set.height, mem(count, sizeof *out.frames), count};
+    size_t frames = set.frames.count, palettes = set.palettes.count, count = frames > palettes ? frames : palettes;
+    NEED(set.bits == 16 || frames == 1 || palettes == 1 || palettes == frames, "a texture has %zu palettes for %zu frames", palettes,
+         frames);
+    NEED(set.ticks, "a texture names no time for its pictures");
+    Texture out = {set.width, set.height, mem(count, sizeof *out.frames), count, set.ticks};
     for (size_t i = 0; i < count; i++) {
         Bytes palette = palettes ? set.palettes.items[i < palettes ? i : palettes - 1] : (Bytes){0};
         out.frames[i] = read_frame(&set, set.frames.items[i < frames ? i : frames - 1], palette, tint);
     }
+    return out;
+}
+
+int n64_variation(Bytes actor, size_t at)
+{
+    int out = s8(actor, at);
+    NEED(out >= RUNS_THROUGH, "an actor names the picture %d", out);
     return out;
 }
 

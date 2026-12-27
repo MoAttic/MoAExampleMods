@@ -80,8 +80,7 @@ void turok1_lights(Pack *pack, const Overlay *overlay)
     }
     const char *path = text("textures/%s/sky_%04d.png", pack->id, TUROK1_ARCHIVE);
     if (!pack_find(pack, path)) { /* the arenas of one archive share their clouds */
-        bool variations;
-        Texture clouds = n64_paired_texture(level.parts.items[5], nullptr, &variations);
+        Texture clouds = n64_paired_texture(level.parts.items[5], nullptr);
         pack_add_from(pack, path, png_write(clouds.width, clouds.height, clouds.frames[0]), level.source);
     }
     pack_add(pack, text("%s/sky.json", files.base), json_write(sky_document(path, json_get(above, "far")), false), sources);

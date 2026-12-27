@@ -59,6 +59,8 @@ typedef struct {
 
 [[nodiscard]] Actors actors_read(const Source *source);
 [[nodiscard]] Actor actor_at(const Actors *actors, int number);
+/* The picture that an actor shows of each texture, or RUNS_THROUGH. */
+[[nodiscard]] int actor_variation(const Actors *actors, int number);
 
 /* The first variant of an object with its collision, in object units. */
 typedef struct {

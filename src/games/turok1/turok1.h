@@ -15,7 +15,8 @@ extern const Score TUROK1_SCORE;
 static const double TUROK1_METRES = 0.02; /* of a source unit */
 enum { TUROK1_ARCHIVE = 4, NO_NEIGHBOUR = 0xFFFF };
 
-/* One scenery row in source units. A compact row has quarter turns, a static row a rotation. */
+/* One scenery row in source units. A compact row has quarter turns, a static row a rotation. variation is the picture that its actor
+ * shows of each texture, or RUNS_THROUGH. */
 typedef struct {
     int object, variation;
     Vec at, scale;
@@ -53,7 +54,7 @@ typedef struct {
         Thing *items;
         size_t count, room;
     } instances, pickups;
-    Json *source;
+    Json *source, *actor_source;
 } Level;
 
 /* A box seen from above. */
@@ -61,7 +62,9 @@ typedef struct {
     double low_x, low_z, high_x, high_z;
 } Box;
 
-/* The rows of a table in byte planes. An empty one is eight zero bytes. A table may keep 4 more bytes. */
+/* The picture that an actor of the actor table shows. */
+[[nodiscard]] int turok1_variation(const BytesList *actors, int actor);
+/* One level archive with the actors that its scenery names. */
 [[nodiscard]] Level level_read(const Source *source, size_t archive);
 typedef struct {
     Warp *items;
@@ -94,7 +97,7 @@ typedef struct {
     bool blended; /* its alpha mixes it with what stands behind it */
     Texture texture;
     const char **paths;
-    bool variations, cutout;
+    bool cutout;
     Json *source;
 } SceneTexture;
 

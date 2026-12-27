@@ -51,6 +51,8 @@ typedef struct {
 /* A made cartridge image and its source. */
 [[nodiscard]] Bytes made_cartridge(size_t size);
 [[nodiscard]] Source made_source(void);
+/* A record of an actor whose byte at a place names a picture. */
+[[nodiscard]] Bytes made_actor(size_t size, size_t at, int variation);
 /* A set of members, and a packed block of a stream. */
 [[nodiscard]] Bytes made_set(const Bytes *members, size_t count);
 [[nodiscard]] Bytes made_block(unsigned method, Bytes plain, Bytes stream);

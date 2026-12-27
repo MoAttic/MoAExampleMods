@@ -210,7 +210,8 @@ static void add_scenery(JoinedArena *arena)
         Matrix matrix = level_placement(thing->at, thing->scale, thing->turn, TUROK3_METRES);
         fitting += level_fits(&matrix, thing->bounds, 3, &model->model.batches, TUROK3_METRES);
         if (model->model.batches.count && !actor_at(&arena->actors, thing->actor).hidden) {
-            PUSH(&arena->placed, (PlacedObject){thing->object, matrix, model->model.batches, nullptr});
+            int variation = actor_variation(&arena->actors, thing->actor);
+            PUSH(&arena->placed, (PlacedObject){thing->object, variation, matrix, model->model.batches, nullptr});
         }
         for (size_t k = 0; k < model->solid.count; k++) {
             Triangle wall = placed_triangle(&matrix, model->solid.items[k].corner, model->solid.items[k].surface);
@@ -241,7 +242,7 @@ static void add_platform(JoinedArena *arena, size_t number, const Actor *actor)
     }
     Vec deck = deck_of(&lift);
     double travel = actor->rise * TUROK3_METRES;
-    PlacedObject placed = {thing->object, matrix, model->model.batches, nullptr};
+    PlacedObject placed = {thing->object, actor_variation(&arena->actors, thing->actor), matrix, model->model.batches, nullptr};
     if (!floor_beside(&arena->floors, &lift, deck.v[1]) || !floor_beside(&arena->floors, &lift, deck.v[1] + travel)) {
         /* A fighter who rides it has nowhere to get off, so it stays at its place of rest as scenery. */
         PUSH(&arena->placed, placed);
@@ -329,6 +330,7 @@ void turok3_add_arena(Pack *pack, Arenas *arenas)
         join(&arena.pickups, &archives[i].pickups);
         json_push(sources, archives[i].source);
     }
+    json_push(sources, arena.actors.source);
     Things sealed = seam_rows(archives);
     for (size_t i = 0; i < all.count; i++) {
         if (!holds(&sealed, &all.items[i])) {
@@ -349,7 +351,6 @@ void turok3_add_arena(Pack *pack, Arenas *arenas)
     for (size_t i = 0; i < sources->count; i++) {
         json_push(own, sources->items[i]);
     }
-    json_push(own, arena.actors.source);
     int last = 0;
     for (size_t i = 0; i < arena.walls.count; i++) {
         last = arena.walls.items[i].surface > last ? arena.walls.items[i].surface : last;

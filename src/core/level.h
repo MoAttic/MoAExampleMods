@@ -41,6 +41,7 @@ typedef struct {
     Skin skin;
     const char **paths;
     size_t count, width, height;
+    unsigned ticks;
     bool cutout, drawn;
 } LevelPicture;
 
@@ -61,7 +62,7 @@ typedef struct {
 [[nodiscard]] const LevelPicture *level_picture(const LevelPictures *pictures, const Batch *batch);
 
 typedef struct {
-    int object;
+    int object, variation; /* the picture that it shows of each texture, or RUNS_THROUGH */
     Matrix matrix;
     Batches batches;
     const char *node; /* the name of a node that the game moves, which joins no cluster, or NULL */
@@ -72,7 +73,8 @@ typedef struct {
     size_t count, room;
 } PlacedObjects;
 
-/* One mesh for each source object and one node for each placement, still nodes under clusters. */
+/* One mesh for each source object and one node for each placement, still nodes under clusters. A material lists its pictures and the time
+ * of each, and a node says which one it shows. */
 [[nodiscard]] Bytes level_glb(const PlacedObjects *placed, const LevelPictures *pictures);
 
 #endif

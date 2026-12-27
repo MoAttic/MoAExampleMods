@@ -13,7 +13,7 @@ const Layout TUROK1 = {
     .title = "Turok: Dinosaur Hunter",
     .sha256 = "0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44",
     .root = 0x1F00,
-    .slots = {{"objects", 0}, {"pictures", 3}, {"sounds", 5}, {"levels", 6}, {"warps", 8}, {"songs", 9}, {"numbers", 10}},
+    .slots = {{"objects", 0}, {"actors", 1}, {"pictures", 3}, {"sounds", 5}, {"levels", 6}, {"warps", 8}, {"songs", 9}, {"numbers", 10}},
     .planes = true,
     .colour_word = 2,
 };
@@ -109,6 +109,7 @@ static Arena add_arena(Pack *pack, Library *library, const Level *level, const W
     Json *sources = json_list(), *own = json_list(), *surfaces;
     Bytes model = level_model(library, placements, count, &objects);
     json_push(sources, level->source);
+    json_push(sources, level->actor_source);
     ints_unique(&objects);
     for (size_t i = 0; i < objects.count; i++) {
         json_push(sources, library_object(library, objects.items[i])->source);
@@ -171,6 +172,6 @@ static const Handler HANDLERS[] = {
 };
 static const char *const SOURCES[] = {"0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"};
 
-const Converter turok1_converter = {.id = "turok1", .version = "6", .ending = "rompack", .sources = SOURCES,
+const Converter turok1_converter = {.id = "turok1", .version = "7", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS)};

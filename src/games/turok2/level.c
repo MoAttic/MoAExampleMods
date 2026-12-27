@@ -24,7 +24,7 @@ static void check_rows(const Archive *archive, Cart *cart, const char *id)
 /* The object where it stands, with the batches that can be drawn. */
 static PlacedObject placed_of(Cart *cart, const Thing *thing)
 {
-    PlacedObject out = {.object = thing->object, .matrix = matrix_of(thing)};
+    PlacedObject out = {.object = thing->object, .variation = cart_variation(cart, thing->actor), .matrix = matrix_of(thing)};
     const Batches *batches = &cart_model(cart, thing->object)->batches;
     for (size_t i = 0; i < batches->count; i++) {
         if (level_picture_add(&cart->pictures, &batches->items[i])) {

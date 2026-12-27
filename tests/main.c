@@ -20,6 +20,13 @@ Bytes made_cartridge(size_t size)
 
 Source made_source(void) { return n64_source(made_cartridge(0x100)); }
 
+Bytes made_actor(size_t size, size_t at, int variation)
+{
+    uint8_t *out = mem(size, 1);
+    out[at] = (uint8_t)variation;
+    return (Bytes){out, size};
+}
+
 Bytes made_set(const Bytes *members, size_t count)
 {
     Buffer out = {0};
