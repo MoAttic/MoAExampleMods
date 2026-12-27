@@ -96,8 +96,22 @@ static void read_meshes(Scene *scene, const Json *document, Bytes blob)
     scene->triangle_count = materials.count;
 }
 
-Scene scene_read(const Pack *pack, const char *geometry, const Lamp *lamps, size_t lamp_count)
+/* Whether a lift of the level moves a node. */
+static bool lifted(const Json *lifts, const Json *node)
 {
+    const Json *name = json_find(node, "name");
+    for (size_t i = 0; name && lifts && i < lifts->count; i++) {
+        if (!strcmp(json_get_text(lifts->items[i], "node"), name->text)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+Scene scene_read(const Pack *pack, const char *geometry, const Json *level, const Lamp *lamps, size_t lamp_count)
+{
+    const Json *lifts = json_find(level, "lifts");
+    size_t moving = 0;
     Bytes blob;
     const Json *document = glb_parts(pack_bytes(pack, geometry), &blob);
     const Json *materials = json_get(document, "materials"), *nodes = json_get(document, "nodes");
@@ -117,11 +131,13 @@ Scene scene_read(const Pack *pack, const char *geometry, const Lamp *lamps, size
         json_numbers(json_get(node, "matrix"), matrix, 16);
         SceneInstance *instance = &out.instances[out.instance_count++];
         instance->mesh = (size_t)mesh->whole;
-        instance->flags = json_find(node, "name") ? SCENE_MOVING : 0;
+        instance->flags = lifted(lifts, node) ? SCENE_MOVING : 0;
+        moving += instance->flags == SCENE_MOVING;
         for (int k = 0; k < 12; k++) {
             instance->matrix[k] = (double)(float)matrix[k % 4 * 4 + k / 4];
         }
     }
+    NEED(moving == (lifts ? lifts->count : 0), "the level names %zu lifts and draws %zu of them", lifts ? lifts->count : 0, moving);
     return out;
 }
 

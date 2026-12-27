@@ -61,8 +61,9 @@ typedef struct {
     size_t lamp_count;
 } Scene;
 
-/* The scene of a level.glb of the pack. A named node with a mesh moves. Its numbers are those that the files hold. */
-[[nodiscard]] Scene scene_read(const Pack *pack, const char *geometry, const Lamp *lamps, size_t lamp_count);
+/* The scene of a level.glb of the pack. level is its level.json: only a node that its lifts name moves, and each lift names one node. Any
+ * other part stands still and casts a shadow, with a name or without. The numbers are those that the files hold. */
+[[nodiscard]] Scene scene_read(const Pack *pack, const char *geometry, const Json *level, const Lamp *lamps, size_t lamp_count);
 [[nodiscard]] Bytes scene_write(const Scene *scene);
 [[nodiscard]] Json *scene_materials(const Scene *scene);
 [[nodiscard]] Json *scene_lamps(const Scene *scene);

@@ -17,6 +17,7 @@ enum {
 };
 static const double FLAT = 0.999; /* the least cosine between two triangles of one chart */
 static const double LIFT = 0.01;  /* metres from the surface at which a ray starts, so it does not hit its own triangle */
+static const double NUDGE = 0.01; /* metres from the border of a triangle at which a ray starts */
 static const double FAR = 1e30;
 static const double LUMA[3] = {0.2126, 0.7152, 0.0722};
 
@@ -302,9 +303,12 @@ static Vec surface_at(const Bake *bake, const Chart *chart, int x, int y, Vec *n
         }
     }
     const SceneFace *face = &bake->faces.items[member];
-    /* A hundredth of the way to the middle, so a ray from a border does not start in the wall that meets it there. */
+    /* A step to the middle, so a ray from a border does not start in the wall that meets it there. It has one length for every triangle: a
+     * part of the way would be longer on a large one, and two parts of one floor would show a shadow at two places. */
+    static const double middle[3] = {1 / 3.0, 1 / 3.0, 1 / 3.0};
+    double away = vec_apart(weighed(face->corner, weights), weighed(face->corner, middle)), part = away > NUDGE ? NUDGE / away : 1;
     for (int k = 0; k < 3; k++) {
-        weights[k] = 0.99 * weights[k] + 0.01 / 3;
+        weights[k] = (1 - part) * weights[k] + part / 3;
     }
     Vec flat = unit_vec(triangle_normal(face->corner)), smooth = unit_vec(weighed(face->normal, weights));
     *normal = vec_dot(smooth, flat) <= 0 ? flat : smooth;
@@ -698,7 +702,7 @@ void light_bake_add(Pack *pack, const LevelFiles *files, const Json *spec, const
     NEED(settings.texels_per_metre > 0 && settings.reach > 0, "the bake needs a density and a reach");
     size_t lamp_count;
     const Lamp *lamps = read_lamps(json_get(spec, "lamps"), rigs, &lamp_count);
-    Bake bake = {.settings = &settings, .scene = scene_read(pack, text("%s/level.glb", files->base), lamps, lamp_count)};
+    Bake bake = {.settings = &settings, .scene = scene_read(pack, text("%s/level.glb", files->base), files->level, lamps, lamp_count)};
     bake.faces = scene_faces(&bake.scene);
     bake.tracer = tracer_open(&bake.scene, &bake.faces);
     bake.directions = hemisphere(settings.rays);
