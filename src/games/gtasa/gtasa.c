@@ -67,7 +67,7 @@ static Picture covered(Picture skin, Picture cloth)
 
 static FigureTexture figure_texture(int number, Picture picture)
 {
-    uint8_t **frames = mem(1, sizeof *frames), *pixels = mem(picture.width * picture.height, 4);
+    uint8_t **frames = (uint8_t **)mem(1, sizeof *frames), *pixels = mem(picture.width * picture.height, 4);
     memcpy(pixels, picture.rgba, 4 * picture.width * picture.height);
     frames[0] = pixels;
     return (FigureTexture){number, {picture.width, picture.height, frames, 1, 1}};
@@ -111,7 +111,7 @@ static Fighter add_smoke(Pack *pack)
 static void convert(Pack *pack)
 {
     const Fighter fighters[] = {add_player(pack), add_smoke(pack)};
-    catalog_add(pack, "modpak", "San Andreas", fighters, COUNT(fighters), &(Arenas){0});
+    catalog_add(pack, "rompack", "San Andreas", fighters, COUNT(fighters), &(Arenas){0});
 }
 
 /* Hashes the file and its data track, and checks the SHA-1 that the image holds of itself. */
@@ -131,6 +131,6 @@ static void apply_cues(Pack *pack, const Overlay *overlay) { cues_apply(pack, ov
 static const Handler HANDLERS[] = {{"cues", nullptr, apply_cues}, {"clip-patch", nullptr, clip_patch_apply}};
 static const char *const SOURCES[] = {"3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"};
 
-const Converter gtasa_converter = {.id = "gtasa", .version = "6", .ending = "modpak", .sources = SOURCES,
+const Converter gtasa_converter = {.id = "gtasa", .version = "7", .ending = "rompack", .sources = SOURCES,
                                    .source_count = COUNT(SOURCES), .read = read_source, .convert = convert, .handlers = HANDLERS,
                                    .handler_count = COUNT(HANDLERS)};

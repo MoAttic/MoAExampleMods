@@ -16,6 +16,8 @@
 #include "install/install.h"
 #include "test.h"
 
+static const Converter *const CONVERTERS[] = {&turok1_converter, &turok2_converter, &turok3_converter, &gtasa_converter};
+
 static Json *made_row(void) { return JSON_NEW({"overlay", json_text("overlays/demo/made")}); }
 
 static void only_paths_that_the_game_reads_go_into_a_pack(void)
@@ -137,18 +139,17 @@ static void a_catalog_names_every_cue_of_its_owner(void)
 
 static void the_program_holds_every_overlay_that_its_packs_list(void)
 {
-    static const Converter *const converters[] = {&turok1_converter, &turok2_converter, &turok3_converter, &gtasa_converter};
     size_t held = 0, listed = 0;
     for (size_t i = 0; i < assets()->count; i++) {
         held += !strncmp(assets()->items[i].name, "overlays/", 9) && !strstr(assets()->items[i].name, "/overlay.json");
     }
-    for (size_t i = 0; i < COUNT(converters); i++) {
-        const char *id = converters[i]->id;
+    for (size_t i = 0; i < COUNT(CONVERTERS); i++) {
+        const char *id = CONVERTERS[i]->id;
         const Json *files = json_get(asset_json(text("overlays/%s/overlay.json", id)), "files");
-        CHECK(converter_find(id) == converters[i]);
+        CHECK(converter_find(id) == CONVERTERS[i]);
         for (size_t k = 0; k < files->count; k++, listed++) {
             const char *path = text("overlays/%s/%s", id, json_get_text(files->items[k], "file"));
-            if (strcmp(sha256_text(asset(path)), json_get_text(files->items[k], "sha256"))) {
+            if (strcmp(sha256_text(asset(path)), json_get_text(files->items[k], "sha256")) != 0) {
                 printf("%s is not the file that its index lists\n", path);
                 test_failures++;
             }
@@ -168,14 +169,37 @@ static void a_foreign_source_is_refused(void)
     NEED(file && fwrite(data.data, 1, data.size, file) == data.size && !fclose(file), "the test image cannot be written");
     REFUSED("has no proof for a source", (void)pack_build(&turok1_converter, image));
     const char *target = pack_install(&turok1_converter, bytes_text("archive"), folder);
-    CHECK(same_bytes(read_file(target), bytes_text("archive")) && !strcmp(target, text("%s/mods/turok1/turok1.rompack", folder)));
+    CHECK(same_bytes(read_file(target), bytes_text("archive")) && !strcmp(target, text("%s/packs/turok1/turok1.rompack", folder)));
     CHECK(same_bytes(read_file(pack_install(&turok1_converter, bytes_text("newer"), folder)), bytes_text("newer")));
     REFUSED("is no folder", (void)pack_install(&turok1_converter, bytes_text("archive"), text("%s/none", folder)));
     CHECK(!strcmp(user_folder(folder), folder));
-    remove(target);
-    remove(image);
-    rmdir(text("%s/mods/turok1", folder));
-    rmdir(text("%s/mods", folder));
+    (void)remove(target);
+    (void)remove(image);
+    rmdir(text("%s/packs/turok1", folder));
+    rmdir(text("%s/packs", folder));
+    rmdir(folder);
+}
+
+static void a_pack_of_a_cartridge_or_disc_is_a_rompack(void)
+{
+    for (size_t i = 0; i < COUNT(CONVERTERS); i++) {
+        CHECK(!strcmp(CONVERTERS[i]->ending, "rompack"));
+    }
+}
+
+static void a_folder_with_the_other_ending_is_refused(void)
+{
+    char folder[] = "/tmp/modinstaller-test-XXXXXX";
+    NEED(mkdtemp(folder), "no folder for the test");
+    const char *packs = text("%s/packs", folder), *own = text("%s/gtasa", packs), *old = text("%s/gtasa.modpak", own);
+    NEED(!mkdir(packs, 0777) && !mkdir(own, 0777), "no folder for the pack");
+    FILE *file = fopen(old, "wb");
+    NEED(file && fputs("old", file) >= 0 && !fclose(file), "the old pack cannot be written");
+    REFUSED("is in the way", (void)pack_install(&gtasa_converter, bytes_text("archive"), folder));
+    CHECK(same_bytes(read_file(old), bytes_text("old")));
+    (void)remove(old);
+    CHECK(!rmdir(own)); /* empty, so the refused install wrote nothing */
+    rmdir(packs);
     rmdir(folder);
 }
 
@@ -202,6 +226,8 @@ TestList pack_tests(void)
         {"a_catalog_names_every_cue_of_its_owner", a_catalog_names_every_cue_of_its_owner},
         {"the_program_holds_every_overlay_that_its_packs_list", the_program_holds_every_overlay_that_its_packs_list},
         {"a_foreign_source_is_refused", a_foreign_source_is_refused},
+        {"a_pack_of_a_cartridge_or_disc_is_a_rompack", a_pack_of_a_cartridge_or_disc_is_a_rompack},
+        {"a_folder_with_the_other_ending_is_refused", a_folder_with_the_other_ending_is_refused},
         {"the_gate_judges_bytes_and_not_names", the_gate_judges_bytes_and_not_names},
     };
     return (TestList){tests, COUNT(tests)};

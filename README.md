@@ -16,6 +16,8 @@ monkeywars-modinstaller --pack <id> --source <your ROM or disc> [--user <the Mon
 The packs are `turok1`, `turok2`, `turok3` and `gtasa`. Without `--user` the program finds the user folder itself.
 The program is one file, with the schemas and overlays inside it.
 
+The pack goes to `packs/<id>/` in the user folder, as `<id>.rompack`. The install is refused while that folder holds `<id>.modpak`.
+
 ## Layout
 
 - `src/core/`: readers, writers, the pack with its manifest, and overlay apply. It names no game.

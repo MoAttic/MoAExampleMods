@@ -58,7 +58,7 @@ void pack_finish(Pack *pack);
 /* What a game offers for one pack id. */
 typedef struct {
     const char *id, *version;
-    const char *ending; /* rompack for a cartridge source, modpak for a disc source */
+    const char *ending; /* rompack for a pack made from a cartridge or disc of the player, modpak for original work */
     const char *const *sources; /* SHA-256 of each source that it was proved on */
     size_t source_count;
     Source (*read)(const char *path);

@@ -10,7 +10,8 @@
 [[nodiscard]] const char *converter_names(void);
 /* The user folder of the game: the given one, or where Shimmy finds it for an install or beside a portable game. */
 [[nodiscard]] const char *user_folder(const char *given);
-/* Writes the archive to mods/<id>/<id>.<ending> in one step and answers the path. Nothing else in the folder is touched. */
+/* Writes the archive to packs/<id>/<id>.<ending> in one step and answers the path. A folder that holds the pack with the other ending is
+ * refused. Nothing else in the folder is touched. */
 [[nodiscard]] const char *pack_install(const Converter *converter, Bytes archive, const char *user);
 
 #endif
