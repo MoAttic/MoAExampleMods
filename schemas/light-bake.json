@@ -1,7 +1,0 @@
-{"type": "object", "additionalProperties": false, "required": ["lamps", "ambient", "reach", "texels_per_metre", "rays", "bounces"], "properties": {
- "lamps": {"type": "object", "additionalProperties": false, "required": ["color", "intensities", "radius", "range"], "properties": {
-  "color": {"$ref": "vec3"}, "intensities": {"type": "array", "minItems": 1, "maxItems": 32, "items": {"$ref": "size"}},
-  "radius": {"$ref": "size"}, "range": {"$ref": "size"}}},
- "ambient": {"$ref": "vec3"}, "reach": {"$ref": "size"}, "texels_per_metre": {"$ref": "size"},
- "rays": {"type": "integer", "minimum": 1, "maximum": 1024}, "bounces": {"type": "integer", "minimum": 0, "maximum": 8}
-}}

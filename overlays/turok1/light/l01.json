@@ -1,0 +1,23 @@
+{
+ "schema": "motech.light-profile/2",
+ "level": "turok1:l01",
+ "scene": {
+  "suns": [
+   {"name": "key", "color": [1.0, 0.94, 0.82], "intensity": 2.6, "direction": [0.66742, -0.47673, 0.57208], "angle": 0.6}
+  ],
+  "points": [
+   {"name": "ember-1", "at": {"list": "pickups", "number": 184, "move": [0.0, 1.57, 0.0]}, "color": [1.0, 0.6, 0.28], "intensity": 1.6, "radius": 0.2, "range": 8.0, "shadow": true, "live": false},
+   {"name": "ember-2", "at": {"list": "starts", "number": 7, "move": [-0.0, 2.25, 0.0]}, "color": [1.0, 0.6, 0.28], "intensity": 1.6, "radius": 0.2, "range": 8.0, "shadow": true, "live": false},
+   {"name": "ember-3", "at": {"list": "instances", "number": 83, "move": [-0.0, 1.9, 0.0]}, "color": [1.0, 0.6, 0.28], "intensity": 1.6, "radius": 0.2, "range": 8.0, "shadow": true, "live": false},
+   {"name": "ember-4", "at": {"list": "instances", "number": 87, "move": [-0.0, 1.9, 0.0]}, "color": [1.0, 0.6, 0.28], "intensity": 1.6, "radius": 0.2, "range": 8.0, "shadow": true, "live": false}
+  ],
+  "spots": [],
+  "glows": [],
+  "sky": {"color": [0.62, 0.76, 1.0], "intensity": 0.2, "reach": 25.0, "contact": 1.0},
+  "ground": {"color": [0.32, 0.24, 0.14], "intensity": 0.1},
+  "shadow_tint": {"color": [0.286, 0.5, 1.0], "intensity": 0.14},
+  "rim": {"color": [1.0, 0.5, 0.2], "intensity": 0.7, "direction": [0.61591, -0.32299, -0.71856]}
+ },
+ "baked": {"texels_per_metre": 2.0, "rays": 96, "bounces": 2},
+ "look": {"style": "clean-directional", "floor": {"percentile": 10, "match": 0.9}, "ceiling": 1.0, "key_to_fill": {"least": 7, "most": 15}}
+}

@@ -4,17 +4,8 @@
 
 #include "core/number.h"
 
-Vec vec_add(Vec a, Vec b) { return (Vec){{a.v[0] + b.v[0], a.v[1] + b.v[1], a.v[2] + b.v[2]}}; }
-Vec vec_minus(Vec a, Vec b) { return (Vec){{a.v[0] - b.v[0], a.v[1] - b.v[1], a.v[2] - b.v[2]}}; }
-Vec vec_scaled(Vec a, double by) { return (Vec){{a.v[0] * by, a.v[1] * by, a.v[2] * by}}; }
-double vec_dot(Vec a, Vec b) { return a.v[0] * b.v[0] + a.v[1] * b.v[1] + a.v[2] * b.v[2]; }
 double vec_length(Vec a) { return length_of(a.v, 3); }
 double vec_apart(Vec a, Vec b) { return vec_length(vec_minus(a, b)); }
-
-Vec vec_cross(Vec a, Vec b)
-{
-    return (Vec){{a.v[1] * b.v[2] - a.v[2] * b.v[1], a.v[2] * b.v[0] - a.v[0] * b.v[2], a.v[0] * b.v[1] - a.v[1] * b.v[0]}};
-}
 
 Vec quat_rotate(Quat q, Vec v)
 {

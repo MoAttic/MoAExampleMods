@@ -22,8 +22,8 @@ FetchContent_Declare(shimmy
 FetchContent_MakeAvailable(shimmy)
 set(BUILD_TESTING ${MODINSTALLER_TESTS})
 
-# The schemas and the overlays go into the program as one archive.
-file(GLOB_RECURSE assets CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" schemas/*.json overlays/*)
+# The schemas, the overlays and the light profiles go into the program as one archive.
+file(GLOB_RECURSE assets CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" schemas/*.json overlays/* profiles/*.json)
 set(assets_zip "${CMAKE_CURRENT_BINARY_DIR}/assets.zip")
 set(assets_c "${CMAKE_CURRENT_BINARY_DIR}/assets.c")
 add_custom_command(
@@ -33,7 +33,7 @@ add_custom_command(
             -P "${shimmy_SOURCE_DIR}/cmake/ShimmyEmbedFile.cmake"
     DEPENDS ${assets}
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    COMMENT "Embedding the schemas and the overlays"
+    COMMENT "Embedding the schemas, the overlays and the light profiles"
     VERBATIM)
 
 file(GLOB core_sources CONFIGURE_DEPENDS src/core/*.c src/disc/*.c src/ps2/*.c)
@@ -41,7 +41,9 @@ file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS src/games/*.c)
 add_library(modinstaller STATIC ${core_sources} ${game_sources} src/install/install.c "${assets_c}")
 target_include_directories(modinstaller PUBLIC src)
 target_compile_definitions(modinstaller PUBLIC _GNU_SOURCE)
-target_link_libraries(modinstaller PUBLIC shimmy)
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
+target_link_libraries(modinstaller PUBLIC shimmy Threads::Threads)
 if(UNIX)
     target_link_libraries(modinstaller PUBLIC m)
 endif()

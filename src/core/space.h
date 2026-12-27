@@ -24,11 +24,14 @@ typedef struct {
     size_t count, room;
 } Poses;
 
-[[nodiscard]] Vec vec_add(Vec a, Vec b);
-[[nodiscard]] Vec vec_minus(Vec a, Vec b);
-[[nodiscard]] Vec vec_scaled(Vec a, double by);
-[[nodiscard]] double vec_dot(Vec a, Vec b);
-[[nodiscard]] Vec vec_cross(Vec a, Vec b);
+[[nodiscard]] static inline Vec vec_add(Vec a, Vec b) { return (Vec){{a.v[0] + b.v[0], a.v[1] + b.v[1], a.v[2] + b.v[2]}}; }
+[[nodiscard]] static inline Vec vec_minus(Vec a, Vec b) { return (Vec){{a.v[0] - b.v[0], a.v[1] - b.v[1], a.v[2] - b.v[2]}}; }
+[[nodiscard]] static inline Vec vec_scaled(Vec a, double by) { return (Vec){{a.v[0] * by, a.v[1] * by, a.v[2] * by}}; }
+[[nodiscard]] static inline double vec_dot(Vec a, Vec b) { return a.v[0] * b.v[0] + a.v[1] * b.v[1] + a.v[2] * b.v[2]; }
+[[nodiscard]] static inline Vec vec_cross(Vec a, Vec b)
+{
+    return (Vec){{a.v[1] * b.v[2] - a.v[2] * b.v[1], a.v[2] * b.v[0] - a.v[0] * b.v[2], a.v[0] * b.v[1] - a.v[1] * b.v[0]}};
+}
 [[nodiscard]] double vec_length(Vec a);
 [[nodiscard]] double vec_apart(Vec a, Vec b);
 [[nodiscard]] Vec quat_rotate(Quat q, Vec v);

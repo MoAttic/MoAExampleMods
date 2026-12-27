@@ -3,6 +3,7 @@
 #include "games/turok1/turok1.h"
 
 #include "core/clip_patch.h"
+#include "core/light_level.h"
 #include "core/light_rig.h"
 #include "core/number.h"
 #include "core/seeds.h"
@@ -97,7 +98,7 @@ static Arena add_arena(Pack *pack, Library *library, const Level *level, const W
         chosen = level_pools(level, &cut_box);
         box = &cut_box;
     }
-    const Placement **placements = mem(level->placements.count, sizeof *placements);
+    const Placement **placements = (const Placement **)mem(level->placements.count, sizeof *placements);
     size_t count = 0;
     for (size_t i = 0; i < level->placements.count; i++) {
         if (inside(level->placements.items[i].at, box)) {
@@ -169,9 +170,10 @@ static const Handler HANDLERS[] = {
     {"seeded", "lights.json", turok1_lights},
     {"seeded", "camera_tour.json", camera_tour_apply},
     {"seeded", "spawns.json", seeds_apply},
+    {"seeded", "light_profile.json", light_level_apply},
 };
 static const char *const SOURCES[] = {"0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"};
 
-const Converter turok1_converter = {.id = "turok1", .version = "7", .ending = "rompack", .sources = SOURCES,
+const Converter turok1_converter = {.id = "turok1", .version = "8", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS)};

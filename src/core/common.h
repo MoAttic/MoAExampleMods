@@ -11,8 +11,9 @@
 /* Ends the work with a message: it jumps to fail_trap, which every entry point sets. */
 [[noreturn, gnu::format(printf, 1, 2)]] void fail(const char *format, ...);
 
-extern jmp_buf *fail_trap;
-extern char fail_message[1024];
+/* Each thread has its own. */
+extern thread_local jmp_buf *fail_trap;
+extern thread_local char fail_message[1024];
 
 /* Refuses with the message unless the condition holds. */
 #define NEED(condition, ...)   \
@@ -22,9 +23,10 @@ extern char fail_message[1024];
         }                      \
     } while (0)
 
-/* Zeroed memory that lives until mem_free_all. One run builds one pack, so nothing is freed on its own. */
+/* Zeroed memory that lives until mem_free_all. One run builds one pack, so nothing is freed on its own. Any thread may ask for it. */
 [[nodiscard]] void *mem(size_t count, size_t size);
 void mem_free_all(void);
+
 
 /* A text made as printf does. */
 [[nodiscard, gnu::format(printf, 1, 2)]] const char *text(const char *format, ...);
@@ -38,6 +40,15 @@ typedef struct {
     uint8_t *data;
     size_t size, room;
 } Buffer;
+
+/* Work that takes much memory gives back what it no longer needs. */
+typedef struct {
+    const void *last;
+} MemMark;
+[[nodiscard]] MemMark mem_mark(void);
+/* Frees all memory since the mark but these bytes, and answers where they stand now. No other thread may work. */
+[[nodiscard]] Bytes mem_free_but(MemMark mark, Bytes keep);
+void mem_free_since(MemMark mark);
 
 typedef struct {
     Bytes *items;

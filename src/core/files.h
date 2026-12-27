@@ -1,4 +1,4 @@
-/* Writers of glTF binary, PNG and WAV. Equal input gives equal bytes on every machine. The PNG writer stores its pixels without
+/* Writers of glTF binary, PNG and WAV. Equal input gives equal bytes on every machine. png_write stores its pixels without
  * compression, because two packers may pack the same pixels differently. */
 #ifndef CORE_FILES_H
 #define CORE_FILES_H
@@ -33,7 +33,9 @@ typedef struct {
 } Picture;
 
 [[nodiscard]] Bytes png_write(size_t width, size_t height, const uint8_t *rgba);
-/* The pixels of an image that png_write wrote. */
+/* The same image with its pixels compressed, for a pack that is made and read on one machine and that no digest of ours names. */
+[[nodiscard]] Bytes png_write_small(size_t width, size_t height, const uint8_t *rgba);
+/* The pixels of an 8 bit RGBA image whose rows are not filtered, as this program and the importer of the game write them. */
 [[nodiscard]] Picture png_read(Bytes file);
 /* A 16 bit mono WAV file. */
 [[nodiscard]] Bytes wav_write(const int16_t *samples, size_t count, uint32_t rate);

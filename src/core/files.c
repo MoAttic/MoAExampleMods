@@ -37,7 +37,7 @@ static void put_number(Buffer *out, double value, Form form)
     }
     NEED(value >= 0 && value <= FORMS[form].most && value == floor(value), "a number does not fit its form");
     uint32_t whole = (uint32_t)value;
-    put(out, (uint8_t[]){(uint8_t)whole, (uint8_t)(whole >> 8), (uint8_t)(whole >> 16), (uint8_t)(whole >> 24)},
+    put(out, (uint8_t[]){(uint8_t)whole, (uint8_t)(whole >> 8U), (uint8_t)(whole >> 16U), (uint8_t)(whole >> 24U)},
         FORMS[form].size);
 }
 
@@ -147,9 +147,36 @@ static void put_chunk(Buffer *out, const char tag[static 4], Bytes data)
 }
 
 static const uint8_t PNG_MARK[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-enum { BLOCK = 0xFFFF, ADLER = 65521 };
+enum { BLOCK = 0xFFFF, ADLER = 65521, GZIP_HEAD = 10, GZIP_TAIL = 8, PNG_HEAD = 33, CHUNK = 12 };
 
-Bytes png_write(size_t width, size_t height, const uint8_t *rgba)
+/* The bytes of a deflate stream without compression. */
+static Bytes stored_blocks(Bytes data)
+{
+    Buffer out = {0};
+    for (size_t at = 0; at < data.size; at += BLOCK) {
+        unsigned part = data.size - at < BLOCK ? (unsigned)(data.size - at) : BLOCK;
+        put_u8(&out, at + BLOCK >= data.size);
+        put_le16(&out, part);
+        put_le16(&out, part ^ 0xFFFFU);
+        put(&out, data.data + at, part);
+    }
+    return bytes_of(&out);
+}
+
+/* The bytes of a compressed deflate stream: what Shimmy packs without the head and the checksum of its frame. */
+static Bytes small_blocks(Bytes data)
+{
+    uint8_t *packed;
+    size_t size;
+    ShimmyPayloadStatus status = shimmy_payload_compress(data.data, data.size, &packed, &size);
+    NEED(status == SHIMMY_PAYLOAD_OK, "an image cannot be compressed: %s", shimmy_payload_status_string(status));
+    Buffer out = {0};
+    put(&out, packed + GZIP_HEAD, size - GZIP_HEAD - GZIP_TAIL);
+    shimmy_payload_free(packed);
+    return bytes_of(&out);
+}
+
+static Bytes write_image(size_t width, size_t height, const uint8_t *rgba, Bytes (*pack)(Bytes data))
 {
     NEED(width && height && width <= 16384 && height <= 16384, "%zu by %zu is no size of an image", width, height);
     size_t line = 4 * width + 1, size = line * height;
@@ -164,14 +191,8 @@ Bytes png_write(size_t width, size_t height, const uint8_t *rgba)
     }
     Buffer stored = {0}, head = {0}, out = {0};
     put(&stored, "\x78\x01", 2);
-    for (size_t at = 0; at < size; at += BLOCK) {
-        unsigned part = size - at < BLOCK ? (unsigned)(size - at) : BLOCK;
-        put_u8(&stored, at + BLOCK >= size);
-        put_le16(&stored, part);
-        put_le16(&stored, part ^ 0xFFFF);
-        put(&stored, lines + at, part);
-    }
-    put_be32(&stored, b << 16 | a);
+    put_bytes(&stored, pack((Bytes){lines, size}));
+    put_be32(&stored, b << 16U | a);
     put_be32(&head, (uint32_t)width);
     put_be32(&head, (uint32_t)height);
     put(&head, "\x08\x06\0\0\0", 5);
@@ -182,12 +203,30 @@ Bytes png_write(size_t width, size_t height, const uint8_t *rgba)
     return bytes_of(&out);
 }
 
+Bytes png_write(size_t width, size_t height, const uint8_t *rgba) { return write_image(width, height, rgba, stored_blocks); }
+Bytes png_write_small(size_t width, size_t height, const uint8_t *rgba) { return write_image(width, height, rgba, small_blocks); }
+
+/* The packed pixels, which may stand in several chunks. */
+static Bytes image_data(Bytes file)
+{
+    Buffer out = {0};
+    for (size_t at = PNG_HEAD; memcmp(cut(file, at + 4, at + 8).data, "IEND", 4) != 0;) {
+        size_t size = be32(file, at);
+        if (!memcmp(file.data + at + 4, "IDAT", 4)) {
+            put_bytes(&out, cut(file, at + 8, at + 8 + size));
+        }
+        at += CHUNK + size;
+    }
+    return bytes_of(&out);
+}
+
 Picture png_read(Bytes file)
 {
     NEED(file.size > 45 && !memcmp(file.data, PNG_MARK, 8) && !memcmp(file.data + 24, "\x08\x06\0\0\0", 5),
          "this is no 8 bit RGBA image");
     size_t width = be32(file, 16), height = be32(file, 20), line = 4 * width + 1, size = line * height;
-    Bytes packed = cut(file, 41, 41 + be32(file, 33));
+    NEED(width && height && width <= 16384 && height <= 16384, "%zu by %zu is no size of an image", width, height);
+    Bytes packed = image_data(file);
     uint8_t *lines = mem(size, 1), *out = mem(4 * width * height, 1);
     size_t made;
     NEED(packed.size > 6 && shimmy_inflate_raw(packed.data + 2, packed.size - 6, nullptr, lines, size, &made) && made == size,

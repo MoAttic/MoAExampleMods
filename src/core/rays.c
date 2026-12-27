@@ -6,50 +6,38 @@
 #include "core/collision.h"
 #include "core/number.h"
 
-enum { LEAF = 4, DEEPEST = 128 }; /* the most triangles in one leaf, and the most open boxes */
+enum {
+    WIDE = 4,     /* boxes of a node, and triangles of a leaf */
+    BINS = 16,    /* places along an axis at which a split is tried */
+    DEEPEST = 32, /* nodes above one that is split in halves, so the tree has an end */
+    OPEN = 256,   /* the most open boxes of one ray */
+    SOLID = 128,  /* the least alpha of a solid pixel */
+};
 static const double FAR = 1e30, SMALLEST = 1e-12;
+static const double SLACK = 2e-6;      /* how much larger a box is than what it holds, as a part of the largest coordinate */
+static const float ROUNDING = 1.000001F; /* what a narrow number may have lost */
 
-Vec unit_vec(Vec v)
-{
-    double length = pow(vec_dot(v, v), 0.5);
-    return length > SMALLEST ? (Vec){{v.v[0] / length, v.v[1] / length, v.v[2] / length}} : (Vec){0};
-}
+/* A child above 0 is a node, one below 0 is the leaf -child - 1, and 0 is none. */
+typedef struct {
+    float side[2][3][WIDE]; /* the low and the high side of each box */
+    int child[WIDE];
+} Node;
 
-static Vec row_apply(const double *row, const double *at, double last)
-{
-    Vec out;
-    for (int r = 0; r < 3; r++) {
-        out.v[r] = row[4 * r] * at[0] + row[4 * r + 1] * at[1] + row[4 * r + 2] * at[2];
-        out.v[r] += last != 0 ? row[4 * r + 3] : 0;
-    }
-    return out;
-}
+/* A lane without a triangle has no sides, so no ray meets it. */
+typedef struct {
+    double corner[3][WIDE], first[3][WIDE], second[3][WIDE]; /* the corner and the two sides from it */
+    size_t face[WIDE];
+} Leaf;
 
-SceneFaces scene_faces(const Scene *scene)
-{
-    SceneFaces out = {0};
-    for (size_t i = 0; i < scene->instance_count; i++) {
-        const double *m = scene->instances[i].matrix;
-        const SceneMesh *mesh = &scene->meshes[scene->instances[i].mesh];
-        double cofactors[12] = {0}; /* a normal turns by them, so an uneven scale keeps it right */
-        for (int k = 0; k < 9; k++) {
-            int r = k / 3, c = k % 3, r1 = (r + 1) % 3, r2 = (r + 2) % 3, c1 = (c + 1) % 3, c2 = (c + 2) % 3;
-            cofactors[4 * r + c] = m[4 * r1 + c1] * m[4 * r2 + c2] - m[4 * r1 + c2] * m[4 * r2 + c1];
-        }
-        for (size_t t = mesh->first_triangle; t < mesh->first_triangle + mesh->triangles; t++) {
-            SceneFace face = {.material = scene->materials_of[t], .instance = (int)i,
-                              .moving = scene->instances[i].flags & SCENE_MOVING};
-            for (int k = 0; k < 3; k++) {
-                size_t vertex = mesh->first_vertex + (size_t)scene->indices[3 * t + (size_t)k];
-                face.corner[k] = row_apply(m, scene->positions + 3 * vertex, 1);
-                face.normal[k] = unit_vec(row_apply(cofactors, scene->normals + 3 * vertex, 0));
-                memcpy(face.uv[k], scene->coordinates + 2 * vertex, sizeof face.uv[k]);
-            }
-            PUSH(&out, face);
-        }
-    }
-    return out;
-}
+struct Tracer {
+    const Scene *scene;
+    Node *nodes;
+    Leaf *leaves;
+    size_t node_count, leaf_count;
+    double slack;
+    int root;
+    bool empty;
+};
 
 typedef struct {
     Vec low, high;
@@ -57,37 +45,97 @@ typedef struct {
 
 typedef struct {
     Box box;
-    size_t face;
     double key;
+    size_t face;
 } Entry;
 
-/* A pair of children. A child below zero is a leaf. */
 typedef struct {
-    Box box[2];
-    long child[2];
-} Node;
+    Entry *items;
+    size_t count;
+} Range;
+
+static const Box NOTHING = {{{INFINITY, INFINITY, INFINITY}}, {{-INFINITY, -INFINITY, -INFINITY}}};
+
+static Box around(Box a, Box b)
+{
+    for (int k = 0; k < 3; k++) {
+        a.low.v[k] = fmin(a.low.v[k], b.low.v[k]);
+        a.high.v[k] = fmax(a.high.v[k], b.high.v[k]);
+    }
+    return a;
+}
+
+static Box box_of(Range range)
+{
+    Box out = NOTHING;
+    for (size_t i = 0; i < range.count; i++) {
+        out = around(out, range.items[i].box);
+    }
+    return out;
+}
+
+static double middle(const Entry *entry, int axis) { return entry->box.low.v[axis] + entry->box.high.v[axis]; }
+
+/* What a ray pays for a box: its surface times the leaves in it. */
+static double price(Box box, size_t count)
+{
+    if (!count) {
+        return 0;
+    }
+    Vec size = vec_minus(box.high, box.low);
+    size_t leaves = (count + WIDE - 1) / WIDE;
+    return (size.v[0] * size.v[1] + size.v[1] * size.v[2] + size.v[2] * size.v[0]) * (double)leaves;
+}
 
 typedef struct {
-    Vec corner, first, second; /* the corner and the two sides from it */
-    size_t face;
-} Row;
+    double low, wide, cost;
+    int axis, bin; /* the last bin of the first part */
+} Split;
 
-struct Tracer {
-    const Scene *scene;
-    const SceneFaces *faces;
-    struct {
-        Node *items;
-        size_t count, room;
-    } nodes;
-    struct {
-        Row *items;
-        size_t count, room;
-    } rows;
-    long root;
-    bool empty;
-};
+static int bin_of(const Entry *entry, const Split *split)
+{
+    int bin = (int)((middle(entry, split->axis) - split->low) / split->wide * BINS);
+    return bin < BINS ? bin : BINS - 1;
+}
 
-static int by_middle(const void *a, const void *b)
+/* Tries every place between two bins of one axis. */
+static void try_axis(Range range, int axis, Split *best)
+{
+    double low = INFINITY, high = -INFINITY;
+    for (size_t i = 0; i < range.count; i++) {
+        low = fmin(low, middle(&range.items[i], axis));
+        high = fmax(high, middle(&range.items[i], axis));
+    }
+    Split split = {.low = low, .wide = high - low, .axis = axis};
+    if (split.wide <= 0) {
+        return;
+    }
+    Box boxes[BINS], after[BINS];
+    size_t counts[BINS] = {0}, left = 0;
+    for (int b = 0; b < BINS; b++) {
+        boxes[b] = NOTHING;
+    }
+    for (size_t i = 0; i < range.count; i++) {
+        int b = bin_of(&range.items[i], &split);
+        boxes[b] = around(boxes[b], range.items[i].box);
+        counts[b]++;
+    }
+    after[BINS - 1] = boxes[BINS - 1];
+    for (int b = BINS - 1; b-- > 0;) {
+        after[b] = around(boxes[b], after[b + 1]);
+    }
+    Box before = NOTHING;
+    for (split.bin = 0; split.bin + 1 < BINS; split.bin++) {
+        before = around(before, boxes[split.bin]);
+        left += counts[split.bin];
+        split.cost = price(before, left) + price(after[split.bin + 1], range.count - left);
+        if (left && left < range.count && split.cost < best->cost) {
+            *best = split;
+        }
+    }
+}
+
+static int by_key(const void *a, const void *b)
 {
     const Entry *x = a, *y = b;
     if (x->key != y->key) {
@@ -96,84 +144,123 @@ static int by_middle(const void *a, const void *b)
     return x->face < y->face ? -1 : 1;
 }
 
-/* Halves the triangles along the axis on which their middles lie furthest apart. Answers the number of a node, or the first row of a leaf
- * and its count in one number below zero. */
-static long split(Tracer *tracer, Entry *entries, size_t count)
+/* Halves the triangles along the axis on which they lie furthest apart. */
+static size_t halve(Range range)
 {
-    if (count <= LEAF) {
-        size_t first = tracer->rows.count;
-        for (size_t i = 0; i < count; i++) {
-            const Vec *c = tracer->faces->items[entries[i].face].corner;
-            PUSH(&tracer->rows, (Row){c[0], vec_minus(c[1], c[0]), vec_minus(c[2], c[0]), entries[i].face});
-        }
-        return -(long)(first * (LEAF + 1) + count) - 1;
+    Vec size = vec_minus(box_of(range).high, box_of(range).low);
+    int axis = size.v[0] >= size.v[1] && size.v[0] >= size.v[2] ? 0 : size.v[1] >= size.v[2] ? 1 : 2;
+    for (size_t i = 0; i < range.count; i++) {
+        range.items[i].key = middle(&range.items[i], axis);
     }
-    int axis = 0;
-    double widest = -1;
-    for (int k = 0; k < 3; k++) {
-        double least = INFINITY, most = -INFINITY;
-        for (size_t i = 0; i < count; i++) {
-            double middle = entries[i].box.low.v[k] + entries[i].box.high.v[k];
-            least = fmin(least, middle);
-            most = fmax(most, middle);
-        }
-        if (most - least > widest) {
-            widest = most - least;
-            axis = k;
-        }
-    }
-    for (size_t i = 0; i < count; i++) {
-        entries[i].key = entries[i].box.low.v[axis] + entries[i].box.high.v[axis];
-    }
-    qsort(entries, count, sizeof *entries, by_middle);
-    Node node;
-    for (size_t side = 0; side < 2; side++) {
-        Entry *part = side ? entries + count / 2 : entries;
-        size_t size = side ? count - count / 2 : count / 2;
-        Box box = part[0].box;
-        for (size_t i = 1; i < size; i++) {
-            for (int k = 0; k < 3; k++) {
-                box.low.v[k] = fmin(box.low.v[k], part[i].box.low.v[k]);
-                box.high.v[k] = fmax(box.high.v[k], part[i].box.high.v[k]);
-            }
-        }
-        node.box[side] = box;
-        node.child[side] = split(tracer, part, size);
-    }
-    PUSH(&tracer->nodes, node);
-    return (long)tracer->nodes.count - 1;
+    qsort(range.items, range.count, sizeof *range.items, by_key);
+    return range.count / 2;
 }
 
-Tracer *tracer_open(const Scene *scene, const SceneFaces *faces)
+/* Puts the triangles of the cheaper split in front, and answers how many they are. */
+static size_t part(Range range, bool even)
+{
+    Split best = {.cost = INFINITY};
+    for (int axis = 0; !even && axis < 3; axis++) {
+        try_axis(range, axis, &best);
+    }
+    if (best.cost == INFINITY) {
+        return halve(range);
+    }
+    size_t front = 0;
+    for (size_t i = 0; i < range.count; i++) {
+        if (bin_of(&range.items[i], &best) <= best.bin) {
+            Entry held = range.items[front];
+            range.items[front++] = range.items[i];
+            range.items[i] = held;
+        }
+    }
+    return front;
+}
+
+static int add_leaf(Tracer *tracer, Range range)
+{
+    Leaf *leaf = &tracer->leaves[tracer->leaf_count++];
+    for (size_t i = 0; i < range.count; i++) {
+        const Vec *c = tracer->scene->faces.items[range.items[i].face].corner;
+        Vec first = vec_minus(c[1], c[0]), second = vec_minus(c[2], c[0]);
+        for (int k = 0; k < 3; k++) {
+            leaf->corner[k][i] = c[0].v[k];
+            leaf->first[k][i] = first.v[k];
+            leaf->second[k][i] = second.v[k];
+        }
+        leaf->face[i] = range.items[i].face;
+    }
+    return -(int)tracer->leaf_count;
+}
+
+/* Splits the triangles until a node has all its boxes, the largest part first, then goes on in each box. */
+static int build(Tracer *tracer, Range range, int depth)
+{
+    if (range.count <= WIDE) {
+        return add_leaf(tracer, range);
+    }
+    size_t number = tracer->node_count++, count = 1;
+    Range parts[WIDE] = {range};
+    while (count < WIDE) {
+        size_t largest = 0;
+        for (size_t i = 1; i < count; i++) {
+            largest = parts[i].count > parts[largest].count ? i : largest;
+        }
+        if (parts[largest].count <= WIDE) {
+            break;
+        }
+        Range whole = parts[largest];
+        size_t front = part(whole, depth >= DEEPEST);
+        parts[largest].count = front;
+        parts[count++] = (Range){whole.items + front, whole.count - front};
+    }
+    for (size_t i = 0; i < count; i++) {
+        Box box = box_of(parts[i]);
+        Node *node = &tracer->nodes[number];
+        for (int k = 0; k < 3; k++) {
+            node->side[0][k][i] = (float)(box.low.v[k] - tracer->slack);
+            node->side[1][k][i] = (float)(box.high.v[k] + tracer->slack);
+        }
+        node->child[i] = build(tracer, parts[i], depth + 1);
+    }
+    return (int)number;
+}
+
+Tracer *tracer_open(const Scene *scene)
 {
     Tracer *out = mem(1, sizeof *out);
     out->scene = scene;
-    out->faces = faces;
-    Entry *entries = mem(faces->count, sizeof *entries);
-    size_t count = 0;
-    for (size_t i = 0; i < faces->count; i++) {
-        const SceneFace *face = &faces->items[i];
+    Range all = {.items = mem(scene->faces.count, sizeof *all.items)};
+    double largest = 0;
+    for (size_t i = 0; i < scene->faces.count; i++) {
+        const SceneFace *face = &scene->faces.items[i];
         Vec normal = triangle_normal(face->corner);
         if (face->moving || vec_dot(normal, normal) < SMALLEST) {
             continue;
         }
-        Entry *entry = &entries[count++];
+        Entry *entry = &all.items[all.count++];
         entry->face = i;
         entry->box = (Box){face->corner[0], face->corner[0]};
-        for (int k = 3; k < 9; k++) {
-            entry->box.low.v[k % 3] = fmin(entry->box.low.v[k % 3], face->corner[k / 3].v[k % 3]);
-            entry->box.high.v[k % 3] = fmax(entry->box.high.v[k % 3], face->corner[k / 3].v[k % 3]);
+        for (int k = 1; k < 3; k++) {
+            entry->box = around(entry->box, (Box){face->corner[k], face->corner[k]});
+        }
+        for (int k = 0; k < 3; k++) {
+            largest = fmax(largest, fmax(fabs(entry->box.low.v[k]), fabs(entry->box.high.v[k])));
         }
     }
-    out->empty = !count;
-    out->root = count ? split(out, entries, count) : 0;
+    NEED(all.count < INT32_MAX, "the level has too many triangles");
+    out->empty = !all.count;
+    out->slack = SLACK * largest;
+    out->nodes = mem(all.count + 1, sizeof *out->nodes);
+    out->leaves = mem(all.count + 1, sizeof *out->leaves);
+    out->root = out->empty ? 0 : build(out, all, 0);
     return out;
 }
 
 /* Whether the ray goes through a hole of the picture. */
 static bool passes(const Tracer *tracer, size_t number, double u, double v)
 {
-    const SceneFace *face = &tracer->faces->items[number];
+    const SceneFace *face = &tracer->scene->faces.items[number];
     const Material *material = &tracer->scene->materials[face->material];
     if (!material->cutout) {
         return false;
@@ -187,76 +274,131 @@ static bool passes(const Tracer *tracer, size_t number, double u, double v)
     }
     size_t width = material->picture.width, height = material->picture.height;
     size_t x = (size_t)(modulo(at[0], 1) * (double)width) % width, y = (size_t)(modulo(at[1], 1) * (double)height) % height;
-    return material->picture.rgba[4 * (y * width + x) + 3] < 128;
+    return material->picture.rgba[4 * (y * width + x) + 3] < SOLID;
 }
 
-/* Where the ray enters a box. False when it misses the box or finds it further away than the best hit. */
-static bool enters(const Box *box, Vec origin, Vec inverse, double best, double *near)
+/* A ray on its way: what it has met, and what it still may meet. */
+typedef struct {
+    const Tracer *tracer;
+    double from[3], way[3];
+    Hit best;
+    bool found, any;
+} Ray;
+
+/* Whether a hit takes the place of the best one so far. */
+static bool better(const Ray *ray, double distance, size_t face)
 {
-    double in = 0, out = 0;
-    for (int k = 0; k < 3; k++) {
-        double a = (box->low.v[k] - origin.v[k]) * inverse.v[k], b = (box->high.v[k] - origin.v[k]) * inverse.v[k];
-        double first = a > b ? b : a, last = a > b ? a : b;
-        in = !k || first > in ? first : in;
-        out = !k || last < out ? last : out;
-    }
-    *near = in;
-    return in <= out && out >= 0 && in < best;
+    return distance < ray->best.distance || (ray->found && distance == ray->best.distance && face < ray->best.face);
 }
 
-bool tracer_hit(const Tracer *tracer, Vec origin, Vec way, double reach, bool any, Hit *hit)
+/* Tests the triangles of a leaf. The numbers of all four are worked out side by side. */
+static void meet(Ray *ray, const Leaf *leaf)
 {
-    if (tracer->empty) {
-        return false;
+    const double *o = ray->from, *d = ray->way;
+    double size[WIDE], u[WIDE], v[WIDE], t[WIDE];
+    for (int i = 0; i < WIDE; i++) {
+        double ux = leaf->first[0][i], uy = leaf->first[1][i], uz = leaf->first[2][i];
+        double vx = leaf->second[0][i], vy = leaf->second[1][i], vz = leaf->second[2][i];
+        double px = d[1] * vz - d[2] * vy, py = d[2] * vx - d[0] * vz, pz = d[0] * vy - d[1] * vx;
+        double sx = o[0] - leaf->corner[0][i], sy = o[1] - leaf->corner[1][i], sz = o[2] - leaf->corner[2][i];
+        double qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux;
+        size[i] = ux * px + uy * py + uz * pz;
+        u[i] = (sx * px + sy * py + sz * pz) / size[i];
+        v[i] = (d[0] * qx + d[1] * qy + d[2] * qz) / size[i];
+        t[i] = (vx * qx + vy * qy + vz * qz) / size[i];
     }
-    Vec inverse;
+    for (int i = 0; i < WIDE; i++) {
+        bool inside = fabs(size[i]) >= SMALLEST && u[i] >= 0 && u[i] <= 1 && v[i] >= 0 && u[i] + v[i] <= 1 && t[i] > 0;
+        if (inside && better(ray, t[i], leaf->face[i]) && !passes(ray->tracer, leaf->face[i], u[i], v[i])) {
+            ray->best = (Hit){t[i], u[i], v[i], leaf->face[i]};
+            ray->found = true;
+        }
+    }
+}
+
+typedef struct {
+    int child;
+    float near;
+} Waiting;
+
+/* Lays the boxes of a node that the ray enters on the stack, the nearest last, so it is opened first. */
+static size_t enter(const Node *node, const float from[static 3], const float inverse[static 3], float reach, Waiting *stack, size_t open)
+{
+    float near[WIDE], far[WIDE];
+    for (int i = 0; i < WIDE; i++) {
+        near[i] = 0;
+        far[i] = reach;
+    }
     for (int k = 0; k < 3; k++) {
-        inverse.v[k] = way.v[k] != 0 ? 1 / way.v[k] : FAR;
+        const float *first = node->side[inverse[k] < 0][k], *last = node->side[inverse[k] >= 0][k];
+        float start = from[k], by = inverse[k];
+        for (int i = 0; i < WIDE; i++) {
+            float in = (first[i] - start) * by, out = (last[i] - start) * by;
+            near[i] = in > near[i] ? in : near[i];
+            far[i] = out < far[i] ? out : far[i];
+        }
     }
-    long stack[DEEPEST] = {tracer->root};
-    size_t open = 1;
-    bool found = false;
-    double best = reach;
-    while (open) {
-        long at = stack[--open];
-        if (at < 0) {
-            size_t packed = (size_t)(-at - 1), first = packed / (LEAF + 1), count = packed % (LEAF + 1);
-            for (size_t i = first; i < first + count; i++) {
-                const Row *row = &tracer->rows.items[i];
-                Vec p = vec_cross(way, row->second);
-                double size = vec_dot(row->first, p);
-                if (size > -SMALLEST && size < SMALLEST) {
-                    continue;
-                }
-                Vec s = vec_minus(origin, row->corner), q = vec_cross(s, row->first);
-                double u = vec_dot(s, p) / size, v = vec_dot(way, q) / size, t = vec_dot(row->second, q) / size;
-                if (u < 0 || u > 1 || v < 0 || u + v > 1 || t <= 0 || t >= best || passes(tracer, row->face, u, v)) {
-                    continue;
-                }
-                best = t;
-                *hit = (Hit){t, u, v, row->face};
-                found = true;
-                if (any) {
-                    return true;
-                }
-            }
+    size_t base = open;
+    for (int i = 0; i < WIDE; i++) {
+        if (near[i] > far[i] || !node->child[i]) {
             continue;
         }
-        const Node *node = &tracer->nodes.items[at];
-        double left, right;
-        bool in_left = enters(&node->box[0], origin, inverse, best, &left);
-        bool in_right = enters(&node->box[1], origin, inverse, best, &right);
-        NEED(open + 2 <= DEEPEST, "the tree of the light scene is too deep");
-        bool left_last = left <= right; /* the nearer child goes last on the stack, so it is opened first */
-        if (in_left && !left_last) {
-            stack[open++] = node->child[0];
+        size_t at = open++;
+        for (; at > base && stack[at - 1].near < near[i]; at--) {
+            stack[at] = stack[at - 1];
         }
-        if (in_right) {
-            stack[open++] = node->child[1];
+        stack[at] = (Waiting){node->child[i], near[i]};
+    }
+    return open;
+}
+
+static void trace(Ray *ray)
+{
+    const Tracer *tracer = ray->tracer;
+    if (tracer->empty) {
+        return;
+    }
+    float from[3], inverse[3];
+    for (int k = 0; k < 3; k++) {
+        from[k] = (float)ray->from[k];
+        inverse[k] = (float)(fabs(ray->way[k]) > 1 / FAR ? 1 / ray->way[k] : FAR);
+    }
+    Waiting stack[OPEN];
+    stack[0] = (Waiting){tracer->root, 0};
+    for (size_t open = 1; open;) {
+        Waiting next = stack[--open];
+        float reach = (float)ray->best.distance * ROUNDING;
+        if (next.near > reach) {
+            continue;
         }
-        if (in_left && left_last) {
-            stack[open++] = node->child[0];
+        if (next.child < 0) {
+            meet(ray, &tracer->leaves[-next.child - 1]);
+            if (ray->found && ray->any) {
+                return;
+            }
+        } else {
+            open = enter(&tracer->nodes[next.child], from, inverse, reach, stack, open);
         }
     }
-    return found;
+}
+
+static Ray ray_of(const Tracer *tracer, Vec origin, Vec way, double reach, bool any)
+{
+    return (Ray){.tracer = tracer, .from = {origin.v[0], origin.v[1], origin.v[2]}, .way = {way.v[0], way.v[1], way.v[2]},
+                 .best = {.distance = reach}, .any = any};
+}
+
+bool tracer_hit(const Tracer *tracer, Vec origin, Vec way, double reach, Hit *hit)
+{
+    Ray ray = ray_of(tracer, origin, way, reach, false);
+    trace(&ray);
+    *hit = ray.best;
+    return ray.found;
+}
+
+bool tracer_blocked(const Tracer *tracer, Vec origin, Vec way, double reach)
+{
+    Ray ray = ray_of(tracer, origin, way, reach, true);
+    trace(&ray);
+    return ray.found;
 }

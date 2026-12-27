@@ -10,6 +10,7 @@
 #endif
 
 #include "games/games.h"
+#include "games/ragewars/ragewars.h"
 #include "shimmy/paths.h"
 
 static const Converter *const CONVERTERS[] = {&turok1_converter, &turok2_converter, &turok3_converter, &gtasa_converter};
@@ -68,6 +69,21 @@ static bool replace(const char *from, const char *to)
 #endif
 }
 
+/* Writes a file in one step, so the game never finds a part of it. */
+static const char *lay(const char *target, Bytes archive)
+{
+    const char *fresh = text("%s.new", target);
+    FILE *file = fopen(fresh, "wb");
+    NEED(file, "%s cannot be written: %s", fresh, strerror(errno));
+    bool whole = fwrite(archive.data, 1, archive.size, file) == archive.size;
+    whole = !fclose(file) && whole;
+    if (!whole || !replace(fresh, target)) {
+        (void)remove(fresh);
+        fail("%s cannot be written", target);
+    }
+    return target;
+}
+
 const char *pack_install(const Converter *converter, Bytes archive, const char *user)
 {
     NEED(is_folder(user), "%s is no folder. Start the game once so that it makes its own", user);
@@ -79,14 +95,12 @@ const char *pack_install(const Converter *converter, Bytes archive, const char *
     const char *other = text("%s/%s.%s", folder, converter->id, kind);
     struct stat found;
     NEED(stat(other, &found) && errno == ENOENT, "%s is in the way of the new %s. Remove it and install again", other, converter->ending);
-    const char *target = text("%s/%s.%s", folder, converter->id, converter->ending), *fresh = text("%s.new", target);
-    FILE *file = fopen(fresh, "wb");
-    NEED(file, "%s cannot be written: %s", fresh, strerror(errno));
-    bool whole = fwrite(archive.data, 1, archive.size, file) == archive.size;
-    whole = !fclose(file) && whole;
-    if (!whole || !replace(fresh, target)) {
-        (void)remove(fresh);
-        fail("%s cannot be written", target);
-    }
-    return target;
+    return lay(text("%s/%s.%s", folder, converter->id, converter->ending), archive);
+}
+
+const char *light_install(const char *user, void (*tell)(const char *line))
+{
+    const char *folder = text("%s/games/ragewars", user);
+    NEED(is_folder(folder), "%s is no folder. Start the game once so that it reads your cartridge", folder);
+    return lay(text("%s/ragewars-light.pk3", folder), ragewars_light(read_file(text("%s/us-rev1.pk3", folder)), tell));
 }

@@ -52,7 +52,7 @@ static void a_zip_holds_what_was_written(void)
     CHECK(read.count == 2 && !strcmp(read.items[0].name, "a/one.txt") && same_bytes(read.items[1].data, files.items[1].data));
     uint8_t *broken = mem(archive.size, 1);
     memcpy(broken, archive.data, archive.size);
-    broken[30 + strlen("a/one.txt")] ^= 1;
+    broken[30 + strlen("a/one.txt")] ^= 1U;
     REFUSED("checksum", (void)zip_read((Bytes){broken, archive.size}));
     REFUSED("no ZIP", (void)zip_read(bytes_text("this is no archive at all, not even a small one")));
 }
@@ -75,7 +75,7 @@ static void add_bits(Writer *w, const char *bits)
             put_zeros(&w->out, w->width);
         }
         unsigned place = w->width == 2 ? w->used : 7 - w->used;
-        w->out.data[w->word + place / 8] |= (uint8_t)((*bits - '0') << place % 8);
+        w->out.data[w->word + place / 8] |= (uint8_t)((unsigned)(*bits - '0') << place % 8);
         w->used = (w->used + 1) % (8 * (unsigned)w->width);
     }
 }
@@ -83,7 +83,7 @@ static void add_bits(Writer *w, const char *bits)
 static void add_number(Writer *w, unsigned value, unsigned width)
 {
     for (unsigned i = 0; i < width; i++) {
-        add_bits(w, value >> i & 1 ? "1" : "0");
+        add_bits(w, value >> i & 1U ? "1" : "0");
     }
 }
 
@@ -142,7 +142,7 @@ static void packed_blocks_unpack_and_every_damaged_byte_is_refused(void)
             }
             uint8_t *bad = mem(good.size, 1);
             memcpy(bad, good.data, good.size);
-            bad[at] ^= 0x41;
+            bad[at] ^= 0x41U;
             REFUSED("", (void)rnc_unpack((Bytes){bad, good.size}));
         }
     }
@@ -154,7 +154,7 @@ static void sets_hold_members_and_refuse_wrong_offsets(void)
     BytesList read = members(good);
     CHECK(read.count == 3 && !read.items[1].size && same_bytes(read.items[2], bytes_text("three")));
     CHECK(members(made_set(nullptr, 0)).count == 0);
-    static const uint32_t wrong[4][2] = {{4, 4}, {8, 12}, {12, 99}, {0, 1 << 20}};
+    static const uint32_t wrong[4][2] = {{4, 4}, {8, 12}, {12, 99}, {0, 1U << 20U}};
     good = SET(bytes_text("abcd"), bytes_text("efgh"));
     for (size_t i = 0; i < 4; i++) {
         uint8_t *bad = mem(good.size, 1);
@@ -276,7 +276,10 @@ static void a_glb_holds_what_was_added(void)
     json_numbers(json_get(json_get(document, "accessors")->items[0], "min"), low, 3);
     CHECK(low[0] == 0 && low[1] == -4 && low[2] == 2);
     Doubles read = glb_numbers(document, blob, 0, nullptr);
-    CHECK(read.count == 6 && !memcmp(read.items, place, sizeof place) && glb_numbers(document, blob, 1, nullptr).items[2] == 1);
+    CHECK(read.count == 6 && glb_numbers(document, blob, 1, nullptr).items[2] == 1);
+    for (size_t i = 0; i < read.count; i++) {
+        CHECK(read.items[i] == place[i]);
+    }
     static double wrong[] = {NAN, 70000};
     REFUSED("do not fill", (void)glb_add(&glb, &(Doubles){place, 2, 2}, "VEC3", FORM_F32, GL_VERTICES));
     REFUSED("not finite", (void)glb_add(&glb, &(Doubles){wrong, 1, 1}, "SCALAR", FORM_F32, GL_VERTICES));
@@ -285,7 +288,7 @@ static void a_glb_holds_what_was_added(void)
 
 static void a_png_holds_its_pixels(void)
 {
-    enum { WIDE = 200, HIGH = 100 }; /* more than one stored block */
+    static const size_t WIDE = 200, HIGH = 100; /* more than one stored block */
     uint8_t *pixels = mem(WIDE * HIGH, 4);
     for (size_t i = 0; i < 4 * WIDE * HIGH; i++) {
         pixels[i] = (uint8_t)(i * 7);
@@ -295,6 +298,9 @@ static void a_png_holds_its_pixels(void)
     CHECK(read.width == WIDE && read.height == HIGH && !memcmp(read.rgba, pixels, 4 * WIDE * HIGH));
     REFUSED("leave a part", (void)png_read(cut(file, 0, file.size / 2)));
     REFUSED("no size", (void)png_write(0, 1, pixels));
+    Bytes small = png_write_small(WIDE, HIGH, pixels);
+    read = png_read(small);
+    CHECK(read.width == WIDE && read.height == HIGH && !memcmp(read.rgba, pixels, 4 * WIDE * HIGH) && small.size < file.size);
 }
 
 static void a_wav_names_its_rate(void)

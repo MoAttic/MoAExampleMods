@@ -7,7 +7,6 @@
  * colour. A static light block of the program holds the grey ambient colour, the colour of one directional light and the direction towards
  * that light. The program animates the block for an effect only, so the stored values are the normal light. The level turns z over, and the
  * light with it. */
-#include "core/light_bake.h"
 #include "core/light_rig.h"
 #include "core/n64fog.h"
 #include "games/turok3/turok3.h"
@@ -17,7 +16,7 @@ static const double NEAR = 16;
 void turok3_lights(Pack *pack, const Overlay *overlay)
 {
     const Json *spec = json_read(overlay->data, overlay->file);
-    NEED(spec->kind == JSON_OBJECT && spec->count == 4, "%s: needs archive, region, dynamic and bake", overlay->file);
+    NEED(spec->kind == JSON_OBJECT && spec->count == 3, "%s: needs archive, region and dynamic", overlay->file);
     int64_t number = json_get_int(spec, "archive"), index = json_get_int(spec, "region");
     NEED(number == TUROK3_ARCHIVES[0] || number == TUROK3_ARCHIVES[1], "%s: the arena does not hold the archive %lld", overlay->file,
          (long long)number);
@@ -36,6 +35,5 @@ void turok3_lights(Pack *pack, const Overlay *overlay)
     json_push(sources, overlay->row);
     json_push(sources, archive.source);
     json_push(sources, SOURCE_SPAN(pack->source, WORLD_LIGHT_START, WORLD_LIGHT_END, {"slot", 2}));
-    const Json *rigs = light_rig_add(pack, &files, json_get(spec, "dynamic"), rig, air, sources);
-    light_bake_add(pack, &files, json_get(spec, "bake"), rigs, sources);
+    light_rig_add(pack, &files, json_get(spec, "dynamic"), rig, air, sources);
 }

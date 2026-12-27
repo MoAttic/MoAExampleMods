@@ -18,9 +18,5 @@
    {"list": "nav", "number": 27, "move": [-2.9, -1.4, 1.8]}
   ]},
   "water": {"height": 0.6, "color": [0.2, 0.55, 0.8], "intensity": 0.8, "range": 12.0}
- },
- "bake": {
-  "lamps": {"color": [1.0, 0.88, 0.72], "intensities": [60, 60, 60, 60, 1.2, 0.6, 0.12, 0.004, 0.003, 0.1], "radius": 0.25, "range": 60.0},
-  "ambient": [0.0005, 0.00055, 0.0007], "reach": 3.0, "texels_per_metre": 2.0, "rays": 48, "bounces": 2
  }
 }

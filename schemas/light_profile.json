@@ -1,0 +1,48 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "level", "scene", "baked", "look"],
+ "description": "The light of one level. Metres and axes are those of level.glb, y is up. Colours are linear light from 0 to 1. A direction is the way the light travels and has the length 1",
+ "properties": {
+ "schema": {"const": "motech.light-profile/2"},
+ "level": {"type": "string", "pattern": "[a-z0-9_-]+:[a-z0-9_-]+", "description": "the pack and the level, such as turok3:c2"},
+ "scene": {"type": "object", "additionalProperties": false,
+  "required": ["suns", "sky", "ground", "shadow_tint", "rim", "points", "spots", "glows"], "properties": {
+  "suns": {"type": "array", "maxItems": 2, "items": {"type": "object", "additionalProperties": false,
+   "required": ["name", "color", "intensity", "direction", "angle"], "properties": {
+   "name": {"$ref": "id"}, "color": {"$ref": "vec3"}, "intensity": {"type": "number", "minimum": 0.001, "maximum": 100},
+   "direction": {"$ref": "vec3"}, "angle": {"type": "number", "minimum": 0, "maximum": 10, "description": "degrees across the sun"}}}},
+  "sky": {"type": "object", "additionalProperties": false, "required": ["color", "intensity", "reach", "contact"],
+   "description": "what a surface that faces up gets where nothing is near", "properties": {
+   "color": {"$ref": "vec3"}, "intensity": {"type": "number", "minimum": 0, "maximum": 100},
+   "reach": {"type": "number", "minimum": 0.1, "maximum": 50, "description": "metres within which a near surface holds it off"},
+   "contact": {"type": "number", "minimum": 0, "maximum": 1, "description": "how much a touching surface holds off"}}},
+  "ground": {"$ref": "weak_light"}, "shadow_tint": {"$ref": "weak_light"},
+  "rim": {"type": "object", "additionalProperties": false, "required": ["color", "intensity", "direction"], "properties": {
+   "color": {"$ref": "vec3"}, "intensity": {"type": "number", "minimum": 0, "maximum": 100}, "direction": {"$ref": "vec3"}}},
+  "points": {"type": "array", "maxItems": 48, "items": {"type": "object", "additionalProperties": false,
+   "required": ["name", "at", "color", "intensity", "radius", "range", "shadow", "live"], "properties": {
+   "name": {"$ref": "id"}, "at": {"$ref": "lamp_place"}, "color": {"$ref": "vec3"}, "intensity": {"$ref": "lamp_strength"},
+   "radius": {"$ref": "lamp_radius"}, "range": {"$ref": "lamp_range"}, "shadow": {"type": "boolean"}, "live": {"type": "boolean"}}}},
+  "spots": {"type": "array", "maxItems": 48, "items": {"type": "object", "additionalProperties": false,
+   "required": ["name", "at", "color", "intensity", "radius", "range", "shadow", "live", "direction", "inner", "outer"], "properties": {
+   "name": {"$ref": "id"}, "at": {"$ref": "lamp_place"}, "color": {"$ref": "vec3"}, "intensity": {"$ref": "lamp_strength"},
+   "radius": {"$ref": "lamp_radius"}, "range": {"$ref": "lamp_range"}, "shadow": {"type": "boolean"}, "live": {"type": "boolean"},
+   "direction": {"$ref": "vec3"}, "inner": {"type": "number", "minimum": 0, "maximum": 89}, "outer": {"type": "number", "minimum": 1, "maximum": 89}}}},
+  "glows": {"type": "array", "maxItems": 32, "items": {"type": "object", "additionalProperties": false,
+   "required": ["texture", "color", "intensity"], "properties": {
+   "texture": {"$ref": "path"}, "color": {"$ref": "vec3"}, "intensity": {"type": "number", "minimum": 0.001, "maximum": 1000}}}}}},
+ "baked": {"type": "object", "additionalProperties": false, "required": ["texels_per_metre", "rays", "bounces"], "properties": {
+  "texels_per_metre": {"type": "number", "minimum": 0.25, "maximum": 16}, "rays": {"type": "integer", "minimum": 16, "maximum": 1024},
+  "bounces": {"type": "integer", "minimum": 0, "maximum": 8}}},
+ "look": {"type": "object", "additionalProperties": false, "required": ["style", "floor", "ceiling", "key_to_fill"], "properties": {
+  "style": {"type": "string", "enum": ["clean-directional", "authentic-dark", "high-contrast", "warm-torchlight"]},
+  "floor": {"type": "object", "additionalProperties": false, "required": ["percentile", "match"], "properties": {
+   "percentile": {"type": "number", "minimum": 1, "maximum": 50, "description": "the share of the surface that is the dark floor"},
+   "match": {"type": "number", "minimum": 0.25, "maximum": 2, "description": "how bright it shows against the same share of the old light"}}},
+  "ceiling": {"type": "number", "minimum": 0.2, "maximum": 1, "description": "linear, the brightest that light may show"},
+  "key_to_fill": {"type": "object", "additionalProperties": false, "required": ["least", "most"], "properties": {
+   "least": {"type": "number", "minimum": 1, "maximum": 1000}, "most": {"type": "number", "minimum": 1, "maximum": 1000}}},
+  "original": {"type": "object", "additionalProperties": false, "required": ["least", "dark", "most", "mean"],
+   "description": "when it stands here, each place keeps the colour of the old light, and the lamps only give its shape and shadows", "properties": {
+   "least": {"type": "number", "minimum": 0.05, "maximum": 0.95, "description": "how dark a place may show where a wall looked bright"},
+   "dark": {"type": "number", "minimum": 0.05, "maximum": 0.95, "description": "the same where a wall looked black"},
+   "most": {"type": "number", "minimum": 1.05, "maximum": 3}, "mean": {"type": "number", "minimum": 0.5, "maximum": 1.2}}}}}
+}}

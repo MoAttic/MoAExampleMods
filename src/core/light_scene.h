@@ -1,20 +1,4 @@
-/* The light scene of a level: its indexed triangles, its materials and the lamps that light them. It names no game.
- *
- * One scene feeds both ways to light a level. The bake reads it while a pack is built, and a renderer that traces rays on the graphics
- * card reads the same two files. So nothing in it belongs to the bake alone.
- *
- * light_scene.bin is little endian and holds, after a header of the magic MTLS, the version 1 and six counts:
- *
- * 1. positions, three floats for each vertex, in the units of the mesh
- * 2. normals, three floats for each vertex
- * 3. texture coordinates, two floats for each vertex
- * 4. indices, three u32 for each triangle, counted from the first vertex of the mesh
- * 5. the material of each triangle, one u32
- * 6. meshes, four u32: first vertex, vertices, first triangle, triangles. One mesh is one bottom level structure
- * 7. instances, a matrix of three rows of four floats to metres, then the mesh and the flags. One is one entry of the top level
- *
- * The matrix has the layout of VkTransformMatrixKHR. The flag SCENE_MOVING marks a part that the game moves, so it casts no baked shadow.
- * light_scene.json holds the materials in their order and the lamps. */
+/* The drawn surface of a level as the light bake reads it: its triangles in metres and its materials. It names no game. */
 #ifndef CORE_LIGHT_SCENE_H
 #define CORE_LIGHT_SCENE_H
 
@@ -22,50 +6,42 @@
 #include "core/pack.h"
 #include "core/space.h"
 
-enum { SCENE_MOVING = 1 };
-
 /* albedo is the mean share of light that the surface gives back, for each colour, as linear light. */
 typedef struct {
-    const char *name, *image; /* image may be NULL */
+    const char *image; /* or NULL */
     Vec albedo;
-    double metallic, roughness;
-    bool cutout, mirror;
-    Picture picture; /* of a cutout */
+    bool cutout, mirror; /* mirror repeats the picture mirrored along its first axis */
+    Picture picture;     /* of a cutout */
 } Material;
 
-/* A small ball that shines. At d metres a surface that faces it gets intensity / (d * d + radius * radius). */
+/* One triangle of one piece. */
 typedef struct {
-    Vec at, colour;
-    double intensity, radius, range;
-} Lamp;
+    Vec corner[3], normal[3];
+    double uv[3][2];
+    int material, piece;
+    bool moving;
+} SceneFace;
 
 typedef struct {
-    size_t first_vertex, vertices, first_triangle, triangles;
-} SceneMesh;
+    SceneFace *items;
+    size_t count, room;
+} SceneFaces;
 
+/* A piece is one placed mesh. Its triangles stand together, in the order of its mesh. */
 typedef struct {
-    double matrix[12];
-    size_t mesh;
-    uint32_t flags;
-} SceneInstance;
-
-typedef struct {
-    double *positions, *normals, *coordinates;
-    int *indices, *materials_of;
-    size_t vertex_count, triangle_count;
-    SceneMesh *meshes;
-    SceneInstance *instances;
     Material *materials;
-    size_t mesh_count, instance_count, material_count;
-    const Lamp *lamps;
-    size_t lamp_count;
+    size_t material_count;
+    SceneFaces faces;
 } Scene;
 
-/* The scene of a level.glb of the pack. level is its level.json: only a node that its lifts name moves, and each lift names one node. Any
- * other part stands still and casts a shadow, with a name or without. The numbers are those that the files hold. */
-[[nodiscard]] Scene scene_read(const Pack *pack, const char *geometry, const Json *level, const Lamp *lamps, size_t lamp_count);
-[[nodiscard]] Bytes scene_write(const Scene *scene);
-[[nodiscard]] Json *scene_materials(const Scene *scene);
-[[nodiscard]] Json *scene_lamps(const Scene *scene);
+/* The vector at length 1, or zero when it has none. */
+[[nodiscard]] Vec unit_vec(Vec v);
+/* A material that shows a picture. A pixel that is not solid makes it a cutout. */
+[[nodiscard]] Material scene_painted(const char *image, Picture picture, bool mirror);
+/* A material of one colour, given as stored values. */
+[[nodiscard]] Material scene_plain(const double stored[static 3]);
+/* The scene of a level.glb of the pack. The number of a piece is the number of its node. level is its level.json: only a node that its
+ * lifts name moves, and each lift names one node. Any other part stands still and casts a shadow, with a name or without. */
+[[nodiscard]] Scene scene_read(const Pack *pack, const char *geometry, const Json *level);
 
 #endif

@@ -20,6 +20,16 @@
    "intensity": {"type": "number", "minimum": 0}, "shadow": {"type": "boolean"}, "position": {"$ref": "vec3"},
    "direction": {"$ref": "vec3"}, "range": {"type": "number", "minimum": 0}, "cone": {"type": "number", "minimum": 0, "maximum": 1.5708}}}}}},
  "size": {"type": "number", "minimum": 0},
+ "light_image": {"type": "object", "additionalProperties": false, "required": ["image", "scale"], "properties": {
+  "image": {"$ref": "path"}, "scale": {"type": "number", "minimum": 0}}, "description": "a byte is the square root of the light over the scale"},
+ "weak_light": {"type": "object", "additionalProperties": false, "required": ["color", "intensity"], "properties": {
+  "color": {"$ref": "vec3"}, "intensity": {"type": "number", "minimum": 0, "maximum": 100}}},
+ "lamp_place": {"type": "object", "additionalProperties": false, "required": ["list", "number", "move"], "properties": {
+  "list": {"type": "string", "enum": ["level", "starts", "pickups", "instances", "nav"]}, "number": {"type": "integer", "minimum": 0},
+  "move": {"$ref": "vec3"}}, "description": "an entry of a list of level.json and a move in metres. Level 0 is the origin of a level that has no lists"},
+ "lamp_strength": {"type": "number", "minimum": 0.001, "maximum": 10000, "description": "the light one metre away"},
+ "lamp_radius": {"type": "number", "minimum": 0.01, "maximum": 5},
+ "lamp_range": {"type": "number", "minimum": 0.1, "maximum": 200},
  "seed": {"type": "object", "additionalProperties": false, "required": ["list", "number", "move"], "properties": {
   "list": {"type": "string", "enum": ["starts", "pickups", "instances", "nav"]}, "number": {"type": "integer", "minimum": 0},
   "move": {"$ref": "vec3"}}, "description": "a source placement by its list and number, and a move in metres"},

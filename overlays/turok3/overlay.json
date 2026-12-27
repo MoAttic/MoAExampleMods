@@ -48,7 +48,7 @@
   },
   {
    "file": "lights/c2.json",
-   "sha256": "e4f32b9112a6a7b824e590e101ddb82faabe071eb648a63efa44c8621af4f62e",
+   "sha256": "f8098d3735a2858a6b9a2b3c54059af4f517002eb2019e3e483c040554e0caa0",
    "kind": "seeded",
    "to": "levels/turok3/c2/lights.json",
    "base": {"path": "levels/turok3/c2/level.glb", "sha256": "09594559bb54550cd3890687d928d5c5fa4a3b01189a68569193a7747d6c266a"}
@@ -58,6 +58,13 @@
    "sha256": "f75e33c583215c0b3b4817a27eed0932bcf569255085230ada06b24dead67371",
    "kind": "seeded",
    "to": "levels/turok3/c2/camera_tour.json",
+   "base": {"path": "levels/turok3/c2/level.glb", "sha256": "09594559bb54550cd3890687d928d5c5fa4a3b01189a68569193a7747d6c266a"}
+  },
+  {
+   "file": "light/c2.json",
+   "sha256": "b2e58420861467a9dbe6fa1d025c928c9f1dcb70e8b8f62999b76282d70492ae",
+   "kind": "seeded",
+   "to": "levels/turok3/c2/light_profile.json",
    "base": {"path": "levels/turok3/c2/level.glb", "sha256": "09594559bb54550cd3890687d928d5c5fa4a3b01189a68569193a7747d6c266a"}
   }
  ]

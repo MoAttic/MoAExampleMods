@@ -109,6 +109,20 @@
    "kind": "seeded",
    "to": "levels/turok1/l01-pools/spawns.json",
    "base": {"path": "levels/turok1/l01-pools/level.json", "sha256": "72879aeb47a0bfdf05f3d34920994192c3efc10cc9edbaf8ccc18627cf3a0090"}
+  },
+  {
+   "file": "light/l01.json",
+   "sha256": "e5edbcb22279e897599f7a0873256711bf1c2c543ceb4da000a2f6530c3c3dbe",
+   "kind": "seeded",
+   "to": "levels/turok1/l01/light_profile.json",
+   "base": {"path": "levels/turok1/l01/level.glb", "sha256": "ac7e54bd9051b2c49e3f40b1db17cad092e28ac15452fb81702413729bfe6174"}
+  },
+  {
+   "file": "light/l01-pools.json",
+   "sha256": "f850873606689a48de9a090dd366ee39bdc80b48a242c2aba481e660501e6a07",
+   "kind": "seeded",
+   "to": "levels/turok1/l01-pools/light_profile.json",
+   "base": {"path": "levels/turok1/l01-pools/level.glb", "sha256": "fd4f8487e30a9594fb238c39ac750f35c3951c099f63ff3b0d79b3ce3051668e"}
   }
  ]
 }

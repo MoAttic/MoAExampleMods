@@ -2,6 +2,7 @@
 #include "games/turok3/turok3.h"
 
 #include "core/clip_patch.h"
+#include "core/light_level.h"
 #include "core/light_rig.h"
 #include "core/n64music.h"
 #include "core/seeds.h"
@@ -52,9 +53,10 @@ static const Handler HANDLERS[] = {
     {"seeded", "lights.json", turok3_lights},
     {"seeded", "camera_tour.json", camera_tour_apply},
     {"seeded", "spawns.json", seeds_apply},
+    {"seeded", "light_profile.json", light_level_apply},
 };
 static const char *const SOURCES[] = {"26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"};
 
-const Converter turok3_converter = {.id = "turok3", .version = "9", .ending = "rompack", .sources = SOURCES,
+const Converter turok3_converter = {.id = "turok3", .version = "10", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS)};

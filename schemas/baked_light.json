@@ -1,0 +1,16 @@
+{"type": "object", "additionalProperties": false,
+ "required": ["schema", "level", "source", "profile", "width", "height", "texels_per_metre", "corners", "probes", "parts", "visibility", "exposure", "ceiling"],
+ "properties": {
+ "schema": {"const": "motech.baked-light/1"}, "level": {"type": "string", "pattern": "[a-z0-9_-]+:[a-z0-9_-]+"},
+ "source": {"type": "object", "additionalProperties": {"$ref": "sha256"}, "description": "each file that the bake read, by its path"},
+ "profile": {"$ref": "sha256"}, "width": {"type": "integer", "minimum": 1, "maximum": 16384},
+ "height": {"type": "integer", "minimum": 1, "maximum": 16384}, "texels_per_metre": {"type": "number", "minimum": 0.25, "maximum": 16},
+ "corners": {"$ref": "path"}, "probes": {"$ref": "path"},
+ "parts": {"type": "object", "additionalProperties": false, "required": ["lamps", "sky", "bounce"], "properties": {
+  "lamps": {"$ref": "light_image"}, "sky": {"$ref": "light_image"}, "bounce": {"$ref": "light_image"}}},
+ "visibility": {"type": "object", "additionalProperties": false, "required": ["image", "channels"], "properties": {
+  "image": {"$ref": "path"},
+  "channels": {"type": "object", "additionalProperties": {"type": "string", "enum": ["r", "g", "b", "a"]},
+   "description": "the channel of each sun and live lamp"}}},
+ "exposure": {"type": "number", "minimum": 0}, "ceiling": {"type": "number", "minimum": 0.2, "maximum": 1}
+}}
