@@ -19,9 +19,9 @@ const Layout TUROK2 = {
 };
 
 /* Both piers of the harbour have a ramp into the water. The south one drops 2.25 m over 4.1 m. The north one drops as much over 2.05 m,
- * which is 47.7 degrees and too steep to stand on, so nobody who fell in got out there. Its foot moves out to match the south one, with
- * the harbour bed under it. */
-static const CornerMove ADIA_MOVES[] = {{138, {{0, 0, 2.04}}}, {139, {{0, 0, 2.04}}}, {175, {{0, 0, 2.04}}}, {176, {{0, 0, 2.04}}}};
+ * which is 47.7 degrees and too steep to stand on, so nobody who fell in got out there. Its foot moves out by half a metre, with the
+ * harbour bed under it, which makes it 41.5 degrees. */
+static const CornerMove ADIA_MOVES[] = {{138, {{0, 0, 0.5}}}, {139, {{0, 0, 0.5}}}, {175, {{0, 0, 0.5}}}, {176, {{0, 0, 0.5}}}};
 
 static const ArenaRow ARENAS[] = {{"adia", "Port of Adia", 51, "(7) Lev1 A", ADIA_MOVES, COUNT(ADIA_MOVES)}};
 

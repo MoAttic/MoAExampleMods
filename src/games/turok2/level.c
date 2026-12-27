@@ -79,14 +79,47 @@ static Json *level_document(const ArenaRow *row, const char *base, const Archive
                     {"surfaces", surfaces}, {"starts", starts}, {"instances", instances}, {"pickups", pickups});
 }
 
-/* The z of the level turns over, and the move with it. */
+static bool looks_up(const Archive *archive, const int corner[static 3])
+{
+    return triangle_normal((Vec[]){archive->points[corner[0]], archive->points[corner[1]], archive->points[corner[2]]}).v[1] > 0;
+}
+
+/* Gives a triangle and the one beside it their other diagonal, where both then look up. Their links stay, for both lie in one floor. */
+static bool turn_diagonal(Archive *archive, Walked *walked)
+{
+    for (int i = 0; i < 9; i++) {
+        int link = walked->neighbour[i / 3], *own = walked->corner, last = own[i % 3], from = own[(i + 1) % 3], to = own[(i + 2) % 3];
+        Walked *beside = link == OPEN_EDGE ? walked : &archive->triangles[link];
+        for (int k = 0; k < 3 && beside != walked && beside->region == walked->region && beside->flags == walked->flags; k++) {
+            int far = beside->corner[k], one[] = {last, from, far}, two[] = {last, far, to};
+            bool shares = beside->corner[(k + 1) % 3] == to && beside->corner[(k + 2) % 3] == from;
+            if (shares && looks_up(archive, one) && looks_up(archive, two)) {
+                memcpy(walked->corner, one, sizeof one);
+                memcpy(beside->corner, two, sizeof two);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* The z of the level turns over, and the move with it. A floor that a move folds over would lie twice over one place. The game takes two
+ * pieces of water like that for a broken level and does not start, so the floor takes its other diagonal or the move is refused. */
 static void move_corners(Archive *archive, const ArenaRow *row)
 {
+    bool *floor = mem(archive->triangle_count, sizeof *floor);
+    for (size_t i = 0; i < archive->triangle_count; i++) {
+        floor[i] = looks_up(archive, archive->triangles[i].corner);
+    }
     for (size_t i = 0; i < row->move_count; i++) {
         const CornerMove *move = &row->moves[i];
         NEED((size_t)move->corner < archive->point_count, "%s has no corner %d to move", row->name, move->corner);
         Vec *corner = &archive->points[move->corner];
         *corner = vec_add(*corner, level_metres(move->by, 1 / TUROK2_METRES));
+    }
+    for (size_t i = 0; i < archive->triangle_count; i++) {
+        NEED(!floor[i] || looks_up(archive, archive->triangles[i].corner) || turn_diagonal(archive, &archive->triangles[i]),
+             "%s: a moved corner folds the floor triangle %zu over", row->name, i);
     }
 }
 

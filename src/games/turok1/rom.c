@@ -96,7 +96,8 @@ Level level_read(const Source *source, size_t archive)
         }
         for (size_t k = 0; k < items.count; k++) {
             Bytes row = items.items[k];
-            PUSH(&out.pickups, (Thing){(int)be16(row, 16), (int)be16(row, 20), floats_at(row, 0), {0}, be_float(row, 12)});
+            PUSH(&out.pickups, (Thing){.object = (int)be16(row, 16), .actor = (int)be16(row, 20), .at = floats_at(row, 0),
+                                       .radius = be_float(row, 12)});
         }
     }
     return out;

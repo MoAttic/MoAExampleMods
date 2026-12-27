@@ -79,7 +79,7 @@ void number_text(double value, char out[static 32])
     } else if (power < 0) {
         snprintf(out, 32, "%s0.%.*s%s", sign, -power - 1, "0000", digits);
     } else if (count <= power + 1) {
-        snprintf(out, 32, "%s%s%.*s.0", sign, digits, power + 1 - count, "0000000000000000");
+        snprintf(out, 32, "%.1f", value); /* a whole number below 1e16 */
     } else {
         snprintf(out, 32, "%s%.*s.%s", sign, power + 1, digits, digits + power + 1);
     }

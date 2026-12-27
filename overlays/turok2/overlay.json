@@ -34,12 +34,12 @@
   },
   {
    "file": "nav/adia/navmesh.bin",
-   "sha256": "51bcd9b88cea112c72e1572d7754594b3714df336c8876a54ba28cf6c37d3f35",
+   "sha256": "a85533ef19b0a6dbb28867a352a72c1dbb361767ae084e46ac9c5d7c10f1261c",
    "kind": "place",
    "to": "levels/turok2/adia/navmesh.bin",
    "base": {
     "path": "levels/turok2/adia/collision.bin",
-    "sha256": "9cba6de1addde7fc95d38e270f1587d8ae08599851345e0199782d428c0cff69"
+    "sha256": "4c2d33d7a7bac0d055b42f1b11666f0f45a3fcb6e5260956e2721df9865c2427"
    }
   },
   {
