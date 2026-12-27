@@ -55,7 +55,7 @@ int main(void)
     const TestList lists[] = {core_tests(), media_tests(), level_tests(), disc_tests(), pack_tests()};
     size_t ran = 0;
     for (size_t i = 0; i < COUNT(lists); i++) {
-        for (size_t k = 0; k < lists[i].count; k++) {
+        for (volatile size_t k = 0; k < lists[i].count; k++) { /* a refusal jumps back into the loop */
             jmp_buf trap;
             fail_trap = &trap;
             if (!setjmp(trap)) {
