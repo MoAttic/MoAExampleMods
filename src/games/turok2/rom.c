@@ -54,6 +54,7 @@ static void read_walked(Archive *out, Bytes part, size_t number)
     out->regions = table_rows(parts.items[0], 100, true);
     BytesList points = table_rows(parts.items[1], 16, true), faces = table_rows(parts.items[2], 20, true);
     out->points = mem(points.count, sizeof *out->points);
+    out->point_count = points.count;
     for (size_t i = 0; i < 3 * points.count; i++) {
         out->points[i / 3].v[i % 3] = be32s(points.items[i / 3], 4 * (i % 3)) * FIXED;
     }
@@ -138,6 +139,39 @@ Archive turok2_archive(const Source *source, size_t number)
     return out;
 }
 
+/* The mast of the sunken ship has a flat colour and no picture, which reads as a grey ramp from near by. It takes the timber of the hull. */
+enum { SHIP = 155, MAST = 8, TIMBER = 588 };
+static const double TEXELS = 0.16; /* for one unit of the ship, so a plank of 32 texels is 2 m long */
+
+/* Lays the timber along the longest side of the mast. Its corners are still in the space of its node. */
+static void clothe_mast(Batches *batches)
+{
+    size_t found = 0;
+    for (size_t b = 0; b < batches->count; b++) {
+        Batch *batch = &batches->items[b];
+        if (batch->skin.texture != NO_TEXTURE || batch->corners[0].joint != MAST) {
+            continue;
+        }
+        double low[3] = {INFINITY, INFINITY, INFINITY}, high[3] = {-INFINITY, -INFINITY, -INFINITY};
+        for (size_t i = 0; i < 3 * batch->corner_count; i++) {
+            double value = batch->corners[i / 3].position.v[i % 3];
+            low[i % 3] = fmin(low[i % 3], value);
+            high[i % 3] = fmax(high[i % 3], value);
+        }
+        int along = high[1] - low[1] > high[0] - low[0] ? 1 : 0;
+        along = high[2] - low[2] > high[along] - low[along] ? 2 : along;
+        for (size_t i = 0; i < batch->corner_count; i++) {
+            const double *at = batch->corners[i].position.v;
+            batch->corners[i].uv[0] = (at[(along + 1) % 3] + at[(along + 2) % 3]) * TEXELS;
+            batch->corners[i].uv[1] = at[along] * TEXELS;
+        }
+        batch->skin.texture = TIMBER;
+        memset(batch->colour, 255, sizeof batch->colour);
+        found++;
+    }
+    NEED(found == 1, "the ship has %zu masts without a picture and not one", found);
+}
+
 Cart cart_open(Pack *pack)
 {
     const Source *source = pack->source;
@@ -175,6 +209,9 @@ const ObjectModel *cart_model(Cart *cart, int object)
     N64Vertices block = n64_vertices(plain(blocks.items[0]), true);
     BytesList variants = members(member(&geometry, 2)), commands = members(member(&variants, 0));
     out->batches = n64_batches(&block, &commands, TUROK2.flag_word, TUROK2.colour_word, &cart->grey);
+    if (object == SHIP) {
+        clothe_mast(&out->batches);
+    }
     if (plain(member(&parts, 2)).size > 8) { /* a set of clips */
         BytesList nodes = members(member(&geometry, 3)), clips = members(member(&parts, 2)), clip = members(member(&clips, 0));
         int *parents = mem(nodes.count, sizeof *parents);

@@ -52,9 +52,6 @@
   {"list": "instances", "number": 8, "move": [-1.5, -6.0, 7.8], "kind": "roam"},
   {"list": "instances", "number": 11, "move": [12.2, 1.4, -5.9], "kind": "roam"},
   {"list": "instances", "number": 25, "move": [-0.4, 1.4, -5.5], "kind": "roam"},
-  {"list": "instances", "number": 11, "move": [12.2, 0.2, -0.6], "kind": "roam"},
-  {"list": "pickups", "number": 9, "move": [8.3, 7.0, 5.5], "kind": "swim"},
-  {"list": "instances", "number": 25, "move": [-10.4, -2.0, 8.0], "kind": "swim"},
-  {"list": "pickups", "number": 3, "move": [-14.8, 9.5, 4.3], "kind": "swim"}
+  {"list": "instances", "number": 11, "move": [12.2, 0.2, -0.6], "kind": "roam"}
  ]
 }

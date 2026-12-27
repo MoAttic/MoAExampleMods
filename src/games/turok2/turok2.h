@@ -9,11 +9,19 @@
 extern const Layout TUROK2;
 static const double TUROK2_METRES = 0.02; /* of a source unit */
 
+/* A corner of the walked mesh that stands elsewhere in the arena than in the cartridge, by its number and a move in metres. */
+typedef struct {
+    int corner;
+    Vec by;
+} CornerMove;
+
 /* One arena. Nothing else in this folder knows a level. */
 typedef struct {
     const char *id, *title;
     size_t archive;
     const char *name; /* that the archive gives itself */
+    const CornerMove *moves;
+    size_t move_count;
 } ArenaRow;
 [[nodiscard]] const ArenaRow *arena_row(const char *id);
 
@@ -45,6 +53,7 @@ typedef struct {
     Bytes light;
     BytesList regions;
     Vec *points;
+    size_t point_count;
     Walked *triangles;
     size_t triangle_count;
     Things instances, scenery, pickups;

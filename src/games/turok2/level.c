@@ -79,11 +79,23 @@ static Json *level_document(const ArenaRow *row, const char *base, const Archive
                     {"surfaces", surfaces}, {"starts", starts}, {"instances", instances}, {"pickups", pickups});
 }
 
+/* The z of the level turns over, and the move with it. */
+static void move_corners(Archive *archive, const ArenaRow *row)
+{
+    for (size_t i = 0; i < row->move_count; i++) {
+        const CornerMove *move = &row->moves[i];
+        NEED((size_t)move->corner < archive->point_count, "%s has no corner %d to move", row->name, move->corner);
+        Vec *corner = &archive->points[move->corner];
+        *corner = vec_add(*corner, level_metres(move->by, 1 / TUROK2_METRES));
+    }
+}
+
 void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arenas)
 {
     Archive archive = turok2_archive(pack->source, row->archive);
     NEED(!strcmp(archive.name, row->name), "level %zu is named %s and not %s", row->archive, archive.name, row->name);
     check_rows(&archive, cart, row->id);
+    move_corners(&archive, row);
     Things players = {0};
     for (size_t i = 0; i < archive.instances.count; i++) {
         if (cart_actor(cart, archive.instances.items[i].actor) == ACTOR_PLAYER) {
