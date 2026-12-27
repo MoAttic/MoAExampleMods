@@ -12,6 +12,10 @@
   "required": ["id", "title", "order", "level", "modes"], "properties": {
   "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,32}"}, "order": {"$ref": "order"}, "level": {"$ref": "path"},
   "portrait": {"$ref": "path"},
+  "music": {"type": "array", "minItems": 1, "description": "A match on the arena plays one of these tracks, picked at random, in a loop.",
+   "items": {"type": "object", "additionalProperties": false, "required": ["path", "gain", "fade_ms"], "properties": {
+    "path": {"$ref": "path"}, "gain": {"type": "number", "minimum": 0, "maximum": 1},
+    "fade_ms": {"type": "integer", "minimum": 0, "maximum": 600000}}}},
   "modes": {"type": "array", "minItems": 1, "items": {"type": "string", "enum": ["frag"]}}}}},
  "weapons": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["id", "title", "order", "model"], "properties": {

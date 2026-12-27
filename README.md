@@ -52,6 +52,13 @@ The game's own player clips hold 15 frames a second. A run lasts 0.60 s, a side 
 of a cartridge. `pack.json` has the schema `motech.pack/2` and lists each fighter and arena in menu order. It shows
 everything at once. A pack may bring `unlocks`, steps that open its own fighters, arenas and weapons one after another.
 
+## Music
+
+An arena may bring music in `pack.json`: one track, or a list from which the game picks one at each match start. The three
+cartridges give a level its music as a song number in each region, and an arena gets the songs of the levels it stands for.
+`core/n64music.py` writes a song as a MIDI file and the instruments of the pack as `data/<pack>/music.bin` with their samples.
+The game mixes the song itself, so no recording is made here. `games/<game>/music.py` holds the offsets and the levels.
+
 ## Light
 
 A level with a `bake` in its light overlay gets its light baked while the pack is built, with rays in plain Python. The

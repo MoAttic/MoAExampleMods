@@ -7,9 +7,10 @@ import unittest
 from unittest import mock
 
 from core import SourceError
-from core.catalog import Fighter
+from core.catalog import Arena, Fighter, Layout, Track
 from core.files import png
 from core.image import Source
+from core.n64music import Score
 from core.pack import Pack, sha256
 from games import turok1
 from games.turok1 import level as converter
@@ -145,7 +146,11 @@ class Composed(unittest.TestCase):
             target.add("models/turok1/hero.glb", b"model", [target.source.span(0, 64, slot=0)])
             return entry
 
-        with mock.patch.object(turok1.character, "add", side_effect=character) as add:
+        def music(target: Pack, layout: Layout, score: Score, arenas: list[Arena]) -> list[Arena]:
+            return [dataclasses.replace(arena, music=(Track("music/turok1/0000.mid", 0.5, 0),)) for arena in arenas]
+
+        with mock.patch.object(turok1.character, "add", side_effect=character) as add, \
+                mock.patch.object(turok1.n64music, "add", side_effect=music):
             turok1.PACKS["turok1"].convert(pack.source, pack)
         add.assert_called_once_with(pack)
         pack.finish()  # the manifest is checked against its schema here
@@ -153,6 +158,7 @@ class Composed(unittest.TestCase):
         self.assertEqual([{"id": "hero", "title": "Hero", "order": 0, "model": entry.model, "moves": ["idle_breath"],
                            "portrait": entry.portrait}], document["characters"])
         self.assertEqual([("l01", 0), ("l01-pools", 1)], [(a["id"], a["order"]) for a in document["arenas"]])
+        self.assertEqual([1, 1], [len(a["music"]) for a in document["arenas"]])
 
 
 class Rules(unittest.TestCase):

@@ -113,12 +113,22 @@ class Fighter:
 
 
 @dataclass(frozen=True)
+class Track:
+    """One music track of an arena. It plays on the instruments of its pack, data/<pack>/music.bin."""
+
+    path: str
+    gain: float  # 0 to 1
+    fade_ms: int  # how long it fades out when another one follows
+
+
+@dataclass(frozen=True)
 class Arena:
     id: str
     title: str
     level: str
     modes: tuple[str, ...] = ("frag",)
     portrait: str | None = None
+    music: tuple[Track, ...] = ()  # a match plays one of them, picked at random. None leaves the music to the game
 
 
 @dataclass(frozen=True)
@@ -242,6 +252,8 @@ def _rows(entries: Sequence[Fighter | Arena | Weapon]) -> Iterator[dict[str, Any
                 row["preview"] = asdict(entry.preview)
         elif isinstance(entry, Arena):
             row |= {"level": entry.level, "modes": list(entry.modes)}
+            if entry.music:
+                row["music"] = [asdict(track) for track in entry.music]
         else:
             row["model"] = entry.model
         yield row if entry.portrait is None else {**row, "portrait": entry.portrait}
@@ -303,6 +315,9 @@ def require_listing(pack: Pack) -> None:
         for entry in entries:
             if absent := {entry[key] for key in (main, "portrait") if key in entry} - set(pack.files):
                 raise SourceError(f"{path}: {entry['id']} names {sorted(absent)}, which the pack does not hold")
+            tracks = {track["path"] for track in entry.get("music", [])}
+            if absent := (tracks | {f"data/{pack.id}/music.bin"} if tracks else set()) - set(pack.files):
+                raise SourceError(f"{path}: the music of {entry['id']} needs {sorted(absent)}, which the pack does not hold")
             if name == "characters" and (entry["moves"] != _moves(pack, entry["id"])
                                          or len(set(entry["moves"])) != len(entry["moves"])):
                 raise SourceError(f"{path}: the moves of {entry['id']} are not the names of its clips.json, each once")

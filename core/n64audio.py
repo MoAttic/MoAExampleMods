@@ -48,6 +48,7 @@ class Sound:
     book: tuple[int, ...]
     loop: tuple[int, int] | None
     state: tuple[int, ...]  # the decoder state that the bank stores for the loop
+    repeats: int = 0  # how often the loop runs, 0xffffffff for without end
 
 
 def vadpcm(data: bytes, order: int, book: tuple[int, ...]) -> list[int]:
@@ -70,19 +71,16 @@ def vadpcm(data: bytes, order: int, book: tuple[int, ...]) -> list[int]:
     return out[SAMPLES:]
 
 
-class Bank:
-    """The one instrument of an effect bank: the control file at `ctl` and its sample file at `samples`."""
+class Control:
+    """A bank file with one bank: the control file at `ctl` and its sample file at `samples`."""
 
     def __init__(self, data: bytes, ctl: int, base: int, samples: int) -> None:
         self.data, self.ctl, self.base, self.samples = data, ctl, base, samples
         magic, banks = struct.unpack_from(">2sxB", data, ctl)
-        bank = self.at(struct.unpack_from(">I", data, ctl + 4)[0])
-        instruments, _, _, self.rate, _ = struct.unpack_from(">HBBII", data, bank)
-        if magic != b"B1" or banks != 1 or instruments != 1:
-            raise SourceError(f"{ctl:#x} is no bank file with one bank of one instrument")
-        instrument = self.at(struct.unpack_from(">I", data, bank + 12)[0])
-        count = struct.unpack_from(">H", data, instrument + 14)[0]
-        self.sounds = sorted(struct.unpack_from(f">{count}I", data, instrument + 16))
+        if magic != b"B1" or banks != 1:
+            raise SourceError(f"{ctl:#x} is no bank file with one bank")
+        self.bank = self.at(struct.unpack_from(">I", data, ctl + 4)[0])
+        self.instruments, self.rate = struct.unpack_from(">HxxI", data, self.bank)
 
     def at(self, pointer: int) -> int:
         offset = self.ctl + pointer - self.base
@@ -90,34 +88,25 @@ class Bank:
             raise SourceError(f"the pointer {pointer:#x} leaves the control file")
         return offset
 
-    def wave_table(self, number: int) -> int:
-        if not 0 <= number < len(self.sounds):
-            raise SourceError(f"the bank holds no sound {number}")
-        record = self.at(self.sounds[number])
-        return self.at(struct.unpack_from(">I", self.data, record + 8)[0])
-
-    def empty(self, number: int) -> bool:
-        """A slot of no sample bytes. It plays nothing."""
-        return bool(struct.unpack_from(">I", self.data, self.wave_table(number) + 4)[0] == 0)
-
-    def sound(self, number: int) -> Sound:
-        table_at = self.wave_table(number)
+    def wave(self, table_at: int) -> Sound:
+        """The sound of the wave table at an offset of the image."""
         start, length, kind, loop_at, book_at = struct.unpack_from(">IIB3xII", self.data, table_at)
         if kind != 0:
-            raise SourceError(f"sound {number} is not VADPCM")
+            raise SourceError(f"the wave table at {table_at:#x} is not VADPCM")
         order, predictors = struct.unpack_from(">ii", self.data, self.at(book_at))
         book = struct.unpack_from(f">{order * predictors * 8}h", self.data, self.at(book_at) + 8)
         loop: tuple[int, int] | None = None
         state: tuple[int, ...] = ()
+        repeats = 0
         if loop_at:
-            first, end, count = struct.unpack_from(">III", self.data, self.at(loop_at))
+            first, end, repeats = struct.unpack_from(">III", self.data, self.at(loop_at))
             state = struct.unpack_from(">16h", self.data, self.at(loop_at) + 12)
-            loop = (first, end) if count else None
+            loop = (first, end) if repeats else None
         length -= length % FRAME
         start += self.samples
         if not length or start + length > len(self.data) or (loop and not loop[0] < loop[1] <= length // FRAME * SAMPLES):
-            raise SourceError(f"sound {number} or its loop leaves its samples")
-        return Sound(start, length, self.rate, order, book, loop, state)
+            raise SourceError(f"the sound of the wave table at {table_at:#x} or its loop leaves its samples")
+        return Sound(start, length, self.rate, order, book, loop, state, repeats)
 
     def wav(self, sound: Sound) -> bytes:
         """The sound as a 16 bit mono WAV file at the rate of the bank."""
@@ -135,6 +124,31 @@ class Bank:
             file.setframerate(sound.rate)
             file.writeframes(struct.pack(f"<{len(samples)}h", *samples))
         return out.getvalue()
+
+
+class Bank(Control):
+    """The one instrument of an effect bank."""
+
+    def __init__(self, data: bytes, ctl: int, base: int, samples: int) -> None:
+        super().__init__(data, ctl, base, samples)
+        if self.instruments != 1:
+            raise SourceError(f"{ctl:#x} is no bank file with one instrument")
+        instrument = self.at(struct.unpack_from(">I", data, self.bank + 12)[0])
+        count = struct.unpack_from(">H", data, instrument + 14)[0]
+        self.sounds = sorted(struct.unpack_from(f">{count}I", data, instrument + 16))
+
+    def wave_table(self, number: int) -> int:
+        if not 0 <= number < len(self.sounds):
+            raise SourceError(f"the bank holds no sound {number}")
+        record = self.at(self.sounds[number])
+        return self.at(struct.unpack_from(">I", self.data, record + 8)[0])
+
+    def empty(self, number: int) -> bool:
+        """A slot of no sample bytes. It plays nothing."""
+        return bool(struct.unpack_from(">I", self.data, self.wave_table(number) + 4)[0] == 0)
+
+    def sound(self, number: int) -> Sound:
+        return self.wave(self.wave_table(number))
 
 
 def rows(raw: bytes, stride: int) -> list[bytes]:
