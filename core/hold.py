@@ -1,12 +1,13 @@
 """The weapon hold: inverse kinematics put the right palm on a grip and the left palm on a foregrip.
 
-Directions and offsets are in the heading of the chest: x is the left of the figure, y is up and z is forward. A lean of
-the torso does not tip the weapon. The grip hangs from the right shoulder and the foregrip from the grip, both in lengths
-of an arm, so one hold fits figures of any size. A palm is the middle of the vertices of a hand, read from the model, and
-`carried` names the joint that moves them.
+Directions and offsets are in the axes of the model, which faces its line of fire: x is the left of the figure, y is up
+and z is forward. No lean and no turn of the torso takes the weapon off that line. A clip may twist the torso far from it,
+as a side step does, so the chest keeps only a small sway to each side and stays within the reach of both arms. The grip
+hangs from the right shoulder and the foregrip from the grip, both in lengths of an arm, so one hold fits figures of any
+size. A palm is the middle of the vertices of a hand, read from the model, and `carried` names the joint that moves them.
 
 `hand`: the hand joint carries the palm. Each hand points from its wrist to its palm the way the hold states and keeps
-that facing against the heading, so the weapon never rolls with the arm that the source clip had.
+that facing, so the weapon never rolls with the arm that the source clip had.
 
 `forearm`: the figure draws its hands as the far end of the forearm. The arm reaches with the palm itself, the support
 hand keeps the wrist of the rest pose, and the right hand joint, which draws nothing, only carries the weapon.
@@ -24,6 +25,7 @@ from core.skin import add, inverse, minus, multiply, rotate, world
 # The joints of one arm, from the shoulder to the wrist. A side letter completes each name.
 ARM = ("upper_arm", "forearm", "hand")
 HAND = 0.08  # metres of a forearm mesh, from its far end, that are the hand
+SWAY = math.radians(12)  # the most that a clip turns the chest away from the line of fire
 
 
 def arm(number: dict[str, int], side: str) -> list[int]:
@@ -140,7 +142,7 @@ def _tip(points: list[Vec], elbow: Vec) -> list[Vec]:
 
 
 def facings(parents: list[int], names: list[str], rest: list[Any], grasp: list[Vec], spec: dict[str, Any]) -> list[Quat]:
-    """The facing of the right and of the left hand against the heading. A hand that carries its palm lays it the way
+    """The facing of the right and of the left hand in a hold. A hand that carries its palm lays it the way
     `fingers` states. A hand on a forearm that carries the palm keeps the facing of the model."""
     number = {name: i for i, name in enumerate(names)}
     bind = world(parents, rest)
@@ -171,31 +173,21 @@ def _yaw(parents: list[int], rest: list[Any], pose: list[Any], joint: int) -> fl
 
 
 def held(parents: list[int], names: list[str], rest: list[Any], pose: list[Any], grasp: list[Vec],
-         spec: dict[str, Any], square: bool) -> list[Any]:
+         spec: dict[str, Any]) -> list[Any]:
     """`pose` with the weapon in both hands. `rest` and `pose` hold (position, rotation) in the space of the parent, and
-    `grasp` the palms of the right and of the left hand. `square` first turns the chest to where the head looks, for a
-    clip that twists the torso away from the line of fire."""
+    `grasp` the palms of the right and of the left hand."""
     number = {name: i for i, name in enumerate(names)}
     if "chest" not in number:
         raise SourceError("a figure without a chest joint cannot hold a weapon")
     chest = number["chest"]
     trigger, helper = arm(number, "r"), arm(number, "l")
     out = list(pose)
-    if square:
-        head = number.get("head")
-        if head is None:
-            raise SourceError("a figure without a head joint cannot square its chest to its look")
-        line = world(parents, out)[head][1]
-        half = (_yaw(parents, rest, out, head) - _yaw(parents, rest, out, chest)) / 2
-        _face(parents, out, chest, multiply((0.0, math.sin(half), 0.0, math.cos(half)), world(parents, out)[chest][1]))
-        _face(parents, out, head, line)
-    yaw = _yaw(parents, rest, out, chest)
-    heading = (0.0, math.sin(yaw / 2), 0.0, math.cos(yaw / 2))
 
-    # The chest turns so the support shoulder leads, and the head stays on the line it looked along.
+    # The chest sways about a stance in which the support shoulder leads. The head stays on the line it looked along.
     head = number.get("head")
     looked = None if head is None else world(parents, out)[head][1]
-    half = math.radians(-spec["blade"]) / 2
+    yaw = _yaw(parents, rest, out, chest)
+    half = (SWAY * math.tanh(yaw / SWAY) - yaw - math.radians(spec["blade"])) / 2
     _face(parents, out, chest, multiply((0.0, math.sin(half), 0.0, math.cos(half)), world(parents, out)[chest][1]))
     if head is not None and looked is not None:
         _face(parents, out, head, looked)
@@ -203,19 +195,18 @@ def held(parents: list[int], names: list[str], rest: list[Any], pose: list[Any],
     now = world(parents, out)
     length = math.dist(now[trigger[0]][0], now[trigger[1]][0]) + math.dist(now[trigger[1]][0], now[trigger[2]][0])
     pole = tuple(spec["bend"])
-    grip = add(now[trigger[0]][0], rotate(heading, _scaled(tuple(spec["grip"]), length)))
-    sockets = (grip, add(grip, rotate(heading, _scaled(tuple(spec["foregrip"]), length))))
+    grip = add(now[trigger[0]][0], _scaled(tuple(spec["grip"]), length))
+    sockets = (grip, add(grip, _scaled(tuple(spec["foregrip"]), length)))
     poles = ((-pole[0], pole[1], pole[2]), pole)
     hands = zip((trigger, helper), sockets, poles, grasp, facings(parents, names, rest, grasp, spec), strict=True)
     for joints, socket, lean_to, palm, facing in hands:
-        turn = multiply(heading, facing)
         if spec["carried"] == "hand":
-            _reach(parents, out, joints, minus(socket, rotate(turn, palm)), rotate(heading, lean_to), None)
-            _face(parents, out, joints[2], turn)
+            _reach(parents, out, joints, minus(socket, rotate(facing, palm)), lean_to, None)
+            _face(parents, out, joints[2], facing)
             continue
-        _reach(parents, out, joints, socket, rotate(heading, lean_to), palm)
+        _reach(parents, out, joints, socket, lean_to, palm)
         if joints == trigger:
-            _face(parents, out, joints[2], turn)
+            _face(parents, out, joints[2], facing)
         else:
             out[joints[2]] = (out[joints[2]][0], rest[joints[2]][1])
     return out

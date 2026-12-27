@@ -159,4 +159,4 @@ def _banks(source: Source) -> Any:
 
 
 HANDLERS: dict[str, Handler] = {"cues": cue_handler(_banks), "clip-patch": clip_patch.apply}
-PACKS = {PACK_ID: Converter(PACK_ID, "4","modpak", SOURCES, read, convert, HANDLERS)}
+PACKS = {PACK_ID: Converter(PACK_ID, "5", "modpak", SOURCES, read, convert, HANDLERS)}

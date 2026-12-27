@@ -23,7 +23,7 @@ PARENTS = [-1, 0, 1, 2, 3, 1, 5, 6, 0, 1]
 PLACES = [(0, 1, 0), (0, 0.4, 0), (-0.2, 0, 0), (-0.3, 0, 0), (-0.3, 0, 0), (0.2, 0, 0), (0.3, 0, 0), (0.3, 0, 0),
           (0, -1, 0), (0, 0.2, 0)]
 REST = [(tuple(map(float, p)), STILL) for p in PLACES]
-HOLD = {"keep": ["death"], "square": [], "grip": [0, -0.5, 0.5], "foregrip": [0.2, 0, 0.2], "bend": [1, -1, 0],
+HOLD = {"keep": ["death"], "grip": [0, -0.5, 0.5], "foregrip": [0.2, 0, 0.2], "bend": [1, -1, 0],
         "fingers": [[0, 0, 1], [-1, 0, 0]], "blade": 0, "carried": "hand"}
 ON_FOREARM = HOLD | {"carried": "forearm"}
 # The palms of a figure whose forearm mesh ends in its hand, 30 cm from the elbow.
@@ -88,8 +88,8 @@ def pack() -> Pack:
     listing = {"schema": "motech.clips/1", "tracks": "data/fixture/a/clips.bin", "joints": len(NAMES), "clips": rows}
     joints = [{"name": n, "parent": p, "position": list(at), "rotation": list(turn)}
               for n, p, (at, turn) in zip(NAMES, PARENTS, REST, strict=True)]
-    tags = [{"tag": t, "joint": "hand_r", "position": [0, 0, 0], "rotation": list(STILL)}
-            for t in ("tag_weapon", "tag_muzzle")]
+    tags = [{"tag": t, "joint": j, "position": [0, 0, 0], "rotation": list(STILL)}
+            for t, j in (("tag_weapon", "hand_r"), ("tag_muzzle", "hand_r"), ("tag_chest", "chest"))]
     fighter = {"id": "a", "title": "A", "order": 0, "model": "models/fixture/a.glb", "moves": ["idle_breath", "run", "death"]}
     out.files["data/fixture/pack.json"] = json.dumps({"characters": [fighter], "arenas": []}).encode()
     # A corner is written in the axes of the cartridge: x, then back, then up.
@@ -127,7 +127,7 @@ class Close(unittest.TestCase):
 
 class Hold(Close):
     def test_the_right_palm_goes_to_the_grip_and_the_left_to_the_foregrip(self) -> None:
-        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD, False))
+        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD))
         self.assert_near((-0.2, 1.1, 0.3), palm(places, 4))  # half an arm of 0.6 down and ahead of the shoulder
         self.assert_near((-0.08, 1.1, 0.42), palm(places, 7))
         self.assert_near((-0.2, 1.1, 0.25), places[4][0])  # the wrist stands back, its palm pointing ahead
@@ -137,18 +137,29 @@ class Hold(Close):
         self.assertLess(places[6][0][1], places[5][0][1])
 
     def test_a_grip_past_the_arm_is_reached_for_with_a_straight_arm(self) -> None:
-        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD | {"grip": [0, 0, 3]}, False))
+        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD | {"grip": [0, 0, 3]}))
         self.assert_near((-0.2, 1.4, 0.5999), places[4][0], 3)
 
-    def test_a_lean_does_not_tip_the_weapon_and_a_turn_takes_it_along(self) -> None:
-        for degrees, offset in (([40, 0, 0], (0.0, -0.3, 0.25)), ([0, 90, 0], (0.25, -0.3, 0.0))):
+    def test_no_lean_and_no_turn_takes_the_weapon_off_the_line_of_fire(self) -> None:
+        for degrees in ([40, 0, 0], [0, 90, 0], [0, -70, 0], [0, 0, 25]):
             pose = list(REST)
             pose[1] = (pose[1][0], clip_patch.turn(degrees))
-            places = world(PARENTS, held(PARENTS, NAMES, REST, pose, GRASP, HOLD, False))
-            self.assert_near(offset, tuple(a - b for a, b in zip(places[4][0], places[2][0], strict=True)))
+            places = world(PARENTS, held(PARENTS, NAMES, REST, pose, GRASP, HOLD))
+            offset = tuple(a - b for a, b in zip(places[4][0], places[2][0], strict=True))
+            self.assert_near((0.0, -0.3, 0.25), offset)
+            self.assert_near((0.0, 0.0, 0.05), rotate(places[4][1], GRASP[0]))
+
+    def test_the_chest_keeps_a_small_sway_of_a_far_twist(self) -> None:
+        for twist in (5, 60, -60, 150):
+            pose = list(REST)
+            pose[1] = (pose[1][0], clip_patch.turn([0, twist, 0]))
+            ahead = rotate(world(PARENTS, held(PARENTS, NAMES, REST, pose, GRASP, HOLD))[1][1], (0.0, 0.0, 1.0))
+            sway = math.degrees(math.atan2(ahead[0], ahead[2]))
+            self.assertLessEqual(abs(sway), 12.001)
+            self.assertGreater(sway * twist, 0)  # to the side of the twist
 
     def test_the_blade_leads_with_the_support_shoulder_and_keeps_the_head(self) -> None:
-        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD | {"blade": 30}, False))
+        places = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD | {"blade": 30}))
         self.assertAlmostEqual(0.1, places[5][0][2])
         self.assertAlmostEqual(-0.1, places[2][0][2])
         self.assert_near(STILL, places[9][1])
@@ -166,7 +177,7 @@ class Hold(Close):
     def test_a_forearm_that_carries_the_palm_reaches_with_it_and_keeps_the_support_wrist(self) -> None:
         rolled = list(REST)
         rolled[7] = (rolled[7][0], clip_patch.turn([0, 40, 0]))
-        posed = held(PARENTS, NAMES, REST, rolled, TIPS, ON_FOREARM, False)
+        posed = held(PARENTS, NAMES, REST, rolled, TIPS, ON_FOREARM)
         places = world(PARENTS, posed)
         for elbow, want in ((3, (-0.2, 1.1, 0.3)), (6, (-0.08, 1.1, 0.42))):
             at, turn = places[elbow]
@@ -177,14 +188,6 @@ class Hold(Close):
         back = seat(PARENTS, NAMES, posed, TIPS, ON_FOREARM)
         self.assert_near((-0.2, 1.1, 0.3), tuple(a + b for a, b in zip(at, rotate(turn, back), strict=True)))
 
-    def test_a_squared_chest_points_the_weapon_where_the_head_looks(self) -> None:
-        pose = list(REST)
-        pose[1] = (pose[1][0], clip_patch.turn([0, -40, 0]))  # the torso twists away
-        pose[9] = (pose[9][0], clip_patch.turn([0, 40, 0]))  # while the head stays on the line ahead
-        places = world(PARENTS, held(PARENTS, NAMES, REST, pose, GRASP, HOLD, True))
-        self.assert_near((0.0, -0.3, 0.25), tuple(a - b for a, b in zip(places[4][0], places[2][0], strict=True)))
-        self.assert_near(STILL, places[9][1])
-
     def test_a_model_without_a_hand_is_refused(self) -> None:
         with self.assertRaisesRegex(SourceError, "hand_r"):
             palms(skinned(HANDS[2:]), PARENTS, NAMES, REST, "hand")
@@ -193,14 +196,14 @@ class Hold(Close):
         rolled = list(REST)
         rolled[2] = (rolled[2][0], clip_patch.turn([70, 0, 0]))  # about the arm itself
         rolled[4] = (rolled[4][0], clip_patch.turn([0, 0, 50]))
-        plain = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD, False))
-        turned = world(PARENTS, held(PARENTS, NAMES, REST, rolled, GRASP, HOLD, False))
+        plain = world(PARENTS, held(PARENTS, NAMES, REST, REST, GRASP, HOLD))
+        turned = world(PARENTS, held(PARENTS, NAMES, REST, rolled, GRASP, HOLD))
         for hand in (4, 7):
             self.assert_near(plain[hand][1], turned[hand][1])
 
     def test_a_figure_without_arms_is_refused(self) -> None:
         with self.assertRaisesRegex(SourceError, "upper_arm_r"):
-            held([-1, 0], ["pelvis", "chest"], REST[:2], REST[:2], GRASP, HOLD, False)
+            held([-1, 0], ["pelvis", "chest"], REST[:2], REST[:2], GRASP, HOLD)
 
 
 class Patch(Close):
@@ -230,6 +233,17 @@ class Patch(Close):
         self.assert_near(STILL, frames(made, "death")[0][2][1])
         self.assertEqual([2.0, 1.0], [round(f[0][0][1], 5) for f in frames(made, "run_back")])
         self.assertEqual({"overlay": "overlays/fixture/anims/a.json"}, made.sources["data/fixture/a/rig.json"][0])
+
+    def test_every_step_starts_where_the_left_foot_is_highest(self) -> None:
+        names, parents = ["pelvis", "foot_l", "foot_r"], [-1, 0, 0]
+
+        def walk(late: int) -> list[list[Any]]:
+            high = [0.1 * math.cos(2 * math.pi * (i - late) / 12) for i in range(12)]
+            return [[((0.0, 1.0, 0.0), STILL), ((0.1, y, 0.0), STILL), ((-0.1, -y, 0.0), STILL)] for y in high]
+
+        for late in (0, 3, 7, 11):
+            self.assertEqual(walk(late)[late:] + walk(late)[:late], clip_patch.in_stride(parents, names, walk(late)))
+        self.assertEqual(walk(3), clip_patch.in_stride(parents, ["pelvis", "a", "b"], walk(3)))
 
     def test_a_still_clip_repeats_only_the_first_frame_and_ends_where_it_began(self) -> None:
         moving = [REST, [((0.0, 2.0, 0.0), STILL), *REST[1:]]]
@@ -262,11 +276,22 @@ class Patch(Close):
         made = pack()
         clip_patch.apply(made, ENTRY, patch())
         hand = world(PARENTS, frames(made, "idle_breath")[0])[4][1]
-        weapon, muzzle = json.loads(made.files["data/fixture/a/rig.json"])["tags"]
+        weapon, muzzle, _ = json.loads(made.files["data/fixture/a/rig.json"])["tags"]
         self.assert_near(tuple(inverse(hand)), tuple(weapon["rotation"]))
         self.assert_near(GRASP[0], tuple(weapon["position"]))
         ahead = tuple(a - b for a, b in zip(muzzle["position"], weapon["position"], strict=True))
         self.assert_near((0, 0, clip_patch.MUZZLE), rotate(hand, ahead))
+
+    def test_every_tag_has_the_axes_of_the_model_in_the_pose_the_game_binds(self) -> None:
+        made = pack()
+        clip_patch.apply(made, ENTRY, patch(blade=40))
+        rig = json.loads(made.files["data/fixture/a/rig.json"])
+        bind = world(PARENTS, frames(made, "idle_breath")[0])
+        self.assertGreater(abs(bind[1][1][1]), 0.3)  # the stance turns the chest
+        for tag in rig["tags"]:
+            turned = bind[NAMES.index(tag["joint"])][1]
+            for axis in ((1.0, 0.0, 0.0), (0.0, 0.0, 1.0)):
+                self.assert_near(axis, rotate(turned, rotate(tuple(tag["rotation"]), axis)))
 
     def test_a_pack_without_the_model_cannot_be_held(self) -> None:
         made = pack()
@@ -414,6 +439,14 @@ class Timing(Close):
                 self.assertAlmostEqual(length / 15, seconds[name], delta=0.07, msg=where)
             breaths = 2 if path.parent.parent.name == "gtasa" else 1  # the idle of CJ and Big Smoke breathes twice
             self.assertAlmostEqual(breaths, seconds["idle_breath"], msg=str(path))
+
+
+    def test_every_fighter_has_the_same_hold(self) -> None:
+        """The hold counts in lengths of an arm, so one fits every figure. Only the joint that carries a palm differs."""
+        overlays = Path(__file__).resolve().parent.parent / "overlays"
+        holds = [json.loads(path.read_text(encoding="utf-8"))["hold"] for path in sorted(overlays.glob("*/anims/*.json"))]
+        for hold in holds:
+            self.assertEqual(holds[0] | {"carried": hold["carried"]}, hold)
 
 
 class Stray(Close):

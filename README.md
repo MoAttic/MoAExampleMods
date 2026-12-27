@@ -33,6 +33,11 @@ The clip `portrait` loops, and character select plays it. A character may carry 
 A figure may lack any of the 13 clips of `schemas/defs.json`. Its entry in `pack.json` lists the moves that it has, and the
 game holds the first one for each that it lacks. The `clip-patch` overlay of a figure sets a two hand weapon hold on every clip but `death` and adds the clips the source does not have.
 
+The hold is one for all figures, in lengths of an arm. It keeps the weapon level on the line of fire in every frame, whatever
+the torso does, for the game puts the grip of each gun at `tag_weapon` and leans the chest to aim. Every tag has the axes of
+the model in the first frame of `idle_breath`. The four clips that step over the ground start where the left foot is
+highest, because the game plays them in one stride.
+
 Its `timing` list fits the pace of a converted clip to the game. The export itself stays as the source has it.
 
 - `trim`: the first and the last source frame to keep.

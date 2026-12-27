@@ -7,11 +7,11 @@ smooth curve through the source poses, which a clip that loops also follows from
 adds that many frames that ease from the last pose back to the first, for a clip whose ends lie apart. All that follows
 counts frames of the timed clip.
 
-`hold` sets both arms of every converted clip to carry a weapon, except in the clips that `keep` names, and turns the
-weapon tags of the rig to match. See core.hold.
+`hold` sets both arms of every converted clip to carry a weapon, except in the clips that `keep` names. See core.hold.
 
 The game takes the rest pose of a figure from frame 0 of idle_breath, and binds its model to it. So the
-model and the rig joints move into the held pose too.
+model and the rig joints move into the held pose too, and every tag of the rig takes the axes of the model there. The game
+turns the head by the facing of its tag, so a tag that kept the axes of the source pose would turn it off the line of fire.
 
 Each `adjust` adds its keys to a clip the figure has, before the hold.
 
@@ -22,6 +22,9 @@ is made over the held clip, so it carries the weapon too. An overlay holds only 
 apply about x, then y, then z, and are linear between keys. They bend a joint and all that hangs on it, so one overlay
 fits rigs whose own joint axes differ. `plant` names joints that keep their lowest height, so a bent leg sinks the body
 instead of lifting the feet.
+
+At last every clip that steps over the ground starts at the same part of its stride, see `in_stride`. The game plays them
+in one stride, so a fighter that turns from a run to a side step does not change its feet.
 """
 
 import json
@@ -34,8 +37,8 @@ from typing import Any
 from core import SourceError
 from core.catalog import refresh_moves
 from core.files import glb_file, glb_parts, json_bytes
-from core.hold import facings, held, palms, seat
-from core.n64gfx import Quat, Vec
+from core.hold import held, palms, seat
+from core.n64gfx import Vec
 from core.pack import Pack
 from core.schema import check
 from core.skin import (
@@ -53,6 +56,8 @@ from core.skin import (
 )
 
 MUZZLE = 0.35  # metres ahead of the hand
+STEPS = ("run", "run_back", "strafe_left", "strafe_right")
+FEET = ("foot_l", "foot_r")
 
 _KEYS = {"type": "array", "minItems": 1, "items": {
     "type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}}
@@ -64,9 +69,8 @@ _CLIP = {
                    "joints": {"type": "object", "additionalProperties": _KEYS}}}
 _HOLD = {
     "type": "object", "additionalProperties": False,
-    "required": ["keep", "square", "grip", "foregrip", "bend", "fingers", "blade", "carried"],
-    "properties": {"keep": {"type": "array", "items": {"$ref": "clip"}},
-                   "square": {"type": "array", "items": {"$ref": "clip"}}, "blade": {"type": "number"},
+    "required": ["keep", "grip", "foregrip", "bend", "fingers", "blade", "carried"],
+    "properties": {"keep": {"type": "array", "items": {"$ref": "clip"}}, "blade": {"type": "number"},
                    "carried": {"enum": ["hand", "forearm"]},
                    "fingers": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "vec3"}},
                    **{name: {"$ref": "vec3"} for name in ("grip", "foregrip", "bend")}}}
@@ -187,6 +191,20 @@ def patched(parents: list[int], names: list[str], base: list[list[Any]], spec: d
     return out
 
 
+def in_stride(parents: list[int], names: list[str], frames: list[list[Any]]) -> list[list[Any]]:
+    """A loop that starts where the left foot is highest over the right one, read from the first harmonic of the two
+    heights, so no single frame decides. A figure without two feet has no stride."""
+    if not set(FEET) <= set(names):
+        return frames
+    left, right = (names.index(foot) for foot in FEET)
+    apart = [places[left][0][1] - places[right][0][1] for places in (world(parents, pose) for pose in frames)]
+    turns = [2 * math.pi * i / len(frames) for i in range(len(frames))]
+    ahead = math.atan2(sum(a * math.sin(t) for a, t in zip(apart, turns, strict=True)),
+                       sum(a * math.cos(t) for a, t in zip(apart, turns, strict=True)))
+    first = round(ahead / (2 * math.pi) * len(frames)) % len(frames)
+    return frames[first:] + frames[:first]
+
+
 def _frames(body: bytes, row: dict[str, Any], joints: int) -> list[list[Any]]:
     out = []
     for f in range(row["frames"]):
@@ -200,14 +218,14 @@ def _packed(frames: list[list[Any]]) -> bytes:
     return b"".join(struct.pack("<7f", *position, *rotation) for pose in frames for position, rotation in pose)
 
 
-def _aim_tags(rig: dict[str, Any], palm: Vec, facing: Quat) -> None:
-    """Puts the weapon tags in the right palm with the axes of the model at the facing the hold gives that hand, so a
-    weapon placed by them points forward."""
-    back = inverse(facing)
-    ahead = rotate(back, (0.0, 0.0, MUZZLE))
+def _aim_tags(rig: dict[str, Any], names: list[str], bind: World, palm: Vec) -> None:
+    """Gives every tag the axes of the model in the pose `bind`, and puts the weapon tags in the right palm, so a weapon
+    placed by them points forward."""
     for tag in rig["tags"]:
+        back = inverse(bind[names.index(tag["joint"])][1])
+        tag["rotation"] = list(back)
         if tag["tag"] in ("tag_weapon", "tag_muzzle"):
-            tag["rotation"] = list(back)
+            ahead = rotate(back, (0.0, 0.0, MUZZLE))
             tag["position"] = list(add(palm, ahead) if tag["tag"] == "tag_muzzle" else palm)
 
 
@@ -289,14 +307,14 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
 
     def armed(name: str, frames: list[list[Any]]) -> list[list[Any]]:
         if name not in hold["keep"]:
-            frames = [held(parents, names, rest, pose, grasp, hold, name in hold["square"]) for pose in frames]
+            frames = [held(parents, names, rest, pose, grasp, hold) for pose in frames]
         # Rounded as the file stores them, so the bind and the authored clips start from the pose the game reads.
         return _frames(_packed(frames), {"frames": len(frames), "offset": 0}, len(names))
 
     clips = {name: armed(name, frames) for name, frames in clips.items()}
     idle = clips["idle_breath"][0]
-    _aim_tags(rig, seat(parents, names, idle, grasp, hold), facings(parents, names, rest, grasp, hold)[0])
     bind = world(parents, idle)
+    _aim_tags(rig, names, bind, seat(parents, names, idle, grasp, hold))
     bound = _moved_model(pack.files[model], world(parents, rest), bind, idle)
     for joint, (position, rotation) in zip(rig["joints"], idle, strict=True):
         joint["position"], joint["rotation"] = list(position), list(rotation)
@@ -307,6 +325,7 @@ def apply(pack: Pack, entry: dict[str, Any], data: bytes) -> None:
         rows[name] = {"name": name, "source_clip": rows[clip["over"]]["source_clip"], "rate": RATE, "loop": name in LOOPS}
         clips[name] = patched(parents, names, clips[clip["over"]], clip)
     clips |= {name: armed(name, frames) for name, frames in moved.items()}
+    clips |= {name: in_stride(parents, names, clips[name]) for name in STEPS if name in clips}
     written = bytearray(body[:12] + struct.pack("<I", len(clips)))
     listing["clips"] = []
     for name, frames in clips.items():
