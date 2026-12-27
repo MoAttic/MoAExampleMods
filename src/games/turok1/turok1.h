@@ -91,6 +91,7 @@ typedef struct {
 
 typedef struct {
     Skin skin;
+    bool blended; /* its alpha mixes it with what stands behind it */
     Texture texture;
     const char **paths;
     bool variations, cutout;
@@ -112,8 +113,9 @@ typedef struct {
 /* The finest detail level of a scenery object, which has one node. An object may draw nothing. */
 [[nodiscard]] const SceneObject *library_object(Library *library, int number);
 [[nodiscard]] const SceneTexture *library_texture(Library *library, const SceneBatch *batch);
-/* A texture of the cartridge as its game draws it. */
-[[nodiscard]] Texture scene_texture(Bytes member, const Tint *tint, bool *variations);
+
+/* Widens the upright slabs around the arena until each meets the next one of its row. */
+void level_close_rows(Level *level, Library *library);
 
 /* The glTF file of placements: one mesh for each source object, one node for each placement, nodes grouped into clusters. objects
  * gets the numbers of the objects that it draws. */

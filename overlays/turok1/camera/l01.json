@@ -1,7 +1,7 @@
 {"keys": [
  {"seconds": 0, "position": {"list": "instances", "number": 88, "move": [0, 9, -3]},
   "target": {"list": "instances", "number": 91, "move": [0, 0.8, 0]}},
- {"seconds": 6, "position": {"list": "pickups", "number": 179, "move": [3, 7, 0]},
+ {"seconds": 6, "position": {"list": "pickups", "number": 179, "move": [0, 9, 3]},
   "target": {"list": "instances", "number": 89, "move": [0, 0.8, 0]}},
  {"seconds": 12, "position": {"list": "instances", "number": 92, "move": [0, 9, 0]},
   "target": {"list": "starts", "number": 10, "move": [0, 0.8, 0]}},
@@ -10,7 +10,7 @@
  {"seconds": 23, "position": {"list": "instances", "number": 87, "move": [3, 7, 0]},
   "target": {"list": "instances", "number": 97, "move": [0, 0.8, 0]}},
  {"seconds": 29, "position": {"list": "instances", "number": 86, "move": [0, 9, -3]},
-  "target": {"list": "pickups", "number": 174, "move": [0, 0.8, 0]}},
+  "target": {"list": "pickups", "number": 171, "move": [0, 0.8, 0]}},
  {"seconds": 33, "position": {"list": "pickups", "number": 171, "move": [0, 9, 3]},
   "target": {"list": "instances", "number": 98, "move": [0, 0.8, 0]}},
  {"seconds": 39, "position": {"list": "instances", "number": 88, "move": [0, 9, -3]},

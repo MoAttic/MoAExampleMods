@@ -128,6 +128,7 @@ static void convert(Pack *pack)
     Warps warps = warps_read(pack->source, TUROK1_ARCHIVE);
     Library library = library_open(pack);
     Arenas arenas = {0};
+    level_close_rows(&level, &library);
     PUSH(&arenas, add_arena(pack, &library, &level, &warps, "l01", "Hub Ruins"));
     PUSH(&arenas, add_arena(pack, &library, &level, &warps, "l01-pools", "Hub Ruins Pools"));
     music_add(pack, &TUROK1, &TUROK1_SCORE, &arenas);

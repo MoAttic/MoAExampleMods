@@ -72,17 +72,11 @@ const SceneObject *library_object(Library *library, int number)
     return out;
 }
 
-/* The chip draws a pair of equal tints as one colour, and only then the alpha is the picture. The game blends the others, and a pack
- * has no blending. */
-Texture scene_texture(Bytes member, const Tint *tint, bool *variations)
+/* The chip reads the alpha of a picture in a batch that it blends, such as water, and in one of a single colour, whose alpha is the
+ * picture. Any other grey picture is solid. */
+static bool reads_alpha(const SceneBatch *batch, const Skin *skin)
 {
-    Texture out = n64_paired_texture(member, tint, variations);
-    if (tint && tint->light >> 8 != tint->dark >> 8) {
-        for (size_t i = 0; i < out.count * out.width * out.height; i++) {
-            out.frames[i / (out.width * out.height)][4 * (i % (out.width * out.height)) + 3] = 255;
-        }
-    }
-    return out;
+    return batch->flags & FLAG_BLEND || !skin->tinted || skin->tint.light >> 8 == skin->tint.dark >> 8;
 }
 
 const SceneTexture *library_texture(Library *library, const SceneBatch *batch)
@@ -97,20 +91,24 @@ const SceneTexture *library_texture(Library *library, const SceneBatch *batch)
     if (skin.tinted) {
         skin.tint = batch->tint;
     }
+    bool blended = batch->flags & FLAG_BLEND;
     for (size_t i = 0; i < library->textures.count; i++) {
-        if (same_skin(library->textures.items[i].skin, skin)) {
-            return &library->textures.items[i];
+        const SceneTexture *held = &library->textures.items[i];
+        if (same_skin(held->skin, skin) && held->blended == blended) {
+            return held;
         }
     }
-    SceneTexture out = {.skin = skin, .source = member_row(source, "pictures", span, skin.texture)};
-    out.texture = scene_texture(data, skin.tinted ? &skin.tint : nullptr, &out.variations);
+    SceneTexture out = {.skin = skin, .blended = blended, .source = member_row(source, "pictures", span, skin.texture)};
+    out.texture = n64_paired_texture(data, skin.tinted ? &skin.tint : nullptr, &out.variations);
     out.paths = mem(out.texture.count, sizeof *out.paths);
     const char *tints = skin.tinted ? text("_%08x_%08x", skin.tint.light, skin.tint.dark) : "";
     size_t pixels = out.texture.width * out.texture.height;
     for (size_t i = 0; i < out.texture.count; i++) {
-        out.paths[i] = text("textures/%s/%04d%s_%02zu.png", library->pack->id, skin.texture, tints, i);
+        out.paths[i] = text("textures/%s/%04d%s%s_%02zu.png", library->pack->id, skin.texture, tints, blended ? "_clear" : "", i);
         for (size_t p = 0; p < pixels; p++) {
-            out.cutout = out.cutout || out.texture.frames[i][4 * p + 3] < 255;
+            uint8_t *alpha = &out.texture.frames[i][4 * p + 3];
+            *alpha = reads_alpha(batch, &skin) ? *alpha : 255;
+            out.cutout = out.cutout || (*alpha < 255 && !blended);
         }
         pack_add_from(library->pack, out.paths[i], png_write(out.texture.width, out.texture.height, out.texture.frames[i]),
                       out.source);
@@ -174,6 +172,9 @@ static int64_t material_of(Model *model, const SceneBatch *batch, const SceneTex
     if (texture) {
         json_set(extras, "image", json_text(texture->paths[0]));
         json_set(extras, texture->variations ? "variations" : "frames", json_texts(texture->paths, texture->texture.count));
+        if (texture->blended) {
+            json_set(entry, "alphaMode", json_text("BLEND"));
+        }
         if (texture->cutout) {
             json_set(entry, "alphaMode", json_text("MASK"));
             json_set(entry, "alphaCutoff", json_float(0.5));
