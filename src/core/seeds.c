@@ -204,7 +204,8 @@ SeededLevel seeds_place(const Json *level, const NavMesh *mesh, const Soup *coll
         const Json *seed = starts[i].seed;
         double yaw = !strcmp(json_get_text(seed, "list"), "starts")
                          ? json_get_number(json_get(level, "starts")->items[json_get_int(seed, "number")], "yaw")
-                         : rounded(atan2(centre[0] - starts[i].at[0], centre[2] - starts[i].at[2]), 5);
+                         : atan2(centre[0] - starts[i].at[0], centre[2] - starts[i].at[2]);
+        yaw = rounded(remainder(yaw + M_PI, 2 * M_PI), 5); /* a fighter with yaw 0 looks along -z, and the level counts from +z */
         json_push(start_rows, JSON_NEW({"position", json_floats(starts[i].at, 3)}, {"yaw", json_float(yaw)}));
     }
     for (size_t i = 0; i < item_seeds->count; i++) {

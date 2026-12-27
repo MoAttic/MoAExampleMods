@@ -144,7 +144,7 @@ static void seeds_become_starts_on_the_floor(void)
     const Json *starts = json_get(made.spawns, "starts");
     double at[3];
     json_numbers(json_get(starts->items[1], "position"), at, 3);
-    CHECK(starts->count == 10 && at[0] == 6 && at[1] == 0.25 && at[2] == 1 && json_get_number(starts->items[1], "yaw") == 1.5);
+    CHECK(starts->count == 10 && at[0] == 6 && at[1] == 0.25 && at[2] == 1 && json_get_number(starts->items[1], "yaw") == -1.64159);
     CHECK(json_get(made.waypoints, "points")->count == 1);
     REFUSED("closer than", (void)place_seeds(&mesh, seed_rows(10, 1)));
     REFUSED("8 are needed", (void)place_seeds(&mesh, seed_rows(5, 5)));
