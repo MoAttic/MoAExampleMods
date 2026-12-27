@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The check mo-gitmaster Tree Send runs for this repository: the clean gate, then the unit tests. They need no ROM and no disc.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+python3 -B -m tools.clean_gate
+exec bin/test
