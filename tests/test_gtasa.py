@@ -4,9 +4,11 @@ import json
 import struct
 import unittest
 
-from core import SourceError, skin
+from core import SourceError, clip_patch, skin
+from core.catalog import Fighter, add_listing
 from core.disc.iso9660 import Iso
 from core.pack import Pack, read_overlays
+from core.schema import check, load
 from games import gtasa
 from games.gtasa import audio, character, ifp, rw
 from install import OVERLAYS
@@ -203,6 +205,37 @@ class Figures(unittest.TestCase):
     def test_every_canonical_clip_is_either_mapped_or_named_as_missing(self) -> None:
         self.assertEqual(set(skin.CLIPS), set(gtasa.CLIPS) | set(gtasa.MISSING))
         self.assertFalse(set(gtasa.CLIPS) & set(gtasa.MISSING))
+
+
+class Portraits(unittest.TestCase):
+    def test_both_fighters_breathe_in_a_loop_with_the_chest_turned_to_the_viewer(self) -> None:
+        overlays = {entry["file"]: json.loads(data) for entry, data in read_overlays(OVERLAYS / gtasa.PACK_ID)}
+        self.assertIn("portrait", skin.LOOPS)
+        for name in gtasa.PREVIEWS:
+            spec = overlays[f"anims/{name}.json"]
+            timing, = (row for row in spec["timing"] if row["clip"] == "portrait")
+            breath, = (row for row in spec["adjust"] if row["clip"] == "portrait")
+            still = [[((0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0))]]
+            self.assertEqual(60, len(clip_patch.timed(still, timing, True)))
+            chest, head = breath["joints"]["chest"], breath["joints"]["head"]
+            self.assertEqual({-row[2] for row in chest}, {row[2] for row in head})
+            self.assertGreater(min(row[2] for row in chest), 0)
+            self.assertEqual(chest[0][1:], chest[-1][1:])  # the breath ends where it began
+            self.assertNotEqual(chest[0][1], chest[4][1])
+
+    def test_the_listing_gives_each_fighter_its_preview(self) -> None:
+        pack = Pack(gtasa.PACK_ID, gtasa.disc(bank_disc(), IDENTITY), "gtasa", "1")
+        fighters = []
+        for ident, preview in gtasa.PREVIEWS.items():
+            model = f"models/gtasa/{ident}.glb"
+            pack.add(model, b"model", [{"file": "fixture"}])
+            fighters.append(Fighter(ident, ident, model, ("portrait",), preview=preview))
+        add_listing(pack, "modpak", "Fixture", fighters, [])
+        listing = json.loads(pack.files["data/gtasa/pack.json"])
+        check(listing, load("pack"))
+        self.assertEqual([{"yaw": -4, "zoom": 1.12, "right": 0.04, "up": -0.044},
+                          {"yaw": -4, "zoom": 0.96, "right": -0.025, "up": -0.044}],
+                         [row["preview"] for row in listing["characters"]])
 
 
 class Pak(unittest.TestCase):

@@ -5,12 +5,12 @@ data track. A provenance row names the file of the disc, the entry in it and the
 """
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from core import SourceError, clip_patch
-from core.catalog import add_listing
+from core.catalog import Preview, add_listing
 from core.disc.chd import Chd
 from core.disc.iso9660 import Iso
 from core.image import Source
@@ -38,6 +38,11 @@ OUTFIT = (
     ("sneaker", ["sneakerbincblk"]), ("hands", ["hands"]),
 )
 BUILD = "Normal"
+# The bay of character select for each fighter, read on the portrait that its clip overlay makes.
+PREVIEWS = {
+    "cj": Preview(yaw=-4, zoom=1.12, right=0.04, up=-0.044),
+    "big_smoke": Preview(yaw=-4, zoom=0.96, right=-0.025, up=-0.044),
+}
 
 
 @dataclass(frozen=True)
@@ -142,7 +147,8 @@ def convert(source: Source, pack: Pack) -> None:
     fighters = []
     for make in (player, smoke):  # CJ first
         files = Files(source.iso)
-        fighters.append(write(pack, make(files, motions(files)), files.rows))
+        entry = write(pack, make(files, motions(files)), files.rows)
+        fighters.append(replace(entry, preview=PREVIEWS[entry.id]))
     add_listing(pack, "modpak", "San Andreas", fighters, [])
 
 
@@ -153,4 +159,4 @@ def _banks(source: Source) -> Any:
 
 
 HANDLERS: dict[str, Handler] = {"cues": cue_handler(_banks), "clip-patch": clip_patch.apply}
-PACKS = {PACK_ID: Converter(PACK_ID, "3", "modpak", SOURCES, read, convert, HANDLERS)}
+PACKS = {PACK_ID: Converter(PACK_ID, "4","modpak", SOURCES, read, convert, HANDLERS)}

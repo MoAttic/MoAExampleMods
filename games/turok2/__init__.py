@@ -13,4 +13,4 @@ def convert(source: Source, pack: Pack) -> None:
 
 
 HANDLERS: dict[str, Handler] = {**audio.HANDLERS, "clip-patch": clip_patch.apply}
-PACKS = {"turok2": Converter("turok2", "3", "rompack", frozenset({LAYOUT.sha256}), load_n64, convert, HANDLERS)}
+PACKS = {"turok2": Converter("turok2", "4","rompack", frozenset({LAYOUT.sha256}), load_n64, convert, HANDLERS)}

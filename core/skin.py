@@ -24,7 +24,7 @@ CLIPS = (
     "swim_forward", "shoot", "pain", "death",
 )
 LOOPS = frozenset(
-    {"idle_breath", "run", "run_back", "strafe_left", "strafe_right", "climb", "swim_idle", "swim_forward"})
+    {"portrait", "idle_breath", "run", "run_back", "strafe_left", "strafe_right", "climb", "swim_idle", "swim_forward"})
 RATE = 30
 ICON = 128
 World = list[tuple[Vec, Quat]]

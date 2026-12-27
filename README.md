@@ -27,6 +27,9 @@ python3 -m install --pack <id> --source <your ROM or disc> --user <the MonkeyWar
 
 ## Clips
 
+The clip `portrait` loops, and character select plays it. A character may carry `preview` in `pack.json`: `yaw`, `zoom`,
+`right` and `up` of its view there. The third source gives its two fighters a breath in `portrait` and a `preview`.
+
 A figure may lack any of the 13 clips of `schemas/defs.json`. Its entry in `pack.json` lists the moves that it has, and the
 game holds the first one for each that it lacks. The `clip-patch` overlay of a figure sets a two hand weapon hold on every clip but `death` and adds the clips the source does not have.
 

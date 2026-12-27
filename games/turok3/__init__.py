@@ -17,4 +17,4 @@ def convert(source: Source, pack: Pack) -> None:
 
 SEEDED = by_target({"spawns.json": spawns, "lights.json": lights.lights, "camera_tour.json": lights.camera})
 HANDLERS: dict[str, Handler] = {**audio.HANDLERS, "seeded": SEEDED, "clip-patch": clip_patch.apply}
-PACKS = {"turok3": Converter("turok3", "4", "rompack", frozenset({LAYOUT.sha256}), load_n64, convert, HANDLERS)}
+PACKS = {"turok3": Converter("turok3", "5","rompack", frozenset({LAYOUT.sha256}), load_n64, convert, HANDLERS)}

@@ -12,7 +12,7 @@ no pack can close anything of the base game or of another pack.
 
 import json
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from itertools import chain
 from typing import Any
 
@@ -91,6 +91,16 @@ class Gap:
 
 
 @dataclass(frozen=True)
+class Preview:
+    """How the bay of character select shows a fighter, beside the crop that the game takes itself."""
+
+    yaw: float  # degrees, more turns the face to the right of the picture
+    zoom: float  # 1 for the crop of the game, more comes closer. The top of the figure stays where it is
+    right: float  # a move in shares of the width of the bay
+    up: float  # a move in shares of the height of the bay
+
+
+@dataclass(frozen=True)
 class Fighter:
     """A character entry of pack.json. The game holds the first move for each one that the fighter lacks."""
 
@@ -99,6 +109,7 @@ class Fighter:
     model: str
     moves: tuple[str, ...]  # in the order of its clips.json
     portrait: str | None = None  # None lets the menu draw the model
+    preview: Preview | None = None  # None leaves the crop of the game as it is
 
 
 @dataclass(frozen=True)
@@ -227,6 +238,8 @@ def _rows(entries: Sequence[Fighter | Arena | Weapon]) -> Iterator[dict[str, Any
         row: dict[str, Any] = {"id": entry.id, "title": entry.title, "order": order}
         if isinstance(entry, Fighter):
             row |= {"model": entry.model, "moves": list(entry.moves)}
+            if entry.preview is not None:
+                row["preview"] = asdict(entry.preview)
         elif isinstance(entry, Arena):
             row |= {"level": entry.level, "modes": list(entry.modes)}
         else:
