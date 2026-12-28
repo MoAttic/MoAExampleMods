@@ -1,5 +1,5 @@
 /* monkeywars-modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]
- * monkeywars-modinstaller --light [--user <the MonkeyWars user folder>] */
+ * monkeywars-modinstaller --bake-lighting [--user <the MonkeyWars user folder>] */
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -11,7 +11,7 @@ static int usage(FILE *out)
     (void)fprintf(out,
             "Makes a MonkeyWars pack from your own ROM or disc, or bakes the light of your Rage Wars levels.\n\n"
             "monkeywars-modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]\n"
-            "monkeywars-modinstaller --light [--user <the MonkeyWars user folder>]\n\n"
+            "monkeywars-modinstaller --bake-lighting [--user <the MonkeyWars user folder>]\n\n"
             "Packs: %s\n"
             "--jobs <number> sets how many threads bake light, all cores when left out.\n",
             converter_names());
@@ -27,7 +27,7 @@ static void tell(const char *line)
 /* What the caller asks for. */
 typedef struct {
     const char *pack, *source, *user, *jobs;
-    bool light;
+    bool bake_lighting;
 } Asked;
 
 static int work(const Asked *asked)
@@ -43,7 +43,7 @@ static int work(const Asked *asked)
     NEED(!asked->jobs || threads > 0, "%s is no number of threads", asked->jobs);
     parallel_limit((size_t)threads);
     const char *folder = user_folder(asked->user);
-    if (asked->light) {
+    if (asked->bake_lighting) {
         (void)printf("light: %s\n", light_install(folder, tell));
     } else {
         const Converter *converter = converter_find(asked->pack);
@@ -66,8 +66,8 @@ int main(int count, char **arguments)
             (void)printf("MonkeyWars mod installer %s\n", INSTALLER_VERSION);
             return 0;
         }
-        if (!strcmp(name, "--light")) {
-            asked.light = true;
+        if (!strcmp(name, "--bake-lighting")) {
+            asked.bake_lighting = true;
             continue;
         }
         const char **value = !strcmp(name, "--pack")     ? &asked.pack
@@ -81,7 +81,7 @@ int main(int count, char **arguments)
         }
         *value = arguments[++i];
     }
-    if (asked.light ? asked.pack || asked.source : !asked.pack || !asked.source) {
+    if (asked.bake_lighting ?asked.pack || asked.source : !asked.pack || !asked.source) {
         return usage(stderr);
     }
     return work(&asked);

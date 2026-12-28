@@ -11,13 +11,13 @@ Only code, schemas and authored overlays are.
 
 ```sh
 monkeywars-modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]
-monkeywars-modinstaller --light [--user <the MonkeyWars user folder>]
+monkeywars-modinstaller --bake-lighting [--user <the MonkeyWars user folder>]
 ```
 
 The packs are `turok1`, `turok2`, `turok3` and `gtasa`. Without `--user` the program finds the user folder itself.
 The program is one file, with the schemas and overlays inside it.
 
-`--light` bakes the light of every Rage Wars level from the pack that the game made of your cartridge, and lays `ragewars-light.pk3`
+`--bake-lighting` bakes the light of every Rage Wars level from the pack that the game made of your cartridge, and lays `ragewars-light.pk3`
 beside it in `games/ragewars/`. Run it again after the game has read the cartridge anew. An imported level gets its light while its
 own pack is made. `--jobs <number>` limits the threads of a bake.
 
