@@ -13,14 +13,20 @@ extern const Layout TUROK3;
  * actor 0, is 114.688, so a level of the story grows by the two heights. Each door that took the hero then takes a fighter. */
 static const double MATCH_METRES = 0.02, STORY_METRES = 0.02 * 184.32 / 114.688;
 
-enum { MOST_ARCHIVES = 2 };
+enum { MOST_ARCHIVES = 2, MOST_LIQUIDS = 2 };
+/* A box of the ground plan in level metres: its low and high x, then its low and high z. */
+typedef struct {
+    double x[2], z[2];
+} Cut;
 /* One data row for an arena. */
 typedef struct {
     const char *id, *title;
-    int archives[MOST_ARCHIVES]; /* joined in their shared frame, and 0 for none */
-    int liquid;                  /* the object that draws the faces of a liquid, which a fighter passes, or 0 */
+    size_t archive_count;
+    int archives[MOST_ARCHIVES]; /* joined in their shared frame */
+    int liquids[MOST_LIQUIDS];   /* the objects that draw the faces of a liquid, which a fighter passes, and 0 ends them */
+    const Cut *cut;              /* the part of the level that is the arena, or NULL for all of it */
 } ArenaRow;
-enum { ARENA_ROWS = 26 };
+enum { ARENA_ROWS = 51 };
 extern const ArenaRow TUROK3_ARENAS[ARENA_ROWS];
 
 typedef struct {
@@ -113,6 +119,11 @@ enum { WORLD_LIGHT_START = 0x00103F20, WORLD_LIGHT_END = 0x00103F38 };
 void ease_ramps(Triangles *solid);
 /* The foot and the head of each wall that a fighter climbs, for the bots. */
 [[nodiscard]] Json *climb_rows(const Triangles *solid);
+
+/* Whether the box from low to high reaches into a cut. */
+[[nodiscard]] bool cut_reaches(const Cut *cut, Vec low, Vec high);
+/* Cuts the solid at the sides of the box and closes each side with a wall. */
+void cut_close(Triangles *solid, const Cut *cut);
 
 void turok3_add_arenas(Pack *pack, Arenas *arenas);
 

@@ -91,8 +91,10 @@ has more room over it than his 184.32 units.
 
 ## The arenas of Turok 3
 
-The `turok3` pack holds the Silo of the story and all 25 levels that the cartridge made for its matches, the archives 100 to 124. The name
-of such a level starts with `DM-`, and that alone says which size it has. `TUROK3_ARENAS` lists them. A pool comes from the region planes of
+The `turok3` pack holds the Silo of the story, all 25 levels that the cartridge made for its matches, the archives 100 to 124, and 25
+levels of the story, five of each chapter. The name of a match level starts with `DM-`, and that alone says which size it has.
+`TUROK3_ARENAS` lists them. A story level too large for a match has a cut: a box in level metres, closed by walls that are not drawn. An
+arena plays the songs of its chapter, and a match level those of Chapter 2. A platform that slides stands still. A pool comes from the region planes of
 a level, and a ladder from the climb mark of its walls. Two things of the cartridge have no place in an arena of the game yet: a teleporter
 and a plate that throws a fighter. A spawn that only one of them leads back to is left out of the seeds, and both shafts of Jump For It have
 a lift instead.

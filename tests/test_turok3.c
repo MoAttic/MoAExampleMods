@@ -56,17 +56,19 @@ static void a_level_takes_the_size_of_its_fighter(void)
 
 static void every_arena_has_a_name_and_a_level_of_its_own(void)
 {
-    int matches = 0;
+    int matches = 0, story = 0;
     for (size_t i = 0; i < ARENA_ROWS; i++) {
         const ArenaRow *row = &TUROK3_ARENAS[i];
-        CHECK(row->id && row->title && row->archives[0] > 0 && strlen(row->title) <= 32);
-        matches += row->archives[0] >= 100 && row->archives[0] <= 124 && !row->archives[1];
+        CHECK(row->id && row->title && row->archive_count >= 1 && row->archive_count <= MOST_ARCHIVES && strlen(row->title) <= 32);
+        matches += row->archives[0] >= 100 && row->archives[0] <= 124 && row->archive_count == 1;
+        story += row->archives[0] < 70 && row->archive_count == 1;
+        CHECK(!row->cut || (row->cut->x[0] < row->cut->x[1] && row->cut->z[0] < row->cut->z[1]));
         for (size_t k = 0; k < i; k++) {
             CHECK(strcmp(row->id, TUROK3_ARENAS[k].id) && strcmp(row->title, TUROK3_ARENAS[k].title));
             CHECK(row->archives[0] != TUROK3_ARENAS[k].archives[0]);
         }
     }
-    CHECK(matches == 25);
+    CHECK(matches == 25 && story == 25);
 }
 
 static void every_arena_has_its_navmesh_its_light_and_its_tour(void)
@@ -74,8 +76,12 @@ static void every_arena_has_its_navmesh_its_light_and_its_tour(void)
     static const char *const forms[][2] = {{"nav", "/navmesh.bin"}, {"nav", "/seeds.json"}, {"lights", ".json"}, {"light", ".json"},
                                            {"camera", ".json"}, {"audio", ".json"}};
     for (size_t i = 0; i < ARENA_ROWS * COUNT(forms); i++) {
+        const ArenaRow *row = &TUROK3_ARENAS[i / COUNT(forms)];
+        if (row->archive_count == 1 && row->archives[0] < 100) {
+            continue; /* a level of the story gets its overlays with its chapter */
+        }
         const char *const *form = forms[i % COUNT(forms)];
-        const char *path = text("overlays/turok3/%s/%s%s", form[0], TUROK3_ARENAS[i / COUNT(forms)].id, form[1]);
+        const char *path = text("overlays/turok3/%s/%s%s", form[0], row->id, form[1]);
         bool found = false;
         for (size_t k = 0; k < assets()->count; k++) {
             found = found || !strcmp(assets()->items[k].name, path);
@@ -182,6 +188,40 @@ static void an_arena_without_a_pool_stays_as_it_is(void)
     CHECK(solid.count == 2 && surfaces->count == 2 && solid.items[0].surface == SURFACE_GROUND);
 }
 
+/* A floor that reaches past the box ends at its side, and four walls look into the box. */
+static void a_cut_ends_the_ground_and_closes_it(void)
+{
+    Triangles solid = {0};
+    add_sheet(&solid, 0, 20, 0, 4, 0);
+    add_sheet(&solid, 30, 40, 0, 4, 0);
+    cut_close(&solid, &(Cut){{0, 10}, {0, 4}});
+    double floor = 0;
+    int walls = 0;
+    for (size_t i = 0; i < solid.count; i++) {
+        const Vec *corner = solid.items[i].corner;
+        Vec normal = triangle_normal(corner);
+        Vec middle = vec_scaled(vec_add(vec_add(corner[0], corner[1]), corner[2]), 1 / 3.0);
+        for (int k = 0; k < 3; k++) {
+            CHECK(corner[k].v[0] >= 0 && corner[k].v[0] <= 10);
+        }
+        if (normal.v[1] > 0) {
+            floor += vec_length(normal) / 2;
+        } else {
+            walls++;
+            CHECK(normal.v[0] * (5 - middle.v[0]) + normal.v[2] * (2 - middle.v[2]) > 0);
+        }
+    }
+    CHECK(fabs(floor - 40) < 1e-9 && walls == 8);
+}
+
+static void only_what_reaches_into_a_cut_is_in_the_arena(void)
+{
+    const Cut cut = {{0, 10}, {0, 4}};
+    CHECK(cut_reaches(&cut, (Vec){{-5, 0, 1}}, (Vec){{1, 0, 2}}));
+    CHECK(!cut_reaches(&cut, (Vec){{11, 0, 1}}, (Vec){{12, 0, 2}}));
+    CHECK(!cut_reaches(&cut, (Vec){{1, 0, 5}}, (Vec){{2, 0, 6}}));
+}
+
 /* A wall to climb at z 0 that looks to +z, from one height to another. */
 static void add_wall(Triangles *out, double low, double high)
 {
@@ -241,6 +281,8 @@ TestList turok3_tests(void)
         {"a_bridge_lowers_only_what_lies_under_it", a_bridge_lowers_only_what_lies_under_it},
         {"a_ramp_on_the_edge_becomes_a_floor", a_ramp_on_the_edge_becomes_a_floor},
         {"an_arena_without_a_pool_stays_as_it_is", an_arena_without_a_pool_stays_as_it_is},
+        {"a_cut_ends_the_ground_and_closes_it", a_cut_ends_the_ground_and_closes_it},
+        {"only_what_reaches_into_a_cut_is_in_the_arena", only_what_reaches_into_a_cut_is_in_the_arena},
         {"a_wall_with_a_ramp_behind_it_is_a_ladder", a_wall_with_a_ramp_behind_it_is_a_ladder},
         {"a_wall_that_begins_under_the_floor_is_a_ladder", a_wall_that_begins_under_the_floor_is_a_ladder},
         {"a_plain_ladder_is_found_once_and_a_wall_to_nowhere_never", a_plain_ladder_is_found_once_and_a_wall_to_nowhere_never},

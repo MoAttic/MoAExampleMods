@@ -23,7 +23,7 @@ void turok3_lights(Pack *pack, const Overlay *overlay)
     bool held = false;
     for (size_t i = 0; i < ARENA_ROWS * MOST_ARCHIVES; i++) {
         const ArenaRow *row = &TUROK3_ARENAS[i / MOST_ARCHIVES];
-        held = held || (!strcmp(row->id, id) && number > 0 && row->archives[i % MOST_ARCHIVES] == number);
+        held = held || (!strcmp(row->id, id) && i % MOST_ARCHIVES < row->archive_count && row->archives[i % MOST_ARCHIVES] == number);
     }
     NEED(held, "%s: the arena %s does not hold the archive %lld", overlay->file, id, (long long)number);
     Archive archive = turok3_archive(pack->source, (int)number);

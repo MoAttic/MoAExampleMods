@@ -1,42 +1,72 @@
-/* The Turok 3 arenas: a part of the story, Chapter 2 with its archives 18 and 19 joined in their shared frame, and all 25 levels that the
- * game made for its own matches, the archives 100 to 124.
+/* The Turok 3 arenas: a part of the story, Chapter 2 with its archives 18 and 19 joined in their shared frame, all 25 levels that the game
+ * made for its own matches, the archives 100 to 124, and 25 levels of the story, five of each chapter.
  *
  * Scenery, instances and pickups that both archives hold at the same place stand in the arena once. A platform is a lift only when the
  * scenery has a floor beside it at both stops. Any other stands still, solid, where it rests. Scenery that the game hides is solid and not
  * drawn. The faces of a liquid are drawn and not solid, since the nav links of the game go through them. A level of a match can throw a
- * fighter off a plate, and an arena has no such place, so there the plate stands as scenery. */
+ * fighter off a plate, and an arena has no such place, so there the plate stands as scenery. A platform that slides stands still too. An
+ * arena with a cut holds only what stands inside its box. */
 #include <math.h>
 
 #include "core/number.h"
 #include "games/turok3/turok3.h"
 
+/* The parts of the story levels that are too large for a match. */
+static const Cut CUT_UNEXPECTED_HELP = {{-82.5, 19.6}, {-86.0, 38.8}}, CUT_ALLEYS = {{137.0, 258.0}, {-44.0, 99.5}},
+                 CUT_ANCIENT_ALTAR = {{-311.0, -171.0}, {-287.0, -175.0}}, CUT_TEMPLE = {{-125.6, 6.7}, {-108.0, 69.0}};
+
 const ArenaRow TUROK3_ARENAS[ARENA_ROWS] = {
-    {"c2", "Main Access and Silo 1", {18, 19}, 0},
-    {"basin", "Basin", {101}, 0},
-    {"circle", "The Perfect Circle", {102}, 0},
-    {"humper", "Humper", {103}, 780},
-    {"over-under", "Over and Under", {121}, 0},
-    {"spasm", "Spasm", {110}, 0},
-    {"icu", "ICU", {114}, 781},
-    {"ladders", "Ladders & Ledges", {107}, 0},
-    {"overlook", "Overlook", {112}, 0},
-    {"where", "Where Are You?", {106}, 0},
-    {"springboard", "Springboard", {104}, 0},
-    {"giblet", "Giblet", {105}, 0},
-    {"weasel", "Pop The Weasel", {120}, 0},
-    {"keep", "Metal Keep", {122}, 0},
-    {"altar", "The Altar", {109}, 0},
-    {"walls", "Paint The Walls", {119}, 0},
-    {"baron", "Baron's Grounds", {108}, 0},
-    {"who", "Who Is It?", {118}, 0},
-    {"shipping", "Shipping & Receiving", {116}, 0},
-    {"jump", "Jump For It", {117}, 0},
-    {"above-below", "As Above So Below", {100}, 0},
-    {"rim", "The Outer Rim", {111}, 0},
-    {"pool", "Pool Party", {113}, 2294},
-    {"catwalks", "The Catwalks", {115}, 0},
-    {"tier-drop", "Tier Drop", {124}, 0},
-    {"watervator", "Watervator", {123}, 10},
+    {"c2", "Main Access and Silo 1", 2, {18, 19}, {0}, nullptr},
+    {"basin", "Basin", 1, {101}, {0}, nullptr},
+    {"circle", "The Perfect Circle", 1, {102}, {0}, nullptr},
+    {"humper", "Humper", 1, {103}, {780}, nullptr},
+    {"over-under", "Over and Under", 1, {121}, {0}, nullptr},
+    {"spasm", "Spasm", 1, {110}, {0}, nullptr},
+    {"icu", "ICU", 1, {114}, {781}, nullptr},
+    {"ladders", "Ladders & Ledges", 1, {107}, {0}, nullptr},
+    {"overlook", "Overlook", 1, {112}, {0}, nullptr},
+    {"where", "Where Are You?", 1, {106}, {0}, nullptr},
+    {"springboard", "Springboard", 1, {104}, {0}, nullptr},
+    {"giblet", "Giblet", 1, {105}, {0}, nullptr},
+    {"weasel", "Pop The Weasel", 1, {120}, {0}, nullptr},
+    {"keep", "Metal Keep", 1, {122}, {0}, nullptr},
+    {"altar", "The Altar", 1, {109}, {0}, nullptr},
+    {"walls", "Paint The Walls", 1, {119}, {0}, nullptr},
+    {"baron", "Baron's Grounds", 1, {108}, {0}, nullptr},
+    {"who", "Who Is It?", 1, {118}, {0}, nullptr},
+    {"shipping", "Shipping & Receiving", 1, {116}, {0}, nullptr},
+    {"jump", "Jump For It", 1, {117}, {0}, nullptr},
+    {"above-below", "As Above So Below", 1, {100}, {0}, nullptr},
+    {"rim", "The Outer Rim", 1, {111}, {0}, nullptr},
+    {"pool", "Pool Party", 1, {113}, {2294}, nullptr},
+    {"catwalks", "The Catwalks", 1, {115}, {0}, nullptr},
+    {"tier-drop", "Tier Drop", 1, {124}, {0}, nullptr},
+    {"watervator", "Watervator", 1, {123}, {10}, nullptr},
+    {"breach", "The Breach", 1, {0}, {0}, nullptr},
+    {"hole-in-sky", "Hole In The Sky", 1, {13}, {0}, nullptr},
+    {"streets", "City Streets", 1, {2}, {0}, nullptr},
+    {"unexpected-help", "Unexpected Help", 1, {1}, {0}, &CUT_UNEXPECTED_HELP},
+    {"alleys", "The Back Alleys", 1, {3}, {0}, &CUT_ALLEYS},
+    {"silos", "Silos 2, 3 and 4", 1, {20}, {0}, nullptr},
+    {"base", "The Military Base", 1, {14}, {0}, nullptr},
+    {"observatory", "Undersea Observatory", 1, {29}, {0}, nullptr},
+    {"hangar", "Hit The Lights", 1, {25}, {0}, nullptr},
+    {"barracks", "The Barracks", 1, {27}, {1309}, nullptr},
+    {"junkyard", "Lost Land Junkyard", 1, {31}, {0}, nullptr},
+    {"dam", "The Dam", 1, {37}, {0}, nullptr},
+    {"drain", "The Drain", 1, {34}, {0}, nullptr},
+    {"lab", "The Lab", 1, {36}, {0}, nullptr},
+    {"opisthor", "The Opisthor's Chamber", 1, {40}, {0}, nullptr},
+    {"gate-oblivion", "Gate to Oblivion", 1, {49}, {0}, nullptr},
+    {"final-gate", "Final Gate", 1, {47}, {0}, nullptr},
+    {"ancient-altar", "Ancient Altar", 1, {43}, {0}, &CUT_ANCIENT_ALTAR},
+    {"heart-fire", "Heart Of Fire", 1, {55}, {324}, nullptr},
+    {"temple", "Temple of the Damned", 1, {48}, {296, 295}, &CUT_TEMPLE},
+    {"grasp", "In The Grasp Of Oblivion", 1, {69}, {0}, nullptr},
+    {"welcome", "Welcoming Committee", 1, {56}, {0}, nullptr},
+    {"undershaft", "Undershaft Halls", 1, {68}, {0}, nullptr},
+    {"ore", "Ore Transport", 1, {60}, {2145, 2144}, nullptr},
+    {"drilling", "Drilling Sector", 1, {59}, {0}, nullptr},
 };
 static const double FITTING = 0.9; /* of the scenery rows, at least this share fills its stored bounds, else the rows are misread */
 static const double STEP = 0.6144; /* metres that the game steps up or down */
@@ -92,7 +122,7 @@ static Things seam_rows(const Archive *archives, const ArenaRow *row)
     Things out = {0};
     for (size_t s = 0; s < COUNT(SEAM); s++) {
         size_t before = out.count, wanted = 0;
-        for (size_t a = 0; a < MOST_ARCHIVES; a++) {
+        for (size_t a = 0; a < row->archive_count; a++) {
             wanted += row->archives[a] == SEAM[s].archive;
             for (size_t i = 0; row->archives[a] == SEAM[s].archive && i < archives[a].scenery.count; i++) {
                 const Thing *thing = &archives[a].scenery.items[i];
@@ -109,21 +139,28 @@ static Things seam_rows(const Archive *archives, const ArenaRow *row)
     return out;
 }
 
-/* The source points of all archives with their links. A link to a point that does not exist is left out. */
-static Json *nav_graph(const Archive *archives, double metres)
+/* Whether a place of the level lies in the arena. */
+static bool inside(const Cut *cut, Vec at) { return !cut || cut_reaches(cut, at, at); }
+
+/* The source points of all archives with their links. A link to a point that does not exist or lies outside the arena is left out. */
+static Json *nav_graph(const Archive *archives, double metres, const Cut *cut)
 {
     Json *points = json_list(), *links = json_list();
     for (size_t a = 0; a < MOST_ARCHIVES; a++) {
-        int base = (int)points->count, count = (int)archives[a].point_count;
+        int count = (int)archives[a].point_count, *number = mem((size_t)count, sizeof *number);
         for (int i = 0; i < count; i++) {
-            json_push(points, rounded_vec(level_metres(archives[a].points[i], metres)));
+            Vec at = level_metres(archives[a].points[i], metres);
+            number[i] = inside(cut, at) ? (int)points->count : -1;
+            if (number[i] >= 0) {
+                json_push(points, rounded_vec(at));
+            }
         }
         for (size_t i = 0; i < archives[a].link_count; i++) {
             NavPointLink link = archives[a].links[i];
-            if (link.from < count && link.to < count) {
+            if (link.from < count && link.to < count && number[link.from] >= 0 && number[link.to] >= 0) {
                 Json *row = json_list();
-                json_push(row, json_int(base + link.from));
-                json_push(row, json_int(base + link.to));
+                json_push(row, json_int(number[link.from]));
+                json_push(row, json_int(number[link.to]));
                 json_push(row, json_int(link.kind));
                 json_push(links, row);
             }
@@ -226,6 +263,16 @@ typedef struct {
     Json *starts, *lifts;
 } JoinedArena;
 
+static bool draws_liquid(const ArenaRow *row, int object)
+{
+    for (size_t i = 0; i < MOST_LIQUIDS && row->liquids[i]; i++) {
+        if (row->liquids[i] == object) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static const SolidModel *model_of(JoinedArena *arena, int object)
 {
     int held = ints_index(&arena->objects, object);
@@ -233,7 +280,7 @@ static const SolidModel *model_of(JoinedArena *arena, int object)
         held = (int)arena->objects.count;
         PUSH(&arena->objects, object);
         SolidModel model = solid_model_read(arena->pack->source, object, arena->grey);
-        for (size_t i = 0; i < model.model.batches.count && object != arena->row->liquid; i++) {
+        for (size_t i = 0; i < model.model.batches.count && !draws_liquid(arena->row, object); i++) {
             model.model.batches.items[i].blend = false; /* a level draws every batch, with its holes */
         }
         PUSH(&arena->models, model);
@@ -246,6 +293,30 @@ static Triangle placed_triangle(const Matrix *matrix, const Vec *corner, int sur
     return (Triangle){{matrix_apply(matrix, corner[0]), matrix_apply(matrix, corner[1]), matrix_apply(matrix, corner[2])}, surface};
 }
 
+/* Whether a placed model reaches into the arena. */
+static bool stands_inside(const Cut *cut, const SolidModel *model, const Matrix *matrix)
+{
+    Vec low = {{INFINITY, INFINITY, INFINITY}}, high = {{-INFINITY, -INFINITY, -INFINITY}};
+    for (size_t b = 0; b < model->model.batches.count; b++) {
+        const Batch *batch = &model->model.batches.items[b];
+        for (size_t f = 0; f < 3 * batch->faces.count; f++) {
+            Vec at = matrix_apply(matrix, batch->corners[batch->faces.items[f / 3].corner[f % 3]].position);
+            for (int k = 0; k < 3; k++) {
+                low.v[k] = fmin(low.v[k], at.v[k]);
+                high.v[k] = fmax(high.v[k], at.v[k]);
+            }
+        }
+    }
+    for (size_t i = 0; i < 3 * model->solid.count; i++) {
+        Vec at = matrix_apply(matrix, model->solid.items[i / 3].corner[i % 3]);
+        for (int k = 0; k < 3; k++) {
+            low.v[k] = fmin(low.v[k], at.v[k]);
+            high.v[k] = fmax(high.v[k], at.v[k]);
+        }
+    }
+    return !cut || cut_reaches(cut, low, high);
+}
+
 static void add_scenery(JoinedArena *arena)
 {
     size_t fitting = 0;
@@ -255,13 +326,16 @@ static void add_scenery(JoinedArena *arena)
         const SolidModel *model = model_of(arena, thing->object);
         Matrix matrix = level_placement(thing->at, thing->scale, thing->turn, arena->metres);
         fitting += level_fits(&matrix, thing->bounds, 3, &model->model.batches, arena->metres);
+        if (!stands_inside(arena->row->cut, model, &matrix)) {
+            continue;
+        }
         if (model->model.batches.count && !actor_at(&arena->actors, thing->actor).hidden) {
             int variation = actor_variation(&arena->actors, thing->actor);
             PUSH(&arena->placed, (PlacedObject){thing->object, variation, matrix, model->model.batches, nullptr});
         }
         for (size_t k = 0; k < model->solid.count; k++) {
             Triangle wall = placed_triangle(&matrix, model->solid.items[k].corner, model->solid.items[k].surface);
-            if (arena->row->liquid && thing->object == arena->row->liquid) {
+            if (draws_liquid(arena->row, thing->object)) {
                 if (faces_up(&wall, 0.99, &size)) {
                     PUSH(&arena->liquids, wall.corner[0].v[1]);
                 }
@@ -280,7 +354,8 @@ static void add_scenery(JoinedArena *arena)
 static void add_platform(JoinedArena *arena, size_t number, const Actor *actor)
 {
     const Thing *thing = &arena->instances.items[number];
-    NEED(actor->slide == 0 && actor->seconds > 0, "instance %zu is a platform that does not only rise or sink in a known time", number);
+    bool rises = actor->slide == 0; /* a lift of the game only rises or sinks */
+    NEED(!rises || actor->seconds > 0, "instance %zu is a platform that does not move in a known time", number);
     const SolidModel *model = model_of(arena, thing->object);
     Matrix matrix = level_placement(thing->at, thing->scale, yaw_quat(thing->yaw), arena->metres);
     Triangles lift = {0};
@@ -292,11 +367,11 @@ static void add_platform(JoinedArena *arena, size_t number, const Actor *actor)
             PUSH(&lift, placed_triangle(&matrix, at, 0));
         }
     }
-    Vec deck = deck_of(&lift);
+    Vec deck = rises ? deck_of(&lift) : (Vec){0};
     double travel = actor->rise * arena->metres;
     PlacedObject placed = {thing->object, actor_variation(&arena->actors, thing->actor), matrix, model->model.batches, nullptr};
-    if (!floor_beside(&arena->floors, &lift, deck.v[1]) || !floor_beside(&arena->floors, &lift, deck.v[1] + travel)) {
-        /* A fighter who rides it has nowhere to get off, so it stays at its place of rest as scenery. */
+    if (!rises || !floor_beside(&arena->floors, &lift, deck.v[1]) || !floor_beside(&arena->floors, &lift, deck.v[1] + travel)) {
+        /* It slides, or a fighter who rides it has nowhere to get off, so it stays at its place of rest as scenery. */
         PUSH(&arena->placed, placed);
         for (size_t i = 0; i < lift.count; i++) {
             PUSH(&arena->walls, lift.items[i]);
@@ -318,6 +393,18 @@ static void add_platform(JoinedArena *arena, size_t number, const Actor *actor)
 }
 
 static Json *place_of(const Thing *thing, double metres) { return rounded_vec(level_metres(thing->at, metres)); }
+
+/* Leaves out the things that stand outside the arena. */
+static void keep_inside(Things *things, const Cut *cut, double metres)
+{
+    size_t kept = 0;
+    for (size_t i = 0; i < things->count; i++) {
+        if (inside(cut, level_metres(things->items[i].at, metres))) {
+            things->items[kept++] = things->items[i];
+        }
+    }
+    things->count = kept;
+}
 
 static void add_instances(JoinedArena *arena)
 {
@@ -387,7 +474,7 @@ static void add_arena(Pack *pack, const ArenaRow *row, const Ints *grey, Arenas 
     Pools pools = {0};
     Json *sources = json_list(), *own = json_list(), *surfaces = json_list();
     Things all = {0};
-    for (size_t i = 0; i < MOST_ARCHIVES && row->archives[i]; i++) {
+    for (size_t i = 0; i < row->archive_count; i++) {
         archives[i] = turok3_archive(pack->source, row->archives[i]);
         NEED(archives[i].match == archives[0].match, "the arena %s joins a level of a match and one of the story", row->id);
         for (size_t k = 0; k < archives[i].pools.count; k++) {
@@ -406,9 +493,14 @@ static void add_arena(Pack *pack, const ArenaRow *row, const Ints *grey, Arenas 
             PUSH(&arena.scenery, all.items[i]);
         }
     }
+    keep_inside(&arena.instances, row->cut, arena.metres);
+    keep_inside(&arena.pickups, row->cut, arena.metres);
     add_scenery(&arena);
     add_instances(&arena);
     add_lifts(&arena);
+    if (row->cut) {
+        cut_close(&arena.walls, row->cut);
+    }
     LevelPictures pictures = add_pictures(&arena);
     Ints objects = {0};
     for (size_t i = 0; i < arena.objects.count; i++) {
@@ -436,7 +528,7 @@ static void add_arena(Pack *pack, const ArenaRow *row, const Ints *grey, Arenas 
                               {"instances", thing_rows(&arena.instances, false, arena.metres)},
                               {"pickups", thing_rows(&arena.pickups, true, arena.metres)},
                               {"lifts", arena.lifts}, {"ladders", climb_rows(&arena.walls)},
-                              {"nav", nav_graph(archives, arena.metres)});
+                              {"nav", nav_graph(archives, arena.metres, row->cut)});
     pack_add(pack, geometry, level_glb(&arena.placed, &pictures), sources);
     pack_add(pack, collision, collision_write_triangles(&arena.walls), sources);
     pack_add(pack, path, json_write(document, false), own);
