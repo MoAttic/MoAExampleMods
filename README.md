@@ -11,15 +11,12 @@ Only code, schemas and authored overlays are.
 
 ```sh
 monkeywars-modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]
-monkeywars-modinstaller --bake-lighting [--user <the MonkeyWars user folder>]
 ```
 
 The packs are `turok1`, `turok2`, `turok3` and `gtasa`. Without `--user` the program finds the user folder itself.
 The program is one file, with the schemas and overlays inside it.
 
-`--bake-lighting` bakes the light of every Rage Wars level from the pack that the game made of your cartridge, and lays `ragewars-light.pk3`
-beside it in `games/ragewars/`. Run it again after the game has read the cartridge anew. An imported level gets its light while its
-own pack is made. `--jobs <number>` limits the threads of a bake.
+An imported level gets its light while its own pack is made. `--jobs <number>` limits the threads of that bake.
 
 The pack goes to `packs/<id>/` in the user folder, as `<id>.rompack`. The install is refused while that folder holds `<id>.modpak`.
 
@@ -33,7 +30,7 @@ The pack goes to `packs/<id>/` in the user folder, as `<id>.rompack`. The instal
 - `overlays/<pack>/`: `overlay.json` lists each overlay with its digest and the digest of its base. A seeded overlay names
   source placements by number, so no extracted coordinate is tracked.
 - `schemas/`: one schema for each JSON file. A file that no schema covers is refused.
-- `bake/`: the navmesh bake of the author. It alone needs C++, for Recast.
+- `bake/`: the light bake and the navmesh bake of the author. The navmesh bake alone needs C++, for Recast.
 - `tools/`: the content gate, which the tests run.
 
 ## Build
@@ -44,7 +41,15 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-`-DMODINSTALLER_BAKE=ON` adds `navbake`. The tests build all their input in code.
+`-DMODINSTALLER_BAKE=ON` adds `lightbake` and `navbake`. The tests build all their input in code.
+
+## New light for the Rage Wars levels
+
+`lightbake` is for the author alone. It bakes every level that has a profile, from the pack that the game made of the cartridge:
+
+```sh
+lightbake <us-rev1.pk3> <ragewars-light.pk3> [<number of threads>]
+```
 
 ## A new navmesh
 

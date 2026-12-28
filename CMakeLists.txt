@@ -65,9 +65,13 @@ add_executable(clean_gate tools/clean_gate.c tools/clean_gate_main.c)
 target_link_libraries(clean_gate PRIVATE modinstaller)
 modinstaller_options(clean_gate)
 
-# The navmesh bake of the author. It alone needs C++, for Recast.
-option(MODINSTALLER_BAKE "Build the navmesh bake" OFF)
+# The bakes of the author. The navmesh bake alone needs C++, for Recast.
+option(MODINSTALLER_BAKE "Build the light bake and the navmesh bake" OFF)
 if(MODINSTALLER_BAKE)
+    add_executable(lightbake bake/light.c)
+    target_link_libraries(lightbake PRIVATE modinstaller)
+    modinstaller_options(lightbake)
+
     enable_language(CXX)
     set(CMAKE_CXX_STANDARD 17)
     set(RECASTNAVIGATION_DEMO OFF CACHE BOOL "" FORCE)

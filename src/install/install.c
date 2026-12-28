@@ -10,7 +10,6 @@
 #endif
 
 #include "games/games.h"
-#include "games/ragewars/ragewars.h"
 #include "shimmy/paths.h"
 
 static const Converter *const CONVERTERS[] = {&turok1_converter, &turok2_converter, &turok3_converter, &gtasa_converter};
@@ -96,11 +95,4 @@ const char *pack_install(const Converter *converter, Bytes archive, const char *
     struct stat found;
     NEED(stat(other, &found) && errno == ENOENT, "%s is in the way of the new %s. Remove it and install again", other, converter->ending);
     return lay(text("%s/%s.%s", folder, converter->id, converter->ending), archive);
-}
-
-const char *light_install(const char *user, void (*tell)(const char *line))
-{
-    const char *folder = text("%s/games/ragewars", user);
-    NEED(is_folder(folder), "%s is no folder. Start the game once so that it reads your cartridge", folder);
-    return lay(text("%s/ragewars-light.pk3", folder), ragewars_light(read_file(text("%s/us-rev1.pk3", folder)), tell));
 }

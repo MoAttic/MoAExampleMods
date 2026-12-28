@@ -1,12 +1,9 @@
 /* The levels of Rage Wars, on a pack of the game built in code. */
 #include <math.h>
 #include <stdlib.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 #include "core/sha256.h"
 #include "games/ragewars/ragewars.h"
-#include "install/install.h"
 #include "test.h"
 
 static const char PICTURE[] = "textures/world/wall.png", FENCE[] = "textures/world/fence.png";
@@ -393,22 +390,9 @@ static void note(const char *line) { strncat(lines, line, sizeof lines - strlen(
 static void a_game_without_the_levels_of_the_profiles_is_refused(void)
 {
     const Bytes records[] = {packed(0, 0, 0, 0, 0, 1)}, one = sector(records, 1, nullptr, 0, nullptr, 0, (Bytes){0});
-    char folder[] = "/tmp/modinstaller-test-XXXXXX";
-    NEED(mkdtemp(folder), "no folder for the test");
     lines[0] = '\0';
-    REFUSED("Start the game once", (void)light_install(folder, note));
-    const char *games = text("%s/games", folder), *own = text("%s/ragewars", games), *path = text("%s/us-rev1.pk3", own);
-    NEED(!mkdir(games, 0777) && !mkdir(own, 0777), "no folder for the pack");
-    REFUSED("us-rev1.pk3", (void)light_install(folder, note));
-    Bytes archive = game(&one, 1, 3, false);
-    FILE *file = fopen(path, "wb");
-    NEED(file && fwrite(archive.data, 1, archive.size, file) == archive.size && !fclose(file), "the test pack cannot be written");
-    REFUSED("holds no levels/0000/level_info.bin", (void)light_install(folder, note));
+    REFUSED("holds no levels/0000/level_info.bin", (void)ragewars_light(game(&one, 1, 3, false), note));
     CHECK(!lines[0]);
-    (void)remove(path);
-    CHECK(!rmdir(own)); /* empty, so the refused bake wrote nothing */
-    rmdir(games);
-    rmdir(folder);
 }
 
 static void memory_since_a_mark_goes_and_the_kept_bytes_stay(void)
