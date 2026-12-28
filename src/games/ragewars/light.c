@@ -58,12 +58,13 @@ static double seconds(void)
 }
 
 /* The files of one level, as an archive. */
-static Bytes bake_level(const ZipFiles *files, int number, void (*tell)(const char *line))
+static Bytes bake_level(const ZipFiles *files, bool tiles, int number, void (*tell)(const char *line))
 {
     double began = seconds();
     GamePack pack = {.files = *files, .read = json_object_of(nullptr, 0)};
     RageLevel joined = rage_level(&pack, number);
-    LightLevel level = {.name = text("ragewars:%04d", number), .base = text("levels/ragewars-light/%04d", number),
+    LightLevel level = {.built = tiles ? text("levels/%04d/scene_index.bin", number) : nullptr, .name = text("ragewars:%04d", number),
+                        .base = text(tiles ? "%04d" : "levels/ragewars-light/%04d", number),
                         .texture = text("textures/ragewars-light/%04d", number), .profile = asset_json(text("%s%04d.json", PROFILES, number)),
                         .scene = joined.scene, .pieces = joined.pieces, .old = joined.old, .sources = pack.read, .far = STARS,
                         .far_count = COUNT(STARS)};
@@ -76,16 +77,16 @@ static Bytes bake_level(const ZipFiles *files, int number, void (*tell)(const ch
     return out;
 }
 
-Bytes ragewars_light(Bytes game, void (*tell)(const char *line))
+Bytes ragewars_light(Bytes game, bool tiles, Ints numbers, void (*tell)(const char *line))
 {
     GamePack pack = game_open(game);
-    Ints numbers = levels();
+    numbers = numbers.count ? numbers : levels();
     ZipFiles all = {0};
     for (size_t i = 0; i < numbers.count; i++) {
         /* A level takes a few hundred megabytes, so each gives its memory back. What was read of the assets lies in it too. */
         assets_forget();
         MemMark mark = mem_mark();
-        Bytes made = bake_level(&pack.files, numbers.items[i], tell);
+        Bytes made = bake_level(&pack.files, tiles, numbers.items[i], tell);
         assets_forget();
         ZipFiles files = zip_read(mem_free_but(mark, made));
         for (size_t k = 0; k < files.count; k++) {

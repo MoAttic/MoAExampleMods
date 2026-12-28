@@ -21,4 +21,15 @@ void made_add(Scene *scene, Part part, int material);
 /* Adds a lamp of white light. */
 Lamp *made_lamp(LightProfile *profile, const char *name, Vec at);
 
+/* A made level with its tracked light file. The step of the waves is in steps on screen. */
+typedef struct {
+    Scene *scene;
+    LightProfile *profile;
+    Lit *lit;
+    Layers *layers;
+    double exposure;
+    Bytes file;
+} MadeTiles;
+[[nodiscard]] MadeTiles made_tiles(double quality);
+
 #endif

@@ -48,8 +48,11 @@ ctest --test-dir build --output-on-failure
 `lightbake` is for the author alone. It bakes every level that has a profile, from the pack that the game made of the cartridge:
 
 ```sh
-lightbake <us-rev1.pk3> <ragewars-light.pk3> [<number of threads>]
+lightbake images <us-rev1.pk3> <ragewars-light.pk3> <number of threads> [<level> ...]
+lightbake tiles <us-rev1.pk3> <tiles.zip> <number of threads> [<level> ...]
 ```
+
+`images` writes the pack that the game mounts. `tiles` writes the small files that MonkeyWars can track: how bright each texel is, with no wall, size or colour of the cartridge. Its ROM import makes the images from them. `src/core/light_tiles.h` describes the form.
 
 ## A new navmesh
 

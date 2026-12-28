@@ -6,12 +6,15 @@
 #include "core/light_air.h"
 #include "core/light_look.h"
 #include "core/light_rig.h"
+#include "core/light_tiles.h"
 #include "core/parallel.h"
 #include "core/schema.h"
 #include "core/sha256.h"
 #include "shimmy/payload.h"
 
 static const double STEP = 2;       /* metres between two probes */
+static const double WIDE_STEP = 4;  /* the same where they are only counted for their mean */
+static const double QUALITY = 2;    /* the step of the waves of the tiles, in steps of 255 on screen */
 static const double DIMMEST = 1e-6; /* the least scale of an image */
 enum { TRIES = 4, IMAGES = 4, VISIBILITY = 3 }; /* places along an edge of a triangle at which its old light is read */
 
@@ -164,6 +167,20 @@ static Json *channels_of(const Pictures *pictures)
     return out;
 }
 
+/* The tracked form: the profile, and the brightness of the walls. */
+static ZipFiles tile_files(const LightLevel *level, const Lit *lit, const Layers *layers, double exposure, Air *air)
+{
+    int channels[NAMED];
+    ZipFiles out = {0};
+    layers_channels(layers, channels);
+    *air = air_measure(lit, layers, WIDE_STEP);
+    const TilesInput input = {.lit = lit, .layers = layers, .old = level->old, .air = air, .channels = channels,
+                              .source = json_get_text(level->sources, level->built), .exposure = exposure, .quality = QUALITY};
+    PUSH(&out, (ZipFile){text("%s.json", level->base), light_profile_write(level->profile)});
+    PUSH(&out, (ZipFile){text("%s.tiles", level->base), light_tiles_file(&input)});
+    return out;
+}
+
 ZipFiles light_level_bake(const LightLevel *level, LightReport *report)
 {
     LightProfile profile = light_profile_read(level->profile, level->name, level->level);
@@ -173,6 +190,13 @@ ZipFiles light_level_bake(const LightLevel *level, LightReport *report)
     double exposure = layers_judge(&layers, &profile, dark, &ratio);
     if (profile.keeps) {
         light_keep(&lit, &layers, level->old, exposure, level->far, level->far_count);
+    }
+    if (level->built) {
+        Air counted;
+        ZipFiles tiles = tile_files(level, &lit, &layers, exposure, &counted);
+        *report = (LightReport){.width = LIGHT_WIDTH, .height = layers.height, .probes = counted.probe_count, .valid_probes = counted.valid,
+                                .key_to_fill = ratio, .floor = dark, .exposure = exposure};
+        return tiles;
     }
     Pictures pictures = {.layers = &layers};
     layers_channels(&layers, pictures.channels);

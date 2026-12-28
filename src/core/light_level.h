@@ -36,6 +36,7 @@ typedef struct {
 } LightPieces;
 
 typedef struct {
+    const char *built;          /* the one source that tells the build of the level. With it the bake is written as light_tiles.h says */
     const char *name;           /* as its profile gives it, such as pack:level */
     const char *base, *texture; /* the paths of its files and of its images, without their last part */
     const Json *profile, *level; /* level is level.json, or NULL for a level that the game imports itself */

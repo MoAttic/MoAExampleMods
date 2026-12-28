@@ -115,6 +115,6 @@ typedef struct {
 
 /* The baked light of every level that has a profile, as one archive that the game mounts beside its own pack. tell gets one line for each
  * level. */
-[[nodiscard]] Bytes ragewars_light(Bytes game, void (*tell)(const char *line));
+[[nodiscard]] Bytes ragewars_light(Bytes game, bool tiles, Ints numbers, void (*tell)(const char *line));
 
 #endif

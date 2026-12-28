@@ -391,7 +391,7 @@ static void a_game_without_the_levels_of_the_profiles_is_refused(void)
 {
     const Bytes records[] = {packed(0, 0, 0, 0, 0, 1)}, one = sector(records, 1, nullptr, 0, nullptr, 0, (Bytes){0});
     lines[0] = '\0';
-    REFUSED("holds no levels/0000/level_info.bin", (void)ragewars_light(game(&one, 1, 3, false), note));
+    REFUSED("holds no levels/0000/level_info.bin", (void)ragewars_light(game(&one, 1, 3, false), false, (Ints){0}, note));
     CHECK(!lines[0]);
 }
 
