@@ -59,7 +59,14 @@ void turok1_lights(Pack *pack, const Overlay *overlay)
 {
     const Json *spec = json_read(overlay->data, overlay->file);
     NEED(spec->kind == JSON_OBJECT && spec->count == 2, "%s: needs region_info and dynamic", overlay->file);
-    Level level = level_read(pack->source, TUROK1_ARCHIVE);
+    LevelFiles files = level_files(pack, overlay);
+    const char *id = strrchr(files.base, '/') + 1;
+    const TurokArena *arena = nullptr;
+    for (size_t i = 0; i < TUROK1_ARENA_COUNT; i++) {
+        arena = !strcmp(TUROK1_ARENAS[i].id, id) ? &TUROK1_ARENAS[i] : arena;
+    }
+    NEED(arena, "%s: %s is no arena of this game", overlay->file, id);
+    Level level = level_read(pack->source, (size_t)arena->archive);
     int64_t number = json_get_int(spec, "region_info");
     NEED(number >= 0 && (size_t)number < level.infos.count, "%s: there is no region info %lld", overlay->file, (long long)number);
     Bytes info = level.infos.items[number], header = plain(level.parts.items[0]);
@@ -72,13 +79,12 @@ void turok1_lights(Pack *pack, const Overlay *overlay)
     Json *above = region_fog(info, false), *clear = json_get(above, "color");
     Json *air = JSON_NEW({"fog", above}, {"underwater", region_fog(info, true)}, {"sampling", json_text("three-point")},
                          {"sky", JSON_NEW({"top", clear}, {"horizon", clear})});
-    LevelFiles files = level_files(pack, overlay);
     Json *sources = pair(overlay->row, level.source);
     light_rig_add(pack, &files, json_get(spec, "dynamic"), rig, air, sources);
     if (!(be32(info, 52) & CLOUDS)) {
         return;
     }
-    const char *path = text("textures/%s/sky_%04d.png", pack->id, TUROK1_ARCHIVE);
+    const char *path = text("textures/%s/sky_%04d.png", pack->id, arena->archive);
     if (!pack_find(pack, path)) { /* the arenas of one archive share their clouds */
         Texture clouds = n64_paired_texture(level.parts.items[5], nullptr);
         pack_add_from(pack, path, png_write(clouds.width, clouds.height, clouds.frames[0]), level.source);

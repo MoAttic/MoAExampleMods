@@ -1,4 +1,4 @@
-/* The first game, the cartridge NTUP revision 1: the arenas of Level 1 and the fighters.
+/* The first game, the cartridge NTUP revision 1: the arenas of Level 1, the four boss rooms and the fighters.
  *
  * All of it holds for Turok 1 only: the root offset, the slot numbers, the six parts of an archive, tables in byte planes, every row
  * layout, the 38.272 tile and 5.12 height step of compact rows and the quaternion bytes over 127. A later game has to measure its
@@ -13,8 +13,20 @@
 
 extern const Layout TUROK1;
 extern const Score TUROK1_SCORE;
-static const double TUROK1_METRES = 0.02; /* of a source unit */
-enum { TUROK1_ARCHIVE = 4, NO_NEIGHBOUR = 0xFFFF };
+/* Metres of a source unit. The player of this game, actor 549, has a collision radius of 20.48 units and is drawn 89 units tall (object
+ * 482 at the scale 0.2). A fighter of Rage Wars has a radius of 40.96 units and stands 184.32, at 0.02 m a unit. So a level of this game
+ * grows by the two radii, and each door that took its player then takes a fighter. */
+static const double TUROK1_METRES = 0.04;
+enum { NO_NEIGHBOUR = 0xFFFF };
+
+/* The arenas of the pack. A warp table key that ends in 998 or 999 leads into a boss room, whose level number the key starts with. */
+typedef struct {
+    const char *id, *title;
+    int archive;
+    bool pools; /* only the largest pool and the ground around it */
+} TurokArena;
+enum { TUROK1_ARENA_COUNT = 6 };
+extern const TurokArena TUROK1_ARENAS[TUROK1_ARENA_COUNT];
 
 /* One scenery row in source units. A compact row has quarter turns, a static row a rotation. variation is the picture that its actor
  * shows of each texture, or RUNS_THROUGH. */
@@ -128,9 +140,9 @@ void level_close_rows(Level *level, Library *library);
 /* The triangles of the swimming arena, one byte for each, with the box around them: the largest pool of island 0 and the island
  * around it. */
 [[nodiscard]] uint8_t *level_pools(const Level *level, Box *box);
-/* The collision file of the chosen triangles, or of all, and the surfaces they number. Surface 0 is dry, the others one for each
- * water height. */
-[[nodiscard]] Bytes level_collision(const Level *level, const uint8_t *chosen, Json **surfaces);
+/* The collision file of the chosen triangles, or of all, and the surfaces they number. Surface 0 is dry, one follows for each water
+ * height, and the last one is climbed. ladders gets the ladders that a bot takes over it. */
+[[nodiscard]] Bytes level_collision(const Level *level, const uint8_t *chosen, Json **surfaces, Json **ladders);
 
 /* Turok, the Campaigner, the Longhunter and the soldier, in the order of the menu. */
 enum { TUROK1_FIGHTERS = 4 };

@@ -1,9 +1,9 @@
 /* Closes the rows of upright stone slabs around the arena.
  *
- * The cartridge stands its slabs apart: one is 2.45 m wide, and the next one starts 0.5 to 0.8 m further on. Its fog ends at 20 m in the
- * colour of the sky and hides that. A player of this arena sees further, and the sky shows between the slabs. So each slab grows along its
- * row until it meets the next one. Where two ends already run past each other, both slabs grow thicker until they touch. A gap that a
- * fighter fits through is a way and stays open. */
+ * The cartridge stands its slabs apart: one is 122 units wide, and the next one starts 25 to 40 units further on. Its fog ends at 20 m in
+ * the colour of the sky and hides that. A player of this arena sees further, and the sky shows between the slabs. So each slab grows along
+ * its row until it meets the next one. Where two ends already run past each other, both slabs grow thicker until they touch. A wider gap
+ * is a way and stays open. The sizes are in source units, so the rows close as they stand in the game at any scale. */
 #include <math.h>
 
 #include "games/turok1/turok1.h"
@@ -11,10 +11,10 @@
 enum {
     SLAB = 289, /* the object of the slabs */
     ROUNDS = 6, /* two slabs at an angle need more than one step until they touch */
+    WAY = 80,   /* units: the widest gap of a row */
+    SLIT = 30,  /* units: the widest gap between two ends that run past each other */
+    SEAL = 1,   /* units that two slabs reach into each other where a row bends */
 };
-static const double WAY = 1.6;    /* metres: the width of a fighter */
-static const double SLIT = 0.6;   /* metres: the widest gap between two ends that run past each other */
-static const double SEAL = 0.02;  /* metres that two slabs reach into each other where a row bends */
 
 /* A slab in metres, seen from above. */
 typedef struct {
@@ -68,7 +68,7 @@ static void end_of(const Slab *slab, int side, double out[static 2])
 static long partner_of(const Slab *slabs, size_t count, size_t end, double *ahead, double *beside)
 {
     const Slab *slab = &slabs[end / 2];
-    double from[2], nearest = WAY, sign = end % 2 ? 1 : -1;
+    double from[2], nearest = WAY * TUROK1_METRES, sign = end % 2 ? 1 : -1;
     long out = -1;
     end_of(slab, (int)(end % 2), from);
     for (size_t i = 0; i < 2 * count; i++) {
@@ -103,7 +103,7 @@ static void grow(Slab *slabs, size_t count, size_t end)
     const Slab *other = &slabs[partner / 2];
     bool mutual = partner_of(slabs, count, (size_t)partner, &unused[0], &unused[1]) == (long)end;
     double bend = fabs(slab->along[0] * other->along[1] - slab->along[1] * other->along[0]);
-    slab->grown[end % 2] = (mutual ? ahead / 2 : ahead) + bend * (slab->depth + beside) + (bend > 0.01 ? SEAL : 0);
+    slab->grown[end % 2] = (mutual ? ahead / 2 : ahead) + bend * (slab->depth + beside) + (bend > 0.01 ? SEAL * TUROK1_METRES : 0);
 }
 
 /* How far a point lies from a slab, seen from above. */
@@ -148,12 +148,13 @@ static void thicken(Slab *slabs, size_t count, size_t end)
 {
     double gap, back;
     size_t other = nearest_to(slabs, count, end, &gap);
-    if (gap < SEAL || gap >= SLIT) {
+    double seal = SEAL * TUROK1_METRES, slit = SLIT * TUROK1_METRES;
+    if (gap < seal || gap >= slit) {
         return;
     }
     for (size_t e = 2 * other; e < 2 * other + 2; e++) {
-        if (nearest_to(slabs, count, e, &back) == end / 2 && back >= SEAL && back < SLIT) {
-            double more = (fmin(gap, back) + SEAL) / 2;
+        if (nearest_to(slabs, count, e, &back) == end / 2 && back >= seal && back < slit) {
+            double more = (fmin(gap, back) + seal) / 2;
             slabs[end / 2].thicker += more;
             slabs[end / 2].depth += more;
             slabs[other].thicker += more;

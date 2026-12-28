@@ -1,13 +1,18 @@
-/* The walked level: the collision mesh, its water surfaces and the cut that makes the swimming arena. The stored corner order already
- * faces outward. The pool cut names island 0 of archive 4. */
+/* The walked level: the collision mesh, its water surfaces, its faces to climb and the cut that makes the swimming arena. The stored
+ * corner order already faces outward. The pool cut names island 0 of archive 4. */
 #include <math.h>
 
 #include "core/collision.h"
+#include "core/ladder.h"
 #include "core/number.h"
 #include "games/turok1/turok1.h"
 
-enum { WET = 1 }; /* flag of a triangle under water */
-static const double MARGIN = 1500; /* source units (30 m) of shore that the swimming arena keeps around its pool */
+/* Flags of a walked triangle. WALL stands on the steep faces that join two floors. The game draws vines on the ones without the others,
+ * and plain stone on the ones with BARE. */
+enum { WET = 1, WALL = 8, NO_WAY = 0x40, BARE = 0x200 };
+static const double MARGIN = 1500; /* source units (60 m) of shore that the swimming arena keeps around its pool */
+
+static bool climbs(const Walked *t) { return (t->flags & (WET | WALL | NO_WAY | BARE)) == WALL; }
 
 /* The triangles that neighbour links reach from a seed without leaving the allowed ones. */
 static uint8_t *connected(const Level *level, size_t seed, const uint8_t *allowed, size_t *count)
@@ -90,7 +95,7 @@ static double water_height(const Level *level, size_t triangle)
     return height;
 }
 
-Bytes level_collision(const Level *level, const uint8_t *chosen, Json **surfaces)
+Bytes level_collision(const Level *level, const uint8_t *chosen, Json **surfaces, Json **ladders)
 {
     Doubles levels = {0};
     int *number = mem(level->point_count, sizeof *number); /* the new number of a point plus one */
@@ -121,6 +126,8 @@ Bytes level_collision(const Level *level, const uint8_t *chosen, Json **surfaces
     for (size_t i = 0; i < levels.count; i++) {
         json_push(*surfaces, JSON_NEW({"solid", json_bool(true)}, {"water_y", json_float(rounded(levels.items[i] * TUROK1_METRES, 4))}));
     }
+    int climb = (int)levels.count + 1;
+    json_push(*surfaces, JSON_NEW({"solid", json_bool(true)}, {"climb", json_bool(true)}));
     Vec *used = mem(level->point_count, sizeof *used);
     for (size_t i = 0; i < level->point_count; i++) {
         if (number[i]) {
@@ -141,7 +148,11 @@ Bytes level_collision(const Level *level, const uint8_t *chosen, Json **surfaces
         for (size_t k = 0; level->triangles[i].flags & WET && k < levels.count; k++) {
             surface[row] = levels.items[k] == water_height(level, i) ? (int)k + 1 : surface[row];
         }
+        surface[row] = climbs(&level->triangles[i]) ? climb : surface[row];
         row++;
     }
-    return collision_write(&(Soup){used, points, rows, surface, faces});
+    Soup soup = {used, points, rows, surface, faces};
+    Triangles solid = soup_triangles(&soup);
+    *ladders = ladder_rows(&solid, climb);
+    return collision_write(&soup);
 }

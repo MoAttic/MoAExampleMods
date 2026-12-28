@@ -177,6 +177,33 @@ static void a_ladder_is_a_way_of_the_navmesh(void)
     CHECK(found[1] && back[0]);
 }
 
+/* A yard of 200 by 200 units with a ledge 150 units over it, and a wall between them with the given flags. */
+static Level made_walked(int wall)
+{
+    static const Vec points[] = {{{0, 0, 200}},   {{200, 0, 200}},   {{200, 0, 0}},    {{0, 0, 0}},
+                                 {{0, 150, 0}},   {{200, 150, 0}},   {{200, 150, -200}}, {{0, 150, -200}}};
+    static const int corners[][3] = {{0, 1, 2}, {0, 2, 3}, {3, 2, 5}, {3, 5, 4}, {4, 5, 6}, {4, 6, 7}};
+    Level out = {.points = mem(COUNT(points), sizeof *out.points), .point_count = COUNT(points),
+                 .triangles = mem(COUNT(corners), sizeof *out.triangles), .triangle_count = COUNT(corners)};
+    memcpy(out.points, points, sizeof points);
+    for (size_t i = 0; i < COUNT(corners); i++) {
+        memcpy(out.triangles[i].corner, corners[i], sizeof corners[i]);
+        out.triangles[i].flags = i == 2 || i == 3 ? wall : 0;
+    }
+    return out;
+}
+
+static void a_vine_wall_of_turok_1_is_climbed_and_stone_is_not(void)
+{
+    Json *surfaces, *ladders;
+    Level vines = made_walked(8), stone = made_walked(0x208);
+    Soup soup = collision_read(level_collision(&vines, nullptr, &surfaces, &ladders));
+    CHECK(surfaces->count == 2 && soup.surfaces[2] == 1 && soup.surfaces[3] == 1 && soup.surfaces[0] == 0);
+    CHECK(ladders->count == 1);
+    soup = collision_read(level_collision(&stone, nullptr, &surfaces, &ladders));
+    CHECK(soup.surfaces[2] == 0 && ladders->count == 0);
+}
+
 static const char *seed_rows(int count, double apart)
 {
     const char *out = "";
@@ -308,6 +335,7 @@ TestList level_tests(void)
         {"a_tile_gives_its_floors_and_ways", a_tile_gives_its_floors_and_ways},
         {"a_ladder_joins_the_floors_at_its_ends", a_ladder_joins_the_floors_at_its_ends},
         {"a_ladder_is_a_way_of_the_navmesh", a_ladder_is_a_way_of_the_navmesh},
+        {"a_vine_wall_of_turok_1_is_climbed_and_stone_is_not", a_vine_wall_of_turok_1_is_climbed_and_stone_is_not},
         {"seeds_become_starts_on_the_floor", seeds_become_starts_on_the_floor},
         {"a_placed_object_turns_z_over", a_placed_object_turns_z_over},
         {"a_wall_names_its_picture_and_water_runs_through_all", a_wall_names_its_picture_and_water_runs_through_all},

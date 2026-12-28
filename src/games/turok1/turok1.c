@@ -1,5 +1,5 @@
-/* The pack of the first game: Turok 1 Level 1, cartridge archive 4, as the Frag arena l01 and the swimming arena l01-pools, and the
- * player character. */
+/* The pack of the first game: Turok 1 Level 1, cartridge archive 4, as the Frag arena l01 and the swimming arena l01-pools, the boss
+ * rooms of the archives 48, 49, 3 and 0, and the player character. */
 #include "games/turok1/turok1.h"
 
 #include "core/clip_patch.h"
@@ -38,8 +38,17 @@ static Songs read_songs(const Source *source, size_t start)
     return out;
 }
 
-static const SongLevels LEVELS[] = {{"l01", TUROK1_ARCHIVE, TUROK1_ARCHIVE}, {"l01-pools", TUROK1_ARCHIVE, TUROK1_ARCHIVE}};
-static const SongGain GAINS[] = {{0, 0.87}};
+const TurokArena TUROK1_ARENAS[TUROK1_ARENA_COUNT] = {
+    {"l01", "Hub Ruins", 4, false},
+    {"l01-pools", "Hub Ruins Pools", 4, true},
+    {"l02-boss", "Level 2 Boss Room", 48, false},
+    {"l04-boss", "Level 4 Boss Room", 49, false},
+    {"l08-boss", "Level 8 Boss Room", 3, false},
+    {"l08-final", "Level 8 Final Room", 0, false},
+};
+static const SongLevels LEVELS[] = {{"l01", 4, 4},      {"l01-pools", 4, 4}, {"l02-boss", 48, 48},
+                                    {"l04-boss", 49, 49}, {"l08-boss", 3, 3},  {"l08-final", 0, 0}};
+static const SongGain GAINS[] = {{0, 0.87}, {3, 0.87}, {5, 0.87}, {9, 0.87}};
 const Score TUROK1_SCORE = {.bank = {0x626DD0, 0, 0x628350}, .start = 0x1F00, .songs = read_songs, .region = 0x44,
                             .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
 
@@ -58,7 +67,8 @@ static Json *metres(Vec at)
 }
 
 /* Starts are warps. Lists keep source order, so an overlay names a source placement by list and number. */
-static Json *level_document(const char *id, const char *base, Json *surfaces, const Level *level, const Warps *warps, const Box *box)
+static Json *level_document(const char *id, const char *base, Json *surfaces, Json *ladders, const Level *level, const Warps *warps,
+                            const Box *box)
 {
     Json *starts = json_list(), *instances = json_list(), *pickups = json_list();
     for (size_t i = 0; i < warps->count; i++) {
@@ -87,14 +97,14 @@ static Json *level_document(const char *id, const char *base, Json *surfaces, co
     }
     return JSON_NEW({"schema", json_text("motech.level/1")}, {"name", json_text(id)},
                     {"geometry", json_text(text("%s/level.glb", base))}, {"collision", json_text(text("%s/collision.bin", base))},
-                    {"surfaces", surfaces}, {"starts", starts}, {"instances", instances}, {"pickups", pickups});
+                    {"surfaces", surfaces}, {"starts", starts}, {"instances", instances}, {"pickups", pickups}, {"ladders", ladders});
 }
 
-static Arena add_arena(Pack *pack, Library *library, const Level *level, const Warps *warps, const char *id, const char *title)
+static Arena add_arena(Pack *pack, Library *library, const Level *level, const Warps *warps, const TurokArena *arena)
 {
     Box cut_box, *box = nullptr;
     const uint8_t *chosen = nullptr;
-    if (strstr(id, "-pools")) {
+    if (arena->pools) {
         chosen = level_pools(level, &cut_box);
         box = &cut_box;
     }
@@ -105,9 +115,9 @@ static Arena add_arena(Pack *pack, Library *library, const Level *level, const W
             placements[count++] = &level->placements.items[i];
         }
     }
-    const char *base = text("levels/%s/%s", pack->id, id);
+    const char *base = text("levels/%s/%s", pack->id, arena->id);
     Ints objects = {0};
-    Json *sources = json_list(), *own = json_list(), *surfaces;
+    Json *sources = json_list(), *own = json_list(), *surfaces, *ladders;
     Bytes model = level_model(library, placements, count, &objects);
     json_push(sources, level->source);
     json_push(sources, level->actor_source);
@@ -116,25 +126,31 @@ static Arena add_arena(Pack *pack, Library *library, const Level *level, const W
         json_push(sources, library_object(library, objects.items[i])->source);
     }
     pack_add(pack, text("%s/level.glb", base), model, sources);
-    pack_add_from(pack, text("%s/collision.bin", base), level_collision(level, chosen, &surfaces), level->source);
+    pack_add_from(pack, text("%s/collision.bin", base), level_collision(level, chosen, &surfaces, &ladders), level->source);
     json_push(own, level->source);
     json_push(own, warps->source);
     const char *path = text("%s/level.json", base);
-    pack_add(pack, path, json_write(level_document(id, base, surfaces, level, warps, box), false), own);
-    return (Arena){.id = id, .title = title, .level = path};
+    pack_add(pack, path, json_write(level_document(arena->id, base, surfaces, ladders, level, warps, box), false), own);
+    return (Arena){.id = arena->id, .title = arena->title, .level = path};
 }
 
 static CueSounds find_cue(Pack *pack, int64_t number);
 
 static void convert(Pack *pack)
 {
-    Level level = level_read(pack->source, TUROK1_ARCHIVE);
-    Warps warps = warps_read(pack->source, TUROK1_ARCHIVE);
     Library library = library_open(pack);
     Arenas arenas = {0};
-    level_close_rows(&level, &library);
-    PUSH(&arenas, add_arena(pack, &library, &level, &warps, "l01", "Hub Ruins"));
-    PUSH(&arenas, add_arena(pack, &library, &level, &warps, "l01-pools", "Hub Ruins Pools"));
+    Level level;
+    Warps warps;
+    for (size_t i = 0; i < TUROK1_ARENA_COUNT; i++) {
+        const TurokArena *arena = &TUROK1_ARENAS[i];
+        if (!i || arena->archive != TUROK1_ARENAS[i - 1].archive) { /* the arenas of one archive stand together */
+            level = level_read(pack->source, (size_t)arena->archive);
+            warps = warps_read(pack->source, (size_t)arena->archive);
+            level_close_rows(&level, &library);
+        }
+        PUSH(&arenas, add_arena(pack, &library, &level, &warps, arena));
+    }
     music_add(pack, &TUROK1, &TUROK1_SCORE, &arenas);
     Fighter fighters[TUROK1_FIGHTERS];
     turok1_fighters(pack, fighters);
@@ -178,6 +194,6 @@ static const Handler HANDLERS[] = {
 };
 static const char *const SOURCES[] = {"0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"};
 
-const Converter turok1_converter = {.id = "turok1", .version = "8", .ending = "rompack", .sources = SOURCES,
+const Converter turok1_converter = {.id = "turok1", .version = "9", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS)};
