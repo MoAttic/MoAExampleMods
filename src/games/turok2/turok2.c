@@ -91,7 +91,7 @@ static const SongLevels LEVELS[] = {
     {"crossfire", 51, 59},
     {"yngwtsf", 84, 92},
 };
-static const SongGain GAINS[] = {{1, 0.35}, {2, 0.35}, {3, 0.35}, {4, 0.35}, {5, 0.35}};
+static const SongGain GAINS[] = {{1, 0.35}, {2, 0.24}, {3, 0.45}, {4, 0.27}, {5, 0.46}};
 static const Score SCORE = {.bank = {0x1E0014, 0x480014, SAMPLES}, .start = SOUND_FILE, .songs = table_songs, .region = 0x5A,
                             .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
 
