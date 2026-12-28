@@ -343,7 +343,8 @@ static void add_lifts(JoinedArena *arena)
         const double *at = ADDED[i].at;
         Actor actor = actor_at(&arena->actors, ADDED_ACTOR);
         actor.rise = ADDED[i].rise;
-        PUSH(&arena->instances, (Thing){.object = ADDED_OBJECT, .actor = ADDED_ACTOR, .at = {{at[0], at[1], at[2]}}, .scale = {{0.5, 1 / 3.0, 0.5}}});
+        Thing lift = {.object = ADDED_OBJECT, .actor = ADDED_ACTOR, .at = {{at[0], at[1], at[2]}}, .scale = {{0.5, 1 / 3.0, 0.5}}};
+        PUSH(&arena->instances, lift);
         add_platform(arena, arena->instances.count - 1, &actor);
     }
 }
