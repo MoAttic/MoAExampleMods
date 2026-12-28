@@ -1,4 +1,4 @@
-/* The second game, the cartridge NT2X revision 0: its arenas and the player character. */
+/* The second game, the cartridge NT2X revision 0: its arenas and the fighters of its matches. */
 #ifndef GAMES_TUROK2_H
 #define GAMES_TUROK2_H
 
@@ -95,7 +95,36 @@ void ground_add_walls(Triangles *solid, const PlacedObjects *placed, const Level
 [[nodiscard]] bool ground_leads_on(const PlacedObject *door, const Triangles *floors);
 
 void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arenas);
-[[nodiscard]] Fighter turok2_character(Pack *pack);
+
+/* One fighter of the select screen. */
+typedef struct {
+    const char *id, *title;
+    const Masses *masses;
+    const Preview *preview; /* NULL leaves the crop of the game as it is */
+} FighterRow;
+
+typedef struct {
+    Fighter *items;
+    size_t count, room;
+} Fighters;
+
+/* What the actor of a player names: a variant of the shared object, and the picture that it shows of each texture. */
+typedef struct {
+    size_t variant;
+    int picture;
+} PlayerLook;
+
+/* The fighters in the order of the players. */
+[[nodiscard]] const FighterRow *turok2_roster(size_t *count);
+/* Reads the actor of a player. One of another number is refused. */
+[[nodiscard]] PlayerLook turok2_player(Bytes actor, size_t player);
+/* Gives the mesh of the ends of the feet, the head and the left hand to the joint above, so that every fighter carries its head, hands
+ * and feet on the same joints. An end that bends in a clip is refused. */
+void turok2_fold_ends(Figure *figure);
+/* Turns the normals out that point against the faces around them. The cartridge holds those of five fighters inside out. */
+void turok2_face_out(Figure *figure);
+[[nodiscard]] Fighters turok2_characters(Pack *pack, const Cart *cart);
+
 void turok2_lights(Pack *pack, const Overlay *overlay);
 
 #endif

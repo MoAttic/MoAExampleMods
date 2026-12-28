@@ -1,11 +1,15 @@
-/* Turok of the second game: variant 0 of object 83 of the model bank.
+/* The ten fighters of the matches of the second game. All are variants of object 83 of the model bank and share its joints and clips.
+ *
+ * The actors 29 to 38 are the players 0 to 9, in the order of the names on the select screen. Byte 13 of an actor is the number of the
+ * player, byte 14 its variant and byte 18 the picture that it shows of each texture. The variants 10 to 19 are weapons in the hand. The
+ * players 10 and 11, the raptor and the monkey, have no name and no place on that screen, so nobody picks them.
  *
  * The geometry holds a vertex block for each variant in byte planes, a set of batches for each variant and one node row of 112 bytes for
  * each node, with the parent in byte 100. A vertex is local to the node that a batch command selects. */
 #include "core/later.h"
 #include "games/turok2/turok2.h"
 
-enum { OBJECT = 83, JOINTS = 24 };
+enum { OBJECT = 83, JOINTS = 24, FIRST_ACTOR = 29, PLAYER_AT = 13, VARIANT_AT = 14, PICTURE_AT = 18 };
 
 static const char *const NAMES[JOINTS] = {
     "root",       "pelvis",      "thigh_r",   "shin_r", "foot_r",     "toe_r",       "thigh_l",   "shin_l",
@@ -17,17 +21,156 @@ static const char *const NAMES[JOINTS] = {
 static const ClipRow CLIPS[] = {{"portrait", 0}, {"idle_breath", 0}, {"run", 2}, {"strafe_left", 6}, {"strafe_right", 7},
                                 {"jump", 4},     {"pain", 17},       {"death", 18}};
 
-Fighter turok2_character(Pack *pack)
+static const Masses MAN = {.pelvis = 12, .chest = 24, .head = 5, .upper_arm = 2.5, .forearm = 1.5, .hand = 0.6, .thigh = 9, .shin = 4,
+                           .foot = 1.2};
+static const Masses WOMAN = {.pelvis = 10, .chest = 18, .head = 4.5, .upper_arm = 1.8, .forearm = 1.2, .hand = 0.5, .thigh = 7.5,
+                             .shin = 3.5, .foot = 1};
+static const Masses BRUTE = {.pelvis = 18, .chest = 38, .head = 7, .upper_arm = 5, .forearm = 3, .hand = 1.2, .thigh = 13, .shin = 7,
+                             .foot = 2.5};
+
+/* The bay of character select for the fighters whose shoulders stand as high as their heads, which the crop of the game takes for a head. */
+static const Preview FLESH_EATER_VIEW = {.yaw = 10, .zoom = 0.78, .right = 0, .up = 0};
+static const Preview PURR_LIN_VIEW = {.yaw = 14, .zoom = 1.5, .right = 0, .up = 0.08};
+static const Preview END_TRAIL_VIEW = {.yaw = 8, .zoom = 1.1, .right = 0, .up = 0};
+static const Preview FIREBORN_VIEW = {.yaw = 8, .zoom = 1.1, .right = 0, .up = 0};
+
+/* In the order of the players. The titles are those of the select screen. */
+static const FighterRow ROSTER[] = {
+    {"turok", "Turok", &MAN, nullptr},
+    {"adon", "Adon", &WOMAN, nullptr},
+    {"gant", "Gant", &BRUTE, nullptr},
+    {"flesh_eater", "Flesh Eater", &BRUTE, &FLESH_EATER_VIEW},
+    {"purr_lin", "Purr Lin", &BRUTE, &PURR_LIN_VIEW},
+    {"end_trail", "End Trail", &BRUTE, &END_TRAIL_VIEW},
+    {"fireborn", "Fireborn", &BRUTE, &FIREBORN_VIEW},
+    {"iggy", "Iggy", &MAN, nullptr},
+    {"campaigner", "Campaigner", &MAN, nullptr},
+    {"telset", "Telset", &MAN, nullptr},
+};
+
+const FighterRow *turok2_roster(size_t *count)
+{
+    *count = COUNT(ROSTER);
+    return ROSTER;
+}
+
+PlayerLook turok2_player(Bytes actor, size_t player)
+{
+    NEED(be32(actor, 0) == ACTOR_PLAYER && u8(actor, PLAYER_AT) == player, "an actor is not the player %zu", player);
+    return (PlayerLook){u8(actor, VARIANT_AT), n64_variation(actor, PICTURE_AT)};
+}
+
+/* The ends of the feet, of the head and of the left hand. */
+static const int ENDS[] = {5, 9, 14, 23};
+
+void turok2_fold_ends(Figure *figure)
+{
+    for (size_t e = 0; e < COUNT(ENDS); e++) {
+        int end = ENDS[e];
+        Place held = figure->clips[0].frames.items[0][end];
+        bool used = false;
+        for (size_t i = 0; i < figure->batches.count; i++) {
+            for (size_t k = 0; k < figure->batches.items[i].corner_count; k++) {
+                Corner *corner = &figure->batches.items[i].corners[k];
+                if (corner->joint == end) {
+                    used = true;
+                    corner->joint = figure->parents[end];
+                    corner->position = vec_add(held.at, quat_rotate(held.turn, corner->position));
+                    corner->normal = quat_rotate(held.turn, corner->normal);
+                }
+            }
+        }
+        for (size_t i = 0; used && i < figure->clip_count; i++) {
+            for (size_t f = 0; f < figure->clips[i].frames.count; f++) {
+                Place now = figure->clips[i].frames.items[f][end];
+                double same = 0;
+                for (int k = 0; k < 4; k++) {
+                    same += now.turn.v[k] * held.turn.v[k];
+                }
+                NEED(vec_apart(now.at, held.at) < 0.01 && same * same > 0.9998, "%s: %s bends in %s, so its mesh cannot move to %s",
+                     figure->id, figure->joints[end], figure->clips[i].name, figure->joints[figure->parents[end]]);
+            }
+        }
+    }
+}
+
+static bool same_vertex(const Corner *a, const Corner *b)
+{
+    return a->joint == b->joint && !memcmp(&a->position, &b->position, sizeof a->position) &&
+           !memcmp(&a->normal, &b->normal, sizeof a->normal);
+}
+
+/* The sum of the faces around a vertex, each as long as twice its area, on the side that its corners run about. */
+static Vec faces_around(const Batches *batches, const Place *bind, const Corner *vertex)
+{
+    Vec out = {0};
+    for (size_t i = 0; i < batches->count; i++) {
+        const Batch *batch = &batches->items[i];
+        for (size_t f = 0; f < batch->faces.count; f++) {
+            const int *face = batch->faces.items[f].corner;
+            bool touches = false;
+            Vec at[3];
+            for (int k = 0; k < 3; k++) {
+                const Corner *corner = &batch->corners[face[k]];
+                touches = touches || same_vertex(corner, vertex);
+                at[k] = vec_add(bind[corner->joint].at, quat_rotate(bind[corner->joint].turn, corner->position));
+            }
+            out = touches ? vec_add(out, vec_cross(vec_minus(at[1], at[0]), vec_minus(at[2], at[0]))) : out;
+        }
+    }
+    return out;
+}
+
+void turok2_face_out(Figure *figure)
+{
+    static const double GRAZING = 0.2; /* the sine of the angle in which a normal along a face stays as it is */
+    const Place *bind = world_of(figure->parents, figure->clips[0].frames.items[0], figure->joint_count);
+    const Batches *batches = &figure->batches;
+    bool **inward = mem(batches->count, sizeof *inward);
+    for (size_t i = 0; i < batches->count; i++) {
+        const Batch *batch = &batches->items[i];
+        inward[i] = mem(batch->corner_count, sizeof **inward);
+        for (size_t k = 0; k < batch->corner_count; k++) {
+            const Corner *corner = &batch->corners[k];
+            Vec faces = faces_around(batches, bind, corner), normal = quat_rotate(bind[corner->joint].turn, corner->normal);
+            inward[i][k] = vec_dot(faces, normal) < -GRAZING * vec_length(faces) * vec_length(normal);
+        }
+    }
+    for (size_t i = 0; i < batches->count; i++) {
+        for (size_t k = 0; k < batches->items[i].corner_count; k++) {
+            Corner *corner = &batches->items[i].corners[k];
+            corner->normal = inward[i][k] ? vec_scaled(corner->normal, -1) : corner->normal;
+        }
+    }
+}
+
+/* Leaves each texture the one picture that the player shows. Iggy has a texture with 17 faces. */
+static void pick_pictures(const Cart *cart, FigureTexture *textures, size_t count, int picture)
+{
+    for (size_t i = 0; i < count; i++) {
+        if (textures[i].picture.count == 1) {
+            continue;
+        }
+        Span at = span_at(&cart->pictures.bank, (size_t)textures[i].number, "texture");
+        Texture all = n64_paired_texture(cut(cart->source->data, at.start, at.end), nullptr);
+        NEED(picture >= 0 && (size_t)picture < all.count, "the player shows the picture %d of %zu", picture, all.count);
+        textures[i].picture = (Texture){all.width, all.height, all.frames + picture, 1, all.ticks};
+    }
+}
+
+static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
 {
     const Source *source = pack->source;
-    Spans objects = layout_bank(&TUROK2, source, "objects"), bank = layout_bank(&TUROK2, source, "pictures");
-    Span span = span_at(&objects, OBJECT, "object");
+    const FighterRow *row = &ROSTER[player];
+    const PlayerLook look = turok2_player(member(&cart->actors, FIRST_ACTOR + player), player);
+    Span span = span_at(&cart->objects, OBJECT, "object");
     Json *rows = json_list();
     json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", 0}, {"index", OBJECT}));
+    json_push(rows, json_copy(cart->actor_source));
     BytesList parts = members(cut(source->data, span.start, span.end)), geometry = members(member(&parts, 1));
     BytesList blocks = members(member(&geometry, 0)), variants = members(member(&geometry, 2));
-    BytesList commands = members(member(&variants, 0)), nodes = members(member(&geometry, 3));
-    N64Vertices block = n64_vertices(plain(member(&blocks, 0)), true);
+    BytesList commands = members(member(&variants, look.variant)), nodes = members(member(&geometry, 3));
+    N64Vertices block = n64_vertices(plain(member(&blocks, look.variant)), true);
     NEED(nodes.count == JOINTS, "the figure has %zu joints and not %d", nodes.count, JOINTS);
     int parents[JOINTS];
     for (size_t i = 0; i < JOINTS; i++) {
@@ -35,14 +178,27 @@ Fighter turok2_character(Pack *pack)
         unsigned parent = u8(plain(member(&node, 1)), 100);
         parents[i] = parent == 0xFF ? -1 : (int)parent;
     }
-    static const Masses masses = {.pelvis = 12, .chest = 24, .head = 5, .upper_arm = 2.5, .forearm = 1.5, .hand = 0.6, .thigh = 9,
-                                  .shin = 4, .foot = 1.2};
-    Figure figure = {.id = "turok", .title = "Turok", .metres = 1 / 128.0, .joints = NAMES, .parents = parents,
+    Figure figure = {.id = row->id, .title = row->title, .metres = 1 / 128.0, .joints = NAMES, .parents = parents,
                      .joint_count = JOINTS, .batches = n64_batches(&block, &commands, TUROK2.flag_word, TUROK2.colour_word, nullptr),
                      .clips = later_clips(member(&parts, 2), CLIPS, COUNT(CLIPS)), .clip_count = COUNT(CLIPS), .hand = "hand_r",
                      .head = "head", .chest = "chest", .upper = NAMES + 10, .upper_count = JOINTS - 10, .lower = NAMES + 2,
-                     .lower_count = 8, .stray = "hand_r", .twin = "hand_l", .bodies = human_bodies(&masses),
+                     .lower_count = 8, .stray = "hand_r", .twin = "hand_l", .bodies = human_bodies(row->masses),
                      .body_count = BODY_COUNT};
-    figure.textures = later_textures(source, &bank, &figure.batches, &figure.texture_count, rows);
-    return figure_write(pack, &figure, rows);
+    turok2_fold_ends(&figure);
+    turok2_face_out(&figure);
+    FigureTexture *textures = later_textures(source, &cart->pictures.bank, &figure.batches, &figure.texture_count, rows);
+    pick_pictures(cart, textures, figure.texture_count, look.picture);
+    figure.textures = textures;
+    Fighter out = figure_write(pack, &figure, rows);
+    out.preview = row->preview;
+    return out;
+}
+
+Fighters turok2_characters(Pack *pack, const Cart *cart)
+{
+    Fighters out = {0};
+    for (size_t i = 0; i < COUNT(ROSTER); i++) {
+        PUSH(&out, add_fighter(pack, cart, i));
+    }
+    return out;
 }

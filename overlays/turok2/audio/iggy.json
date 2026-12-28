@@ -1,0 +1,13 @@
+{
+ "schema": "modinstaller.cues/1",
+ "owner": {"kind": "character", "id": "iggy"},
+ "source_sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b",
+ "cues": [
+  {"cue": "jump", "source": {"bank": "sfx", "key": 15041}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "pain", "source": {"bank": "sfx", "key": 15040}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "swim", "source": {"bank": "sfx", "key": 2001}, "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "swim", "source": {"bank": "sfx", "key": 2002}, "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "splash", "source": {"bank": "sfx", "key": 2000}, "gain": 1.0, "falloff": "plain", "pick": "random"}
+ ],
+ "missing": ["footstep", "land", "shoot", "death", "gib", "idle", "select"]
+}

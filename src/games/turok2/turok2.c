@@ -1,4 +1,4 @@
-/* The pack of the second game: its arenas and its character. */
+/* The pack of the second game: its arenas and its fighters. */
 #include "games/turok2/turok2.h"
 
 #include "core/clip_patch.h"
@@ -45,14 +45,14 @@ static const Score SCORE = {.bank = {0x1E0014, 0x480014, SAMPLES}, .start = SOUN
 
 static void convert(Pack *pack)
 {
-    Fighter fighter = turok2_character(pack);
     Cart cart = cart_open(pack);
+    Fighters fighters = turok2_characters(pack, &cart);
     Arenas arenas = {0};
     for (size_t i = 0; i < COUNT(ARENAS); i++) {
         turok2_add_arena(pack, &cart, &ARENAS[i], &arenas);
     }
     music_add(pack, &TUROK2, &SCORE, &arenas);
-    catalog_add(pack, "rompack", TUROK2.title, &fighter, 1, &arenas);
+    catalog_add(pack, "rompack", TUROK2.title, fighters.items, fighters.count, &arenas);
 }
 
 /* A sound number is a key of the effect tables of the sound data file. Its layers name sounds of the one instrument of the second bank,
@@ -75,6 +75,6 @@ static const Handler HANDLERS[] = {
 };
 static const char *const SOURCES[] = {"9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"};
 
-const Converter turok2_converter = {.id = "turok2", .version = "8", .ending = "rompack", .sources = SOURCES,
+const Converter turok2_converter = {.id = "turok2", .version = "9", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS)};

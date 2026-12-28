@@ -4,7 +4,7 @@
  "files": [
   {
    "file": "audio/turok.json",
-   "sha256": "63ce37dc6bc4fb7ab5ddd07db5dbb0f049453fbff5595662f97258417a1e46f3",
+   "sha256": "c2b82659a1cc9a363117c8ef117e527a4bf14a46a8775c0e7f4ba0900105e064",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {
@@ -19,6 +19,186 @@
    "to": "data/turok2/turok/clips.bin",
    "base": {
     "path": "data/turok2/turok/clips.bin",
+    "sha256": "aa99cda09c618f5af51a29e9ffc126c73a42d10a88fbfd33fad889d8fe2059bc"
+   }
+  },
+  {
+   "file": "audio/adon.json",
+   "sha256": "639c77b13c94d2950b86666ace19047b6265ca1ad45ba6df8c7f8102a32f66a3",
+   "kind": "cues",
+   "to": "data/turok2/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"
+   }
+  },
+  {
+   "file": "anims/adon.json",
+   "sha256": "7980d49202cabdad8014e0704666d48edcb9af0549bfe7276864331356a46dc2",
+   "kind": "clip-patch",
+   "to": "data/turok2/adon/clips.bin",
+   "base": {
+    "path": "data/turok2/adon/clips.bin",
+    "sha256": "aa99cda09c618f5af51a29e9ffc126c73a42d10a88fbfd33fad889d8fe2059bc"
+   }
+  },
+  {
+   "file": "audio/gant.json",
+   "sha256": "9990481bf8fb4ea47002a70dfabf41b277878e313004f2563a240c4e7b35c7d9",
+   "kind": "cues",
+   "to": "data/turok2/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"
+   }
+  },
+  {
+   "file": "anims/gant.json",
+   "sha256": "7980d49202cabdad8014e0704666d48edcb9af0549bfe7276864331356a46dc2",
+   "kind": "clip-patch",
+   "to": "data/turok2/gant/clips.bin",
+   "base": {
+    "path": "data/turok2/gant/clips.bin",
+    "sha256": "aa99cda09c618f5af51a29e9ffc126c73a42d10a88fbfd33fad889d8fe2059bc"
+   }
+  },
+  {
+   "file": "audio/flesh_eater.json",
+   "sha256": "bca18abda1452f219d0c042b72b3c7afb72285452cb0b8411c46f830fd7f0944",
+   "kind": "cues",
+   "to": "data/turok2/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"
+   }
+  },
+  {
+   "file": "anims/flesh_eater.json",
+   "sha256": "7980d49202cabdad8014e0704666d48edcb9af0549bfe7276864331356a46dc2",
+   "kind": "clip-patch",
+   "to": "data/turok2/flesh_eater/clips.bin",
+   "base": {
+    "path": "data/turok2/flesh_eater/clips.bin",
+    "sha256": "aa99cda09c618f5af51a29e9ffc126c73a42d10a88fbfd33fad889d8fe2059bc"
+   }
+  },
+  {
+   "file": "audio/purr_lin.json",
+   "sha256": "456089f0890288c246e925c24c8dd9a1df7c4719c4f21301bdf4f46776fd80e4",
+   "kind": "cues",
+   "to": "data/turok2/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"
+   }
+  },
+  {
+   "file": "anims/purr_lin.json",
+   "sha256": "d1111ffc3cfd5de89b5a4e5b06ed2b6c6e54e4cdfac5e8920ab9ffb4fa4a76c5",
+   "kind": "clip-patch",
+   "to": "data/turok2/purr_lin/clips.bin",
+   "base": {
+    "path": "data/turok2/purr_lin/clips.bin",
+    "sha256": "aa99cda09c618f5af51a29e9ffc126c73a42d10a88fbfd33fad889d8fe2059bc"
+   }
+  },
+  {
+   "file": "audio/end_trail.json",
+   "sha256": "bfc248a759a352d6bd26721ff770ae907ec6d4ba9908e6192b93e3212b544dbb",
+   "kind": "cues",
+   "to": "data/turok2/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"
+   }
+  },
+  {
+   "file": "anims/end_trail.json",
+   "sha256": "97f16c63dcf3f654df716372126de2437121a932f63f351562725be9417840b3",
+   "kind": "clip-patch",
+   "to": "data/turok2/end_trail/clips.bin",
+   "base": {
+    "path": "data/turok2/end_trail/clips.bin",
+    "sha256": "aa99cda09c618f5af51a29e9ffc126c73a42d10a88fbfd33fad889d8fe2059bc"
+   }
+  },
+  {
+   "file": "audio/fireborn.json",
+   "sha256": "54087c0f13020145bc35789c7d067b58a79cd46f16238ffa938bdba7e3e266d3",
+   "kind": "cues",
+   "to": "data/turok2/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"
+   }
+  },
+  {
+   "file": "anims/fireborn.json",
+   "sha256": "97f16c63dcf3f654df716372126de2437121a932f63f351562725be9417840b3",
+   "kind": "clip-patch",
+   "to": "data/turok2/fireborn/clips.bin",
+   "base": {
+    "path": "data/turok2/fireborn/clips.bin",
+    "sha256": "aa99cda09c618f5af51a29e9ffc126c73a42d10a88fbfd33fad889d8fe2059bc"
+   }
+  },
+  {
+   "file": "audio/iggy.json",
+   "sha256": "919552588c577fca996071562777ff08073314eb4141c2891ee1fc6177ec2b33",
+   "kind": "cues",
+   "to": "data/turok2/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"
+   }
+  },
+  {
+   "file": "anims/iggy.json",
+   "sha256": "7980d49202cabdad8014e0704666d48edcb9af0549bfe7276864331356a46dc2",
+   "kind": "clip-patch",
+   "to": "data/turok2/iggy/clips.bin",
+   "base": {
+    "path": "data/turok2/iggy/clips.bin",
+    "sha256": "aa99cda09c618f5af51a29e9ffc126c73a42d10a88fbfd33fad889d8fe2059bc"
+   }
+  },
+  {
+   "file": "audio/campaigner.json",
+   "sha256": "b62263c714cd9b12cc4d4dfa344346a445eabe7a9f4f04cc0a0b55cedb27f3dd",
+   "kind": "cues",
+   "to": "data/turok2/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"
+   }
+  },
+  {
+   "file": "anims/campaigner.json",
+   "sha256": "7980d49202cabdad8014e0704666d48edcb9af0549bfe7276864331356a46dc2",
+   "kind": "clip-patch",
+   "to": "data/turok2/campaigner/clips.bin",
+   "base": {
+    "path": "data/turok2/campaigner/clips.bin",
+    "sha256": "aa99cda09c618f5af51a29e9ffc126c73a42d10a88fbfd33fad889d8fe2059bc"
+   }
+  },
+  {
+   "file": "audio/telset.json",
+   "sha256": "215ad370c5ce96234503cbbdf9c8a79b2c8d6693332cfca92e1472985b686bd2",
+   "kind": "cues",
+   "to": "data/turok2/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"
+   }
+  },
+  {
+   "file": "anims/telset.json",
+   "sha256": "7980d49202cabdad8014e0704666d48edcb9af0549bfe7276864331356a46dc2",
+   "kind": "clip-patch",
+   "to": "data/turok2/telset/clips.bin",
+   "base": {
+    "path": "data/turok2/telset/clips.bin",
     "sha256": "aa99cda09c618f5af51a29e9ffc126c73a42d10a88fbfd33fad889d8fe2059bc"
    }
   },
