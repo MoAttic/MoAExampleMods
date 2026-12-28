@@ -163,9 +163,11 @@ void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arena
     Json *surfaces, *sources = json_list(), *own = json_list();
     Triangles solid = ground_walked(&archive, &starts, &surfaces);
     PlacedObjects placed = stand(&archive, cart, &solid);
-    ground_add_walls(&solid, &placed, &cart->pictures);
+    ground_add_drawn(&solid, &placed, &cart->pictures, row->scene != 0);
     const char *base = text("levels/%s/%s", pack->id, row->id), *path = text("%s/level.json", base);
     Json *lifts = lifts_add(pack, cart, base, &archive, &placed, &solid);
+    ground_sink(&solid, surfaces);
+    extras_add(cart, row, &archive, surfaces, &placed, &solid);
     if (row->scene) {
         choose_set(&placed, &cart->pictures, row->set);
     }

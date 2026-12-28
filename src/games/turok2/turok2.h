@@ -18,6 +18,13 @@ typedef struct {
     Vec by;
 } CornerMove;
 
+/* A thing that an arena gets beside its archive, named by an instance: ladders from the edge of its floor down, or a raft over it. */
+typedef struct {
+    int instance;
+    int flights; /* ladders one under the other, or 0 for a raft */
+    int way;     /* 0 to 3: the edge lies along +x, +z, -x or -z of the level */
+} Extra;
+
 /* The sets of textures of the matches, in the order of the menu and of the pictures. The last two, paintball and Mr. Happy, are jokes that
  * no arena here shows. */
 enum { SET_CASTLE, SET_STEEL_MILL, SET_OAK_FORT, SET_CATACOMBS, SET_JAILHOUSE, SET_BIG_CITY, SET_RED_DRAGON, SETS = 9 };
@@ -31,6 +38,8 @@ typedef struct {
     const char *name; /* that the archive gives itself */
     const CornerMove *moves;
     size_t move_count;
+    const Extra *extras;
+    size_t extra_count;
 } ArenaRow;
 [[nodiscard]] const ArenaRow *arena_row(const char *id);
 
@@ -76,7 +85,7 @@ typedef struct {
 [[nodiscard]] Archive turok2_archive(const Source *source, size_t number);
 
 enum { ACTOR_PLATFORM = 2, ACTOR_DOOR = 6, ACTOR_PROP = 10, ACTOR_PLAYER = 11, OPEN_EDGE = 0xFFFF };
-enum { WALKED_WET = 1, WALKED_LADDER = 16 }; /* flags of a walked triangle */
+enum { WALKED_WET = 1, WALKED_WALL = 8, WALKED_LADDER = 16 }; /* flags of a walked triangle */
 /* The surfaces that each arena has. One for each layer of water or lava follows. */
 enum { SURFACE_GROUND, SURFACE_CLIMB, SURFACES };
 
@@ -124,8 +133,15 @@ typedef struct {
 
 /* The walked mesh in metres and its surfaces: all of it, or for a story level what is in reach of the starts. */
 [[nodiscard]] Triangles ground_walked(const Archive *archive, const Starts *starts, Json **surfaces);
-/* Adds the drawn walls and ceilings. A face with holes in its picture lets a shot through and stays out. */
-void ground_add_walls(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures);
+/* Adds the drawn walls and ceilings, and with floors the drawn floors that are no bed of water or lava. A face with holes in its picture
+ * lets a shot through and stays out, and so do water and lava. */
+void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, bool floors);
+/* The faces of an object where it stands. */
+[[nodiscard]] Triangles lift_faces(const PlacedObject *placed);
+/* Adds the extras of an arena, drawn and solid. */
+void extras_add(Cart *cart, const ArenaRow *row, const Archive *archive, const Json *surfaces, PlacedObjects *placed, Triangles *solid);
+/* Lowers the water of a room that it fills to the ceiling. */
+void ground_sink(const Triangles *solid, Json *surfaces);
 /* The ladders that a bot can take, as ladder_rows of the core finds them, and those that lean too. */
 [[nodiscard]] Json *ground_ladders(const Triangles *solid);
 /* The rows of the platforms that stop beside a floor at both ends, and each as a node of its own among the placed objects. Any other one

@@ -1,0 +1,49 @@
+{
+ "schema": "modinstaller.nav-seeds/1",
+ "kill": [],
+ "starts": [
+  {"list": "starts", "number": 0},
+  {"list": "starts", "number": 1},
+  {"list": "starts", "number": 2},
+  {"list": "starts", "number": 3},
+  {"list": "instances", "number": 11, "move": [-1.5, 0.1, -3.3]},
+  {"list": "instances", "number": 15, "move": [4.6, 0.1, 9.6]},
+  {"list": "instances", "number": 7, "move": [-4.9, 0.1, -10.8]},
+  {"list": "instances", "number": 12, "move": [1.2, 0.1, 1.9]},
+  {"list": "instances", "number": 6, "move": [-1.1, 0.1, 0.7]},
+  {"list": "instances", "number": 10, "move": [-0.5, 0.1, -3.4]},
+  {"list": "instances", "number": 5, "move": [1.2, 0.1, -0.7]},
+  {"list": "instances", "number": 3, "move": [-5.2, -0.3, 9.1]}
+ ],
+ "items": [
+  {"list": "instances", "number": 7, "move": [0.0, 0.3, 0.0], "kind": "weapon", "seconds": 25},
+  {"list": "instances", "number": 8, "move": [0.0, 0.3, 0.0], "kind": "weapon", "seconds": 20},
+  {"list": "instances", "number": 9, "move": [0.0, 0.3, 0.0], "kind": "weapon", "seconds": 20},
+  {"list": "instances", "number": 10, "move": [0.0, 0.3, 0.0], "kind": "health", "seconds": 35},
+  {"list": "instances", "number": 11, "move": [0.0, 0.3, 0.0], "kind": "weapon", "seconds": 60},
+  {"list": "instances", "number": 12, "move": [0.0, 0.3, 0.0], "kind": "health", "seconds": 35},
+  {"list": "instances", "number": 13, "move": [0.0, 0.3, 0.0], "kind": "weapon", "seconds": 25},
+  {"list": "instances", "number": 14, "move": [0.0, 0.3, 0.0], "kind": "weapon", "seconds": 20},
+  {"list": "instances", "number": 15, "move": [0.0, 0.3, 0.0], "kind": "weapon", "seconds": 30},
+  {"list": "instances", "number": 2, "move": [2.4, -0.3, 1.2], "kind": "ammo", "seconds": 30},
+  {"list": "instances", "number": 4, "move": [5.7, -0.3, 10.4], "kind": "ammo", "seconds": 30},
+  {"list": "starts", "number": 1, "move": [-12.1, 0.1, 1.0], "kind": "ammo", "seconds": 30},
+  {"list": "instances", "number": 10, "move": [8.1, 6.3, 5.8], "kind": "health", "seconds": 30}
+ ],
+ "points": [
+  {"list": "instances", "number": 1, "move": [-6.3, -0.3, 3.2], "kind": "roam"},
+  {"list": "starts", "number": 1, "move": [-19.2, 0.1, 0.6], "kind": "sight"},
+  {"list": "instances", "number": 7, "move": [0.8, 0.1, 7.0], "kind": "cover"},
+  {"list": "instances", "number": 12, "move": [3.6, 6.3, -4.5], "kind": "roam"},
+  {"list": "starts", "number": 3, "move": [3.7, 0.6, -0.8], "kind": "sight"},
+  {"list": "starts", "number": 2, "move": [15.3, 0.1, -0.9], "kind": "cover"},
+  {"list": "instances", "number": 8, "move": [-0.1, 0.1, 1.4], "kind": "roam"},
+  {"list": "instances", "number": 4, "move": [6.1, -0.3, -7.4], "kind": "sight"},
+  {"list": "instances", "number": 14, "move": [-1.0, 0.1, 2.6], "kind": "cover"},
+  {"list": "instances", "number": 2, "move": [2.4, -0.3, 1.2], "kind": "roam"},
+  {"list": "instances", "number": 15, "move": [-1.2, 0.1, 1.5], "kind": "sight"},
+  {"list": "starts", "number": 2, "move": [-1.0, 0.5, 3.2], "kind": "cover"},
+  {"list": "instances", "number": 3, "move": [-4.3, -0.3, -1.2], "kind": "roam"},
+  {"list": "starts", "number": 1, "move": [-3.3, 0.1, -0.9], "kind": "sight"}
+ ]
+}

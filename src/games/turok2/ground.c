@@ -3,7 +3,9 @@
  * The game holds a fighter by the edges of the walked mesh, and so does the arena. A ladder is an
  * upright part of the mesh with a flag of its own, and a fighter climbs it. In a story level what lies over a steep slide is out of reach,
  * and its ground is left out. A shot does not know the edges of the mesh. The drawn walls stop it, so each drawn face that is too steep to
- * stand on and higher than a step is solid too, and so is each drawn ceiling, which holds a swimmer in a flooded tunnel.
+ * stand on and higher than a step is solid too, and so is each drawn ceiling, which holds a swimmer in a flooded tunnel. The mesh ends up to
+ * two metres before the walls. The cartridge stops a fighter there, and MonkeyWars would let him fall through the gap, so the drawn floors
+ * of a match arena are solid too.
  *
  * The region of a floor may hurt whoever stands on it. The game knows harm only in water, so such a floor lies under a thin layer of it. */
 #include <math.h>
@@ -13,7 +15,9 @@
 #include "games/turok2/turok2.h"
 
 static const uint32_t HURTS = 0x80000; /* flag of a region whose floor does the damage at its byte 80 */
-static const double LAYER = 0.2;       /* metres of lava over a floor that hurts */
+static const double LAYER = 0.38;      /* metres of lava over a floor that hurts, where the scenery draws it */
+/* Nothing holds on water or lava, and the rails of a ladder would shut a pocket beside it that no body fits in. */
+static const int HOLDS_NOTHING[] = {681, 1027, 1446};
 static const double STEP = 0.6144, JUMP = 2; /* metres that the game steps up or down, and that a fighter jumps */
 static const double STAND = 0.7;             /* a face whose normal points up less than this is too steep to stand on */
 static const double BESIDE = 1;              /* metres before and behind a door where its floors are looked for */
@@ -252,6 +256,31 @@ static void add_ledges(Triangles *solid, const Layers *layers)
     }
 }
 
+/* Water that ends at the ceiling of a flooded room lies a little under it. Else a swimmer would leave it through the ceiling. */
+void ground_sink(const Triangles *solid, Json *surfaces)
+{
+    static const double TOUCH = 0.05, UNDER = 0.15; /* metres */
+    for (size_t s = SURFACES; s < surfaces->count; s++) {
+        double water = json_get_number(surfaces->items[s], "water_y"), height;
+        bool full = false;
+        for (size_t i = 0; i < solid->count && !full; i++) {
+            const Triangle *bed = &solid->items[i];
+            if ((size_t)bed->surface != s) {
+                continue;
+            }
+            Vec middle = vec_scaled(vec_add(vec_add(bed->corner[0], bed->corner[1]), bed->corner[2]), 1 / 3.0);
+            for (size_t k = 0; k < solid->count && !full; k++) {
+                const Vec *corner = solid->items[k].corner;
+                full = triangle_normal(corner).v[1] < 0 && triangle_over(corner, middle.v[0], middle.v[2], 1e-4, &height) &&
+                       fabs(height - water) < TOUCH;
+            }
+        }
+        if (full) {
+            json_set(surfaces->items[s], "water_y", json_float(rounded(water - UNDER, 4)));
+        }
+    }
+}
+
 /* The finder of the core wants a face that looks level. A ladder that leans gets a small one at its lowest corner, inside its box. */
 Json *ground_ladders(const Triangles *solid)
 {
@@ -284,7 +313,9 @@ Triangles ground_walked(const Archive *archive, const Starts *starts, Json **sur
     *surfaces = surface_rows(&layers);
     Triangles out = {0};
     for (size_t i = 0; i < archive->triangle_count; i++) {
-        if (chosen && !chosen[i]) {
+        /* A fighter of the cartridge falls along the walls of the mesh. They stand up to half a metre before the drawn ones, and the pocket
+         * between the two would catch a body, so a match arena has the drawn ones alone. */
+        if (chosen ? !chosen[i] : (archive->triangles[i].flags & (WALKED_WALL | WALKED_LADDER)) == WALKED_WALL) {
             continue;
         }
         Vec corner[3];
@@ -310,19 +341,40 @@ static bool holds_back(const Vec corner[static 3])
     return length > 0 && (across.v[1] <= -STAND * length || (across.v[1] < STAND * length && highest(corner) - lowest(corner) > STEP));
 }
 
-void ground_add_walls(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures)
+/* Whether a drawn floor is the bed of water or lava, which the walked mesh holds with its layer. */
+static bool is_bed(const Triangles *walked, const Vec corner[static 3])
 {
+    Vec middle = vec_scaled(vec_add(vec_add(corner[0], corner[1]), corner[2]), 1 / 3.0);
+    for (size_t i = 0; i < walked->count; i++) {
+        const Triangle *t = &walked->items[i];
+        double height;
+        if (t->surface >= SURFACES && faces_up(t->corner) && triangle_over(t->corner, middle.v[0], middle.v[2], 1e-4, &height) &&
+            fabs(height - middle.v[1]) <= STEP) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, bool floors)
+{
+    const Triangles walked = *solid;
     for (size_t p = 0; p < placed->count; p++) {
         const PlacedObject *thing = &placed->items[p];
         for (size_t b = 0; b < thing->batches.count; b++) {
             const Batch *batch = &thing->batches.items[b];
             const LevelPicture *picture = level_picture(pictures, batch);
-            for (size_t f = 0; f < batch->faces.count && !(picture && picture->cutout); f++) {
+            bool holds = !(picture && picture->cutout);
+            for (size_t k = 0; k < COUNT(HOLDS_NOTHING); k++) {
+                holds = holds && batch->skin.texture != HOLDS_NOTHING[k];
+            }
+            for (size_t f = 0; f < batch->faces.count && holds; f++) {
                 Triangle wall = {0};
                 for (int k = 0; k < 3; k++) {
                     wall.corner[k] = matrix_apply(&thing->matrix, batch->corners[batch->faces.items[f].corner[k]].position);
                 }
-                if (holds_back(wall.corner)) {
+                bool floor = floors && vec_length(triangle_normal(wall.corner)) > 0 && faces_up(wall.corner);
+                if (holds_back(wall.corner) || (floor && !is_bed(&walked, wall.corner))) {
                     PUSH(solid, wall);
                 }
             }

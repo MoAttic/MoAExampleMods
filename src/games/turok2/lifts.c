@@ -5,7 +5,7 @@
 #include "games/turok2/turok2.h"
 
 static const double STEP = 0.6144;  /* metres that the game steps up or down */
-static const double BESIDE = 1;     /* metres outside the footprint of a platform where its floors are looked for */
+static const double BESIDE = 1.25;  /* metres outside the footprint of a platform where its floors are looked for */
 static const double LEVEL = 0.95;   /* a face whose normal points up by this much is a deck */
 static const double SAME = 0.05;    /* metres within which two faces are one deck */
 
@@ -24,8 +24,7 @@ static Box box_of(const Triangles *triangles)
     return out;
 }
 
-/* The faces of an object where it stands. */
-static Triangles faces_of(const PlacedObject *placed)
+Triangles lift_faces(const PlacedObject *placed)
 {
     Triangles out = {0};
     for (size_t b = 0; b < placed->batches.count; b++) {
@@ -105,7 +104,7 @@ Json *lifts_add(Pack *pack, Cart *cart, const char *base, const Archive *archive
         }
         Platform platform = cart_platform(cart, thing->actor);
         PlacedObject object = placed_of(cart, thing);
-        Triangles faces = faces_of(&object);
+        Triangles faces = lift_faces(&object);
         Box box = box_of(&faces);
         if (!faces.count || box.low[0] == box.high[0] || box.low[2] == box.high[2]) {
             continue; /* one of Experimentata has no width: the game draws nothing there and nobody stands on it */
