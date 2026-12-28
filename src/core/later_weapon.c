@@ -9,10 +9,11 @@ enum {
     OBJECTS = 0, NUMBERS = 2, PICTURES = 3, EFFECTS = 4, HUDS = 16, HUD_NUMBERS = 17, /* slots of the root set */
     EVENT = 28, EVENT_SOUND = 0, EVENT_EFFECT = 11,
     EFFECT = 60, SURFACES = 14, FLESH = 4,
-    RAISE = 20000, LOWER = 20010, WALK = 20100, IDLE = 20110, CHARGE = 20200, FIRE = 20210, FIRE_LAST = 20240, DRY = 20249,
+    RAISE = 20000, LOWER = 20010, IDLE = 20100, CHARGE = 20200, FIRE = 20210, FIRE_LAST = 20240, DRY = 20249,
     TICKS = 15, /* effect times are counted in fifteenths of a second */
 };
-static const double EYE = 0.0004; /* metres of a unit of a first person model, which stands in the space of the eye */
+static const double EYE = 0.0004;     /* metres of a unit of a first person model */
+static const double SHIFT = 10.24 / 0.1; /* units of a first person model for one of its shift */
 static const double WORLD = 0.02; /* metres of a unit of the world */
 
 static Bytes slot_bytes(const Source *source, const Spans *root, size_t slot)
@@ -199,7 +200,7 @@ static WeaponMesh still_object(LaterArsenal *arsenal, const char *name, size_t o
     Raw raw = read_object(arsenal, object, sources);
     WeaponMesh posed = weapon_mesh(name, &raw.batches, raw.joints, raw.parents, raw.joint_count,
                                    raw_rest(&raw, raw.clips.size > 8 ? 0 : -1), WORLD, &arsenal->pictures);
-    return weapon_still(&posed, 0);
+    return weapon_still(&posed, nullptr);
 }
 
 /* The rows of an effect in the bank. */
@@ -380,7 +381,8 @@ static void add_flight(LaterArsenal *arsenal, Weapon *weapon, size_t mode)
     }
     static const Vec middle = {{0.5, 0.5, 0.5}};
     WeaponMesh *shot = mem(1, sizeof *shot);
-    *shot = still_object(arsenal, text("%s_shot%zu", weapon->row->id, mode + 1), (size_t)row->flight_object, weapon->sources);
+    size_t object = row->flight_object == FIRST_OBJECT ? 0 : (size_t)row->flight_object;
+    *shot = still_object(arsenal, text("%s_shot%zu", weapon->row->id, mode + 1), object, weapon->sources);
     weapon_settle(shot, NO_TURN, weapon_flight_length(row), middle);
     weapon->flights[mode] = shot;
 }
@@ -409,7 +411,6 @@ Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const Weap
     Weapon out = {.row = row, .capacity = record->capacity, .sources = json_list()};
     Raw raw = read_object(arsenal, object_of(arsenal, record->view), out.sources);
     int idle = clip_with(&raw, IDLE, IDLE), fire = clip_with(&raw, FIRE, FIRE_LAST);
-    idle = idle >= 0 ? idle : clip_with(&raw, WALK, WALK);
     NEED(idle >= 0 && fire >= 0, "the weapon %d has no idle or no fire clip", record->view);
     out.view = weapon_mesh(text("%s_1p", row->id), &raw.batches, raw.joints, raw.parents, raw.joint_count, raw_rest(&raw, idle), EYE,
                            &arsenal->pictures);
@@ -424,7 +425,11 @@ Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const Weap
     if (row->modes[1].kind) {
         add_clip(&out, &raw, "alt_fire", fire);
     }
-    if (has_object(arsenal, record->pickup)) {
+    out.eye = (Vec){{-record->shift[0] * SHIFT * EYE, -record->shift[1] * SHIFT * EYE, record->shift[2] * SHIFT * EYE}};
+    out.arms = (WeaponArms){row->hands, arsenal->arms, arsenal->arm_count};
+    if (row->held_object) {
+        out.held = still_object(arsenal, row->id, (size_t)row->held_object, out.sources);
+    } else if (!row->holds_view && has_object(arsenal, record->pickup)) {
         out.held = still_object(arsenal, row->id, object_of(arsenal, record->pickup), out.sources);
     }
     out.icon = hud_path(arsenal, record->icon);

@@ -49,16 +49,31 @@ WeaponMesh weapon_mesh(const char *name, const Batches *batches, const char *con
     return out;
 }
 
-static bool is_dropped(uint32_t dropped, int joint) { return joint < 32 && dropped >> joint & 1; }
+static bool is_dropped(const WeaponArms *arms, int joint) { return arms && joint < 32 && arms->joints >> joint & 1; }
 
-WeaponMesh weapon_still(const WeaponMesh *mesh, uint32_t dropped)
+static bool is_arm(const WeaponArms *arms, const Batch *batch)
+{
+    if (!arms) {
+        return false;
+    }
+    bool out = batch->skin.texture == NO_TEXTURE && batch->colour[3] < 255;
+    for (size_t i = 0; i < arms->picture_count; i++) {
+        out = out || batch->skin.texture == arms->pictures[i];
+    }
+    return out;
+}
+
+WeaponMesh weapon_still(const WeaponMesh *mesh, const WeaponArms *arms)
 {
     WeaponMesh out = {.name = mesh->name};
     for (size_t i = 0; i < mesh->batches.count; i++) {
+        if (is_arm(arms, &mesh->batches.items[i])) {
+            continue;
+        }
         Batch batch = copy_of(&mesh->batches.items[i]);
         Faces kept = {0};
         for (size_t f = 0; f < batch.faces.count; f++) {
-            if (!is_dropped(dropped, batch.corners[batch.faces.items[f].corner[0]].joint)) {
+            if (!is_dropped(arms, batch.corners[batch.faces.items[f].corner[0]].joint)) {
                 PUSH(&kept, batch.faces.items[f]);
             }
         }
@@ -83,7 +98,7 @@ WeaponMesh weapon_still(const WeaponMesh *mesh, uint32_t dropped)
         batch.faces = kept;
         PUSH(&out.batches, batch);
     }
-    NEED(out.batches.count, "%s draws nothing without its dropped joints", mesh->name);
+    NEED(out.batches.count, "%s draws nothing without its arms", mesh->name);
     if (mesh->joint_count) {
         level_pose(&out.batches, world_of(mesh->parents, mesh->rest, mesh->joint_count), mesh->joint_count);
     }
@@ -137,7 +152,7 @@ void weapon_settle(WeaponMesh *still, Quat turn, double length, Vec grip)
     }
 }
 
-WeaponTip weapon_tip(const WeaponMesh *mesh, uint32_t dropped)
+WeaponTip weapon_tip(const WeaponMesh *mesh, const WeaponArms *arms)
 {
     enum { MOST = 256 };
     static const double SHARE = 0.03; /* of the length that counts as the tip */
@@ -147,9 +162,9 @@ WeaponTip weapon_tip(const WeaponMesh *mesh, uint32_t dropped)
     size_t found = 0, carried[MOST] = {0};
     for (int pass = 0; pass < 2; pass++) {
         for (size_t i = 0; i < mesh->batches.count; i++) {
-            for (size_t k = 0; k < mesh->batches.items[i].corner_count; k++) {
+            for (size_t k = 0; !is_arm(arms, &mesh->batches.items[i]) && k < mesh->batches.items[i].corner_count; k++) {
                 const Corner *corner = &mesh->batches.items[i].corners[k];
-                if (is_dropped(dropped, corner->joint)) {
+                if (is_dropped(arms, corner->joint)) {
                     continue;
                 }
                 Vec at = corner->position;

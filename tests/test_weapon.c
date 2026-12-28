@@ -54,7 +54,8 @@ static const WeaponRow LAUNCHER = {
 static Weapon made_weapon(const WeaponRow *row, LevelPictures *pictures)
 {
     static const char *const clips[] = {"idle", "raise", "lower", "fire", "alt_fire"};
-    Weapon out = {.row = row, .view = made_view(pictures), .capacity = 9, .sources = json_list()};
+    Weapon out = {.row = row, .view = made_view(pictures), .capacity = 9, .arms = {.joints = row->hands}, .eye = {{-0.2, -0.3, 0.4}},
+                  .sources = json_list()};
     json_push(out.sources, made_row());
     for (size_t i = 0; i < COUNT(clips); i++) {
         Poses frames = {0};
@@ -107,6 +108,7 @@ static void a_weapon_goes_into_the_pack_with_all_its_files(void)
     const Json *entry = json_get(pack_json(&pack, "data/demo/pack.json"), "weapons")->items[0];
     CHECK(entry->count == 4 && !strcmp(json_get_text(entry, "weapon"), "data/demo/launcher/weapon.json"));
     const Json *weapon = pack_json(&pack, "data/demo/launcher/weapon.json"), *ammo = json_get(weapon, "ammo");
+    CHECK(json_number(json_get(json_get(weapon, "rig_1p"), "position")->items[1]) == -0.3);
     CHECK(json_get_int(ammo, "capacity") == 9 && json_get_int(ammo, "magazine") == 0);
     const Json *mode = json_get(weapon, "modes")->items[0], *second = json_get(weapon, "modes")->items[1];
     CHECK(json_get_number(mode, "damage") == 50 && json_get_number(mode, "interval") == 0.5 && json_get_int(mode, "cost") == 1);
@@ -150,15 +152,24 @@ static void the_barrel_and_the_grip_stand_where_the_contract_wants_them(void)
     Pack pack = pack_new("demo", &source, "demo", "1");
     LevelPictures pictures = {.pack = &pack};
     WeaponMesh view = made_view(&pictures);
-    WeaponTip tip = weapon_tip(&view, 1);
+    const WeaponArms hand = {.joints = 1}, both = {.joints = 3};
+    WeaponTip tip = weapon_tip(&view, &hand);
     CHECK(tip.joint == 1 && fabs(tip.at.v[2] - 4) < 1e-9 && fabs(tip.at.v[1] - 0.2) < 1e-9);
-    WeaponMesh held = weapon_still(&view, 1);
+    WeaponMesh held = weapon_still(&view, &hand);
     Vec low, high;
     CHECK(held.batches.count == 1 && !held.joint_count);
     weapon_settle(&held, NO_TURN, 0.8, (Vec){{0.5, 0.5, 0.25}});
     weapon_box(&held, &low, &high);
     CHECK(fabs(high.v[2] - low.v[2] - 0.8) < 1e-9 && fabs(low.v[2] + 0.2) < 1e-9 && fabs(low.v[0] + high.v[0]) < 1e-9);
-    REFUSED("draws nothing", (void)weapon_still(&view, 3));
+    REFUSED("draws nothing", (void)weapon_still(&view, &both));
+    /* the same hand by the number of its picture, and a clear beam that no list names */
+    static const int skin[] = {7};
+    const WeaponArms painted = {.pictures = skin, .picture_count = 1};
+    view.batches.items[0].skin.texture = 7;
+    CHECK(weapon_still(&view, &painted).batches.count == 1 && weapon_tip(&view, &painted).joint == 1);
+    view.batches.items[1].colour[3] = 100;
+    CHECK(weapon_tip(&view, nullptr).joint == 1);
+    REFUSED("draws nothing", (void)weapon_still(&view, &painted));
     ModeRow mode = {.flight_size = 0.5};
     CHECK(weapon_flight_length(&mode) == 1);
 }

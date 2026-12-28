@@ -102,9 +102,9 @@ static Json *rig_json(const Weapon *weapon)
     static const Quat to_the_right = {{0, 1, 0, 0}};
     const WeaponMesh *view = &weapon->view;
     const Place *bind = world_of(view->parents, view->rest, view->joint_count);
-    WeaponTip tip = weapon_tip(view, weapon->row->hands);
+    WeaponTip tip = weapon_tip(view, &weapon->arms);
     Vec low, high;
-    WeaponMesh bare = weapon_still(view, weapon->row->hands);
+    WeaponMesh bare = weapon_still(view, &weapon->arms);
     weapon_box(&bare, &low, &high);
     Vec breech = {{tip.at.v[0], tip.at.v[1], (low.v[2] + high.v[2]) / 2}};
     Quat back = quat_inverse(bind[tip.joint].turn);
@@ -122,7 +122,7 @@ static Json *rig_json(const Weapon *weapon)
         json_push(mounts, JSON_NEW({"tag", json_text(tags[i].tag)}, {"joint", json_text(view->joints[tip.joint])},
                                    {"position", vec_json(at)}, {"rotation", quat_json(tags[i].turn)}));
     }
-    return JSON_NEW({"joints", joints}, {"tags", mounts}, {"position", vec_json((Vec){0})}, {"rotation", quat_json(NO_TURN)},
+    return JSON_NEW({"joints", joints}, {"tags", mounts}, {"position", vec_json(weapon->eye)}, {"rotation", quat_json(NO_TURN)},
                     {"scale", json_int(1)});
 }
 
@@ -210,10 +210,10 @@ WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weap
     const WeaponRow *row = weapon->row;
     const char *base = text("data/%s/%s", pack->id, row->id), *view = text("models/%s/%s_1p.glb", pack->id, row->id);
     const char *held_path = text("models/%s/%s.glb", pack->id, row->id), *tracks = text("%s/clips.bin", base);
-    WeaponMesh held = weapon->held.batches.count ? weapon->held : weapon_still(&weapon->view, row->hands);
+    WeaponMesh held = weapon->held.batches.count ? weapon->held : weapon_still(&weapon->view, &weapon->arms);
     held.name = row->id;
     weapon_settle(&held, row->turn, row->length, row->grip);
-    WeaponTip muzzle = weapon_tip(&held, 0);
+    WeaponTip muzzle = weapon_tip(&held, nullptr);
     Vec low, high;
     weapon_box(&held, &low, &high);
     Buffer keys = {0};

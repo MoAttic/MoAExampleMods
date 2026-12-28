@@ -96,12 +96,12 @@ static const Row ROWS_OF_THE_GAME[] = {
      .pickup = 417, .fire = SHOT, .effects = {116}, .sounds = {27}, .found = 392},
     {.row = {.view = 113, .id = "shockwave", .title = "Shockwave Weapon", .slot = "special", .ammo = "energy", .start = 40, .pickup = 40,
              .length = 1, .turn = NO_TURN, .grip = GRIP, .colour = {90, 255, 255}, .bot = MIDDLE,
-             .modes = {{.kind = "explosive", .trigger = "charge", .damage = 40, .interval = 0.8, .windup = 1.5, .splash = 60,
+             .modes = {{.kind = "explosive", .trigger = "charge", .damage = 40, .interval = 0.8, .windup = 1.5, .splash = 60, .pellets = 1,
                         .splash_radius = 7, .life = 4, .range = 120, .cost = 8, .flight_size = 0.8, .pitch = 1.5, .kick = 0.05}}},
      .pickup = 418, .fire = SECOND_SHOT, .charge = SHOT, .effects = {117}, .sounds = {575}, .wind = 545, .found = 388},
     {.row = {.view = 111, .id = "fusion_cannon", .title = "Fusion Cannon", .slot = "power", .ammo = "own", .start = 1, .pickup = 1,
              .capacity = 3, .length = 1.2, .turn = NO_TURN, .grip = GRIP, .colour = {255, 250, 200}, .bot = {20, 120, 1, 0.5},
-             .modes = {{.kind = "explosive", .trigger = "single", .damage = 100, .interval = 2.5, .splash = 200, .splash_radius = 14,
+             .modes = {{.kind = "explosive", .trigger = "single", .damage = 100, .interval = 2.5, .splash = 200, .pellets = 1, .splash_radius = 14,
                         .speed = 50, .life = 5, .range = 200, .flight_size = 1.2, .pitch = 4, .kick = 0.1}}},
      .pickup = 419, .fire = SHOT, .effects = {6}, .sounds = {26}, .found = 388},
     {.row = {.view = 114, .id = "chronoscepter", .title = "Chronoscepter", .slot = "power", .ammo = "own", .start = 1, .pickup = 1,
@@ -199,7 +199,7 @@ static WeaponMesh read_pickup(Arsenal *arsenal, const WeaponRow *row, int number
         still[i].turn = NO_TURN;
     }
     WeaponMesh posed = weapon_mesh(row->id, &raw.batches, raw.joints, raw.parents, raw.nodes.count, still, 1, &arsenal->pictures);
-    return weapon_still(&posed, 0);
+    return weapon_still(&posed, nullptr);
 }
 
 /* The rows of an effect that fly and hurt flesh. hits gets the sounds of a hit, each once. A row without a speed is a flash, but the rows of
@@ -234,11 +234,11 @@ static Shot read_shot(const Arsenal *arsenal, int effect, Ints *hits)
             if (!counts || hurt != out.damage) {
                 continue;
             }
-            out.pellets += (int)be16(row, 76);
+            out.pellets += (int)be16(row, 74);
             out.spread = fmax(out.spread, atan(fabs(be_half(row, 10)) / 2) * 180 / M_PI);
             out.speed = fmax(out.speed, speed * TUROK1_METRES);
             out.gravity = fmax(out.gravity, fmax(0, -be_half(row, 24) * TUROK1_METRES));
-            out.life = fmax(out.life, be16(row, 80) / (double)TICKS);
+            out.life = fmax(out.life, be16(row, 78) / (double)TICKS);
             out.splash = fmax(out.splash, be_float(hit, 4 * BURST));
         }
     }

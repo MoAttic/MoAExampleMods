@@ -23,6 +23,9 @@ typedef struct {
     int pellets, cost;
 } Shot;
 
+/* The object 0 of a source in a row, where 0 says that there is none. */
+enum { FIRST_OBJECT = -1 };
+
 /* One way to fire, as a person tuned it. A field of 0 takes the number of the cartridge. */
 typedef struct {
     const char *kind, *trigger;
@@ -35,7 +38,7 @@ typedef struct {
     double pitch, kick; /* the recoil */
     double head, limb;  /* 0 for twice at the head and for the full damage at a limb */
     int pellets, cost, bounces;
-    int flight_object;  /* the source object that flies, or 0 for a bolt in the colour of the weapon */
+    int flight_object;  /* the source object that flies, FIRST_OBJECT, or 0 for a bolt in the colour of the weapon */
     double flight_size; /* metres of its longest side beside a figure */
 } ModeRow;
 
@@ -54,6 +57,8 @@ typedef struct {
     double length;          /* metres of the longest side of the held model */
     Quat turn;              /* that lays the barrel of the held model along +z */
     Vec grip;               /* the place of the palm as a share of the box around the held model */
+    int held_object;        /* the source object that is held where the pickup does not show the weapon, or 0 */
+    bool holds_view;        /* the first person model is held, although there is a pickup */
     uint32_t hands;         /* the joints of the first person model that a held model made from it leaves out */
     uint8_t colour[3];      /* of its shots and of their light */
     WeaponBot bot;
@@ -87,7 +92,9 @@ typedef struct {
     const WeaponRow *row;
     WeaponMesh view;     /* posed as in the first frame of idle */
     WeaponClips clips;   /* idle, raise, lower and fire at least */
-    WeaponMesh held;     /* still. Without batches the view model without its hands is held */
+    Vec eye;             /* the origin of the view model before the eye, in metres of a figure */
+    WeaponArms arms;     /* of the view model */
+    WeaponMesh held;     /* still. Without batches the view model without its arms is held */
     const char *icon, *crosshair; /* pack paths. Without an icon the held model is drawn, and a crosshair may be missing */
     Shot shots[2];
     int capacity;        /* of the store of the cartridge */
