@@ -52,15 +52,16 @@ static bool faces_up(const Vec corner[static 3])
     return across.v[1] >= STAND * vec_length(across);
 }
 
-/* The height in source units of the water over a triangle with the water flag. A dry region on a shore may name the height of its
- * pool, so the flag alone says what is wet. */
-static double water_height(const Archive *archive, size_t number)
+/* The height in source units of the water plane that a region names. */
+static double water_height(const Archive *archive, size_t number) { return be_float(region_of(archive, number), 32); }
+
+/* Whether a triangle lies in water. A dry region on a shore may name the height of its pool, so only a triangle with the water flag may be
+ * wet. One with the flag and no water plane above it is dry. */
+static bool is_wet(const Archive *archive, size_t number)
 {
     Vec corner[3];
     corners_of(archive, number, corner);
-    double height = be_float(region_of(archive, number), 32);
-    NEED(height > lowest(corner), "triangle %zu carries the water flag and no water above its floor", number);
-    return height;
+    return archive->triangles[number].flags & WALKED_WET && water_height(archive, number) > lowest(corner);
 }
 
 /* Whether a fighter gets from a triangle to its neighbour. Dry ground that is too steep to stand on and higher than a jump is a way down
@@ -71,7 +72,7 @@ static bool gets_over(const Archive *archive, size_t number, size_t other)
     Vec corner[3];
     corners_of(archive, other, corner);
     double top = highest(corner), shared = -INFINITY;
-    if (to->flags & (WALKED_WET | WALKED_LADDER) || faces_up(corner) || (top - lowest(corner)) * TUROK2_METRES <= JUMP) {
+    if (to->flags & WALKED_LADDER || is_wet(archive, other) || faces_up(corner) || (top - lowest(corner)) * TUROK2_METRES <= JUMP) {
         return true;
     }
     for (int i = 0; i < 9; i++) {
@@ -151,7 +152,7 @@ static bool is_shelf(const Archive *archive, size_t number)
         double x = at.v[0], z = at.v[2], height;
         for (size_t i = 0; i < archive->triangle_count; i++) {
             corners_of(archive, i, below);
-            if (archive->triangles[i].flags & WALKED_WET && faces_up(below) && triangle_over(below, x, z, 0, &height) &&
+            if (is_wet(archive, i) && faces_up(below) && triangle_over(below, x, z, 0, &height) &&
                 (lowest(corner) - height) * TUROK2_METRES > STEP) {
                 covered++;
                 break;
@@ -176,7 +177,7 @@ static bool layer_over(const Archive *archive, size_t number, Layer *out)
     Vec corner[3];
     corners_of(archive, number, corner);
     Bytes region = region_of(archive, number);
-    bool hurts = be32(region, 68) & HURTS, wet = archive->triangles[number].flags & WALKED_WET, floor = faces_up(corner);
+    bool hurts = be32(region, 68) & HURTS, wet = is_wet(archive, number), floor = faces_up(corner);
     if (wet ? floor && is_shelf(archive, number) : !hurts || !floor) {
         return false;
     }

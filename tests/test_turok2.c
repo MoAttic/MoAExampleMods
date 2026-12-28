@@ -161,6 +161,20 @@ static void water_lies_once_over_each_place(void)
     REFUSED("with a part of it", (void)ground_walked(&level, &starts, 0, &surfaces));
 }
 
+/* The flag without a water plane over the floor, at the floor and under it. */
+static void a_wet_floor_with_no_water_over_it_is_dry(void)
+{
+    static const double floors[] = {WATER, WATER + 20};
+    for (size_t i = 0; i < COUNT(floors); i++) {
+        Archive level = made_level();
+        Starts starts = match();
+        Json *surfaces;
+        add_floor(&level, 0, 500, 0, 500, floors[i], POOL, WALKED_WET);
+        Triangles solid = ground_walked(&level, &starts, 0, &surfaces);
+        CHECK(surfaces->count == SURFACES && count_of(&solid, SURFACE_GROUND) == 2);
+    }
+}
+
 static void a_ladder_out_of_deep_water_gets_a_ledge(void)
 {
     Archive level = made_level();
@@ -224,6 +238,7 @@ TestList turok2_tests(void)
         {"a_match_leaves_out_the_faces_that_one_falls_along", a_match_leaves_out_the_faces_that_one_falls_along},
         {"a_floor_that_hurts_lies_under_a_thin_layer", a_floor_that_hurts_lies_under_a_thin_layer},
         {"water_lies_once_over_each_place", water_lies_once_over_each_place},
+        {"a_wet_floor_with_no_water_over_it_is_dry", a_wet_floor_with_no_water_over_it_is_dry},
         {"a_ladder_out_of_deep_water_gets_a_ledge", a_ladder_out_of_deep_water_gets_a_ledge},
         {"a_flooded_room_ends_under_its_ceiling", a_flooded_room_ends_under_its_ceiling},
         {"a_platform_says_how_it_moves", a_platform_says_how_it_moves},
