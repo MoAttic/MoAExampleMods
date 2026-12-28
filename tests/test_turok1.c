@@ -11,7 +11,9 @@ static const char *const FIGHTERS[TUROK1_FIGHTERS] = {"turok", "campaigner", "lo
 static CueSounds any_sound(Pack *pack, int64_t number)
 {
     const char *path = text("audio/turok1/%lld.wav", (long long)number);
-    pack_share(pack, path, bytes_text("sound"), json_list());
+    if (!pack_find(pack, path)) {
+        pack_add_from(pack, path, bytes_text("sound"), SOURCE_SPAN(pack->source, 0, 1, {"slot", 5}));
+    }
     CueSounds out = {0};
     PUSH(&out, (CueSound){.path = path});
     return out;
