@@ -26,5 +26,5 @@
   "rim": {"color": [1.0, 0.62, 0.3], "intensity": 0.1, "direction": [-0.6, -0.33, 0.73]}
  },
  "baked": {"texels_per_metre": 2.0, "rays": 96, "bounces": 2},
- "look": {"style": "clean-directional", "floor": {"percentile": 10, "match": 1.3}, "ceiling": 0.9, "key_to_fill": {"least": 1.0, "most": 15}}
+ "look": {"style": "clean-directional", "floor": {"percentile": 10, "match": 1.21}, "ceiling": 0.9, "key_to_fill": {"least": 1.0, "most": 15}}
 }
