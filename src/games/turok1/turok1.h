@@ -19,7 +19,8 @@ extern const Score TUROK1_SCORE;
 static const double TUROK1_METRES = 0.04;
 enum { NO_NEIGHBOUR = 0xFFFF };
 
-/* The arenas of the pack. A warp table key that ends in 998 or 999 leads into a boss room, whose level number the key starts with. */
+/* The arenas of the pack. A warp table key that ends in 998 or 999 leads into a boss room. A boss room takes the number of the level
+ * that holds its warp. */
 typedef struct {
     const char *id, *title;
     int archive;

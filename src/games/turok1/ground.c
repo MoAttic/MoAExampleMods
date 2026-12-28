@@ -8,12 +8,11 @@
 #include "core/seeds.h"
 #include "games/turok1/turok1.h"
 
-/* Flags of a walked triangle. WALL stands on the steep faces that join two floors. The game draws vines on the ones without the others,
- * and plain stone on the ones with BARE. */
-enum { WET = 1, WALL = 8, NO_WAY = 0x40, BARE = 0x200 };
+/* Flags of a walked triangle. WALL stands on the steep faces that join two floors, and CLIMB on the faces that the game lets climb. */
+enum { WET = 1, WALL = 8, CLIMB = 0x10 };
 static const double MARGIN = 1500; /* source units (60 m) of shore that the swimming arena keeps around its pool */
 
-static bool climbs(const Walked *t) { return (t->flags & (WET | WALL | NO_WAY | BARE)) == WALL; }
+static bool climbs(const Walked *t) { return (t->flags & (WALL | CLIMB)) == (WALL | CLIMB); }
 
 /* The triangles that neighbour links reach from a seed without leaving the allowed ones. */
 static uint8_t *connected(const Level *level, size_t seed, const uint8_t *allowed, size_t *count)

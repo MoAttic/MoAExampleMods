@@ -1,6 +1,6 @@
 {
  "schema": "motech.light-profile/2",
- "level": "turok1:l04-boss",
+ "level": "turok1:l05-boss",
  "scene": {
   "suns": [
    {"name": "key", "color": [1.0, 0.8, 0.7], "intensity": 2.455, "direction": [0.66742, -0.47673, 0.57208], "angle": 0.6}

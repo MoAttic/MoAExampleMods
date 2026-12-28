@@ -41,13 +41,13 @@ static Songs read_songs(const Source *source, size_t start)
 const TurokArena TUROK1_ARENAS[TUROK1_ARENA_COUNT] = {
     {"l01", "Hub Ruins", 4, false, 158},
     {"l01-pools", "Hub Ruins Pools", 4, true, -1},
-    {"l02-boss", "Level 2 Boss Room", 48, false, -1},
-    {"l04-boss", "Level 4 Boss Room", 49, false, -1},
+    {"l03-boss", "Level 3 Boss Room", 48, false, -1},
+    {"l05-boss", "Level 5 Boss Room", 49, false, -1},
     {"l08-boss", "Level 8 Boss Room", 3, false, -1},
     {"l08-final", "Level 8 Final Room", 0, false, -1},
 };
-static const SongLevels LEVELS[] = {{"l01", 4, 4},      {"l01-pools", 4, 4}, {"l02-boss", 48, 48},
-                                    {"l04-boss", 49, 49}, {"l08-boss", 3, 3},  {"l08-final", 0, 0}};
+static const SongLevels LEVELS[] = {{"l01", 4, 4},      {"l01-pools", 4, 4}, {"l03-boss", 48, 48},
+                                    {"l05-boss", 49, 49}, {"l08-boss", 3, 3},  {"l08-final", 0, 0}};
 /* Each boss song was mixed from the instruments of the pack and set to the level of song 0. */
 static const SongGain GAINS[] = {{0, 0.87}, {3, 0.45}, {5, 0.42}, {9, 0.34}};
 const Score TUROK1_SCORE = {.bank = {0x626DD0, 0, 0x628350}, .start = 0x1F00, .songs = read_songs, .region = 0x44,
