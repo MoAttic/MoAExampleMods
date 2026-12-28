@@ -17,7 +17,8 @@
 static const uint32_t HURTS = 0x80000; /* flag of a region whose floor does the damage at its byte 80 */
 static const double LAYER = 0.38;      /* metres of lava over a floor that hurts, where the scenery draws it */
 /* Nothing holds on water or lava, and the rails of a ladder would shut a pocket beside it that no body fits in. */
-static const int HOLDS_NOTHING[] = {681, 1027, 1446};
+enum { PICTURE_LAVA = 1027 };
+static const int HOLDS_NOTHING[] = {681, PICTURE_LAVA, 1446};
 static const double STEP = 0.6144, JUMP = 2; /* metres that the game steps up or down, and that a fighter jumps */
 static const double STAND = 0.7;             /* a face whose normal points up less than this is too steep to stand on */
 static const double BESIDE = 1;              /* metres before and behind a door where its floors are looked for */
@@ -129,17 +130,23 @@ static const double WADES = 0.41;    /* metres of water in which a fighter stand
 static const double LEDGE = 2.2;     /* metres that a ledge at a ladder reaches out */
 static const double INSIDE = 0.1; /* the part of the way from a corner to the middle of its triangle */
 
+/* Points of a triangle to look up from: its middle and a place near each corner. */
+static Vec look_from(const Vec corner[static 3], int k)
+{
+    Vec middle = vec_scaled(vec_add(vec_add(corner[0], corner[1]), corner[2]), 1 / 3.0);
+    return k < 3 ? vec_add(corner[k], vec_scaled(vec_minus(middle, corner[k]), INSIDE)) : middle;
+}
+
 /* Whether a wet floor hangs whole over another one. The game takes one piece of water for each place on the plan, from the lowest bed up, so
  * the higher floor is a shelf in that water. */
 static bool is_shelf(const Archive *archive, size_t number)
 {
     Vec corner[3], below[3];
     corners_of(archive, number, corner);
-    Vec middle = vec_scaled(vec_add(vec_add(corner[0], corner[1]), corner[2]), 1 / 3.0);
     int covered = 0;
     for (int k = 0; k < 4; k++) {
         /* The corners are looked at from inside, since a floor may touch the one below along an edge. */
-        Vec at = k < 3 ? vec_add(corner[k], vec_scaled(vec_minus(middle, corner[k]), INSIDE)) : middle;
+        Vec at = look_from(corner, k);
         double x = at.v[0], z = at.v[2], height;
         for (size_t i = 0; i < archive->triangle_count; i++) {
             corners_of(archive, i, below);
@@ -152,6 +159,14 @@ static bool is_shelf(const Archive *archive, size_t number)
     }
     NEED(covered == 0 || covered == 4, "%s: the wet floor %zu hangs over another one with a part of it", archive->name, number);
     return covered == 4;
+}
+
+/* Whether a triangle is the floor of a region that hurts. */
+static bool is_lava(const Archive *archive, size_t number)
+{
+    Vec corner[3];
+    corners_of(archive, number, corner);
+    return be32(region_of(archive, number), 68) & HURTS && faces_up(corner);
 }
 
 /* The layer over a triangle. Only a floor that hurts has lava, and a wall of the same region stays dry. */
@@ -256,32 +271,89 @@ static void add_ledges(Triangles *solid, const Layers *layers)
     }
 }
 
-/* Water that ends at the ceiling of a flooded room lies a little under it. Else a swimmer would leave it through the ceiling. */
-void ground_sink(const Triangles *solid, Json *surfaces)
+/* The lowest ceiling over a place that a fighter fits under, or INFINITY. */
+static double ceiling_over(const Triangles *solid, Vec at)
 {
-    static const double TOUCH = 0.05, UNDER = 0.15; /* metres */
-    for (size_t s = SURFACES; s < surfaces->count; s++) {
-        double water = json_get_number(surfaces->items[s], "water_y"), height;
-        bool full = false;
-        for (size_t i = 0; i < solid->count && !full; i++) {
-            const Triangle *bed = &solid->items[i];
-            if ((size_t)bed->surface != s) {
-                continue;
-            }
-            Vec middle = vec_scaled(vec_add(vec_add(bed->corner[0], bed->corner[1]), bed->corner[2]), 1 / 3.0);
-            for (size_t k = 0; k < solid->count && !full; k++) {
-                const Vec *corner = solid->items[k].corner;
-                full = triangle_normal(corner).v[1] < 0 && triangle_over(corner, middle.v[0], middle.v[2], 1e-4, &height) &&
-                       fabs(height - water) < TOUCH;
-            }
+    double out = INFINITY, height;
+    for (size_t i = 0; i < solid->count; i++) {
+        const Vec *corner = solid->items[i].corner;
+        if (triangle_normal(corner).v[1] < 0 && triangle_over(corner, at.v[0], at.v[2], 1e-4, &height) && height > at.v[1] + STEP) {
+            out = fmin(out, height);
         }
-        if (full) {
-            json_set(surfaces->items[s], "water_y", json_float(rounded(water - UNDER, 4)));
+    }
+    return out;
+}
+
+static int surface_of_water(Json *surfaces, double height)
+{
+    for (size_t i = SURFACES; i < surfaces->count; i++) {
+        if (json_get_number(surfaces->items[i], "water_y") == height && !json_find(surfaces->items[i], "damage")) {
+            return (int)i;
+        }
+    }
+    json_push(surfaces, JSON_NEW({"solid", json_bool(true)}, {"water_y", json_float(height)}));
+    return (int)surfaces->count - 1;
+}
+
+/* Water that ends at the ceiling of a flooded room, or in the rock high over it, ends a little under that ceiling instead. The bake would
+ * else take the surface for one that a bot swims on. A tunnel just under the surface keeps its water, for a swimmer comes up beside it. */
+void ground_sink(Triangles *solid, Json *surfaces)
+{
+    static const double UNDER = 0.75, TOUCH = 0.05, HIGH = 3.6864; /* metres. The bake takes a ceiling within a step of a floor for ground */
+    size_t count = solid->count;
+    for (size_t i = 0; i < count; i++) {
+        Triangle *bed = &solid->items[i]; /* not used after a push */
+        if (bed->surface < SURFACES || json_find(surfaces->items[bed->surface], "damage")) {
+            continue;
+        }
+        double water = json_get_number(surfaces->items[bed->surface], "water_y"), roof = -INFINITY;
+        for (int k = 0; k < 4; k++) {
+            roof = fmax(roof, ceiling_over(solid, look_from(bed->corner, k)));
+        }
+        if (fabs(roof - water) < TOUCH || water - roof > HIGH) {
+            Triangle lid = {.corner = {bed->corner[0], bed->corner[2], bed->corner[1]}};
+            bed->surface = surface_of_water(surfaces, rounded(roof - UNDER, 4));
+            for (int k = 0; k < 3; k++) {
+                lid.corner[k].v[1] = roof;
+            }
+            PUSH(solid, lid); /* a room may lie under two ceilings, and the water of the higher one ends in the rock over the lower one */
         }
     }
 }
 
-/* The finder of the core wants a face that looks level. A ladder that leans gets a small one at its lowest corner, inside its box. */
+/* Whether a floor that is no slope of a pipe lies at a place, give or take a step. */
+static bool floor_at(const Triangles *solid, Vec at)
+{
+    static const double FLAT = 0.72; /* a bit under 45 degrees, where the bake takes no floor */
+    double height;
+    for (size_t i = 0; i < solid->count; i++) {
+        const Vec *corner = solid->items[i].corner;
+        Vec across = triangle_normal(corner);
+        if (across.v[1] > FLAT * vec_length(across) && triangle_over(corner, at.v[0], at.v[2], 1e-3, &height) &&
+            fabs(height - at.v[1]) <= STEP) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Whether a body of the game stands at a place: a floor under it and no ceiling within its height, in its middle and at its sides. */
+static bool body_stands(const Triangles *solid, const Json *at)
+{
+    static const double RADIUS = 0.8192, HEIGHT = 3.6864, sides[5][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    Vec feet;
+    json_numbers(at, feet.v, 3);
+    for (int k = 0; k < 5; k++) {
+        Vec side = {{feet.v[0] + RADIUS * sides[k][0], feet.v[1], feet.v[2] + RADIUS * sides[k][1]}};
+        if (!floor_at(solid, side) || ceiling_over(solid, side) < feet.v[1] + HEIGHT + STEP / 4) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* The finder of the core wants a face that looks level. A ladder that leans gets a small one at its lowest corner, inside its box. One
+ * that ends in a pipe too low for a bot stays out, and a player still climbs it. */
 Json *ground_ladders(const Triangles *solid)
 {
     static const double SMALL = 0.01;
@@ -297,16 +369,23 @@ Json *ground_ladders(const Triangles *solid)
             PUSH(&all, mark);
         }
     }
-    return ladder_rows(&all, SURFACE_CLIMB);
+    const Json *found = ladder_rows(&all, SURFACE_CLIMB);
+    Json *out = json_list();
+    for (size_t i = 0; i < found->count; i++) {
+        if (body_stands(solid, json_get(found->items[i], "foot")) && body_stands(solid, json_get(found->items[i], "head"))) {
+            json_push(out, found->items[i]);
+        }
+    }
+    return out;
 }
 
-Triangles ground_walked(const Archive *archive, const Starts *starts, Json **surfaces)
+Triangles ground_walked(const Archive *archive, const Starts *starts, double pit, Json **surfaces)
 {
     const uint8_t *chosen = starts->source ? nullptr : in_reach(archive, starts);
     Layers layers = {0};
     Layer layer;
     for (size_t i = 0; i < archive->triangle_count; i++) {
-        if ((!chosen || chosen[i]) && layer_over(archive, i, &layer)) {
+        if ((!chosen || chosen[i]) && !(pit > 0 && is_lava(archive, i)) && layer_over(archive, i, &layer)) {
             add_layer(&layers, layer);
         }
     }
@@ -316,6 +395,9 @@ Triangles ground_walked(const Archive *archive, const Starts *starts, Json **sur
         /* A fighter of the cartridge falls along the walls of the mesh. They stand up to half a metre before the drawn ones, and the pocket
          * between the two would catch a body, so a match arena has the drawn ones alone. */
         if (chosen ? !chosen[i] : (archive->triangles[i].flags & (WALKED_WALL | WALKED_LADDER)) == WALKED_WALL) {
+            continue;
+        }
+        if (pit > 0 && is_lava(archive, i)) {
             continue;
         }
         Vec corner[3];
@@ -356,7 +438,7 @@ static bool is_bed(const Triangles *walked, const Vec corner[static 3])
     return false;
 }
 
-void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, bool floors)
+void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, bool floors, double pit)
 {
     const Triangles walked = *solid;
     for (size_t p = 0; p < placed->count; p++) {
@@ -368,13 +450,19 @@ void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const Level
             for (size_t k = 0; k < COUNT(HOLDS_NOTHING); k++) {
                 holds = holds && batch->skin.texture != HOLDS_NOTHING[k];
             }
-            for (size_t f = 0; f < batch->faces.count && holds; f++) {
+            bool bottom = pit > 0 && batch->skin.texture == PICTURE_LAVA;
+            for (size_t f = 0; f < batch->faces.count && (holds || bottom); f++) {
                 Triangle wall = {0};
                 for (int k = 0; k < 3; k++) {
                     wall.corner[k] = matrix_apply(&thing->matrix, batch->corners[batch->faces.items[f].corner[k]].position);
                 }
+                if (bottom) {
+                    for (int k = 0; k < 3; k++) {
+                        wall.corner[k].v[1] -= pit;
+                    }
+                }
                 bool floor = floors && vec_length(triangle_normal(wall.corner)) > 0 && faces_up(wall.corner);
-                if (holds_back(wall.corner) || (floor && !is_bed(&walked, wall.corner))) {
+                if ((holds && holds_back(wall.corner)) || (floor && !is_bed(&walked, wall.corner))) {
                     PUSH(solid, wall);
                 }
             }

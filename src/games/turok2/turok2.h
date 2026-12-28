@@ -40,6 +40,8 @@ typedef struct {
     size_t move_count;
     const Extra *extras;
     size_t extra_count;
+    double pit; /* metres that the floor of lava with no way out lies under the drawn lava, so that no bot takes it for a way down. A kill
+                 * box of the seeds covers it. 0 for lava that one wades through */
 } ArenaRow;
 [[nodiscard]] const ArenaRow *arena_row(const char *id);
 
@@ -132,16 +134,16 @@ typedef struct {
 [[nodiscard]] const ObjectModel *cart_model(Cart *cart, int object);
 
 /* The walked mesh in metres and its surfaces: all of it, or for a story level what is in reach of the starts. */
-[[nodiscard]] Triangles ground_walked(const Archive *archive, const Starts *starts, Json **surfaces);
+[[nodiscard]] Triangles ground_walked(const Archive *archive, const Starts *starts, double pit, Json **surfaces);
 /* Adds the drawn walls and ceilings, and with floors the drawn floors that are no bed of water or lava. A face with holes in its picture
- * lets a shot through and stays out, and so do water and lava. */
-void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, bool floors);
+ * lets a shot through and stays out, and so do water and lava. The lava of a pit gives its floor instead. */
+void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, bool floors, double pit);
 /* The faces of an object where it stands. */
 [[nodiscard]] Triangles lift_faces(const PlacedObject *placed);
 /* Adds the extras of an arena, drawn and solid. */
 void extras_add(Cart *cart, const ArenaRow *row, const Archive *archive, const Json *surfaces, PlacedObjects *placed, Triangles *solid);
-/* Lowers the water of a room that it fills to the ceiling. */
-void ground_sink(const Triangles *solid, Json *surfaces);
+/* Lowers the water of each room that it fills to the ceiling. */
+void ground_sink(Triangles *solid, Json *surfaces);
 /* The ladders that a bot can take, as ladder_rows of the core finds them, and those that lean too. */
 [[nodiscard]] Json *ground_ladders(const Triangles *solid);
 /* The rows of the platforms that stop beside a floor at both ends, and each as a node of its own among the placed objects. Any other one

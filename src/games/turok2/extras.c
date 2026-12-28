@@ -95,8 +95,12 @@ void extras_add(Cart *cart, const ArenaRow *row, const Archive *archive, const J
                 at = add_flight(cart, placed, solid, &floors, at, extra);
             }
         } else {
-            NEED(surfaces->count == SURFACES + 1, "%s: a raft needs one height of water", row->id);
-            add_raft(cart, placed, solid, at, json_get_number(surfaces->items[SURFACES], "water_y"));
+            double water = -INFINITY;
+            for (size_t k = SURFACES; k < surfaces->count; k++) {
+                water = fmax(water, json_get_number(surfaces->items[k], "water_y"));
+            }
+            NEED(water > -INFINITY, "%s has no water for a raft", row->id);
+            add_raft(cart, placed, solid, at, water);
         }
     }
 }
