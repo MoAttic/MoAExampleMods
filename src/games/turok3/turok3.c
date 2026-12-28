@@ -38,7 +38,12 @@ static SongLevels song_levels(const ArenaRow *row)
     return (SongLevels){row->id, CHAPTERS[chapter].first, CHAPTERS[chapter].last};
 }
 
-static const SongGain GAINS[] = {{17, 0.5}, {18, 0.37}, {19, 0.45}, {20, 0.51}, {21, 0.46}, {22, 0.41}};
+/* Every song of the five chapters. Songs 2 and 24 stay under the common loudness even at full gain. */
+static const SongGain GAINS[] = {
+    {2, 1}, {3, 0.53}, {5, 0.59}, {8, 0.34}, {9, 0.74}, {10, 0.4}, {12, 0.54}, {15, 0.44}, {17, 0.5}, {18, 0.37}, {19, 0.45},
+    {20, 0.51}, {21, 0.46}, {22, 0.41}, {24, 1}, {25, 0.94}, {26, 0.5}, {28, 0.37}, {29, 0.46}, {30, 0.75}, {31, 0.61},
+    {33, 0.45}, {35, 0.38}, {37, 0.47}, {39, 0.35}, {40, 0.27}, {51, 0.75}, {52, 0.4}, {53, 0.54}, {54, 0.5}, {55, 0.31},
+    {56, 0.91}, {57, 0.44}};
 
 static CueSounds find_cue(Pack *pack, int64_t number);
 
