@@ -9,7 +9,7 @@
  * instances only the six of archive 3 draw anything, and the others hold an effect.
  *
  * An arena has no switch and no event. So whatever stands on the ground of the arena and would part it stands open, a door in the last
- * frame of its opening and a mover at its far stop. What stays shut there is solid. A mover that carries ground of the walked mesh at its
+ * frame of its opening and a bar that sinks at its far stop. One that rises would hang in the air. What stays shut there is solid. A mover that carries ground of the walked mesh at its
  * far stop only stands there, or a fighter would walk on air. All else stands at rest and leaves the ground alone. */
 #include <math.h>
 
@@ -181,16 +181,18 @@ static bool deck_of(const Triangles *faces, Vec *middle, Bounds *deck)
     return deck->high[0] - deck->low[0] >= WIDE && deck->high[2] - deck->low[2] >= WIDE;
 }
 
-/* Whether a floor lies within a step of a height just outside of a deck. */
-static bool floor_beside(const Triangles *floors, const Bounds *deck, double height)
+/* Whether a floor lies between two heights just outside of a deck, in front of the middle half of a side. One that comes near a corner only
+ * is too far to step to. */
+static bool floor_beside(const Triangles *floors, const Bounds *deck, double from, double to)
 {
     enum { PLACES = 20 };
     double low[] = {deck->low[0] - BESIDE, deck->low[2] - BESIDE}, high[] = {deck->high[0] + BESIDE, deck->high[2] + BESIDE};
     for (int i = 0; i <= PLACES; i++) {
-        double x = low[0] + i * (high[0] - low[0]) / PLACES, z = low[1] + i * (high[1] - low[1]) / PLACES;
+        double part = 0.25 + 0.5 * i / PLACES;
+        double x = deck->low[0] + part * (deck->high[0] - deck->low[0]), z = deck->low[2] + part * (deck->high[2] - deck->low[2]);
         const double ring[4][2] = {{x, low[1]}, {x, high[1]}, {low[0], z}, {high[0], z}};
         for (int k = 0; k < 4; k++) {
-            if (floor_at(floors, ring[k][0], ring[k][1], height - STEP, height + STEP)) {
+            if (floor_at(floors, ring[k][0], ring[k][1], from, to)) {
                 return true;
             }
         }
@@ -218,8 +220,10 @@ static void lift_ground(Level *level, const Bounds *deck, double height)
     level->triangle_count = count;
 }
 
-/* Makes a lift of a mover with a floor beside both of its stops. number is its place in the instances of level.json. */
-static bool add_lift(Machines *machines, Level *level, const Triangles *floors, const Thing *thing, Placement *place,
+/* Makes a lift of a mover with a floor beside both of its stops. A bar in a tunnel may have ground over the tunnel beside its top. It has a
+ * floor beside its foot too, deep under the top, and is no lift. own is the part of the floors that the navmesh covers, and number the
+ * place of the mover in the instances of level.json. */
+static bool add_lift(Machines *machines, Level *level, const Triangles *floors, const Triangles *own, const Thing *thing, Placement *place,
                      const Triangles *faces, size_t number)
 {
     Bytes actor = member(&level->actors, (size_t)thing->actor);
@@ -228,8 +232,12 @@ static bool add_lift(Machines *machines, Level *level, const Triangles *floors, 
     int wait = be16s(actor, WAIT_AT);
     Vec middle;
     Bounds deck;
-    if (way == 0 || !seconds || !deck_of(faces, &middle, &deck) || !floor_beside(floors, &deck, middle.v[1]) ||
-        !floor_beside(floors, &deck, middle.v[1] + way)) {
+    if (way == 0 || !seconds || !deck_of(faces, &middle, &deck)) {
+        return false;
+    }
+    double foot = bounds_of(faces).low[1] - STEP, rest = middle.v[1], far = rest + way;
+    if (floor_beside(floors, &deck, foot, rest - LOW) || !floor_beside(own, &deck, rest - STEP, rest + STEP) ||
+        !floor_beside(own, &deck, far - STEP, far + STEP)) {
         return false;
     }
     NEED(wait >= 0, "the mover actor %d waits for %d seconds", thing->actor, wait);
@@ -264,7 +272,7 @@ static Placement settled(Machines *machines, const Level *level, const Triangles
         return way != 0 && !carries(floors, &box, 0) && carries(floors, &box, way * TUROK1_METRES) ? other : place;
     }
     Triangles moved = faces_of(machines->library, &other);
-    if ((way != 0 || other.pose == POSE_OPEN) && !parts(floors, &moved, &other)) {
+    if ((way < 0 || other.pose == POSE_OPEN) && !parts(floors, &moved, &other)) {
         return other;
     }
     if (thing->type == DOOR) { /* it opens to a side and still stands over the ground there */
@@ -294,8 +302,7 @@ void level_machines(Machines *machines, Level *level, const Box *box)
         Placement place = {.object = thing->object, .variation = turok1_variation(&level->actors, thing->actor), .pose = POSE_REST,
                            .at = thing->at, .scale = thing->scale, .turns = -1, .quat = {{0, sin(half), 0, cos(half)}}};
         Triangles faces = faces_of(machines->library, &place);
-        /* A bar in a tunnel may have ground over the tunnel beside its top, and it is no lift. */
-        if (parts(&floors, &faces, &place) || !add_lift(machines, level, &own, thing, &place, &faces, listed)) {
+        if (!add_lift(machines, level, &floors, &own, thing, &place, &faces, listed)) {
             place = settled(machines, level, &floors, thing, place, &faces);
         }
         PUSH(machines->drawn, place);

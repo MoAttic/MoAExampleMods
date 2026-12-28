@@ -65,9 +65,9 @@ turns it into a timer for a slab. The decks of the archives 20 to 24 prove the u
 within a step. Byte 74 is the seconds of the way and the half word at byte 66 the seconds of the wait.
 
 - **Lifts** are movers with a floor beside both stops. In an arena with an island both stops lie on it, since the navmesh needs them. The
-  lift of `l03-boss` brings a fighter out of the pit in its middle. Type 303 is no lift. Only the six slabs of archive 3 draw anything, and the 23 others
+  pedestal in the pit of `l03-boss` rises to 2.7 m from the rim, too far to step off, so it rests and is no lift. Type 303 is no lift. Only the six slabs of archive 3 draw anything, and the 23 others
   hold an effect.
-- **Doors** that would part the arena stand open, and so does a bar that sinks or rises out of the way. All else stands at rest. What
+- **Doors** that would part the arena stand open, and so does a bar that sinks out of the way. All else stands at rest. What
   still closes a way there is solid.
 - **Bridges** that carry the walked ground at their far stop stand there.
 - **Switches** and **warps** have no field in `level.json`. A switch is drawn and does nothing, and a warp is only a start.

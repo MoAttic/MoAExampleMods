@@ -1,6 +1,8 @@
 {
  "schema": "modinstaller.nav-seeds/1",
- "kill": [],
+ "kill": [
+  {"list": "instances", "number": 0, "move": [135.586, -44.061, -3.756]}
+ ],
  "starts": [
   {"list": "instances", "number": 0, "move": [134.841, -17.289, -5.0]},
   {"list": "instances", "number": 0, "move": [192.841, -15.281, 50.0]},

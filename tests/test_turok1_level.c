@@ -271,6 +271,12 @@ static void a_bar_under_ground_and_a_mover_of_another_island_are_no_lifts(void)
     add_floor(&level, 60, 400, -50, 50, 200, DRY); /* over the tunnel */
     Stood bar = stand(&library, &level, 0, MOVER, (Vec){{0, 0, 0}});
     CHECK(bar.lifts->count == 0 && fabs(bar.drawn.items[0].at.v[1] + 204.8) < NEAR);
+    /* One that has the tunnel at one side only is no lift either. */
+    level = made_level();
+    level.actors = made_actors(-4, 4, 0);
+    add_floor(&level, -400, -50, -50, 50, 0, DRY);
+    add_floor(&level, 60, 400, -50, 50, 200, DRY);
+    CHECK(stand(&library, &level, 0, MOVER, (Vec){{0, 0, 0}}).lifts->count == 0);
     make_box(&library, 0, POSE_REST, 100, 10, 100, 0);
     for (int far = 0; far < 2; far++) {
         Level two = made_level();
@@ -326,6 +332,7 @@ static void what_parts_the_ground_stands_open(void)
         {OPENS, DOOR, 4, 30, 0, POSE_REST, false},     /* a switch in the floor closes no way */
         {SHUT, MOVER, -3, 100, -153.6, POSE_REST, false}, /* a bar that a switch would sink is sunk */
         {SHUT, MOVER, 1, 100, 0, POSE_REST, true},     /* one that stays in the way at both stops is solid */
+        {SHUT, MOVER, 9, 100, 0, POSE_REST, true},     /* and so is one that would hang in the air */
     };
     for (size_t i = 0; i < COUNT(cases); i++) {
         make_box(&library, cases[i].object, POSE_REST, 10, cases[i].height, 100, 0);

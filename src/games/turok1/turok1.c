@@ -53,7 +53,8 @@ static const SongLevels LEVELS[] = {
 #undef ARENA
 static_assert(COUNT(LEVELS) == COUNT(TUROK1_ARENAS));
 /* Each song was mixed from the instruments of the pack and set to the level of song 0. */
-static const SongGain GAINS[] = {{0, 0.87}, {3, 0.45}, {5, 0.42}, {9, 0.34}};
+static const SongGain GAINS[] = {{0, 0.87}, {1, 0.82}, {3, 0.45}, {4, 0.58}, {5, 0.42},
+                                 {7, 0.61}, {8, 0.54}, {9, 0.34}, {13, 0.49}, {14, 0.63}};
 const Score TUROK1_SCORE = {.bank = {0x626DD0, 0, 0x628350}, .start = 0x1F00, .songs = read_songs, .region = 0x44,
                             .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
 
