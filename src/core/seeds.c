@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "core/assets.h"
+#include "core/ladder.h"
 #include "core/light_rig.h"
 #include "core/number.h"
 #include "core/schema.h"
@@ -231,6 +232,7 @@ void seeds_apply(Pack *pack, const Overlay *overlay)
     const char *level = text("%s/level.json", files.base);
     NEED(!strcmp(overlay->base, level), "%s: seeds are made for the level.json beside their file", overlay->file);
     NavMesh mesh = nav_read(pack_bytes(pack, text("%s/navmesh.bin", files.base)), files.collision);
+    ladder_ways(&mesh, files.level);
     Soup soup = collision_read(files.collision);
     SeededLevel made = seeds_place(files.level, &mesh, &soup, seeds_read(overlay->data));
     Json *sources = json_list();

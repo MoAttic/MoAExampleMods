@@ -7,7 +7,10 @@
 #include "core/skin.h"
 
 extern const Layout TUROK3;
-static const double TUROK3_METRES = 0.02; /* of a source unit */
+/* Metres of a source unit. The game holds two sizes of a fighter, in the fields 0xF8 of its actor records. The hero of the story, actor 0,
+ * is 114.688 units tall, and the fighters of its own matches are 184.32, as those of Rage Wars are. This arena is a level of the story, so
+ * it grows by the two heights. Each door that took the hero then takes a fighter. A unit of a match is 0.02 m. */
+static const double TUROK3_METRES = 0.02 * 184.32 / 114.688;
 /* The archives of the arena, joined in their shared frame. */
 enum { ARCHIVE_COUNT = 2 };
 extern const int TUROK3_ARCHIVES[ARCHIVE_COUNT];
@@ -42,6 +45,8 @@ typedef struct {
 [[nodiscard]] Archive turok3_archive(const Source *source, int number);
 
 enum { ACTOR_PLATFORM = 2, ACTOR_PLAYER = 11 };
+/* The surfaces of the arena. */
+enum { SURFACE_GROUND, SURFACE_CLIMB, SURFACES };
 
 typedef struct {
     uint32_t type;
@@ -62,7 +67,7 @@ typedef struct {
 /* The picture that an actor shows of each texture, or RUNS_THROUGH. */
 [[nodiscard]] int actor_variation(const Actors *actors, int number);
 
-/* The first variant of an object with its collision, in object units. */
+/* The first variant of an object with its collision, in object units. Each triangle holds a surface of the arena. */
 typedef struct {
     ObjectModel model;
     Triangles solid;

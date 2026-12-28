@@ -8,6 +8,7 @@
 #include "bake.h"
 #include "core/assets.h"
 #include "core/image.h"
+#include "core/ladder.h"
 #include "core/light_rig.h"
 #include "core/number.h"
 #include "core/seeds.h"
@@ -126,15 +127,16 @@ static BakeLift *read_lifts(const ZipFiles *pack, const Json *level, size_t *cou
 
 static void print_counts(const NavMesh *mesh, const SeededLevel *seeded, size_t covered)
 {
-    size_t swim = 0, kinds[8] = {0};
+    size_t swim = 0, kinds[NAV_KINDS] = {0};
     for (size_t i = 0; i < mesh->poly_count; i++) {
         swim += mesh->polys[i].area == NAV_SWIM;
     }
     for (size_t i = 0; i < mesh->link_count; i++) {
-        kinds[mesh->links[i].kind & 7]++;
+        NEED(mesh->links[i].kind > 0 && mesh->links[i].kind < NAV_KINDS, "a link has the kind %d", mesh->links[i].kind);
+        kinds[mesh->links[i].kind]++;
     }
-    printf("polygons %zu, swim %zu, links jump %zu drop %zu shore %zu lift %zu dive %zu\n", mesh->poly_count, swim, kinds[NAV_JUMP],
-           kinds[NAV_DROP], kinds[NAV_SHORE], kinds[NAV_LIFT], kinds[NAV_DIVE]);
+    printf("polygons %zu, swim %zu, links jump %zu drop %zu shore %zu lift %zu dive %zu ladder %zu\n", mesh->poly_count, swim, kinds[NAV_JUMP],
+           kinds[NAV_DROP], kinds[NAV_SHORE], kinds[NAV_LIFT], kinds[NAV_DIVE], kinds[NAV_LADDER]);
     printf("starts %zu, items %zu, waypoints %zu, kill boxes %zu, falls that end in them %zu\n",
            json_get(seeded->spawns, "starts")->count, json_get(seeded->spawns, "items")->count,
            json_get(seeded->waypoints, "points")->count, json_get(seeded->spawns, "kill")->count, covered);
@@ -167,6 +169,7 @@ static Bytes bake(const ZipFiles *pack, const char *arena, const Json *seeds)
     }
     Bytes out = navmesh_file(bake_tile(&areas, &links, &settings), collision, &settings);
     NavMesh mesh = nav_read(out, collision);
+    ladder_ways(&mesh, level);
     SeededLevel seeded = seeds_place(level, &mesh, &soup, seeds);
     size_t covered = bake_check_falls(&mesh, &all, lifts, lift_count, seeded.spawns, seeded.waypoints, &settings);
     print_counts(&mesh, &seeded, covered);

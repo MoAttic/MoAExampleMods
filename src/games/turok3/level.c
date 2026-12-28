@@ -5,6 +5,7 @@
  * drawn. */
 #include <math.h>
 
+#include "core/ladder.h"
 #include "core/number.h"
 #include "games/turok3/turok3.h"
 
@@ -14,11 +15,11 @@ static const double STEP = 0.6144; /* metres that the game steps up or down */
 static const double BESIDE = 1;    /* metres outside the footprint of a lift where its floors are looked for */
 
 /* Each archive ends the corridor that both hold with a slab of its own. In the joined arena that end is no end, so these two scenery rows
- * are left out. Each is named by its archive, its object and its place in metres. */
+ * are left out. Each is named by its archive, its object and its place in source units. */
 static const struct {
     int archive, object;
     double at[3];
-} SEAM[] = {{18, 808, {170.3424, 2.9184, -39.3728}}, {19, 13, {170.0502, 2.4576, -39.4945}}};
+} SEAM[] = {{18, 808, {8517.12, 145.92, 1968.64}}, {19, 13, {8502.51, 122.88, 1974.73}}};
 
 static bool same_thing(const Thing *a, const Thing *b)
 {
@@ -58,9 +59,9 @@ static Things seam_rows(const Archive *archives)
         for (size_t a = 0; a < ARCHIVE_COUNT; a++) {
             for (size_t i = 0; TUROK3_ARCHIVES[a] == SEAM[s].archive && i < archives[a].scenery.count; i++) {
                 const Thing *thing = &archives[a].scenery.items[i];
-                Vec at = level_metres(thing->at, TUROK3_METRES);
-                if (thing->object == SEAM[s].object && rounded(at.v[0], 4) == SEAM[s].at[0] &&
-                    rounded(at.v[1], 4) == SEAM[s].at[1] && rounded(at.v[2], 4) == SEAM[s].at[2]) {
+                const double *at = thing->at.v;
+                if (thing->object == SEAM[s].object && rounded(at[0], 2) == SEAM[s].at[0] && rounded(at[1], 2) == SEAM[s].at[1] &&
+                    rounded(at[2], 2) == SEAM[s].at[2]) {
                     PUSH(&out, *thing);
                 }
             }
@@ -351,19 +352,17 @@ void turok3_add_arena(Pack *pack, Arenas *arenas)
     for (size_t i = 0; i < sources->count; i++) {
         json_push(own, sources->items[i]);
     }
-    int last = 0;
-    for (size_t i = 0; i < arena.walls.count; i++) {
-        last = arena.walls.items[i].surface > last ? arena.walls.items[i].surface : last;
-    }
-    for (int i = 0; i <= last; i++) {
-        json_push(surfaces, JSON_NEW({"solid", json_bool(true)}));
+    for (int i = 0; i < SURFACES; i++) {
+        json_push(surfaces, i == SURFACE_CLIMB ? JSON_NEW({"solid", json_bool(true)}, {"climb", json_bool(true)})
+                                               : JSON_NEW({"solid", json_bool(true)}));
     }
     const char *path = text("%s/level.json", arena.base), *geometry = text("%s/level.glb", arena.base);
     const char *collision = text("%s/collision.bin", arena.base);
     Json *document = JSON_NEW({"schema", json_text("motech.level/1")}, {"name", json_text(id)}, {"geometry", json_text(geometry)},
                               {"collision", json_text(collision)}, {"surfaces", surfaces}, {"starts", arena.starts},
                               {"instances", thing_rows(&arena.instances, false)}, {"pickups", thing_rows(&arena.pickups, true)},
-                              {"lifts", arena.lifts}, {"nav", nav_graph(archives)});
+                              {"lifts", arena.lifts}, {"ladders", ladder_rows(&arena.walls, SURFACE_CLIMB)},
+                              {"nav", nav_graph(archives)});
     pack_add(pack, geometry, level_glb(&arena.placed, &pictures), sources);
     pack_add(pack, collision, collision_write_triangles(&arena.walls), sources);
     pack_add(pack, path, json_write(document, false), own);

@@ -16,6 +16,7 @@ enum {
     VARIATION = 22,  /* the variation byte of an actor, one word further than in Turok 2 */
     TICKS = 15,      /* actor times are counted in fifteenths of a second */
     REGION = 136,    /* bytes of a region record */
+    CLIMB = 0x10000000, /* the flag of a collision surface that a fighter climbs, the same bit as in Rage Wars */
 };
 
 /* The rows of one table. An empty one is an 8 byte marker. */
@@ -121,7 +122,8 @@ static Triangles read_solid(Bytes part, int object)
     NEED(leaves.count == 7, "object %d has %zu collision leaves and not 7", object, leaves.count);
     size_t points = be32(leaves.items[5], 0), faces = be32(leaves.items[6], 0);
     for (size_t i = 0; i < faces; i++) {
-        Triangle triangle = {.surface = (int)be16(leaves.items[1], 16 * i + 6)};
+        uint32_t flags = be32(leaves.items[3], 4 * (size_t)be16(leaves.items[1], 16 * i + 6));
+        Triangle triangle = {.surface = flags & CLIMB ? SURFACE_CLIMB : SURFACE_GROUND};
         for (size_t k = 0; k < 3; k++) {
             size_t point = be16(leaves.items[1], 16 * i + 2 * k);
             NEED(point < points, "a collision face of object %d names no vertex", object);

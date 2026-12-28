@@ -34,38 +34,38 @@
   },
   {
    "file": "nav/c2/navmesh.bin",
-   "sha256": "c4d93302210acacb5ec20108b914aea865f9d2d2c2b033799338c100fc744844",
+   "sha256": "7a4cd7480a3c035362fa3618f3bfb5af5dcc23fc3b184c9993672251aeeff596",
    "kind": "place",
    "to": "levels/turok3/c2/navmesh.bin",
-   "base": {"path": "levels/turok3/c2/collision.bin", "sha256": "0d2a854d979011cc63ab1a7563c822eada06e3092f5e9db9cd91cbce4210aac7"}
+   "base": {"path": "levels/turok3/c2/collision.bin", "sha256": "6aa871b41ef2425752ef08f729d6fc090596744508e43b7a863cd7d6392dd12d"}
   },
   {
    "file": "nav/c2/seeds.json",
-   "sha256": "34ad9ef35e4d141abe670f2dc24612b83cfa3c45ac738c7cf4a4b64bc6b0f75a",
+   "sha256": "5536153671c8cb9a8a6ffebb6a90b7a1d646844a53b52bd4aa433bb3fd0219c7",
    "kind": "seeded",
    "to": "levels/turok3/c2/spawns.json",
-   "base": {"path": "levels/turok3/c2/level.json", "sha256": "e5eb44297b0f2e69072ba996f7017e61b00777584a944f0ded094a70df71a403"}
+   "base": {"path": "levels/turok3/c2/level.json", "sha256": "e4c264ce863e3ba6917dc5c89170df4318744e8568d945a572b7820b937adeb8"}
   },
   {
    "file": "lights/c2.json",
-   "sha256": "f8098d3735a2858a6b9a2b3c54059af4f517002eb2019e3e483c040554e0caa0",
+   "sha256": "a9529a71fcc3423e5ea1932e1e7c7f0a1d31da97157b1a9513ec840dfd7620f2",
    "kind": "seeded",
    "to": "levels/turok3/c2/lights.json",
-   "base": {"path": "levels/turok3/c2/level.glb", "sha256": "09594559bb54550cd3890687d928d5c5fa4a3b01189a68569193a7747d6c266a"}
+   "base": {"path": "levels/turok3/c2/level.glb", "sha256": "10349f429e7306e1aaea9cbf215f31a774d9240ded045c485bdd0f284cf3b73b"}
   },
   {
    "file": "camera/c2.json",
-   "sha256": "f75e33c583215c0b3b4817a27eed0932bcf569255085230ada06b24dead67371",
+   "sha256": "b0ab148265385dfd6e0c78deeaeb7a6824115097358628db431e2baf35225389",
    "kind": "seeded",
    "to": "levels/turok3/c2/camera_tour.json",
-   "base": {"path": "levels/turok3/c2/level.glb", "sha256": "09594559bb54550cd3890687d928d5c5fa4a3b01189a68569193a7747d6c266a"}
+   "base": {"path": "levels/turok3/c2/level.glb", "sha256": "10349f429e7306e1aaea9cbf215f31a774d9240ded045c485bdd0f284cf3b73b"}
   },
   {
    "file": "light/c2.json",
-   "sha256": "b2e58420861467a9dbe6fa1d025c928c9f1dcb70e8b8f62999b76282d70492ae",
+   "sha256": "3ad39f2f32134df80e2e6b3f174182c1acc9515462713958ef75f511a118b246",
    "kind": "seeded",
    "to": "levels/turok3/c2/light_profile.json",
-   "base": {"path": "levels/turok3/c2/level.glb", "sha256": "09594559bb54550cd3890687d928d5c5fa4a3b01189a68569193a7747d6c266a"}
+   "base": {"path": "levels/turok3/c2/level.glb", "sha256": "10349f429e7306e1aaea9cbf215f31a774d9240ded045c485bdd0f284cf3b73b"}
   }
  ]
 }

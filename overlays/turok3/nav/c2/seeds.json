@@ -1,17 +1,15 @@
 {
  "schema": "modinstaller.nav-seeds/1",
  "kill": [
-  {"list": "nav", "number": 17},
   {"list": "instances", "number": 1},
   {"list": "instances", "number": 13},
-  {"list": "instances", "number": 12},
-  {"list": "instances", "number": 10, "move": [0, -6.1, 11]}
+  {"list": "instances", "number": 12}
  ],
  "starts": [
   {"list": "nav", "number": 0},
   {"list": "nav", "number": 1},
   {"list": "instances", "number": 10},
-  {"list": "instances", "number": 23},
+  {"list": "instances", "number": 23, "move": [0, -2.3, 0]},
   {"list": "pickups", "number": 1},
   {"list": "starts", "number": 1},
   {"list": "nav", "number": 2},

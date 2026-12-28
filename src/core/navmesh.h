@@ -24,13 +24,13 @@
  * | 6  | lift  | the floor beside the deck of a lift at its two stops, both ways        |
  * | 7  | dive  | two separate water surfaces, through an opening under water, both ways |
  *
- * The poly flag of an area id n is bit n - 1. */
+ * The poly flag of an area id n is bit n - 1. A ladder is a way too, both ways, but no link of the file. It stands in level.json. */
 #ifndef CORE_NAVMESH_H
 #define CORE_NAVMESH_H
 
 #include "core/space.h"
 
-enum { NAV_WALK = 1, NAV_SWIM, NAV_JUMP, NAV_DROP, NAV_SHORE, NAV_LIFT, NAV_DIVE };
+enum { NAV_WALK = 1, NAV_SWIM, NAV_JUMP, NAV_DROP, NAV_SHORE, NAV_LIFT, NAV_DIVE, NAV_LADDER, NAV_KINDS };
 
 typedef struct {
     Vec verts[6];

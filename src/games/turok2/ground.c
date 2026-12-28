@@ -1,6 +1,6 @@
 /* The solid part of a Turok 2 level: the walked mesh with its water, and the walls that the scenery draws around it.
  *
- * The game holds a fighter by the edges of the walked mesh, and so does the arena. MonkeyWars has no ladder, so what lies over one or
+ * The game holds a fighter by the edges of the walked mesh, and so does the arena. The arena marks no ladder, so what lies over one or
  * over a steep slide is out of reach, and its ground is left out. A shot does not know the edges of the mesh. The drawn walls stop it,
  * so each drawn face that is too steep to stand on and higher than a step is solid too. */
 #include <math.h>

@@ -64,7 +64,14 @@ A navmesh belongs to one `collision.bin`. After a change of the ground, make the
 navbake <pack file> <arena> <seeds.json> <navmesh.bin>
 ```
 
-The bake refuses a start with no way to another one, water with no way out, and a fall that nobody comes back from.
+The bake refuses a start with no way to another one, water with no way out, and a fall that nobody comes back from. A ladder of the
+level is a way out, so a pit with a ladder needs no kill box.
+
+## The size of a level
+
+A fighter of Rage Wars is 184.32 units tall, and a unit is 0.02 m. A converter names the metres of a unit of its own game, so that the
+body that a level was built for becomes that fighter. The heights stand in the actor records of the cartridge, and not in the shape of a
+level: Turok 3 builds its story for a hero of 114.688 units and its matches for fighters of 184.32.
 
 ## Rules for a converter
 

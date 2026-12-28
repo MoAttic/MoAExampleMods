@@ -4,6 +4,7 @@
 #include "core/collision.h"
 #include "core/files.h"
 #include "core/hold.h"
+#include "core/ladder.h"
 #include "core/level.h"
 #include "core/navmesh.h"
 #include "core/seeds.h"
@@ -110,6 +111,70 @@ static void a_tile_gives_its_floors_and_ways(void)
     REFUSED("no way out", nav_check_swim(&mesh, nav_steps(&mesh)));
     REFUSED("no Detour tile", (void)nav_read_tile(bytes_text("this is no tile of any version at all, and it is long enough to be read "
                                                              "as one by a reader that does not look.....")));
+}
+
+static void add_square(Triangles *out, const Vec corner[static 4], int surface)
+{
+    PUSH(out, (Triangle){{corner[0], corner[1], corner[2]}, surface});
+    PUSH(out, (Triangle){{corner[0], corner[2], corner[3]}, surface});
+}
+
+static void add_floor(Triangles *out, double x0, double x1, double z0, double z1, double y)
+{
+    add_square(out, (Vec[]){{{x0, y, z0}}, {{x0, y, z1}}, {{x1, y, z1}}, {{x1, y, z0}}}, 0);
+}
+
+/* A face to climb of 2 m across x at a depth z, which looks along +z, or along -z when it is turned. */
+static void add_climb(Triangles *out, double x, double z, double low, double high, bool turned)
+{
+    const Vec corner[] = {{{x, low, z}}, {{x + 2, low, z}}, {{x + 2, high, z}}, {{x, high, z}}};
+    add_square(out, turned ? (Vec[]){corner[3], corner[2], corner[1], corner[0]} : (Vec[]){corner[0], corner[1], corner[2], corner[3]}, 1);
+}
+
+/* A yard at 0 with a ledge at 6 m behind z = 0. */
+static Triangles yard(void)
+{
+    Triangles out = {0};
+    add_floor(&out, 0, 30, 0, 10, 0);
+    add_floor(&out, 0, 30, -10, 0, 6);
+    return out;
+}
+
+static void a_ladder_joins_the_floors_at_its_ends(void)
+{
+    Triangles solid = yard();
+    add_climb(&solid, 4, 0.1, 0, 6, false);
+    add_climb(&solid, 4, 0.1, 0, 6, true); /* a face that shows from both sides stands there twice */
+    const Json *rows = ladder_rows(&solid, 1);
+    double foot[3], head[3];
+    CHECK(rows->count == 1);
+    json_numbers(json_get(rows->items[0], "foot"), foot, 3);
+    json_numbers(json_get(rows->items[0], "head"), head, 3);
+    CHECK(foot[0] == 5 && foot[1] == 0 && fabs(foot[2] - 1.35) < 1e-9 && head[0] == 5 && head[1] == 6 && fabs(head[2] + 1.15) < 1e-9);
+    CHECK(ladder_rows(&solid, 2)->count == 0);
+    add_climb(&solid, 14, 0.1, 0, 6, false);
+    CHECK(ladder_rows(&solid, 1)->count == 2);
+    Triangles astray = yard();
+    add_climb(&astray, 4, 0.1, 0, 9, false); /* its head ends 3 m over the ledge */
+    add_climb(&astray, 14, 0.1, 0, 6, true); /* it looks into the wall */
+    CHECK(ladder_rows(&astray, 1)->count == 0);
+}
+
+static void a_ladder_is_a_way_of_the_navmesh(void)
+{
+    const int areas[] = {NAV_WALK, NAV_WALK};
+    NavMesh mesh = nav_read_tile(made_tile(areas, 2, nullptr, 0));
+    uint8_t found[2] = {1};
+    nav_reach(nav_steps(&mesh), 2, found, false);
+    CHECK(!found[1]);
+    ladder_ways(&mesh, json_read(bytes_text("{\"surfaces\": []}"), "level"));
+    CHECK(mesh.link_count == 0);
+    ladder_ways(&mesh, json_read(bytes_text("{\"ladders\": [{\"foot\": [5, 0, 5], \"head\": [15, 0, 5]}]}"), "level"));
+    CHECK(mesh.link_count == 1 && mesh.links[0].kind == NAV_LADDER && mesh.links[0].both);
+    nav_reach(nav_steps(&mesh), 2, found, false);
+    uint8_t back[2] = {[1] = 1};
+    nav_reach(nav_steps(&mesh), 2, back, false);
+    CHECK(found[1] && back[0]);
 }
 
 static const char *seed_rows(int count, double apart)
@@ -241,6 +306,8 @@ TestList level_tests(void)
         {"a_triangle_answers_its_height_only_where_it_reaches", a_triangle_answers_its_height_only_where_it_reaches},
         {"a_line_is_blocked_by_what_it_crosses", a_line_is_blocked_by_what_it_crosses},
         {"a_tile_gives_its_floors_and_ways", a_tile_gives_its_floors_and_ways},
+        {"a_ladder_joins_the_floors_at_its_ends", a_ladder_joins_the_floors_at_its_ends},
+        {"a_ladder_is_a_way_of_the_navmesh", a_ladder_is_a_way_of_the_navmesh},
         {"seeds_become_starts_on_the_floor", seeds_become_starts_on_the_floor},
         {"a_placed_object_turns_z_over", a_placed_object_turns_z_over},
         {"a_wall_names_its_picture_and_water_runs_through_all", a_wall_names_its_picture_and_water_runs_through_all},

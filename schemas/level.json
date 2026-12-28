@@ -2,7 +2,8 @@
  "required": ["schema", "name", "geometry", "collision", "surfaces", "starts", "instances", "pickups"], "properties": {
  "schema": {"const": "motech.level/1"}, "name": {"$ref": "id"}, "geometry": {"$ref": "path"}, "collision": {"$ref": "path"},
  "surfaces": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["solid"],
-  "properties": {"solid": {"type": "boolean"}, "water_y": {"type": "number"}, "damage": {"type": "number", "minimum": 0}}}},
+  "properties": {"solid": {"type": "boolean"}, "water_y": {"type": "number"}, "damage": {"type": "number", "minimum": 0},
+   "climb": {"type": "boolean", "description": "A fighter climbs its upright faces."}}}},
  "starts": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["source", "position", "yaw"], "properties": {
   "source": {"type": "integer"}, "position": {"$ref": "vec3"}, "yaw": {"type": "number"}}}},
@@ -23,6 +24,10 @@
   "speed": {"type": "number", "minimum": 0, "description": "Metres per second."},
   "rest": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 0},
    "description": "Seconds before the lift leaves its place of rest and before it returns."}}}},
+ "ladders": {"type": "array", "description": "The ladders that a bot takes. A level without this field has none.",
+  "items": {"type": "object", "additionalProperties": false, "required": ["foot", "head"], "properties": {
+  "foot": {"$ref": "vec3", "description": "The floor before the foot of the ladder, in metres."},
+  "head": {"$ref": "vec3", "description": "The floor behind its head."}}}},
  "nav": {"type": "object", "additionalProperties": false, "required": ["points", "links"],
   "description": "The nav graph of the source. A seeded overlay names a point by number.", "properties": {
   "points": {"type": "array", "items": {"$ref": "vec3"}},
