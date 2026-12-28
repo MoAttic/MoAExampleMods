@@ -1,0 +1,24 @@
+{
+ "region": 3,
+ "sky": {"rise": 0.5, "slide": 0.5, "drift": [0.23, 0.46], "fade": [0.31, 1.23], "tile": 27.3},
+ "dynamic": {
+  "ambient": [0.386, 0.379, 0.408],
+  "sun": {"color": [1.0, 0.82, 0.6], "intensity": 0.6, "direction": [0.45, -0.82, 0.36]},
+  "fill": {"color": [0.72, 0.66, 0.9], "intensity": 0.35, "direction": [-0.6, -0.35, -0.72]},
+  "lamps": {"color": [1.0, 0.72, 0.46], "intensity": 1.1, "range": 18.0, "shadow": false, "at": [
+   {"list": "starts", "number": 0, "move": [3.4, 4.5, 0.3]},
+   {"list": "instances", "number": 12, "move": [4.4, -1.6, -12.2]},
+   {"list": "starts", "number": 1, "move": [-0.2, 4.5, -8.5]},
+   {"list": "instances", "number": 12, "move": [-12.2, -1.6, 4.4]},
+   {"list": "instances", "number": 0, "move": [9.2, 4.5, -0.5]},
+   {"list": "instances", "number": 9, "move": [-0.3, 4.5, 1.0]},
+   {"list": "instances", "number": 7, "move": [1.6, 4.5, -12.3]},
+   {"list": "instances", "number": 7, "move": [8.2, 4.5, 0.8]},
+   {"list": "instances", "number": 8, "move": [-0.9, 4.5, 3.7]},
+   {"list": "instances", "number": 12, "move": [1.0, 4.5, 1.6]},
+   {"list": "instances", "number": 2, "move": [0.9, 4.3, -0.7]},
+   {"list": "instances", "number": 1, "move": [-0.7, 4.3, 0.9]}
+  ]},
+  "water": {"height": 0.6, "color": [1.0, 0.45, 0.15], "intensity": 0.8, "range": 14.0}
+ }
+}

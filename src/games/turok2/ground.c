@@ -5,7 +5,7 @@
  * and its ground is left out. A shot does not know the edges of the mesh. The drawn walls stop it, so each drawn face that is too steep to
  * stand on and higher than a step is solid too, and so is each drawn ceiling, which holds a swimmer in a flooded tunnel. The mesh ends up to
  * two metres before the walls. The cartridge stops a fighter there, and MonkeyWars would let him fall through the gap, so the drawn floors
- * of a match arena are solid too.
+ * are solid too.
  *
  * The region of a floor may hurt whoever stands on it. The game knows harm only in water, so such a floor lies under a thin layer of it. */
 #include <math.h>
@@ -438,7 +438,7 @@ static bool is_bed(const Triangles *walked, const Vec corner[static 3])
     return false;
 }
 
-void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, bool floors, double pit)
+void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, double pit)
 {
     const Triangles walked = *solid;
     for (size_t p = 0; p < placed->count; p++) {
@@ -461,7 +461,7 @@ void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const Level
                         wall.corner[k].v[1] -= pit;
                     }
                 }
-                bool floor = floors && vec_length(triangle_normal(wall.corner)) > 0 && faces_up(wall.corner);
+                bool floor = vec_length(triangle_normal(wall.corner)) > 0 && faces_up(wall.corner);
                 if ((holds && holds_back(wall.corner)) || (floor && !is_bed(&walked, wall.corner))) {
                     PUSH(solid, wall);
                 }

@@ -1,0 +1,18 @@
+{
+ "keys": [
+  {"seconds": 0, "position": {"list": "instances", "number": 14, "move": [-3.4, 9.5, -1.8]}, "target": {"list": "starts", "number": 3, "move": [-3.0, 1.2, 2.6]}},
+  {"seconds": 6, "position": {"list": "starts", "number": 2, "move": [0.2, 2.6, -0.3]}, "target": {"list": "starts", "number": 3, "move": [-3.0, 1.2, 2.6]}},
+  {"seconds": 6, "cut": true, "position": {"list": "instances", "number": 12, "move": [3.4, 13.0, 1.7]}, "target": {"list": "instances", "number": 3, "move": [-0.9, 1.3, -1.4]}},
+  {"seconds": 14, "position": {"list": "instances", "number": 4, "move": [0.3, 2.7, 1.5]}, "target": {"list": "instances", "number": 3, "move": [-0.9, 1.3, -1.4]}},
+  {"seconds": 14, "cut": true, "position": {"list": "instances", "number": 14, "move": [-3.4, 9.5, -1.8]}, "target": {"list": "starts", "number": 2, "move": [0.2, 1.2, -0.3]}},
+  {"seconds": 22, "position": {"list": "instances", "number": 6, "move": [6.8, -2.8, 2.0]}, "target": {"list": "starts", "number": 2, "move": [0.2, 1.2, -0.3]}},
+  {"seconds": 22, "cut": true, "position": {"list": "instances", "number": 9, "move": [-7.9, -5.8, -1.6]}, "target": {"list": "instances", "number": 14, "move": [-3.4, 1.2, -1.8]}},
+  {"seconds": 28, "position": {"list": "starts", "number": 3, "move": [-0.2, 2.6, 2.9]}, "target": {"list": "instances", "number": 14, "move": [-3.4, 1.2, -1.8]}},
+  {"seconds": 28, "cut": true, "position": {"list": "instances", "number": 3, "move": [-5.3, 3.8, 5.3]}, "target": {"list": "instances", "number": 3, "move": [-6.8, -8.0, -7.8]}},
+  {"seconds": 33, "position": {"list": "instances", "number": 3, "move": [-0.9, 6.6, 0.9]}, "target": {"list": "instances", "number": 3, "move": [-6.8, -8.0, -7.8]}},
+  {"seconds": 33, "cut": true, "position": {"list": "instances", "number": 14, "move": [11.2, -3.5, -2.1]}, "target": {"list": "instances", "number": 4, "move": [3.7, -8.0, -6.4]}},
+  {"seconds": 39, "position": {"list": "starts", "number": 1, "move": [-1.8, 4.2, -2.2]}, "target": {"list": "instances", "number": 4, "move": [3.7, -8.0, -6.4]}},
+  {"seconds": 39, "cut": true, "position": {"list": "instances", "number": 2, "move": [-3.1, 2.4, -11.4]}, "target": {"list": "instances", "number": 4, "move": [3.7, -8.0, -6.4]}},
+  {"seconds": 47, "position": {"list": "instances", "number": 4, "move": [6.5, -2.7, -3.4]}, "target": {"list": "instances", "number": 4, "move": [3.7, -8.0, -6.4]}}
+ ]
+}

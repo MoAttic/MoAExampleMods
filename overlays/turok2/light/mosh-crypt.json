@@ -1,0 +1,53 @@
+{
+ "schema": "motech.light-profile/2",
+ "level": "turok2:mosh-crypt",
+ "scene": {
+  "suns": [
+   {"name": "key", "color": [0.85, 0.95, 0.9], "intensity": 0.3, "direction": [0.44899, -0.81816, 0.35919], "angle": 1.5}
+  ],
+  "points": [],
+  "spots": [
+   {"name": "lamp-1", "at": {"list": "instances", "number": 8, "move": [0.0, 5.6, 2.8]}, "color": [0.8, 0.92, 0.86], "intensity": 30.65, "radius": 0.35, "range": 29.5, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-2", "at": {"list": "instances", "number": 13, "move": [-0.1, 5.6, -2.8]}, "color": [0.8, 0.92, 0.86], "intensity": 30.54, "radius": 0.35, "range": 29.5, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-3", "at": {"list": "instances", "number": 13, "move": [-1.4, 5.6, 5.1]}, "color": [0.8, 0.92, 0.86], "intensity": 30.31, "radius": 0.35, "range": 29.4, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-4", "at": {"list": "instances", "number": 8, "move": [1.4, 5.6, -5.1]}, "color": [0.8, 0.92, 0.86], "intensity": 30.31, "radius": 0.35, "range": 29.4, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-5", "at": {"list": "instances", "number": 5, "move": [0.3, 5.6, 3.3]}, "color": [0.8, 0.92, 0.86], "intensity": 30.29, "radius": 0.35, "range": 29.4, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-6", "at": {"list": "instances", "number": 7, "move": [-0.6, 5.6, -2.2]}, "color": [0.8, 0.92, 0.86], "intensity": 30.29, "radius": 0.35, "range": 29.4, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-7", "at": {"list": "instances", "number": 12, "move": [0.0, 5.4, -4.2]}, "color": [0.8, 0.92, 0.86], "intensity": 28.91, "radius": 0.35, "range": 28.8, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-8", "at": {"list": "instances", "number": 9, "move": [0.0, 5.4, 4.2]}, "color": [0.8, 0.92, 0.86], "intensity": 28.91, "radius": 0.35, "range": 28.8, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-9", "at": {"list": "starts", "number": 2, "move": [0.8, 5.4, -3.7]}, "color": [0.8, 0.92, 0.86], "intensity": 28.46, "radius": 0.35, "range": 28.7, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-10", "at": {"list": "instances", "number": 11, "move": [-1.9, 5.4, 6.9]}, "color": [0.8, 0.92, 0.86], "intensity": 28.46, "radius": 0.35, "range": 28.7, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-11", "at": {"list": "instances", "number": 10, "move": [0.0, 5.4, 0.0]}, "color": [0.8, 0.92, 0.86], "intensity": 28.46, "radius": 0.35, "range": 28.7, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-12", "at": {"list": "instances", "number": 13, "move": [3.3, -0.8, -17.6]}, "color": [0.8, 0.92, 0.86], "intensity": 28.46, "radius": 0.35, "range": 28.7, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-13", "at": {"list": "instances", "number": 13, "move": [12.1, -0.8, -17.3]}, "color": [0.8, 0.92, 0.86], "intensity": 28.46, "radius": 0.35, "range": 28.7, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-14", "at": {"list": "starts", "number": 2, "move": [-6.1, 5.4, -12.1]}, "color": [0.8, 0.92, 0.86], "intensity": 28.46, "radius": 0.35, "range": 28.7, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-15", "at": {"list": "instances", "number": 10, "move": [5.5, 5.4, -6.9]}, "color": [0.8, 0.92, 0.86], "intensity": 28.46, "radius": 0.35, "range": 28.7, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-16", "at": {"list": "instances", "number": 10, "move": [5.4, 5.4, 9.4]}, "color": [0.8, 0.92, 0.86], "intensity": 28.46, "radius": 0.35, "range": 28.7, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-17", "at": {"list": "instances", "number": 10, "move": [9.7, 5.4, 17.7]}, "color": [0.8, 0.92, 0.86], "intensity": 28.46, "radius": 0.35, "range": 28.7, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-18", "at": {"list": "instances", "number": 8, "move": [-3.4, -0.8, 17.7]}, "color": [0.8, 0.92, 0.86], "intensity": 28.46, "radius": 0.35, "range": 28.7, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-19", "at": {"list": "instances", "number": 7, "move": [5.7, 4.1, -11.4]}, "color": [0.8, 0.92, 0.86], "intensity": 28.25, "radius": 0.35, "range": 28.6, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-20", "at": {"list": "instances", "number": 5, "move": [-5.7, 4.1, 11.3]}, "color": [0.8, 0.92, 0.86], "intensity": 28.24, "radius": 0.35, "range": 28.6, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-21", "at": {"list": "instances", "number": 11, "move": [-8.2, 5.4, 13.0]}, "color": [0.8, 0.92, 0.86], "intensity": 27.4, "radius": 0.35, "range": 28.2, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-22", "at": {"list": "instances", "number": 13, "move": [-1.1, 1.3, -11.3]}, "color": [0.8, 0.92, 0.86], "intensity": 27.06, "radius": 0.35, "range": 28.1, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-23", "at": {"list": "instances", "number": 8, "move": [1.2, 1.2, 11.4]}, "color": [0.8, 0.92, 0.86], "intensity": 27.01, "radius": 0.35, "range": 28.1, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-24", "at": {"list": "instances", "number": 0, "move": [-0.3, 8.0, 6.5]}, "color": [0.8, 0.92, 0.86], "intensity": 56.43, "radius": 0.35, "range": 38.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-25", "at": {"list": "instances", "number": 13, "move": [-10.0, -4.3, -1.0]}, "color": [0.8, 0.92, 0.86], "intensity": 56.43, "radius": 0.35, "range": 38.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-26", "at": {"list": "instances", "number": 8, "move": [4.7, -4.3, -5.7]}, "color": [0.8, 0.92, 0.86], "intensity": 56.43, "radius": 0.35, "range": 38.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-27", "at": {"list": "instances", "number": 13, "move": [-4.6, -4.3, 5.8]}, "color": [0.8, 0.92, 0.86], "intensity": 56.43, "radius": 0.35, "range": 38.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-28", "at": {"list": "instances", "number": 6, "move": [0.1, 8.0, 1.0]}, "color": [0.8, 0.92, 0.86], "intensity": 56.43, "radius": 0.35, "range": 38.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-29", "at": {"list": "instances", "number": 1, "move": [0.1, 7.6, 1.1]}, "color": [0.8, 0.92, 0.86], "intensity": 56.43, "radius": 0.35, "range": 38.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-30", "at": {"list": "instances", "number": 5, "move": [4.7, -4.3, 1.9]}, "color": [0.8, 0.92, 0.86], "intensity": 56.43, "radius": 0.35, "range": 38.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-31", "at": {"list": "instances", "number": 7, "move": [-4.6, -4.3, -5.7]}, "color": [0.8, 0.92, 0.86], "intensity": 56.43, "radius": 0.35, "range": 38.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-32", "at": {"list": "instances", "number": 2, "move": [6.4, 7.6, -2.2]}, "color": [0.8, 0.92, 0.86], "intensity": 56.43, "radius": 0.35, "range": 38.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-33", "at": {"list": "starts", "number": 1, "move": [3.0, 8.0, 0.6]}, "color": [0.8, 0.92, 0.86], "intensity": 56.43, "radius": 0.35, "range": 38.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78},
+   {"name": "lamp-34", "at": {"list": "instances", "number": 4, "move": [3.8, 7.6, -0.7]}, "color": [0.8, 0.92, 0.86], "intensity": 56.43, "radius": 0.35, "range": 38.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 78}
+  ],
+  "glows": [],
+  "sky": {"color": [0.56, 0.74, 0.9], "intensity": 0.5, "reach": 9.0, "contact": 0.55},
+  "ground": {"color": [0.18, 0.24, 0.2], "intensity": 0.4},
+  "shadow_tint": {"color": [0.4, 0.55, 1.0], "intensity": 0.12},
+  "rim": {"color": [0.45, 0.85, 0.7], "intensity": 0.5, "direction": [-0.59946, -0.3297, -0.72934]}
+ },
+ "baked": {"texels_per_metre": 2.5, "rays": 96, "bounces": 2},
+ "look": {"style": "clean-directional", "floor": {"percentile": 10, "match": 0.8}, "ceiling": 0.85, "key_to_fill": {"least": 1.2, "most": 9}}
+}

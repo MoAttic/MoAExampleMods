@@ -135,9 +135,9 @@ typedef struct {
 
 /* The walked mesh in metres and its surfaces: all of it, or for a story level what is in reach of the starts. */
 [[nodiscard]] Triangles ground_walked(const Archive *archive, const Starts *starts, double pit, Json **surfaces);
-/* Adds the drawn walls and ceilings, and with floors the drawn floors that are no bed of water or lava. A face with holes in its picture
+/* Adds the drawn walls and ceilings, and the drawn floors that are no bed of water or lava. A face with holes in its picture
  * lets a shot through and stays out, and so do water and lava. The lava of a pit gives its floor instead. */
-void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, bool floors, double pit);
+void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, double pit);
 /* The faces of an object where it stands. */
 [[nodiscard]] Triangles lift_faces(const PlacedObject *placed);
 /* Adds the extras of an arena, drawn and solid. */
