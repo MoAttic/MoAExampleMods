@@ -8,6 +8,8 @@
 
 #include "games/turok2/turok2.h"
 
+enum { WARP_KEYS = 0x1F0833C, WARP_ROWS = 0x1F087EC, WARP_END = 0x1F09F3C, WARP = 20 };
+enum { PLATFORM = 120, TICKS = 15 }; /* bytes of a platform actor, whose times are fifteenths of a second */
 enum { PARTS = 9, ACTORS_START = 0x0171BB84, ACTORS_END = 0x0171F88C, NEGATIVE_X = 16, NEGATIVE_Z = 32, VARIATION = 18 };
 static const double FIXED = 0.029296875; /* source units for one step of a vertex of the walked mesh */
 static const double GRID = 51.2;         /* source units between two places of compact scenery: tiles of 921.6 stand 18 apart */
@@ -140,6 +142,23 @@ Archive turok2_archive(const Source *source, size_t number)
     return out;
 }
 
+/* The table is two leaves: the numbers of the scenes in order, then a row for each with its place, its turn and its level. */
+Starts turok2_starts(const Source *source, int scene, size_t level)
+{
+    BytesList keys = rows(cut(source->data, WARP_KEYS, WARP_ROWS), 4), places = rows(cut(source->data, WARP_ROWS, WARP_END), WARP);
+    NEED(keys.count == places.count, "the warp table has %zu numbers and %zu places", keys.count, places.count);
+    Starts out = {.source = SOURCE_SPAN(source, WARP_KEYS, WARP_END, {"slot", 8})};
+    for (size_t i = 0; i < keys.count; i++) {
+        if (be32(keys.items[i], 0) == (uint32_t)scene) {
+            Bytes row = places.items[i];
+            NEED(be16(row, 16) == level, "the scene %d starts in level %u and not in %zu", scene, be16(row, 16), level);
+            PUSH(&out, (Start){(int)i, floats_at(row, 0), be_float(row, 12)});
+        }
+    }
+    NEED(out.count, "the warp table names no scene %d", scene);
+    return out;
+}
+
 /* The mast of the sunken ship has a flat colour and no picture, which reads as a grey ramp from near by. It takes the timber of the hull. */
 enum { SHIP = 155, MAST = 8, TIMBER = 588 };
 static const double TEXELS = 0.16; /* for one unit of the ship, so a plank of 32 texels is 2 m long */
@@ -194,6 +213,15 @@ Cart cart_open(Pack *pack)
 uint32_t cart_actor(const Cart *cart, int actor) { return be32(member(&cart->actors, (size_t)actor), 0); }
 
 int cart_variation(const Cart *cart, int actor) { return n64_variation(member(&cart->actors, (size_t)actor), VARIATION); }
+
+Platform cart_platform(const Cart *cart, int actor)
+{
+    Bytes record = member(&cart->actors, (size_t)actor);
+    NEED(record.size == PLATFORM, "the platform actor %d holds %zu bytes and not %d", actor, record.size, PLATFORM);
+    return (Platform){.rise = be_float(record, 0x40), .slide = be_float(record, 0x44), .angle = be_float(record, 0x48),
+                      .seconds = be_float(record, 0x4C) / TICKS,
+                      .rest = {be_float(record, 0x60) / TICKS, be_float(record, 0x64) / TICKS}};
+}
 
 const ObjectModel *cart_model(Cart *cart, int object)
 {

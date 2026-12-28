@@ -1,5 +1,7 @@
 /* The level files of one Turok 2 arena. The scenery and the props of an archive stand in the arena. A door with floor on both sides stands
  * open and is left out, and one at the end of the walked mesh is shut. Animals, pickups and the player are not drawn. */
+#include <math.h>
+
 #include "core/number.h"
 #include "games/turok2/turok2.h"
 
@@ -21,8 +23,7 @@ static void check_rows(const Archive *archive, Cart *cart, const char *id)
     NEED((double)fitting >= FITTING * (double)drawing, "%s: only %zu of %zu scenery rows fill their bounds", id, fitting, drawing);
 }
 
-/* The object where it stands, with the batches that can be drawn. */
-static PlacedObject placed_of(Cart *cart, const Thing *thing)
+PlacedObject placed_of(Cart *cart, const Thing *thing)
 {
     PlacedObject out = {.object = thing->object, .variation = cart_variation(cart, thing->actor), .matrix = matrix_of(thing)};
     const Batches *batches = &cart_model(cart, thing->object)->batches;
@@ -55,16 +56,17 @@ static PlacedObjects stand(const Archive *archive, Cart *cart, const Triangles *
 
 static Json *place(const Thing *thing) { return rounded_vec(level_metres(thing->at, TUROK2_METRES)); }
 
-static Json *level_document(const ArenaRow *row, const char *base, const Archive *archive, const Cart *cart, Json *surfaces)
+static Json *level_document(const ArenaRow *row, const char *base, const Archive *archive, const Starts *entries)
 {
     Json *starts = json_list(), *instances = json_list(), *pickups = json_list();
+    for (size_t i = 0; i < entries->count; i++) {
+        const Start *start = &entries->items[i];
+        json_push(starts, JSON_NEW({"source", json_int(start->row)}, {"position", rounded_vec(level_metres(start->at, TUROK2_METRES))},
+                                   {"yaw", json_float(rounded(-start->yaw, 5) + 0.0)}));
+    }
     for (size_t i = 0; i < archive->instances.count; i++) {
         const Thing *thing = &archive->instances.items[i];
         const double *scale = thing->scale.v;
-        if (cart_actor(cart, thing->actor) == ACTOR_PLAYER) {
-            json_push(starts, JSON_NEW({"source", json_int((int64_t)i)}, {"position", place(thing)},
-                                       {"yaw", json_float(level_heading(thing->yaw))}));
-        }
         Json *size = json_floats((double[]){rounded(scale[0], 5), rounded(scale[1], 5), rounded(scale[2], 5)}, 3);
         json_push(instances, JSON_NEW({"object", json_int(thing->object)}, {"actor", json_int(thing->actor)},
                                       {"position", place(thing)}, {"scale", size}));
@@ -76,7 +78,7 @@ static Json *level_document(const ArenaRow *row, const char *base, const Archive
     }
     return JSON_NEW({"schema", json_text("motech.level/1")}, {"name", json_text(row->id)},
                     {"geometry", json_text(text("%s/level.glb", base))}, {"collision", json_text(text("%s/collision.bin", base))},
-                    {"surfaces", surfaces}, {"starts", starts}, {"instances", instances}, {"pickups", pickups});
+                    {"starts", starts}, {"instances", instances}, {"pickups", pickups});
 }
 
 static bool looks_up(const Archive *archive, const int corner[static 3])
@@ -123,22 +125,50 @@ static void move_corners(Archive *archive, const ArenaRow *row)
     }
 }
 
+/* A texture of the matches holds one picture for each set, and its actor would run through them all. The water has pictures that move and
+ * stands in no object with such a texture. */
+static void choose_set(PlacedObjects *placed, const LevelPictures *pictures, int set)
+{
+    for (size_t i = 0; i < placed->count; i++) {
+        PlacedObject *item = &placed->items[i];
+        for (size_t b = 0; b < item->batches.count; b++) {
+            const LevelPicture *picture = level_picture(pictures, &item->batches.items[b]);
+            if (picture && picture->count == SETS) {
+                item->variation = set;
+            }
+        }
+    }
+}
+
+/* The players that stand in a story level. */
+static Starts own_starts(const Archive *archive, const Cart *cart)
+{
+    Starts out = {0};
+    for (size_t i = 0; i < archive->instances.count; i++) {
+        const Thing *thing = &archive->instances.items[i];
+        if (cart_actor(cart, thing->actor) == ACTOR_PLAYER) {
+            PUSH(&out, (Start){(int)i, thing->at, thing->yaw * M_PI / 32767});
+        }
+    }
+    return out;
+}
+
 void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arenas)
 {
     Archive archive = turok2_archive(pack->source, row->archive);
     NEED(!strcmp(archive.name, row->name), "level %zu is named %s and not %s", row->archive, archive.name, row->name);
     check_rows(&archive, cart, row->id);
     move_corners(&archive, row);
-    Things players = {0};
-    for (size_t i = 0; i < archive.instances.count; i++) {
-        if (cart_actor(cart, archive.instances.items[i].actor) == ACTOR_PLAYER) {
-            PUSH(&players, archive.instances.items[i]);
-        }
-    }
+    Starts starts = row->scene ? turok2_starts(pack->source, row->scene, row->archive) : own_starts(&archive, cart);
     Json *surfaces, *sources = json_list(), *own = json_list();
-    Triangles solid = ground_walked(&archive, &players, &surfaces);
+    Triangles solid = ground_walked(&archive, &starts, &surfaces);
     PlacedObjects placed = stand(&archive, cart, &solid);
     ground_add_walls(&solid, &placed, &cart->pictures);
+    const char *base = text("levels/%s/%s", pack->id, row->id), *path = text("%s/level.json", base);
+    Json *lifts = lifts_add(pack, cart, base, &archive, &placed, &solid);
+    if (row->scene) {
+        choose_set(&placed, &cart->pictures, row->set);
+    }
     Ints objects = {0};
     for (size_t i = 0; i < placed.count; i++) {
         PUSH(&objects, placed.items[i].object);
@@ -146,14 +176,20 @@ void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arena
     ints_unique(&objects);
     json_push(own, archive.source);
     json_push(own, cart->actor_source);
+    if (starts.source) {
+        json_push(own, starts.source);
+    }
     json_push(sources, archive.source);
     json_push(sources, cart->actor_source);
     for (size_t i = 0; i < objects.count; i++) {
         json_push(sources, cart_model(cart, objects.items[i])->source);
     }
-    const char *base = text("levels/%s/%s", pack->id, row->id), *path = text("%s/level.json", base);
+    Json *document = level_document(row, base, &archive, &starts);
+    json_set(document, "surfaces", surfaces);
+    json_set(document, "lifts", lifts);
+    json_set(document, "ladders", ground_ladders(&solid));
     pack_add(pack, text("%s/level.glb", base), level_glb(&placed, &cart->pictures), sources);
     pack_add(pack, text("%s/collision.bin", base), collision_write_triangles(&solid), sources);
-    pack_add(pack, path, json_write(level_document(row, base, &archive, cart, surfaces), false), own);
+    pack_add(pack, path, json_write(document, false), own);
     PUSH(arenas, (Arena){.id = row->id, .title = row->title, .level = path});
 }

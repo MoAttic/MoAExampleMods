@@ -8,7 +8,9 @@
 #include "core/skin.h"
 
 extern const Layout TUROK2;
-static const double TUROK2_METRES = 0.02; /* of a source unit */
+/* Metres of a source unit. Every start of the game names a body with the radius 40.96 and the step 30.72, which are those of a Rage Wars
+ * fighter, and the levels of the matches and of the story hold one size. So a unit is that of Rage Wars. */
+static const double TUROK2_METRES = 0.02;
 
 /* A corner of the walked mesh that stands elsewhere in the arena than in the cartridge, by its number and a move in metres. */
 typedef struct {
@@ -16,10 +18,16 @@ typedef struct {
     Vec by;
 } CornerMove;
 
+/* The sets of textures of the matches, in the order of the menu and of the pictures. The last two, paintball and Mr. Happy, are jokes that
+ * no arena here shows. */
+enum { SET_CASTLE, SET_STEEL_MILL, SET_OAK_FORT, SET_CATACOMBS, SET_JAILHOUSE, SET_BIG_CITY, SET_RED_DRAGON, SETS = 9 };
+
 /* One arena. Nothing else in this folder knows a level. */
 typedef struct {
     const char *id, *title;
     size_t archive;
+    int scene;        /* the number of its starts in the warp table, or 0 for a story level, which starts at its own player */
+    int set;          /* the picture that each texture with one for every set shows. A story level has no such texture */
     const char *name; /* that the archive gives itself */
     const CornerMove *moves;
     size_t move_count;
@@ -67,7 +75,32 @@ typedef struct {
 
 [[nodiscard]] Archive turok2_archive(const Source *source, size_t number);
 
-enum { ACTOR_DOOR = 6, ACTOR_PROP = 10, ACTOR_PLAYER = 11, OPEN_EDGE = 0xFFFF };
+enum { ACTOR_PLATFORM = 2, ACTOR_DOOR = 6, ACTOR_PROP = 10, ACTOR_PLAYER = 11, OPEN_EDGE = 0xFFFF };
+enum { WALKED_WET = 1, WALKED_LADDER = 16 }; /* flags of a walked triangle */
+/* The surfaces that each arena has. One for each layer of water or lava follows. */
+enum { SURFACE_GROUND, SURFACE_CLIMB, SURFACES };
+
+/* A place where a fighter enters a scene. */
+typedef struct {
+    int row; /* its number in the warp table, or of the instance in a story level */
+    Vec at;
+    double yaw; /* radians, as an instance turns */
+} Start;
+
+typedef struct {
+    Start *items;
+    size_t count, room;
+    Json *source; /* of the table, or NULL for a story level */
+} Starts;
+
+/* The starts of a scene of the warp table. All of them must lie in one level. */
+[[nodiscard]] Starts turok2_starts(const Source *source, int scene, size_t level);
+
+/* How a platform moves, in source units and seconds. */
+typedef struct {
+    double rise, slide, angle; /* the slide goes along the sine and the cosine of the angle in x and z */
+    double seconds, rest[2];   /* of one way, before it leaves and before it returns */
+} Platform;
 
 /* The banks that the levels of one pack share. Each object is read once. */
 typedef struct {
@@ -83,19 +116,27 @@ typedef struct {
 [[nodiscard]] Cart cart_open(Pack *pack);
 /* The type of an actor. */
 [[nodiscard]] uint32_t cart_actor(const Cart *cart, int actor);
+[[nodiscard]] Platform cart_platform(const Cart *cart, int actor);
 /* The picture that an actor shows of each texture, or RUNS_THROUGH. */
 [[nodiscard]] int cart_variation(const Cart *cart, int actor);
 /* The first variant of an object as it stands in the start of its first clip. An object may draw nothing. */
 [[nodiscard]] const ObjectModel *cart_model(Cart *cart, int object);
 
-/* The walked mesh in reach of the starts in metres, and its surfaces. Surface 0 is dry, the others one for each water height. */
-[[nodiscard]] Triangles ground_walked(const Archive *archive, const Things *starts, Json **surfaces);
-/* Adds the drawn walls. A face with holes in its picture lets a shot through and stays out. */
+/* The walked mesh in metres and its surfaces: all of it, or for a story level what is in reach of the starts. */
+[[nodiscard]] Triangles ground_walked(const Archive *archive, const Starts *starts, Json **surfaces);
+/* Adds the drawn walls and ceilings. A face with holes in its picture lets a shot through and stays out. */
 void ground_add_walls(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures);
+/* The ladders that a bot can take, as ladder_rows of the core finds them, and those that lean too. */
+[[nodiscard]] Json *ground_ladders(const Triangles *solid);
+/* The rows of the platforms that stop beside a floor at both ends, and each as a node of its own among the placed objects. Any other one
+ * stands still where it rests, drawn and solid. */
+[[nodiscard]] Json *lifts_add(Pack *pack, Cart *cart, const char *base, const Archive *archive, PlacedObjects *placed, Triangles *solid);
 /* Whether the walked mesh goes on behind a door, seen from both of its sides. */
 [[nodiscard]] bool ground_leads_on(const PlacedObject *door, const Triangles *floors);
 
 void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arenas);
+/* An object where it stands, with the batches that can be drawn. */
+[[nodiscard]] PlacedObject placed_of(Cart *cart, const Thing *thing);
 
 /* One fighter of the select screen. */
 typedef struct {
