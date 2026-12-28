@@ -83,16 +83,22 @@ void turok3_add_arena(Pack *pack, Arenas *arenas);
 /* A fighter of the matches, in the order of the table that the cartridge holds. */
 typedef struct {
     const char *id, *title; /* the title is the name in the table */
+    const struct Build *build;
     const Masses *masses;
     const Preview *preview;
 } FighterRow;
 enum { FIGHTER_COUNT = 17 };
 extern const FighterRow TUROK3_FIGHTERS[FIGHTER_COUNT];
 
-/* The actor that a row of the table names, for an image in big endian order. The row has to name the fighter of that place. */
-[[nodiscard]] int turok3_fighter_actor(Bytes image, size_t row);
-/* The body of the model bank that an actor wears. A fighter wears one for all four teams. */
-[[nodiscard]] int turok3_fighter_body(const Actors *actors, int number);
+typedef struct {
+    unsigned actor, model;
+} FighterIds;
+/* The ids that a row of the table names, for an image in big endian order. The row has to name the fighter of that place. */
+[[nodiscard]] FighterIds turok3_fighter_ids(Bytes image, size_t row);
+/* The number of the record of the fighter with an actor id. The two are not always the same. */
+[[nodiscard]] int turok3_fighter_actor(const Actors *actors, unsigned id);
+/* The body of its model that an actor wears. A fighter wears one for all four teams. */
+[[nodiscard]] unsigned turok3_fighter_body(const Actors *actors, int number);
 /* Adds the files of all fighters and answers their FIGHTER_COUNT entries. */
 [[nodiscard]] Fighter *turok3_characters(Pack *pack);
 

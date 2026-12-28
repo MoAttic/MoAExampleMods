@@ -1,8 +1,8 @@
-/* The 17 fighters of a match of the third game: the bodies 0 to 16 of object 7 of the model bank.
+/* The 17 fighters of a match of the third game: 16 bodies of the one model of all humans, and the Raptor with a model of its own.
  *
- * The cartridge lists its fighters in a table of its program. A row names the fighter and its actor, and the record of the actor names the
- * body, once for each of four teams. All bodies hang on one skeleton and share one set of clips. The bodies 17 to 30 are the weapons that
- * a fighter holds.
+ * The cartridge lists its fighters in a table of its program. A row names the fighter, the id of its actor and the id of its model. The
+ * record of the actor holds its id, its body for each of four teams, its skin and the size that the model is drawn at. A list beside the
+ * model bank holds the id of each model. The bodies 17 to 30 of the human model are the weapons that a fighter holds.
  *
  * The geometry holds two sets for each body: the mesh, then its batches. A mesh is a vertex block in plain rows and, as its fifth part, one
  * node row of 112 bytes for each node, with the parent in byte 100. */
@@ -10,111 +10,224 @@
 #include "games/turok3/turok3.h"
 
 enum {
-    OBJECT = 7,
-    JOINTS = 17,
-    TABLE = 0x100150,         /* of the rows, in the image */
-    ROW = 28,                 /* bytes: the number of the row from 1, two masks, the name, the talent, the actor and a text */
+    TABLE = 0x100150, /* of the rows, in the image */
+    ROW = 28,         /* bytes: the number of the row from 1, two masks of weapons, the name, the actor of the story, the actor of a
+                         match and the model */
     ROW_NAME = 12,
     ROW_ACTOR = 20,
+    ROW_MODEL = 24,
     PROGRAM = 0x80000400 - 0x1000, /* what a pointer of the program adds to the place in the image */
-    BODY = 0x12,              /* the byte of an actor that names its body for the first team */
+    MODELS_START = 0x017041DC,     /* the ids of the models, one packed table */
+    MODELS_END = 0x0170486C,
+    ACTOR_ID = 0x10,
+    ACTOR_BODY = 0x12, /* for the first team */
+    ACTOR_SIZE = 0x100,
     TEAMS = 4,
+    HUMAN_JOINTS = 17,
+    HUMAN_BODIES = 17,
+    RAPTOR_JOINTS = 26,
 };
 
-static const char *const NAMES[JOINTS] = {
+/* A model of size 1.5 has 64 units in a metre. */
+static const double UNITS_AT_ONE = 96;
+
+static const char *const HUMAN_NAMES[HUMAN_JOINTS] = {
     "pelvis",    "thigh_r", "shin_r",     "foot_r",      "thigh_l",   "shin_l", "foot_l", "chest", "clavicle_r", "upper_arm_r",
     "forearm_r", "hand_r",  "clavicle_l", "upper_arm_l", "forearm_l", "hand_l", "head",
 };
+static const char *const RAPTOR_NAMES[RAPTOR_JOINTS] = {
+    "pelvis", "tail_a",      "tail_b",    "tail_c", "thigh_r",  "shin_r",   "foot_r",      "toe_r",     "thigh_l",
+    "shin_l", "foot_l",      "toe_l",     "chest",  "upper_arm_r", "forearm_r", "hand_r",  "claw_r_a",  "claw_r_b",
+    "upper_arm_l", "forearm_l", "hand_l", "claw_l_a", "claw_l_b", "neck",   "head",        "jaw",
+};
 
-/* Chosen by eye and by the path of the planted foot. None of the 19 was recognised as one of the other names. */
-static const ClipRow CLIPS[] = {{"portrait", 0}, {"idle_breath", 0}, {"run", 2}, {"strafe_left", 6}, {"strafe_right", 5},
-                                {"jump", 3},     {"pain", 10},       {"death", 11}};
+/* The clips by their numbers. The cartridge names each by an id that both models share: 1 idle, 20 treads water, 2010 runs, 2030 jumps,
+ * 2050 and 2060 step aside, 2210 swims, 2630 climbs, 4400 pain and 7000 death. */
+static const ClipRow HUMAN_CLIPS[] = {{"portrait", 0},     {"idle_breath", 0}, {"run", 2},       {"strafe_left", 6},
+                                      {"strafe_right", 5}, {"jump", 3},        {"climb", 9},     {"swim_idle", 1},
+                                      {"swim_forward", 7}, {"pain", 10},       {"death", 11}};
+static const ClipRow RAPTOR_CLIPS[] = {{"portrait", 0},     {"idle_breath", 0},  {"run", 2},  {"jump", 4},
+                                       {"swim_idle", 1},    {"swim_forward", 6}, {"pain", 9}, {"death", 10}};
 
-/* A light and a heavy build. */
 static const Masses LIGHT = {.pelvis = 10, .chest = 18, .head = 4.5, .upper_arm = 1.8, .forearm = 1.2, .hand = 0.5,
                              .thigh = 7.5, .shin = 3.5, .foot = 1};
 static const Masses HEAVY = {.pelvis = 12, .chest = 24, .head = 5, .upper_arm = 2.5, .forearm = 1.5, .hand = 0.6,
                              .thigh = 9, .shin = 4, .foot = 1.2};
+static const Masses BEAST = {.pelvis = 24, .chest = 20, .head = 5, .upper_arm = 1.2, .forearm = 0.8, .hand = 0.4,
+                             .thigh = 8, .shin = 4, .foot = 1.5};
 
-const FighterRow TUROK3_FIGHTERS[FIGHTER_COUNT] = {
-    {"danielle", "Danielle", &LIGHT, nullptr},       {"joseph", "Joseph", &LIGHT, nullptr},
-    {"joshua", "Joshua", &HEAVY, nullptr},           {"adon", "Adon", &LIGHT, nullptr},
-    {"spawn", "Spawn", &HEAVY, nullptr},             {"spawn_grunt", "Spawn Grunt", &HEAVY, nullptr},
-    {"guard", "Guard", &HEAVY, nullptr},             {"warrior", "Warrior", &HEAVY, nullptr},
-    {"ancient", "Ancient", &HEAVY, nullptr},         {"scientist", "Scientist", &HEAVY, nullptr},
-    {"legionnaire", "Legionnaire", &HEAVY, nullptr}, {"magmite", "Magmite", &HEAVY, nullptr},
-    {"lost_one", "Lost One", &HEAVY, nullptr},       {"infestoid", "Infestoid", &HEAVY, nullptr},
-    {"slave", "Slave", &HEAVY, nullptr},             {"swat", "SWAT", &HEAVY, nullptr},
-    {"raptor", "Raptor", &HEAVY, nullptr},
+/* A skeleton and what it can do. */
+struct Build {
+    const char *const *names;
+    size_t joints, chest; /* chest is the first joint of the upper body, and all from it on belong to that */
+    const ClipRow *clips;
+    size_t clip_count, bodies;
+    const char *stray, *twin, *shoulder;
+};
+static const struct Build HUMAN = {
+    HUMAN_NAMES, HUMAN_JOINTS, 7, HUMAN_CLIPS, COUNT(HUMAN_CLIPS), HUMAN_BODIES, "hand_r", "hand_l",
+    "l" /* the right ring covers its own shoulder and stays on the arm */
+};
+static const struct Build RAPTOR = {
+    RAPTOR_NAMES, RAPTOR_JOINTS, 12, RAPTOR_CLIPS, COUNT(RAPTOR_CLIPS), 1, nullptr, nullptr, nullptr,
 };
 
-int turok3_fighter_actor(Bytes image, size_t row)
+/* The bay of character select, where its own crop hides a face: behind the plates of Spawn, behind the claw of the Legionnaire and behind
+ * the snout of the Raptor. */
+static const Preview SPAWN_VIEW = {.zoom = 1.3}, LEGIONNAIRE_VIEW = {.yaw = 30, .zoom = 0.9}, RAPTOR_VIEW = {.yaw = -25, .zoom = 0.75};
+
+const FighterRow TUROK3_FIGHTERS[FIGHTER_COUNT] = {
+    {"danielle", "Danielle", &HUMAN, &LIGHT, nullptr},       {"joseph", "Joseph", &HUMAN, &LIGHT, nullptr},
+    {"joshua", "Joshua", &HUMAN, &HEAVY, nullptr},           {"adon", "Adon", &HUMAN, &LIGHT, nullptr},
+    {"spawn", "Spawn", &HUMAN, &HEAVY, &SPAWN_VIEW},         {"spawn_grunt", "Spawn Grunt", &HUMAN, &HEAVY, nullptr},
+    {"guard", "Guard", &HUMAN, &HEAVY, nullptr},             {"warrior", "Warrior", &HUMAN, &HEAVY, nullptr},
+    {"ancient", "Ancient", &HUMAN, &HEAVY, nullptr},         {"scientist", "Scientist", &HUMAN, &HEAVY, nullptr},
+    {"legionnaire", "Legionnaire", &HUMAN, &HEAVY, &LEGIONNAIRE_VIEW},
+    {"magmite", "Magmite", &HUMAN, &HEAVY, nullptr},
+    {"lost_one", "Lost One", &HUMAN, &HEAVY, nullptr},       {"infestoid", "Infestoid", &HUMAN, &HEAVY, nullptr},
+    {"slave", "Slave", &HUMAN, &HEAVY, nullptr},             {"swat", "SWAT", &HUMAN, &HEAVY, nullptr},
+    {"raptor", "Raptor", &RAPTOR, &BEAST, &RAPTOR_VIEW},
+};
+
+FighterIds turok3_fighter_ids(Bytes image, size_t row)
 {
     NEED(row < FIGHTER_COUNT, "there is no fighter %zu", row);
     const char *title = TUROK3_FIGHTERS[row].title;
     size_t at = TABLE + row * ROW, name = (size_t)be32(image, at + ROW_NAME) - PROGRAM, size = strlen(title) + 1;
     Bytes listed = cut(image, name, name + size), known = {(const uint8_t *)title, size};
     NEED(be32(image, at) == row + 1 && same_bytes(listed, known), "row %zu of the fighters is not %s", row, title);
-    return (int)be32(image, at + ROW_ACTOR);
+    return (FighterIds){be32(image, at + ROW_ACTOR), be32(image, at + ROW_MODEL)};
 }
 
-int turok3_fighter_body(const Actors *actors, int number)
+int turok3_fighter_actor(const Actors *actors, unsigned id)
 {
-    Bytes record = member(&actors->records, (size_t)number);
-    unsigned body = u8(record, BODY);
-    NEED(be32(record, 0) == ACTOR_PLAYER, "actor %d is no fighter", number);
-    for (size_t team = 1; team < TEAMS; team++) {
-        NEED(u8(record, BODY + team) == body, "actor %d has another body for team %zu", number, team);
+    int out = -1;
+    for (size_t i = 0; i < actors->records.count; i++) {
+        Bytes record = actors->records.items[i];
+        if (be32(record, 0) == ACTOR_PLAYER && be16(record, ACTOR_ID) == id) {
+            NEED(out < 0, "two fighters have the actor id %u", id);
+            out = (int)i;
+        }
     }
-    NEED(body < FIGHTER_COUNT, "actor %d names the body %u, which is a weapon", number, body);
-    return (int)body;
-}
-
-/* What all fighters share. */
-typedef struct {
-    const Source *source;
-    Spans pictures;
-    BytesList geometry;
-    Bytes moves;
-    Json *rows; /* the byte ranges */
-} Cast;
-
-static Cast cast_read(const Source *source, const Actors *actors)
-{
-    Spans objects = layout_bank(&TUROK3, source, "objects");
-    Span span = span_at(&objects, OBJECT, "object");
-    BytesList parts = members(cut(source->data, span.start, span.end));
-    Cast out = {.source = source, .pictures = layout_bank(&TUROK3, source, "pictures"), .geometry = members(member(&parts, 1)),
-                .moves = member(&parts, 2), .rows = json_list()};
-    json_push(out.rows, SOURCE_SPAN(source, span.start, span.end, {"slot", (int64_t)layout_slot(&TUROK3, "objects")},
-                                    {"index", OBJECT}));
-    json_push(out.rows, source_span_of(source, TABLE, TABLE + FIGHTER_COUNT * ROW, nullptr, 0));
-    json_push(out.rows, actors->source);
+    NEED(out >= 0, "no fighter has the actor id %u", id);
     return out;
 }
 
-static Fighter write_fighter(Pack *pack, const Cast *cast, const FighterRow *row, size_t body)
+unsigned turok3_fighter_body(const Actors *actors, int number)
 {
-    BytesList mesh = members(member(&cast->geometry, 2 * body)), commands = members(member(&cast->geometry, 2 * body + 1));
+    Bytes record = member(&actors->records, (size_t)number);
+    unsigned body = u8(record, ACTOR_BODY);
+    for (size_t team = 1; team < TEAMS; team++) {
+        NEED(u8(record, ACTOR_BODY + team) == body, "actor %d has another body for team %zu", number, team);
+    }
+    return body;
+}
+
+/* The place of a model in the bank, from its id. */
+static size_t model_place(const BytesList *ids, unsigned id)
+{
+    size_t found = 0, out = 0;
+    for (size_t i = 0; i < ids->count; i++) {
+        if (be16(ids->items[i], 0) == id) {
+            out = i;
+            found++;
+        }
+    }
+    NEED(found == 1, "%zu models have the id %u", found, id);
+    return out;
+}
+
+/* What the fighters share. */
+typedef struct {
+    Pack *pack;
+    Spans objects, pictures;
+    Actors actors;
+    BytesList models;
+} Cast;
+
+/* The textures of the batches in the skin that the actor asks for. */
+static FigureTexture *skin_textures(const Cast *cast, const Batches *batches, size_t skin, size_t *count, Json *rows)
+{
+    const Source *source = cast->pack->source;
+    Ints used = {0};
+    for (size_t i = 0; i < batches->count; i++) {
+        if (batches->items[i].skin.texture != NO_TEXTURE) {
+            PUSH(&used, batches->items[i].skin.texture);
+        }
+    }
+    ints_unique(&used);
+    FigureTexture *out = mem(used.count, sizeof *out);
+    for (size_t i = 0; i < used.count; i++) {
+        Span at = span_at(&cast->pictures, (size_t)used.items[i], "texture");
+        Texture all = n64_paired_texture(cut(source->data, at.start, at.end), nullptr);
+        NEED(skin < all.count, "texture %d has %zu skins and none of the number %zu", used.items[i], all.count, skin);
+        out[i] = (FigureTexture){used.items[i], {all.width, all.height, all.frames + skin, 1, all.ticks}};
+        json_push(rows, SOURCE_SPAN(source, at.start, at.end, {"slot", (int64_t)layout_slot(&TUROK3, "pictures")},
+                                    {"index", used.items[i]}));
+    }
+    *count = used.count;
+    return out;
+}
+
+/* Starts each clip over the place where the figure idles and takes the straight walk along the ground out of it, since the game moves the
+ * fighter itself. The ladder clip hangs above the ground, so it comes down to the height of the idle too. Sway stays. */
+static void stand_in_place(FigureClip *clips, size_t count)
+{
+    Vec idle = clips[1].frames.items[0][0].at;
+    for (size_t c = 0; c < count; c++) {
+        const Poses *frames = &clips[c].frames;
+        Vec first = frames->items[0][0].at, last = frames->items[frames->count - 1][0].at;
+        double drop = strcmp(clips[c].name, "climb") ? 0 : first.v[2] - idle.v[2];
+        for (size_t i = 0; i < frames->count; i++) {
+            double part = frames->count > 1 ? (double)i / (double)(frames->count - 1) : 0;
+            double *at = frames->items[i][0].at.v;
+            for (int k = 0; k < 2; k++) {
+                at[k] -= first.v[k] - idle.v[k] + (last.v[k] - first.v[k]) * part;
+            }
+            at[2] -= drop;
+        }
+    }
+}
+
+static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds ids)
+{
+    const Source *source = cast->pack->source;
+    const struct Build *build = row->build;
+    int number = turok3_fighter_actor(&cast->actors, ids.actor), skin = actor_variation(&cast->actors, number);
+    unsigned body = turok3_fighter_body(&cast->actors, number);
+    double size = be_float(member(&cast->actors.records, (size_t)number), ACTOR_SIZE);
+    NEED(body < build->bodies, "%s wears the body %u, which is no body of a fighter", row->id, body);
+    NEED(size > 0 && skin >= 0, "%s has the size %g and the skin %d", row->id, size, skin);
+    size_t place = model_place(&cast->models, ids.model);
+    Span span = span_at(&cast->objects, place, "object");
+    BytesList parts = members(cut(source->data, span.start, span.end)), geometry = members(member(&parts, 1));
+    BytesList mesh = members(member(&geometry, 2 * body)), commands = members(member(&geometry, 2 * body + 1));
     N64Vertices block = n64_vertices(plain(member(&mesh, 0)), TUROK3.planes);
     Bytes nodes = plain(member(&mesh, 4));
     size_t stride = be32(nodes, 0);
-    NEED(be32(nodes, 4) == JOINTS, "%s has %u joints and not %d", row->id, be32(nodes, 4), JOINTS);
-    int parents[JOINTS];
-    for (size_t i = 0; i < JOINTS; i++) {
+    NEED(be32(nodes, 4) == build->joints, "%s has %u joints and not %zu", row->id, be32(nodes, 4), build->joints);
+    int *parents = mem(build->joints, sizeof *parents);
+    for (size_t i = 0; i < build->joints; i++) {
         unsigned parent = u8(nodes, 8 + i * stride + 100);
         parents[i] = parent == 0xFF ? -1 : (int)parent;
     }
-    Json *rows = json_copy(cast->rows);
-    Figure figure = {.id = row->id, .title = row->title, .metres = 1 / 64.0, .joints = NAMES, .parents = parents,
-                     .joint_count = JOINTS, .batches = n64_batches(&block, &commands, TUROK3.flag_word, TUROK3.colour_word, nullptr),
-                     .clips = later_clips(cast->moves, CLIPS, COUNT(CLIPS)), .clip_count = COUNT(CLIPS), .hand = "hand_r",
-                     .head = "head", .chest = "chest", .upper = NAMES + 7, .upper_count = JOINTS - 7, .lower = NAMES + 1,
-                     .lower_count = 6, .stray = "hand_r", .twin = "hand_l",
-                     .shoulder = "l", /* the right ring covers its own shoulder and stays on the arm */
-                     .bodies = human_bodies(row->masses), .body_count = BODY_COUNT};
-    figure.textures = later_textures(cast->source, &cast->pictures, &figure.batches, &figure.texture_count, rows);
-    Fighter out = figure_write(pack, &figure, rows);
+    Json *rows = json_list();
+    json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", (int64_t)layout_slot(&TUROK3, "objects")},
+                                {"index", (int64_t)place}));
+    json_push(rows, source_span_of(source, TABLE, TABLE + FIGHTER_COUNT * ROW, nullptr, 0));
+    json_push(rows, source_span_of(source, MODELS_START, MODELS_END, nullptr, 0));
+    json_push(rows, cast->actors.source);
+    Figure figure = {.id = row->id, .title = row->title, .metres = size / UNITS_AT_ONE, .joints = build->names, .parents = parents,
+                     .joint_count = build->joints,
+                     .batches = n64_batches(&block, &commands, TUROK3.flag_word, TUROK3.colour_word, nullptr),
+                     .clips = later_clips(member(&parts, 2), build->clips, build->clip_count), .clip_count = build->clip_count,
+                     .hand = "hand_r", .head = "head", .chest = "chest", .upper = build->names + build->chest,
+                     .upper_count = build->joints - build->chest, .lower = build->names + 1, .lower_count = build->chest - 1,
+                     .stray = build->stray, .twin = build->twin, .shoulder = build->shoulder, .bodies = human_bodies(row->masses),
+                     .body_count = BODY_COUNT};
+    stand_in_place(figure.clips, figure.clip_count);
+    figure.textures = skin_textures(cast, &figure.batches, (size_t)skin, &figure.texture_count, rows);
+    Fighter out = figure_write(cast->pack, &figure, rows);
     out.preview = row->preview;
     return out;
 }
@@ -122,15 +235,13 @@ static Fighter write_fighter(Pack *pack, const Cast *cast, const FighterRow *row
 Fighter *turok3_characters(Pack *pack)
 {
     const Source *source = pack->source;
-    Actors actors = actors_read(source);
-    Cast cast = cast_read(source, &actors);
+    Cast cast = {.pack = pack, .objects = layout_bank(&TUROK3, source, "objects"), .actors = actors_read(source),
+                 .pictures = layout_bank(&TUROK3, source, "pictures"),
+                 .models = rows(cut(source->data, MODELS_START, MODELS_END), 2)};
+    NEED(cast.models.count == cast.objects.count, "%zu ids name %zu models", cast.models.count, cast.objects.count);
     Fighter *out = mem(FIGHTER_COUNT, sizeof *out);
-    bool taken[FIGHTER_COUNT] = {0};
     for (size_t i = 0; i < FIGHTER_COUNT; i++) {
-        int body = turok3_fighter_body(&actors, turok3_fighter_actor(source->data, i));
-        NEED(!taken[body], "two fighters share the body %d", body);
-        taken[body] = true;
-        out[i] = write_fighter(pack, &cast, &TUROK3_FIGHTERS[i], (size_t)body);
+        out[i] = write_fighter(&cast, &TUROK3_FIGHTERS[i], turok3_fighter_ids(source->data, i));
     }
     return out;
 }

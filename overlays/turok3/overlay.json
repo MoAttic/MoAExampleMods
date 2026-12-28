@@ -184,172 +184,172 @@
   },
   {
    "file": "anims/danielle.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/danielle/clips.bin",
    "base": {
     "path": "data/turok3/danielle/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/joseph.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/joseph/clips.bin",
    "base": {
     "path": "data/turok3/joseph/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/joshua.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/joshua/clips.bin",
    "base": {
     "path": "data/turok3/joshua/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/adon.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/adon/clips.bin",
    "base": {
     "path": "data/turok3/adon/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/spawn.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/spawn/clips.bin",
    "base": {
     "path": "data/turok3/spawn/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/spawn_grunt.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/spawn_grunt/clips.bin",
    "base": {
     "path": "data/turok3/spawn_grunt/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/guard.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/guard/clips.bin",
    "base": {
     "path": "data/turok3/guard/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/warrior.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/warrior/clips.bin",
    "base": {
     "path": "data/turok3/warrior/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/ancient.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/ancient/clips.bin",
    "base": {
     "path": "data/turok3/ancient/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/scientist.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/scientist/clips.bin",
    "base": {
     "path": "data/turok3/scientist/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/legionnaire.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/legionnaire/clips.bin",
    "base": {
     "path": "data/turok3/legionnaire/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/magmite.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/magmite/clips.bin",
    "base": {
     "path": "data/turok3/magmite/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/lost_one.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/lost_one/clips.bin",
    "base": {
     "path": "data/turok3/lost_one/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/infestoid.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/infestoid/clips.bin",
    "base": {
     "path": "data/turok3/infestoid/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/slave.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/slave/clips.bin",
    "base": {
     "path": "data/turok3/slave/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/swat.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "b9661714fc49dd300388150d56174b69ff1ee8bd0e2af407f22e2be946ba1898",
    "kind": "clip-patch",
    "to": "data/turok3/swat/clips.bin",
    "base": {
     "path": "data/turok3/swat/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "3951cadb2f4a26e1f4c6c2824165d5ad05a9858fe6c5da12281bf2edb7e31a5e"
    }
   },
   {
    "file": "anims/raptor.json",
-   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "sha256": "5c85a1ca039346fbf1769938b304ad46a15163405982206effa8b2b792b8f4aa",
    "kind": "clip-patch",
    "to": "data/turok3/raptor/clips.bin",
    "base": {
     "path": "data/turok3/raptor/clips.bin",
-    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+    "sha256": "d53f2233362017203aac996e0be019f0dddd06c25fc23e080905de4e7b9e40eb"
    }
   },
   {
