@@ -248,7 +248,8 @@ static bool deep_at(const Triangles *solid, const Layers *layers, Vec at, double
 }
 
 /* Nobody climbs while he swims. The cartridge lets a swimmer take a ladder that starts at the water, so each such ladder gets a ledge just
- * under the surface, on which he stands first. Its foot is the triangle with two low corners. */
+ * under the surface, on which he stands first, and goes on down to it, for the game feels for a ladder at the feet. The foot of a ladder is
+ * the triangle with two low corners. */
 static void add_ledges(Triangles *solid, const Layers *layers)
 {
     size_t count = solid->count;
@@ -262,8 +263,12 @@ static void add_ledges(Triangles *solid, const Layers *layers)
             if (fabs(a.v[1] - b.v[1]) > STEP || top - fmax(a.v[1], b.v[1]) < STEP || !deep_at(solid, layers, middle, &height)) {
                 continue;
             }
+            Vec foot_a = a, foot_b = b;
             a.v[1] = b.v[1] = height - WADES;
             Vec c = vec_add(b, out), d = vec_add(a, out);
+            PUSH(solid, (Triangle){.corner = {foot_a, a, b}, .surface = SURFACE_CLIMB});
+            PUSH(solid, (Triangle){.corner = {foot_a, b, foot_b}, .surface = SURFACE_CLIMB});
+            NEED(vec_dot(triangle_normal(solid->items[solid->count - 1].corner), out) > 0, "a ladder goes on down to its ledge turned away");
             PUSH(solid, (Triangle){.corner = {a, d, b}});
             PUSH(solid, (Triangle){.corner = {b, d, c}});
             NEED(faces_up(solid->items[solid->count - 1].corner) && faces_up(solid->items[solid->count - 2].corner),

@@ -170,8 +170,13 @@ static void a_ladder_out_of_deep_water_gets_a_ledge(void)
     add_floor(&level, 0, 500, 0, 500, 600, DRY, 0);
     add_face(&level, 200, 0, 295, 600, 0, DRY, WALKED_WALL | WALKED_LADDER);
     Triangles solid = ground_walked(&level, &starts, 0, &surfaces);
-    CHECK(solid.count == 8);
-    for (size_t i = 6; i < solid.count; i++) {
+    CHECK(solid.count == 10 && count_of(&solid, SURFACE_CLIMB) == 4);
+    for (size_t i = 6; i < 8; i++) { /* the ladder goes on down to the ledge */
+        const Vec *corner = solid.items[i].corner;
+        double low = fmin(fmin(corner[0].v[1], corner[1].v[1]), corner[2].v[1]);
+        CHECK(solid.items[i].surface == SURFACE_CLIMB && fabs(low - 5.59) < 1e-9 && triangle_normal(corner).v[2] > 0);
+    }
+    for (size_t i = 8; i < solid.count; i++) {
         const Vec *corner = solid.items[i].corner;
         CHECK(triangle_normal(corner).v[1] > 0 && fabs(corner[0].v[1] - 5.59) < 1e-9 && solid.items[i].surface == SURFACE_GROUND);
     }

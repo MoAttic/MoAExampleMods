@@ -3,27 +3,27 @@
  "level": "turok2:adia",
  "scene": {
   "suns": [
-   {"name": "key", "color": [1.0, 0.94, 0.82], "intensity": 1.113, "direction": [0.4993, -0.77891, -0.37947], "angle": 0.8}
+   {"name": "key", "color": [1.0, 0.94, 0.82], "intensity": 0.784, "direction": [0.4993, -0.77891, -0.37947], "angle": 0.8}
   ],
   "points": [],
   "spots": [
-   {"name": "lantern-1", "at": {"list": "instances", "number": 15, "move": [2.5, 1.7, -1.4]}, "color": [1.0, 0.74, 0.44], "intensity": 2.783, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
-   {"name": "lantern-2", "at": {"list": "instances", "number": 28, "move": [2.4, 2.7, -0.4]}, "color": [1.0, 0.74, 0.44], "intensity": 2.783, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
-   {"name": "lantern-3", "at": {"list": "instances", "number": 8, "move": [1.0, 3.1, 0.8]}, "color": [1.0, 0.74, 0.44], "intensity": 2.783, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
-   {"name": "lantern-4", "at": {"list": "instances", "number": 26, "move": [4.6, 3.2, 6.0]}, "color": [1.0, 0.74, 0.44], "intensity": 2.783, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
-   {"name": "lantern-5", "at": {"list": "instances", "number": 24, "move": [-2.6, 3.6, 10.6]}, "color": [1.0, 0.74, 0.44], "intensity": 2.783, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
-   {"name": "lantern-6", "at": {"list": "instances", "number": 7, "move": [2.2, 3.5, 9.4]}, "color": [1.0, 0.74, 0.44], "intensity": 2.783, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
-   {"name": "lantern-7", "at": {"list": "instances", "number": 5, "move": [1.4, 3.7, 1.1]}, "color": [1.0, 0.74, 0.44], "intensity": 2.783, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
-   {"name": "lantern-8", "at": {"list": "starts", "number": 0, "move": [20.8, 3.5, 1.0]}, "color": [1.0, 0.74, 0.44], "intensity": 2.783, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
-   {"name": "lantern-9", "at": {"list": "starts", "number": 0, "move": [2.8, 3.5, 1.0]}, "color": [1.0, 0.74, 0.44], "intensity": 2.783, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
-   {"name": "lantern-10", "at": {"list": "instances", "number": 11, "move": [12.2, 4.9, -7.4]}, "color": [1.0, 0.74, 0.44], "intensity": 2.783, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
-   {"name": "lantern-11", "at": {"list": "instances", "number": 25, "move": [-3.4, 4.9, -7.0]}, "color": [1.0, 0.74, 0.44], "intensity": 2.783, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80}
+   {"name": "lantern-1", "at": {"list": "instances", "number": 15, "move": [2.5, 1.7, -1.4]}, "color": [1.0, 0.74, 0.44], "intensity": 1.961, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
+   {"name": "lantern-2", "at": {"list": "instances", "number": 28, "move": [2.4, 2.7, -0.4]}, "color": [1.0, 0.74, 0.44], "intensity": 1.961, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
+   {"name": "lantern-3", "at": {"list": "instances", "number": 8, "move": [1.0, 3.1, 0.8]}, "color": [1.0, 0.74, 0.44], "intensity": 1.961, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
+   {"name": "lantern-4", "at": {"list": "instances", "number": 26, "move": [4.6, 3.2, 6.0]}, "color": [1.0, 0.74, 0.44], "intensity": 1.961, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
+   {"name": "lantern-5", "at": {"list": "instances", "number": 24, "move": [-2.6, 3.6, 10.6]}, "color": [1.0, 0.74, 0.44], "intensity": 1.961, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
+   {"name": "lantern-6", "at": {"list": "instances", "number": 7, "move": [2.2, 3.5, 9.4]}, "color": [1.0, 0.74, 0.44], "intensity": 1.961, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
+   {"name": "lantern-7", "at": {"list": "instances", "number": 5, "move": [1.4, 3.7, 1.1]}, "color": [1.0, 0.74, 0.44], "intensity": 1.961, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
+   {"name": "lantern-8", "at": {"list": "starts", "number": 0, "move": [20.8, 3.5, 1.0]}, "color": [1.0, 0.74, 0.44], "intensity": 1.961, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
+   {"name": "lantern-9", "at": {"list": "starts", "number": 0, "move": [2.8, 3.5, 1.0]}, "color": [1.0, 0.74, 0.44], "intensity": 1.961, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
+   {"name": "lantern-10", "at": {"list": "instances", "number": 11, "move": [12.2, 4.9, -7.4]}, "color": [1.0, 0.74, 0.44], "intensity": 1.961, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80},
+   {"name": "lantern-11", "at": {"list": "instances", "number": 25, "move": [-3.4, 4.9, -7.0]}, "color": [1.0, 0.74, 0.44], "intensity": 1.961, "radius": 0.3, "range": 18.0, "shadow": true, "live": false, "direction": [0.0, -1.0, 0.0], "inner": 30, "outer": 80}
   ],
   "glows": [],
-  "sky": {"color": [0.62, 0.76, 1.0], "intensity": 0.155, "reach": 14.0, "contact": 0.6},
-  "ground": {"color": [0.3, 0.26, 0.2], "intensity": 0.108},
-  "shadow_tint": {"color": [0.3, 0.5, 1.0], "intensity": 0.037},
-  "rim": {"color": [1.0, 0.62, 0.3], "intensity": 0.186, "direction": [-0.59946, -0.3297, 0.72934]}
+  "sky": {"color": [0.62, 0.76, 1.0], "intensity": 0.109, "reach": 14.0, "contact": 0.6},
+  "ground": {"color": [0.3, 0.26, 0.2], "intensity": 0.076},
+  "shadow_tint": {"color": [0.3, 0.5, 1.0], "intensity": 0.026},
+  "rim": {"color": [1.0, 0.62, 0.3], "intensity": 0.131, "direction": [-0.59946, -0.3297, 0.72934]}
  },
  "baked": {"texels_per_metre": 2.0, "rays": 96, "bounces": 2},
  "look": {"style": "clean-directional", "floor": {"percentile": 10, "match": 1.15}, "ceiling": 0.9, "key_to_fill": {"least": 1.0, "most": 15}}
