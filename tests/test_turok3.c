@@ -1,6 +1,7 @@
 /* Turok 3: the size of its arenas, their liquids and the walls that its fighters climb. */
 #include <math.h>
 
+#include "core/assets.h"
 #include "core/seeds.h"
 #include "games/turok3/turok3.h"
 #include "test.h"
@@ -68,6 +69,21 @@ static void every_arena_has_a_name_and_a_level_of_its_own(void)
     CHECK(matches == 25);
 }
 
+static void every_arena_has_its_navmesh_its_light_and_its_tour(void)
+{
+    static const char *const forms[][2] = {{"nav", "/navmesh.bin"}, {"nav", "/seeds.json"}, {"lights", ".json"}, {"light", ".json"},
+                                           {"camera", ".json"}, {"audio", ".json"}};
+    for (size_t i = 0; i < ARENA_ROWS * COUNT(forms); i++) {
+        const char *const *form = forms[i % COUNT(forms)];
+        const char *path = text("overlays/turok3/%s/%s%s", form[0], TUROK3_ARENAS[i / COUNT(forms)].id, form[1]);
+        bool found = false;
+        for (size_t k = 0; k < assets()->count; k++) {
+            found = found || !strcmp(assets()->items[k].name, path);
+        }
+        CHECK(found);
+    }
+}
+
 static void only_floors_that_lie_in_a_pool_are_wet(void)
 {
     Triangles solid = {0};
@@ -124,6 +140,20 @@ static void a_liquid_ends_under_a_roof(void)
     Json *surfaces = two_surfaces();
     liquid_mark(&solid, &pools, &(Doubles){0}, 1, surfaces);
     CHECK(area_at(&solid, surfaces, 1.3) == 16 && surfaces->count == 3);
+}
+
+/* A bridge hangs into one end of a pool, and only the bed under it gets the lower height. */
+static void a_bridge_lowers_only_what_lies_under_it(void)
+{
+    Triangles solid = {0};
+    Pools pools = {0};
+    add_sheet(&solid, 0, 4, 0, 10, 0);
+    PUSH(&solid, (Triangle){{{{0, 2, 0}}, {{4, 2, 3}}, {{0, 2, 3}}}, SURFACE_GROUND});
+    PUSH(&solid, (Triangle){{{{0, 2, 0}}, {{4, 2, 0}}, {{4, 2, 3}}}, SURFACE_GROUND});
+    add_pool(&pools, 0, 4, 0, 10, 3, 0);
+    Json *surfaces = two_surfaces();
+    liquid_mark(&solid, &pools, &(Doubles){0}, 1, surfaces);
+    CHECK(fabs(area_at(&solid, surfaces, 1.3) - 12) < 1e-9 && fabs(area_at(&solid, surfaces, 3) - 28) < 1e-9);
 }
 
 /* Only a ramp of 45 degrees sinks, with each face that shares its top, so no gap opens. */
@@ -203,10 +233,12 @@ TestList turok3_tests(void)
     static const Test tests[] = {
         {"a_level_takes_the_size_of_its_fighter", a_level_takes_the_size_of_its_fighter},
         {"every_arena_has_a_name_and_a_level_of_its_own", every_arena_has_a_name_and_a_level_of_its_own},
+        {"every_arena_has_its_navmesh_its_light_and_its_tour", every_arena_has_its_navmesh_its_light_and_its_tour},
         {"only_floors_that_lie_in_a_pool_are_wet", only_floors_that_lie_in_a_pool_are_wet},
         {"a_liquid_stands_as_high_as_its_drawn_face", a_liquid_stands_as_high_as_its_drawn_face},
         {"a_bed_under_two_heights_is_cut", a_bed_under_two_heights_is_cut},
         {"a_liquid_ends_under_a_roof", a_liquid_ends_under_a_roof},
+        {"a_bridge_lowers_only_what_lies_under_it", a_bridge_lowers_only_what_lies_under_it},
         {"a_ramp_on_the_edge_becomes_a_floor", a_ramp_on_the_edge_becomes_a_floor},
         {"an_arena_without_a_pool_stays_as_it_is", an_arena_without_a_pool_stays_as_it_is},
         {"a_wall_with_a_ramp_behind_it_is_a_ladder", a_wall_with_a_ramp_behind_it_is_a_ladder},

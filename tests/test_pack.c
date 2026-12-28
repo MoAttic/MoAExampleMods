@@ -1,5 +1,4 @@
 /* The pack, its listing, the cue table and the overlays that the program holds. */
-#include <math.h>
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>

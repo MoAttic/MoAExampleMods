@@ -135,14 +135,62 @@ static Triangles cut_floor(const Triangle *floor, const Wet *wets, size_t count)
     return out;
 }
 
+/* Whether two triangles lie over each other at some place of the ground plan, by their boxes. */
+static bool may_overlap(const Triangle *a, const Triangle *b)
+{
+    for (int k = 0; k < 3; k += 2) {
+        double low[2] = {INFINITY, INFINITY}, high[2] = {-INFINITY, -INFINITY};
+        for (int c = 0; c < 6; c++) {
+            double at = (c < 3 ? a : b)->corner[c % 3].v[k];
+            low[c / 3] = fmin(low[c / 3], at);
+            high[c / 3] = fmax(high[c / 3], at);
+        }
+        if (high[0] <= low[1] + TOUCH || high[1] <= low[0] + TOUCH) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool is_roof(const Triangle *t)
+{
+    Vec normal = triangle_normal(t->corner);
+    return normal.v[1] < -STAND * vec_length(normal);
+}
+
+/* Cuts the pieces of a floor along the outline of each roof that hangs into the liquid over it. */
+static Triangles cut_under_roofs(Triangles pieces, const Triangles *solid, double height)
+{
+    for (size_t i = 0; i < solid->count; i++) {
+        const Triangle *roof = &solid->items[i];
+        const Vec *c = roof->corner;
+        if (!is_roof(roof) || fmin(fmin(c[0].v[1], c[1].v[1]), c[2].v[1]) > height) {
+            continue;
+        }
+        Triangles out = {0};
+        for (size_t k = 0; k < pieces.count; k++) {
+            const Triangle *piece = &pieces.items[k];
+            Triangles parts = {0};
+            PUSH(&parts, *piece);
+            for (int e = 0; e < 3 && may_overlap(piece, roof) && c[0].v[1] > piece->corner[0].v[1]; e++) {
+                Vec a = c[e], b = c[(e + 1) % 3];
+                parts = cut_along(&parts, (double[]){a.v[0], a.v[2]}, (double[]){b.v[0], b.v[2]});
+            }
+            for (size_t n = 0; n < parts.count; n++) {
+                PUSH(&out, parts.items[n]);
+            }
+        }
+        pieces = out;
+    }
+    return pieces;
+}
+
 /* A liquid in a tunnel fills it up to the roof. The height of its pool lies over the roof, where the bake would find a lake in the void. */
 static double under_roof(const Triangles *solid, Vec floor, double height)
 {
     for (size_t i = 0; i < solid->count; i++) {
-        const Vec *corner = solid->items[i].corner;
-        Vec normal = triangle_normal(corner);
         double roof;
-        if (normal.v[1] < -STAND * vec_length(normal) && triangle_over(corner, floor.v[0], floor.v[2], 1e-4, &roof) &&
+        if (is_roof(&solid->items[i]) && triangle_over(solid->items[i].corner, floor.v[0], floor.v[2], 1e-4, &roof) &&
             roof > floor.v[1] + COVER) {
             height = fmin(height, roof - UNDER);
         }
@@ -182,7 +230,12 @@ void liquid_mark(Triangles *solid, const Pools *pools, const Doubles *faces, dou
             PUSH(&out, *t);
             continue;
         }
-        Triangles pieces = cut_floor(t, wets, pools->count);
+        double highest = 0;
+        for (int k = 0; k < 3; k++) {
+            double height = over(wets, pools->count, t->corner[k])->height;
+            highest = k ? fmax(highest, height) : height;
+        }
+        Triangles pieces = cut_under_roofs(cut_floor(t, wets, pools->count), solid, highest);
         for (size_t k = 0; k < pieces.count; k++) {
             Triangle piece = pieces.items[k];
             Vec middle = vec_scaled(vec_add(vec_add(piece.corner[0], piece.corner[1]), piece.corner[2]), 1 / 3.0);

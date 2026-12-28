@@ -89,6 +89,14 @@ has more room over it than his 184.32 units.
 - **Teleporters** are not converted. Two arenas have a pair each.
 - **Music**: a match names no song, so each arena plays that of a level of the story.
 
+## The arenas of Turok 3
+
+The `turok3` pack holds the Silo of the story and all 25 levels that the cartridge made for its matches, the archives 100 to 124. The name
+of such a level starts with `DM-`, and that alone says which size it has. `TUROK3_ARENAS` lists them. A pool comes from the region planes of
+a level, and a ladder from the climb mark of its walls. Two things of the cartridge have no place in an arena of the game yet: a teleporter
+and a plate that throws a fighter. A spawn that only one of them leads back to is left out of the seeds, and both shafts of Jump For It have
+a lift instead.
+
 ## Rules for a converter
 
 - Take every byte range through `SOURCE_SPAN`, so the manifest shows where each file came from.
