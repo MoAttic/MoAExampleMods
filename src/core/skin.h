@@ -18,11 +18,11 @@ enum { CLIP_RATE = 30 };
 extern const char *const CLIP_NAMES[13];
 [[nodiscard]] bool clip_loops(const char *name);
 
-/* One bone of the ragdoll. The bone it hangs on is the nearest joint above it that is a bone too. */
+/* One bone of the ragdoll. The bone it hangs on is the nearest joint above it that is a bone too. The anatomy names the joint of
+ * a body between the two, and the game knows how far that one bends. */
 typedef struct {
-    const char *joint;
-    double mass, swing, twist, strength;
-    bool hinge;
+    const char *joint, *anatomy;
+    double mass, strength;
 } Body;
 
 typedef struct {
@@ -53,6 +53,9 @@ typedef struct {
     const Body *bodies;
     size_t body_count;
     const Place *rest;     /* the bind pose of the source. NULL takes the first frame of the idle clip */
+    const Place *stance;   /* the figure as it stands straight and faces the front, from which the reach of a joint counts. NULL for
+                            * a figure that stands so once no joint is turned */
+    bool faces_back;       /* such a figure faces the back once no joint is turned */
     bool fraction_uvs;     /* the source counts texture places in fractions of the picture and not in texels */
     const char *stray;     /* a joint whose pivot lies away from its limb, or NULL */
     const char *twin;      /* the joint of the other side that shows where the stray one belongs */

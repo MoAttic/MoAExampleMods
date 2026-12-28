@@ -62,7 +62,7 @@ int main(int argc, char **argv)
 {
     const TestList lists[] = {core_tests(), media_tests(), level_tests(), light_tests(), light_level_tests(), light_tiles_tests(), ragewars_tests(), disc_tests(),
                               pack_tests(), turok1_tests(), turok2_character_tests(), turok2_tests(), turok3_tests(),
-                              weapon_tests()};
+                              skin_tests(), weapon_tests()};
     bool weapon_only = argc == 3 && !strcmp(argv[1], "--suite") && !strcmp(argv[2], "weapon");
     if (argc != 1 && !weapon_only) {
         fprintf(stderr, "usage: %s [--suite weapon]\n", argv[0]);

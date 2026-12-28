@@ -27,20 +27,17 @@ const Body *human_bodies(const Masses *m)
 {
     Body *out = mem(BODY_COUNT, sizeof *out);
     size_t count = 0;
-    out[count++] = (Body){.joint = "pelvis", .mass = m->pelvis, .strength = 0.5};
-    out[count++] = (Body){.joint = "chest", .mass = m->chest, .swing = 0.6, .twist = 0.4, .strength = 0.8};
-    out[count++] = (Body){.joint = "head", .mass = m->head, .swing = 0.7, .twist = 0.4, .strength = 0.5};
+    out[count++] = (Body){.joint = "pelvis", .anatomy = "root", .mass = m->pelvis, .strength = 0.5};
+    out[count++] = (Body){.joint = "chest", .anatomy = "spine", .mass = m->chest, .strength = 0.8};
+    out[count++] = (Body){.joint = "head", .anatomy = "neck", .mass = m->head, .strength = 0.5};
     for (const char *side = "lr"; *side; side++) {
         const struct {
-            const char *name;
-            double mass, swing, twist;
-            bool hinge;
-        } rows[] = {{"upper_arm", m->upper_arm, 1.4, 0.8, false}, {"forearm", m->forearm, 0, 1.3, true},
-                    {"hand", m->hand, 0.6, 0.4, false},           {"thigh", m->thigh, 1.1, 0.4, false},
-                    {"shin", m->shin, 0, 1.3, true},              {"foot", m->foot, 0.5, 0.4, false}};
+            const char *name, *anatomy;
+            double mass;
+        } rows[] = {{"upper_arm", "shoulder", m->upper_arm}, {"forearm", "elbow", m->forearm}, {"hand", "wrist", m->hand},
+                    {"thigh", "hip", m->thigh},              {"shin", "knee", m->shin},        {"foot", "ankle", m->foot}};
         for (size_t i = 0; i < COUNT(rows); i++) {
-            out[count++] = (Body){text("%s_%c", rows[i].name, *side), rows[i].mass, rows[i].swing, rows[i].twist, 0.5,
-                                  rows[i].hinge};
+            out[count++] = (Body){text("%s_%c", rows[i].name, *side), rows[i].anatomy, rows[i].mass, 0.5};
         }
     }
     return out;
@@ -313,8 +310,8 @@ static Vec box_centre(const Cloud *cloud)
     return (Vec){{(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2}};
 }
 
-/* Joints and the five mounts. A mount has the axes of the model in the bind pose. */
-static Json *rig_file(const Figure *figure, const Part *parts, const Place *bind, const Place *rest)
+/* The joints as the figure stands straight, and the five mounts. A mount has the axes of the model in the bind pose. */
+static Json *rig_file(const Figure *figure, const Part *parts, const Place *bind, const Place *stance)
 {
     int hand = joint_index(figure->joints, figure->joint_count, figure->hand);
     int head = joint_index(figure->joints, figure->joint_count, figure->head);
@@ -333,7 +330,8 @@ static Json *rig_file(const Figure *figure, const Part *parts, const Place *bind
     Json *joints = json_list(), *tags = json_list();
     for (size_t i = 0; i < figure->joint_count; i++) {
         json_push(joints, JSON_NEW({"name", json_text(figure->joints[i])}, {"parent", json_int(figure->parents[i])},
-                                   {"position", json_floats(rest[i].at.v, 3)}, {"rotation", json_floats(rest[i].turn.v, 4)}));
+                                   {"position", json_floats(stance[i].at.v, 3)},
+                                   {"rotation", json_floats(stance[i].turn.v, 4)}));
     }
     for (size_t i = 0; i < COUNT(mounts); i++) {
         Quat back = quat_inverse(bind[mounts[i].joint].turn);
@@ -341,7 +339,7 @@ static Json *rig_file(const Figure *figure, const Part *parts, const Place *bind
         json_push(tags, JSON_NEW({"tag", json_text(mounts[i].tag)}, {"joint", json_text(figure->joints[mounts[i].joint])},
                                  {"position", json_floats(at.v, 3)}, {"rotation", json_floats(back.v, 4)}));
     }
-    return JSON_NEW({"schema", json_text("motech.rig/1")}, {"joints", joints}, {"tags", tags},
+    return JSON_NEW({"schema", json_text("motech.rig/2")}, {"joints", joints}, {"tags", tags},
                     {"upper", json_texts(figure->upper, figure->upper_count)},
                     {"lower", json_texts(figure->lower, figure->lower_count)});
 }
@@ -356,7 +354,7 @@ static int body_above(const Figure *figure, const Ints *listed, int joint)
     return above >= 0 ? ints_index(listed, above) : -1;
 }
 
-/* The bodies with their limits. The game gives each one a box around the skin that it carries, so no size stands here. A body
+/* The bodies with their anatomy. The game gives each one a box around the skin that it carries, so no size stands here. A body
  * with no vertex of its own and no body below it has no length, which the game refuses, so it is left out. */
 static Json *ragdoll_file(const Figure *figure, const Part *parts)
 {
@@ -379,11 +377,10 @@ static Json *ragdoll_file(const Figure *figure, const Part *parts)
         const Body *body = &figure->bodies[kept.items[i]];
         json_push(joints, JSON_NEW({"bone", json_text(body->joint)},
                                    {"parent", json_int(body_above(figure, &order, order.items[i]))},
-                                   {"kind", json_text(body->hinge ? "hinge" : "ball")}, {"mass", json_tidy(body->mass)},
-                                   {"swing", json_tidy(body->swing)}, {"twist_min", json_tidy(-body->twist)},
-                                   {"twist_max", json_tidy(body->twist)}, {"strength", json_tidy(body->strength)}));
+                                   {"anatomy", json_text(body->anatomy)}, {"mass", json_tidy(body->mass)},
+                                   {"strength", json_tidy(body->strength)}));
     }
-    return JSON_NEW({"schema", json_text("motech.ragdoll/2")}, {"joints", joints});
+    return JSON_NEW({"schema", json_text("motech.ragdoll/3")}, {"joints", joints});
 }
 
 static Bytes clips_file(const Figure *figure, const char *tracks, Json **listing, Texts *moves)
@@ -592,6 +589,17 @@ static void keep_shoulder(Figure *figure)
     }
 }
 
+/* The figure as it stands straight, in the space of the pack. The joints keep the way to their parent that they rest with. */
+static const Place *stance_of(const Figure *figure, const Place *rest)
+{
+    Place *out = mem(figure->joint_count, sizeof *out);
+    for (size_t i = 0; i < figure->joint_count; i++) {
+        Quat turn = figure->faces_back && figure->parents[i] < 0 ? (Quat){{0, 1, 0, 0}} : NO_TURN;
+        out[i] = figure->stance ? converted(figure->stance[i], figure->metres) : (Place){rest[i].at, turn};
+    }
+    return out;
+}
+
 Fighter figure_write(Pack *pack, Figure *figure, Json *sources)
 {
     if (figure->stray) {
@@ -621,7 +629,7 @@ Fighter figure_write(Pack *pack, Figure *figure, Json *sources)
     const char *tracks = text("%s/clips.bin", base);
     Bytes clips = clips_file(figure, tracks, &listing, &out.moves);
     pack_add(pack, out.model, model_file(pack, figure, parts, bind, rest), json_copy(sources));
-    pack_add(pack, text("%s/rig.json", base), json_write(rig_file(figure, parts, bind, rest), false), json_copy(sources));
+    pack_add(pack, text("%s/rig.json", base), json_write(rig_file(figure, parts, bind, stance_of(figure, rest)), false), json_copy(sources));
     pack_add(pack, text("%s/ragdoll.json", base), json_write(ragdoll_file(figure, parts), false), sources);
     pack_add(pack, tracks, clips, json_copy(sources));
     pack_add(pack, text("%s/clips.json", base), json_write(listing, false), json_copy(sources));

@@ -207,6 +207,7 @@ Figure gtasa_figure(const char *id, const char *title, const SkinnedMesh *parts,
     rest[0] = pose_at(bones, joints, rest, idle, 0)[0];
     const Place *under = pose_at(bones, joints, rest, idle, 0);
     out.rest = rest;
+    out.stance = rest; /* the source binds a figure that stands with its arms out */
     double lift = -figure_lowest(&out);
     rest[0].at.v[2] += lift;
     out.clips = mem(clip_count, sizeof *out.clips);

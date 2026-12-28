@@ -1,10 +1,9 @@
 {"type": "object", "additionalProperties": false, "required": ["schema", "joints"], "properties": {
- "schema": {"const": "motech.ragdoll/2"},
+ "schema": {"const": "motech.ragdoll/3"},
  "joints": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"type": "object", "additionalProperties": false,
-  "required": ["bone", "parent", "kind", "mass", "swing", "twist_min", "twist_max", "strength"],
+  "required": ["bone", "parent", "anatomy", "mass", "strength"],
   "properties": {
   "bone": {"$ref": "id"}, "parent": {"type": "integer", "minimum": -1, "maximum": 63},
-  "kind": {"type": "string", "enum": ["ball", "hinge"]}, "mass": {"type": "number", "minimum": 0.001},
-  "swing": {"type": "number", "minimum": 0, "maximum": 3.1416}, "twist_min": {"type": "number", "minimum": -3.1416, "maximum": 0},
-  "twist_max": {"type": "number", "minimum": 0, "maximum": 3.1416}, "strength": {"type": "number", "minimum": 0, "maximum": 1}}}}
+  "anatomy": {"type": "string", "enum": ["root", "spine", "neck", "clavicle", "shoulder", "elbow", "wrist", "hip", "knee", "ankle", "tail"]},
+  "mass": {"type": "number", "minimum": 0.001}, "strength": {"type": "number", "minimum": 0, "maximum": 1}}}}
 }}

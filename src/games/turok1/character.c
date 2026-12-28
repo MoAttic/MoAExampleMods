@@ -239,6 +239,30 @@ Batches turok1_nodes(const Role *role, const BytesList *nodes, int *parents, Int
     return out;
 }
 
+/* The middle of a clip: the mean place and turn of each joint. The axes of a limb of these figures are rolled about it, so no pose
+ * without turns stands. A run swings both sides alike about the straight figure, so its middle does. */
+static Place *middle_of(const Poses *frames, size_t joints)
+{
+    Place *out = mem(joints, sizeof *out);
+    for (size_t j = 0; j < joints; j++) {
+        Quat turn = {0};
+        Vec at = {0};
+        for (size_t f = 0; f < frames->count; f++) {
+            const Place *place = &frames->items[f][j], *first = &frames->items[0][j];
+            double cosine = 0;
+            for (int k = 0; k < 4; k++) {
+                cosine += place->turn.v[k] * first->turn.v[k];
+            }
+            for (int k = 0; k < 4; k++) {
+                turn.v[k] += cosine < 0 ? -place->turn.v[k] : place->turn.v[k];
+            }
+            at = vec_add(at, vec_scaled(place->at, 1 / (double)frames->count));
+        }
+        out[j] = (Place){at, quat_unit(turn)};
+    }
+    return out;
+}
+
 static Fighter read_fighter(Pack *pack, const Role *role)
 {
     const Source *source = pack->source;
@@ -263,10 +287,14 @@ static Fighter read_fighter(Pack *pack, const Role *role)
         json_push(rows, SOURCE_SPAN(source, at.start, at.end, {"slot", 3}, {"index", used.items[i]}));
     }
     FigureClip clips[COUNT(CLIP_ROWS)];
+    const Place *stance = nullptr;
     for (size_t i = 0; i < COUNT(CLIP_ROWS); i++) {
         clips[i] = (FigureClip){CLIP_ROWS[i], role->clips[i], turok1_clip(member(&moves, (size_t)role->clips[i]))};
         if (!strcmp(clips[i].name, "run") || (role->jump_travels && !strcmp(clips[i].name, "jump"))) {
             keep_in_place(&clips[i].frames, parents, role->joint_count);
+        }
+        if (!strcmp(clips[i].name, "run")) {
+            stance = middle_of(&clips[i].frames, role->joint_count);
         }
     }
     static const Masses masses = {.pelvis = 12, .chest = 24, .head = 5, .upper_arm = 2.5, .forearm = 1.5, .hand = 0.6, .thigh = 9,
@@ -275,7 +303,8 @@ static Fighter read_fighter(Pack *pack, const Role *role)
                      .joint_count = role->joint_count, .batches = batches, .textures = textures, .texture_count = used.count,
                      .clips = clips, .clip_count = COUNT(CLIP_ROWS), .hand = "hand_r", .head = "head", .chest = "chest",
                      .upper = role->joints + role->chest, .upper_count = role->joint_count - role->chest, .lower = role->joints + 1,
-                     .lower_count = role->chest - 1, .bodies = human_bodies(&masses), .body_count = BODY_COUNT};
+                     .lower_count = role->chest - 1, .bodies = human_bodies(&masses), .body_count = BODY_COUNT,
+                     .stance = stance};
     return figure_write(pack, &figure, rows);
 }
 

@@ -63,13 +63,15 @@ struct Build {
     const ClipRow *clips;
     size_t clip_count, bodies;
     const char *stray, *twin, *shoulder;
+    bool faces_back; /* once no joint is turned */
 };
 static const struct Build HUMAN = {
     HUMAN_NAMES, HUMAN_JOINTS, 7, HUMAN_CLIPS, COUNT(HUMAN_CLIPS), HUMAN_BODIES, "hand_r", "hand_l",
-    "l" /* the right ring covers its own shoulder and stays on the arm */
+    "l", /* the right ring covers its own shoulder and stays on the arm */
+    false,
 };
 static const struct Build RAPTOR = {
-    RAPTOR_NAMES, RAPTOR_JOINTS, 12, RAPTOR_CLIPS, COUNT(RAPTOR_CLIPS), 1, nullptr, nullptr, nullptr,
+    RAPTOR_NAMES, RAPTOR_JOINTS, 12, RAPTOR_CLIPS, COUNT(RAPTOR_CLIPS), 1, nullptr, nullptr, nullptr, true,
 };
 
 /* The bay of character select, where its own crop hides a face: behind the plates of Spawn, behind the claw of the Legionnaire and behind
@@ -224,7 +226,7 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
                      .hand = "hand_r", .head = "head", .chest = "chest", .upper = build->names + build->chest,
                      .upper_count = build->joints - build->chest, .lower = build->names + 1, .lower_count = build->chest - 1,
                      .stray = build->stray, .twin = build->twin, .shoulder = build->shoulder, .bodies = human_bodies(row->masses),
-                     .body_count = BODY_COUNT};
+                     .body_count = BODY_COUNT, .faces_back = build->faces_back};
     stand_in_place(figure.clips, figure.clip_count);
     figure.textures = skin_textures(cast, &figure.batches, (size_t)skin, &figure.texture_count, rows);
     Fighter out = figure_write(cast->pack, &figure, rows);
