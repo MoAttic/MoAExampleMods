@@ -71,27 +71,24 @@ static int chance_of(int leaning)
     return (marks[at / 128] * (128 - part) + marks[at / 128 + 1] * part + 64) / 128;
 }
 
-/* The leaning of a chance, by looking for it. */
-static int leaning_of(int chance)
+/* The least leaning that gives each chance. */
+static void fill_leanings(int16_t out[static CODE_CHANCES])
 {
-    int low = -FAR, high = FAR;
-    while (low < high) {
-        int middle = low + (high - low) / 2;
-        if (chance_of(middle) >= chance) {
-            high = middle;
-        } else {
-            low = middle + 1;
+    int chance = 0;
+    for (int leaning = -FAR; leaning < FAR; leaning++) {
+        for (int most = chance_of(leaning); chance <= most; chance++) {
+            out[chance] = (int16_t)leaning;
         }
     }
-    return low;
+    for (; chance < CODE_CHANCES; chance++) {
+        out[chance] = FAR;
+    }
 }
 
 Coder coder_open(void)
 {
     Coder out = {.range = UINT32_MAX, .held = 1};
-    for (int i = 0; i < CODE_CHANCES; i++) {
-        out.leanings[i] = (int16_t)leaning_of(i);
-    }
+    fill_leanings(out.leanings);
     return out;
 }
 
