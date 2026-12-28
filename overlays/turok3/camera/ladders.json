@@ -1,14 +1,10 @@
 {
  "keys": [
-  {
-   "seconds": 0,
-   "position": {"list": "nav", "number": 19, "move": [0.0, 9.0, 0.0]},
-   "target": {"list": "nav", "number": 23, "move": [0.0, 1.6, 0.0]}
-  },
+  {"seconds": 0, "position": {"list": "nav", "number": 5, "move": [0.0, 9.0, 0.0]}, "target": {"list": "nav", "number": 15, "move": [0.0, 1.6, 0.0]}},
   {
    "seconds": 6,
-   "position": {"list": "nav", "number": 15, "move": [0.0, 9.0, 0.0]},
-   "target": {"list": "nav", "number": 23, "move": [0.0, 1.6, 0.0]}
+   "position": {"list": "nav", "number": 13, "move": [0.0, 9.0, 0.0]},
+   "target": {"list": "nav", "number": 15, "move": [0.0, 1.6, 0.0]}
   },
   {
    "seconds": 6,
@@ -24,57 +20,57 @@
   {
    "seconds": 12.4,
    "cut": true,
-   "position": {"list": "nav", "number": 48, "move": [0.0, 2.8, 0.0]},
-   "target": {"list": "nav", "number": 49, "move": [0.0, 1.6, 0.0]}
+   "position": {"list": "nav", "number": 19, "move": [0.0, 9.0, 0.0]},
+   "target": {"list": "nav", "number": 23, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 19.9,
-   "position": {"list": "nav", "number": 35, "move": [0.0, 4.5, 0.0]},
-   "target": {"list": "nav", "number": 49, "move": [0.0, 1.6, 0.0]}
+   "seconds": 18.4,
+   "position": {"list": "nav", "number": 15, "move": [0.0, 9.0, 0.0]},
+   "target": {"list": "nav", "number": 23, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 19.9,
+   "seconds": 18.4,
    "cut": true,
-   "position": {"list": "nav", "number": 23, "move": [0.0, 9.0, 0.0]},
-   "target": {"list": "nav", "number": 11, "move": [0.0, 1.6, 0.0]}
+   "position": {"list": "nav", "number": 58, "move": [0.0, 9.0, 0.0]},
+   "target": {"list": "nav", "number": 40, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 25.9,
-   "position": {"list": "nav", "number": 13, "move": [0.0, 6.5, 0.0]},
-   "target": {"list": "nav", "number": 11, "move": [0.0, 1.6, 0.0]}
+   "seconds": 28.4,
+   "position": {"list": "nav", "number": 42, "move": [0.0, 9.0, 0.0]},
+   "target": {"list": "nav", "number": 40, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 25.9,
+   "seconds": 28.4,
    "cut": true,
-   "position": {"list": "nav", "number": 70, "move": [0.0, 12.0, 0.0]},
-   "target": {"list": "nav", "number": 83, "move": [0.0, 1.6, 0.0]}
+   "position": {"list": "nav", "number": 76, "move": [0.0, 4.5, 0.0]},
+   "target": {"list": "nav", "number": 69, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 34.7,
-   "position": {"list": "nav", "number": 66, "move": [0.0, 9.0, 0.0]},
-   "target": {"list": "nav", "number": 83, "move": [0.0, 1.6, 0.0]}
+   "seconds": 38.3,
+   "position": {"list": "nav", "number": 68, "move": [0.0, 9.0, 0.0]},
+   "target": {"list": "nav", "number": 69, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 34.7,
+   "seconds": 38.3,
    "cut": true,
    "position": {"list": "nav", "number": 69, "move": [0.0, 2.8, 0.0]},
    "target": {"list": "nav", "number": 73, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 41.1,
+   "seconds": 44.7,
    "position": {"list": "nav", "number": 66, "move": [0.0, 9.0, 0.0]},
    "target": {"list": "nav", "number": 73, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 41.1,
+   "seconds": 44.7,
    "cut": true,
-   "position": {"list": "nav", "number": 10, "move": [0.0, 9.0, 0.0]},
-   "target": {"list": "nav", "number": 17, "move": [0.0, 1.6, 0.0]}
+   "position": {"list": "nav", "number": 48, "move": [0.0, 2.8, 0.0]},
+   "target": {"list": "nav", "number": 49, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 48.7,
-   "position": {"list": "nav", "number": 9, "move": [0.0, 6.5, 0.0]},
-   "target": {"list": "nav", "number": 17, "move": [0.0, 1.6, 0.0]}
+   "seconds": 52.1,
+   "position": {"list": "nav", "number": 35, "move": [0.0, 4.5, 0.0]},
+   "target": {"list": "nav", "number": 49, "move": [0.0, 1.6, 0.0]}
   }
  ]
 }

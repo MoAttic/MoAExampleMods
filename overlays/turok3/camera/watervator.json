@@ -2,79 +2,79 @@
  "keys": [
   {
    "seconds": 0,
-   "position": {"list": "nav", "number": 25, "move": [0.0, 2.8, 0.0]},
-   "target": {"list": "nav", "number": 91, "move": [0.0, 1.6, 0.0]}
+   "position": {"list": "nav", "number": 94, "move": [0.0, 4.5, 0.0]},
+   "target": {"list": "nav", "number": 25, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 6,
-   "position": {"list": "nav", "number": 33, "move": [0.0, 6.5, 0.0]},
-   "target": {"list": "nav", "number": 91, "move": [0.0, 1.6, 0.0]}
+   "seconds": 8.9,
+   "position": {"list": "nav", "number": 82, "move": [0.0, 6.5, 0.0]},
+   "target": {"list": "nav", "number": 25, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 6,
-   "cut": true,
-   "position": {"list": "nav", "number": 65, "move": [0.0, 9.0, 0.0]},
-   "target": {"list": "nav", "number": 28, "move": [0.0, 1.6, 0.0]}
-  },
-  {
-   "seconds": 12,
-   "position": {"list": "nav", "number": 92, "move": [0.0, 6.5, 0.0]},
-   "target": {"list": "nav", "number": 28, "move": [0.0, 1.6, 0.0]}
-  },
-  {
-   "seconds": 12,
+   "seconds": 8.9,
    "cut": true,
    "position": {"list": "nav", "number": 104, "move": [0.0, 2.8, 0.0]},
    "target": {"list": "nav", "number": 100, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 18.9,
+   "seconds": 15.8,
    "position": {"list": "nav", "number": 86, "move": [0.0, 9.0, 0.0]},
    "target": {"list": "nav", "number": 100, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 18.9,
+   "seconds": 15.8,
    "cut": true,
-   "position": {"list": "nav", "number": 95, "move": [0.0, 6.5, 0.0]},
-   "target": {"list": "nav", "number": 38, "move": [0.0, 1.6, 0.0]}
+   "position": {"list": "nav", "number": 38, "move": [0.0, 6.5, 0.0]},
+   "target": {"list": "nav", "number": 95, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 24.9,
-   "position": {"list": "nav", "number": 77, "move": [0.0, 6.5, 0.0]},
-   "target": {"list": "nav", "number": 38, "move": [0.0, 1.6, 0.0]}
+   "seconds": 21.8,
+   "position": {"list": "nav", "number": 32, "move": [0.0, 6.5, 0.0]},
+   "target": {"list": "nav", "number": 95, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 24.9,
+   "seconds": 21.8,
    "cut": true,
-   "position": {"list": "nav", "number": 43, "move": [0.0, 4.5, 0.0]},
-   "target": {"list": "nav", "number": 69, "move": [0.0, 1.6, 0.0]}
+   "position": {"list": "nav", "number": 58, "move": [0.0, 6.5, 0.0]},
+   "target": {"list": "nav", "number": 26, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 30.9,
-   "position": {"list": "nav", "number": 32, "move": [0.0, 2.8, 0.0]},
-   "target": {"list": "nav", "number": 69, "move": [0.0, 1.6, 0.0]}
+   "seconds": 27.8,
+   "position": {"list": "nav", "number": 84, "move": [0.0, 9.0, 0.0]},
+   "target": {"list": "nav", "number": 26, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 30.9,
+   "seconds": 27.8,
    "cut": true,
-   "position": {"list": "nav", "number": 24, "move": [0.0, 6.5, 0.0]},
-   "target": {"list": "nav", "number": 84, "move": [0.0, 1.6, 0.0]}
+   "position": {"list": "nav", "number": 53, "move": [0.0, 6.5, 0.0]},
+   "target": {"list": "nav", "number": 99, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 36.9,
-   "position": {"list": "nav", "number": 23, "move": [0.0, 6.5, 0.0]},
-   "target": {"list": "nav", "number": 84, "move": [0.0, 1.6, 0.0]}
+   "seconds": 34.8,
+   "position": {"list": "nav", "number": 13, "move": [0.0, 2.8, 0.0]},
+   "target": {"list": "nav", "number": 99, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 36.9,
+   "seconds": 34.8,
    "cut": true,
-   "position": {"list": "nav", "number": 88, "move": [0.0, 4.5, 0.0]},
-   "target": {"list": "nav", "number": 104, "move": [0.0, 1.6, 0.0]}
+   "position": {"list": "nav", "number": 72, "move": [0.0, 6.5, 0.0]},
+   "target": {"list": "nav", "number": 41, "move": [0.0, 1.6, 0.0]}
   },
   {
-   "seconds": 42.9,
-   "position": {"list": "nav", "number": 86, "move": [0.0, 2.8, 0.0]},
-   "target": {"list": "nav", "number": 104, "move": [0.0, 1.6, 0.0]}
+   "seconds": 40.8,
+   "position": {"list": "nav", "number": 33, "move": [0.0, 6.5, 0.0]},
+   "target": {"list": "nav", "number": 41, "move": [0.0, 1.6, 0.0]}
+  },
+  {
+   "seconds": 40.8,
+   "cut": true,
+   "position": {"list": "nav", "number": 81, "move": [0.0, 4.5, 0.0]},
+   "target": {"list": "nav", "number": 74, "move": [0.0, 1.6, 0.0]}
+  },
+  {
+   "seconds": 46.8,
+   "position": {"list": "nav", "number": 54, "move": [0.0, 2.8, 0.0]},
+   "target": {"list": "nav", "number": 74, "move": [0.0, 1.6, 0.0]}
   }
  ]
 }
