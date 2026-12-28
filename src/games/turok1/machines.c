@@ -16,6 +16,7 @@
 #include "core/collision.h"
 #include "core/level.h"
 #include "core/number.h"
+#include "core/seeds.h"
 #include "games/turok1/turok1.h"
 
 enum { DOOR = 300, SLAB = 303, MOVER = 310, FINE_MOVER = 311, PORTAL = 317, GATE = 321 };
@@ -65,8 +66,26 @@ static Triangles faces_of(Library *library, const Placement *place)
     return out;
 }
 
-/* The ground of a level that a fighter stands on, in metres. */
-static Triangles floors_of(const Level *level)
+/* The ground of a level that joins a place, one byte for each triangle, or NULL for all of it without a place. */
+static const uint8_t *island_of(const Level *level, const Vec *home)
+{
+    if (!home) {
+        return nullptr;
+    }
+    Vec *points = mem(level->point_count, sizeof *points);
+    Face *faces = mem(level->triangle_count, sizeof *faces);
+    for (size_t i = 0; i < level->point_count; i++) {
+        points[i] = vec_scaled(level->points[i], TUROK1_METRES);
+    }
+    for (size_t i = 0; i < level->triangle_count; i++) {
+        memcpy(faces[i].corner, level->triangles[i].corner, sizeof faces[i].corner);
+    }
+    return soup_island(&(Soup){.points = points, .point_count = level->point_count, .faces = faces, .face_count = level->triangle_count},
+                       nullptr, *home);
+}
+
+/* The ground of a level that a fighter stands on, in metres, or only the marked part of it. */
+static Triangles floors_of(const Level *level, const uint8_t *marked)
 {
     static const double STAND = 0.7;
     Triangles out = {0};
@@ -76,7 +95,7 @@ static Triangles floors_of(const Level *level)
             face.corner[k] = vec_scaled(level->points[level->triangles[i].corner[k]], TUROK1_METRES);
         }
         Vec normal = triangle_normal(face.corner);
-        if (normal.v[1] > STAND * vec_length(normal)) {
+        if (normal.v[1] > STAND * vec_length(normal) && (!marked || marked[i])) {
             PUSH(&out, face);
         }
     }
@@ -260,7 +279,7 @@ static Placement settled(Machines *machines, const Level *level, const Triangles
 
 void level_machines(Machines *machines, Level *level, const Box *box)
 {
-    Triangles floors = floors_of(level); /* before any lift */
+    Triangles floors = floors_of(level, nullptr), own = floors_of(level, island_of(level, machines->home)); /* before any lift */
     size_t number = 0;
     for (size_t i = 0; i < level->instances.count; i++) {
         const Thing *thing = &level->instances.items[i];
@@ -275,7 +294,8 @@ void level_machines(Machines *machines, Level *level, const Box *box)
         Placement place = {.object = thing->object, .variation = turok1_variation(&level->actors, thing->actor), .pose = POSE_REST,
                            .at = thing->at, .scale = thing->scale, .turns = -1, .quat = {{0, sin(half), 0, cos(half)}}};
         Triangles faces = faces_of(machines->library, &place);
-        if (!add_lift(machines, level, &floors, thing, &place, &faces, listed)) {
+        /* A bar in a tunnel may have ground over the tunnel beside its top, and it is no lift. */
+        if (parts(&floors, &faces, &place) || !add_lift(machines, level, &own, thing, &place, &faces, listed)) {
             place = settled(machines, level, &floors, thing, place, &faces);
         }
         PUSH(machines->drawn, place);

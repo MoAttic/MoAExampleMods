@@ -177,6 +177,7 @@ typedef struct {
     const char *base; /* the folder of the arena */
     Placements *drawn;
     Triangles *solid; /* those that stand on the ground and close it */
+    const Vec *home;  /* a place in metres on the ground that the navmesh covers, or NULL for all of it. A lift has both stops there */
     Json *lifts;      /* the rows of level.json */
 } Machines;
 /* Stands the doors, slabs, movers, portals and gates in a box. The ground under a lift leaves the level, since the lift takes it along. */
@@ -204,5 +205,8 @@ typedef struct Role Role;
 [[nodiscard]] Poses turok1_clip(Bytes packed);
 void turok1_weapons(Pack *pack, CueFinder find);
 void turok1_lights(Pack *pack, const Overlay *overlay);
+/* Refuses seeds that name no kill box for a piece of killing ground of level.json within the bounds of the navmesh, or more kill boxes
+ * than the game holds. */
+void turok1_check_kill(const Json *level, const Json *seeds, const Json *bounds, const char *file);
 
 #endif

@@ -5,7 +5,6 @@
 #include "core/collision.h"
 #include "core/files.h"
 #include "core/seeds.h"
-#include "games/games.h"
 #include "games/turok1/turok1.h"
 #include "test.h"
 
@@ -260,6 +259,39 @@ static void a_mover_between_two_floors_is_a_lift(void)
     }
 }
 
+static void a_bar_under_ground_and_a_mover_of_another_island_are_no_lifts(void)
+{
+    Source source = made_banks();
+    Pack pack = pack_new("turok1", &source, "turok1", "1");
+    Library library = made_library(&pack);
+    Level level = made_level();
+    make_box(&library, 0, POSE_REST, 100, 200, 100, 0);
+    level.actors = made_actors(-4, 4, 0);
+    add_floor(&level, -400, 400, -50, 50, 0, DRY);
+    add_floor(&level, 60, 400, -50, 50, 200, DRY); /* over the tunnel */
+    Stood bar = stand(&library, &level, 0, MOVER, (Vec){{0, 0, 0}});
+    CHECK(bar.lifts->count == 0 && fabs(bar.drawn.items[0].at.v[1] + 204.8) < NEAR);
+    make_box(&library, 0, POSE_REST, 100, 10, 100, 0);
+    for (int far = 0; far < 2; far++) {
+        Level two = made_level();
+        two.actors = made_actors(2, 4, 0);
+        add_floor(&two, -400, 0, 0, 100, 0, DRY);
+        add_floor(&two, 100, 400, 0, 100, 102.4, DRY);
+        /* a slope joins both floors, and another island lies apart */
+        int a = add_point(&two, (Vec){{0, 0, 100}}), b = add_point(&two, (Vec){{0, 0, 300}}), c = add_point(&two, (Vec){{100, 102.4, 100}});
+        two.triangles[two.triangle_count++] = (Walked){.corner = {a, b, c}};
+        add_floor(&two, 5000, 6000, 0, 100, 0, DRY);
+        PUSH(&two.instances, ((Thing){.type = MOVER, .at = {{50, -10, 50}}, .scale = {{1, 1, 1}}}));
+        Placements drawn = {0};
+        Triangles solid = {0};
+        Vec home = {{far ? 220 : -4, 0, 2}};
+        Machines machines = {.pack = &pack, .library = &library, .base = text("levels/turok1/made%d", far), .drawn = &drawn,
+                             .solid = &solid, .home = &home, .lifts = json_list()};
+        level_machines(&machines, &two, &(Box){0});
+        CHECK(machines.lifts->count == (far ? 0U : 1U) && drawn.count == 1);
+    }
+}
+
 static void a_fine_mover_goes_a_fifth_of_the_way(void)
 {
     Source source = made_banks();
@@ -393,24 +425,21 @@ static void ground_that_kills_is_a_piece_with_a_point_on_it(void)
 
 static void the_seeds_name_each_ground_that_kills(void)
 {
-    Source source = made_source();
-    Pack pack = pack_new("turok1", &source, "turok1", "1");
-    pack_add_from(&pack, "levels/turok1/made/level.json", bytes_text("{\"schema\": \"motech.level/1\", \"name\": \"made\", \"geometry\": \"levels/turok1/made/level.glb\", "
-                             "\"collision\": \"levels/turok1/made/collision.bin\", \"surfaces\": [{\"solid\": true}], \"starts\": [], "
-                             "\"instances\": [], \"pickups\": [], \"nav\": {\"points\": [[0, 0, 0], [9, 0, 0]], \"links\": []}}"),
-                  SOURCE_SPAN(&source, 0, 1, {"slot", 6}));
-    static const char seeds[] = "{\"schema\": \"modinstaller.nav-seeds/1\", \"kill\": [{\"list\": \"nav\", \"number\": 0}], \"starts\": [], "
-                                "\"items\": [], \"points\": []}";
-    Overlay overlay = {.file = "seeds", .to = "levels/turok1/made/spawns.json", .base = "levels/turok1/made/level.json",
-                       .data = bytes_text(seeds), .row = json_list()};
-    for (size_t i = 0; i < turok1_converter.handler_count; i++) {
-        const Handler *handler = &turok1_converter.handlers[i];
-        if (handler->target && !strcmp(handler->target, "spawns.json")) {
-            REFUSED("kill does not name the point 1", handler->apply(&pack, &overlay));
-            return;
-        }
+    static const char kill[] = "{\"list\": \"nav\", \"number\": 0}";
+    const Json *bounds = json_read(bytes_text("{\"low\": [0, 0, 0], \"high\": [10, 5, 10]}"), "bounds");
+    const Json *seeds = json_read(bytes_text(text("{\"kill\": [%s]}", kill)), "seeds");
+    /* The last point lies outside of the navmesh, on ground of another part of the archive. */
+    const Json *one = json_read(bytes_text("{\"nav\": {\"points\": [[1, -9, 1], [99, 0, 0]]}}"), "one");
+    const Json *two = json_read(bytes_text("{\"nav\": {\"points\": [[1, -9, 1], [9, 0, 0]]}}"), "two");
+    turok1_check_kill(one, seeds, bounds, "seeds");
+    turok1_check_kill(json_read(bytes_text("{}"), "none"), seeds, bounds, "seeds");
+    REFUSED("kill does not name the point 1", turok1_check_kill(two, seeds, bounds, "seeds"));
+    const char *many = kill;
+    for (int i = 0; i < 32; i++) {
+        many = text("%s, %s", many, kill);
     }
-    CHECK(false);
+    seeds = json_read(bytes_text(text("{\"kill\": [%s]}", many)), "seeds");
+    REFUSED("holds 32 kill boxes and not 33", turok1_check_kill(one, seeds, bounds, "seeds"));
 }
 
 TestList turok1_level_tests(void)
@@ -421,6 +450,7 @@ TestList turok1_level_tests(void)
         {"a_cut_ends_the_ground_at_its_sides", a_cut_ends_the_ground_at_its_sides},
         {"a_wall_stands_where_the_archive_goes_on", a_wall_stands_where_the_archive_goes_on},
         {"a_mover_between_two_floors_is_a_lift", a_mover_between_two_floors_is_a_lift},
+        {"a_bar_under_ground_and_a_mover_of_another_island_are_no_lifts", a_bar_under_ground_and_a_mover_of_another_island_are_no_lifts},
         {"a_fine_mover_goes_a_fifth_of_the_way", a_fine_mover_goes_a_fifth_of_the_way},
         {"what_parts_the_ground_stands_open", what_parts_the_ground_stands_open},
         {"a_mover_stands_where_it_carries_ground", a_mover_stands_where_it_carries_ground},

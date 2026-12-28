@@ -115,7 +115,16 @@ static Arena add_arena(Pack *pack, Library *library, const Level *level, const W
     Level cut = level_cut(level, &arena->cut);
     Placements drawn = level_scenery(library, level, &arena->cut);
     Triangles solid = level_close(library, level, &cut, &arena->cut, &drawn);
-    Machines machines = {.pack = pack, .library = library, .base = base, .drawn = &drawn, .solid = &solid, .lifts = json_list()};
+    Vec home = {0};
+    if (arena->island >= 0) {
+        NEED((size_t)arena->island < level->pickups.count, "%s: there is no pickup %d", arena->id, arena->island);
+        NEED(box_holds(&arena->cut, level->pickups.items[arena->island].at), "%s: the pickup %d lies outside of the cut", arena->id,
+             arena->island);
+        home = vec_scaled(level->pickups.items[arena->island].at, TUROK1_METRES);
+    }
+    const Vec *place = arena->island >= 0 ? &home : nullptr;
+    Machines machines = {.pack = pack, .library = library, .base = base, .drawn = &drawn, .solid = &solid, .home = place,
+                         .lifts = json_list()};
     level_machines(&machines, &cut, &arena->cut);
     Ints objects = {0};
     Json *sources = json_list(), *own = json_list(), *ground_source = json_list();
@@ -127,16 +136,9 @@ static Arena add_arena(Pack *pack, Library *library, const Level *level, const W
         json_push(sources, library_source(library, objects.items[i]));
     }
     pack_add(pack, text("%s/level.glb", base), model, sources);
-    Vec home = {0};
-    if (arena->island >= 0) {
-        NEED((size_t)arena->island < level->pickups.count, "%s: there is no pickup %d", arena->id, arena->island);
-        NEED(box_holds(&arena->cut, level->pickups.items[arena->island].at), "%s: the pickup %d lies outside of the cut", arena->id,
-             arena->island);
-        home = vec_scaled(level->pickups.items[arena->island].at, TUROK1_METRES);
-    }
     json_push(ground_source, level->source);
     Ground ground;
-    Bytes collision = level_collision(&cut, &solid, arena->island >= 0 ? &home : nullptr, &ground);
+    Bytes collision = level_collision(&cut, &solid, place, &ground);
     pack_add(pack, text("%s/collision.bin", base), collision, solid.count ? sources : ground_source);
     json_push(own, level->source);
     json_push(own, warps->source);
@@ -195,20 +197,31 @@ static CueSounds find_cue(Pack *pack, int64_t number)
 
 static void apply_cues(Pack *pack, const Overlay *overlay) { cues_apply(pack, overlay, find_cue); }
 
-/* The nav points of a level are its ground that kills, and each of them needs its kill box. */
-static void apply_seeds(Pack *pack, const Overlay *overlay)
+void turok1_check_kill(const Json *level, const Json *seeds, const Json *bounds, const char *file)
 {
-    const Json *level = pack_json(pack, overlay->base), *nav = json_find(level, "nav"), *kill = json_get(seeds_read(overlay->data), "kill");
+    enum { MOST = 32 };
+    const Json *nav = json_find(level, "nav"), *kill = json_get(seeds, "kill");
+    double low[3], high[3], at[3];
+    NEED(kill->count <= MOST, "%s: the game holds %d kill boxes and not %zu", file, MOST, kill->count);
+    json_numbers(json_get(bounds, "low"), low, 3);
+    json_numbers(json_get(bounds, "high"), high, 3);
     for (size_t i = 0; nav && i < json_get(nav, "points")->count; i++) {
-        bool named = false;
+        json_numbers(json_get(nav, "points")->items[i], at, 3);
+        bool named = at[0] < low[0] || at[0] > high[0] || at[2] < low[2] || at[2] > high[2];
         for (size_t k = 0; k < kill->count; k++) {
             const Json *seed = kill->items[k];
             named = named || (!strcmp(json_get_text(seed, "list"), "nav") && json_get_int(seed, "number") == (int64_t)i &&
                               !json_find(seed, "move"));
         }
-        NEED(named, "%s: kill does not name the point %zu of nav, where the ground kills", overlay->file, i);
+        NEED(named, "%s: kill does not name the point %zu of nav, where the ground kills", file, i);
     }
+}
+
+static void apply_seeds(Pack *pack, const Overlay *overlay)
+{
     seeds_apply(pack, overlay);
+    turok1_check_kill(pack_json(pack, overlay->base), seeds_read(overlay->data), json_get(pack_json(pack, overlay->to), "bounds"),
+                      overlay->file);
 }
 
 static const Handler HANDLERS[] = {

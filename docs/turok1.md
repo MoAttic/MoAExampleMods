@@ -64,7 +64,8 @@ The meaning of byte 78 was read from the code of the cartridge. The function at 
 turns it into a timer for a slab. The decks of the archives 20 to 24 prove the unit: each of them meets the floor at its far stop
 within a step. Byte 74 is the seconds of the way and the half word at byte 66 the seconds of the wait.
 
-- **Lifts** are movers with a floor beside both stops. Type 303 is no lift. Only the six slabs of archive 3 draw anything, and the 23 others
+- **Lifts** are movers with a floor beside both stops. In an arena with an island both stops lie on it, since the navmesh needs them. The
+  lift of `l03-boss` brings a fighter out of the pit in its middle. Type 303 is no lift. Only the six slabs of archive 3 draw anything, and the 23 others
   hold an effect.
 - **Doors** that would part the arena stand open, and so does a bar that sinks or rises out of the way. All else stands at rest. What
   still closes a way there is solid.
@@ -81,4 +82,5 @@ The word at byte 52 of a region info says what its ground does.
   layer of 0.38 m with that damage.
 - **`0x400000`** marks lava and takes no health by itself. A region with this bit alone is an ordinary floor.
 - **`0x4000`** kills. Each piece of such ground has a point in `nav` of `level.json`. The seeds of the arena name each of them under `kill`, as
-  `{"list": "nav", "number": 0}`, and get a kill box there. The build refuses seeds that leave one out.
+  `{"list": "nav", "number": 0}`, and get a kill box there. The build refuses seeds that leave out one within the bounds of the navmesh, and
+  more than the 32 kill boxes that the game holds. A cut gives a large arena fewer of them.
