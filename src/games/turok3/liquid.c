@@ -12,6 +12,8 @@ static const double STAND = 0.7;   /* a face whose normal rises by more than thi
 static const double SLACK = 0.06;  /* metres that a floor may reach past the edge of its pool */
 static const double COVER = 0.02;  /* metres of liquid that lie over a wet floor at least */
 static const double TOUCH = 1e-3;  /* metres within which a corner lies on a line */
+static const double NEAR = 0.2;    /* metres between the top of a pool and its drawn face at most */
+static const double UNDER = 0.7;   /* metres that liquid stands under a roof, more than a step, or the bake takes the roof for a shore */
 
 /* A pool in the space of the level. */
 typedef struct {
@@ -55,7 +57,7 @@ static Wet *wets_of(const Pools *pools, const Doubles *faces, double metres)
         const Pool *pool = &pools->items[i];
         double top = pool->top * metres, height = top;
         for (size_t k = 0; k < faces->count; k++) {
-            height = !k || fabs(faces->items[k] - top) < fabs(height - top) ? faces->items[k] : height;
+            height = fabs(faces->items[k] - top) < NEAR ? faces->items[k] : height;
         }
         out[i] = (Wet){.height = rounded(height, 4), .damage = pool->damage};
         for (int k = 0; k < 3; k++) {
@@ -133,6 +135,21 @@ static Triangles cut_floor(const Triangle *floor, const Wet *wets, size_t count)
     return out;
 }
 
+/* A liquid in a tunnel fills it up to the roof. The height of its pool lies over the roof, where the bake would find a lake in the void. */
+static double under_roof(const Triangles *solid, Vec floor, double height)
+{
+    for (size_t i = 0; i < solid->count; i++) {
+        const Vec *corner = solid->items[i].corner;
+        Vec normal = triangle_normal(corner);
+        double roof;
+        if (normal.v[1] < -STAND * vec_length(normal) && triangle_over(corner, floor.v[0], floor.v[2], 1e-4, &roof) &&
+            roof > floor.v[1] + COVER) {
+            height = fmin(height, roof - UNDER);
+        }
+    }
+    return rounded(height, 4);
+}
+
 /* The number of the surface of a liquid, which is added when it is new. */
 static int surface_of(Json *surfaces, const Wet *wet)
 {
@@ -171,7 +188,9 @@ void liquid_mark(Triangles *solid, const Pools *pools, const Doubles *faces, dou
             Vec middle = vec_scaled(vec_add(vec_add(piece.corner[0], piece.corner[1]), piece.corner[2]), 1 / 3.0);
             const Wet *wet = over(wets, pools->count, middle);
             NEED(wet, "the floor at %g, %g, %g has liquid at its corners and none in its middle", middle.v[0], middle.v[1], middle.v[2]);
-            piece.surface = surface_of(surfaces, wet);
+            Wet capped = *wet;
+            capped.height = under_roof(solid, middle, wet->height);
+            piece.surface = surface_of(surfaces, &capped);
             PUSH(&out, piece);
         }
     }

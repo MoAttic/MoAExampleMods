@@ -13,6 +13,8 @@ static const double BESIDE = 1.25;  /* metres from a wall to the middle of a fig
 static const double UPRIGHT = 0.35; /* a face whose normal rises or sinks by less than this is a face to climb */
 static const double STAND = 0.7;    /* a face whose normal rises by more than this is a floor */
 static const double TOUCH = 1e-4;   /* metres within which two corners are one */
+static const double EVEN = 1e-5, STEEP = 4e-4; /* how far the rise of a normal lies over and under that of 45 degrees */
+static const double EASE = 0.01;    /* metres that the top of a ramp sinks */
 
 /* The box around the faces of one wall. */
 typedef struct {
@@ -94,6 +96,33 @@ static Json *wall_row(const Triangles *solid, const Triangle *face, const Box *b
         return nullptr;
     }
     return head > foot + STEP ? JSON_NEW({"foot", row_end(before, foot)}, {"head", row_end(behind, head)}) : nullptr;
+}
+
+void ease_ramps(Triangles *solid)
+{
+    struct {
+        Vec *items;
+        size_t count, room;
+    } tops = {0};
+    for (size_t i = 0; i < solid->count; i++) {
+        const Vec *corner = solid->items[i].corner;
+        Vec normal = triangle_normal(corner);
+        double top = fmax(fmax(corner[0].v[1], corner[1].v[1]), corner[2].v[1]);
+        double over = normal.v[1] / vec_length(normal) - sqrt(0.5);
+        for (int k = 0; k < 3 && over < EVEN && over > -STEEP; k++) {
+            if (top - corner[k].v[1] < TOUCH) {
+                PUSH(&tops, corner[k]);
+            }
+        }
+    }
+    for (size_t i = 0; i < 3 * solid->count; i++) {
+        Vec *corner = &solid->items[i / 3].corner[i % 3];
+        bool found = false;
+        for (size_t k = 0; k < tops.count && !found; k++) {
+            found = vec_apart(*corner, tops.items[k]) < TOUCH;
+        }
+        corner->v[1] -= found ? EASE : 0;
+    }
 }
 
 Json *climb_rows(const Triangles *solid)

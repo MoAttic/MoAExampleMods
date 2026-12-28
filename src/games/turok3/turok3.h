@@ -72,8 +72,8 @@ enum { ACTOR_PLATFORM = 2, ACTOR_PLAYER = 11 };
 enum { SURFACE_GROUND, SURFACE_CLIMB, SURFACES };
 
 /* Gives each floor that lies in a pool the surface of its liquid, and adds these to the surfaces of the level. The solid is in metres. A
- * liquid stands as high as the nearest of its drawn faces, or as its pool says when none is drawn. A floor under two heights is cut where
- * they meet. */
+ * liquid stands as high as its drawn face, or as its pool says when none is drawn there, and never over a roof. A floor under two heights
+ * is cut where they meet. */
 void liquid_mark(Triangles *solid, const Pools *pools, const Doubles *faces, double metres, Json *surfaces);
 
 typedef struct {
@@ -108,6 +108,9 @@ typedef struct {
  * and its direction, each in four bytes. */
 enum { WORLD_LIGHT_START = 0x00103F20, WORLD_LIGHT_END = 0x00103F38 };
 
+/* Lowers the top of each ramp of 45 degrees by 1 cm. A fighter stands on a face up to 45.6 degrees, and the bake of the bots on one of less
+ * than 45, and the matches have many ramps right on that edge. */
+void ease_ramps(Triangles *solid);
 /* The foot and the head of each wall that a fighter climbs, for the bots. */
 [[nodiscard]] Json *climb_rows(const Triangles *solid);
 

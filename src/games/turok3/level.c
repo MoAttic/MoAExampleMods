@@ -49,6 +49,14 @@ static const struct {
     double at[3];
 } SEAM[] = {{18, 808, {8517.12, 145.92, 1968.64}}, {19, 13, {8502.51, 122.88, 1974.73}}};
 
+/* Lifts that the cartridge does not have. A fighter who drops through one of the two shafts of Jump For It comes back up by a teleporter,
+ * and an arena has none. So each shaft gets the lift of the other matches, whose deck fills it. Places and rise are in source units. */
+static const struct {
+    int archive;
+    double at[3], rise;
+} ADDED[] = {{117, {3481.6, -128, -3020.8}, 742.4}, {117, {2867.2, -128, -358.4}, 742.4}};
+enum { ADDED_OBJECT = 2293, ADDED_ACTOR = 1319 };
+
 static bool same_thing(const Thing *a, const Thing *b)
 {
     bool out = a->object == b->object && a->actor == b->actor && a->yaw == b->yaw && a->radius == b->radius;
@@ -326,6 +334,20 @@ static void add_instances(JoinedArena *arena)
     }
 }
 
+static void add_lifts(JoinedArena *arena)
+{
+    for (size_t i = 0; i < COUNT(ADDED); i++) {
+        if (ADDED[i].archive != arena->row->archives[0]) {
+            continue;
+        }
+        const double *at = ADDED[i].at;
+        Actor actor = actor_at(&arena->actors, ADDED_ACTOR);
+        actor.rise = ADDED[i].rise;
+        PUSH(&arena->instances, (Thing){.object = ADDED_OBJECT, .actor = ADDED_ACTOR, .at = {{at[0], at[1], at[2]}}, .scale = {{0.5, 1 / 3.0, 0.5}}});
+        add_platform(arena, arena->instances.count - 1, &actor);
+    }
+}
+
 static Json *thing_rows(const Things *things, bool pickups, double metres)
 {
     Json *out = json_list();
@@ -385,6 +407,7 @@ static void add_arena(Pack *pack, const ArenaRow *row, const Ints *grey, Arenas 
     }
     add_scenery(&arena);
     add_instances(&arena);
+    add_lifts(&arena);
     LevelPictures pictures = add_pictures(&arena);
     Ints objects = {0};
     for (size_t i = 0; i < arena.objects.count; i++) {
@@ -400,6 +423,9 @@ static void add_arena(Pack *pack, const ArenaRow *row, const Ints *grey, Arenas 
     for (int i = 0; i < SURFACES; i++) {
         json_push(surfaces, i == SURFACE_CLIMB ? JSON_NEW({"solid", json_bool(true)}, {"climb", json_bool(true)})
                                                : JSON_NEW({"solid", json_bool(true)}));
+    }
+    if (archives[0].match) {
+        ease_ramps(&arena.walls);
     }
     liquid_mark(&arena.walls, &pools, &arena.liquids, arena.metres, surfaces);
     const char *path = text("%s/level.json", arena.base), *geometry = text("%s/level.glb", arena.base);
