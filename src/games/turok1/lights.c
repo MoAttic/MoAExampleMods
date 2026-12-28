@@ -81,7 +81,7 @@ void turok1_lights(Pack *pack, const Overlay *overlay)
                          {"sky", JSON_NEW({"top", clear}, {"horizon", clear})});
     Json *sources = pair(overlay->row, level.source);
     light_rig_add(pack, &files, json_get(spec, "dynamic"), rig, air, sources);
-    if (!(be32(info, 52) & CLOUDS)) {
+    if (!(be32(info, 52) & CLOUDS) || !be32(plain(level.parts.items[5]), 0)) { /* a boss room may set the bit and hold no texture */
         return;
     }
     const char *path = text("textures/%s/sky_%04d.png", pack->id, arena->archive);
