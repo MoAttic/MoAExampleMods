@@ -10,7 +10,7 @@
 
 enum { FEWEST_STARTS = 8 };
 static const double APART = 4;   /* metres between two starts */
-static const double REACH = 0.7; /* metres that a polygon may miss the ground by */
+static const double REACH = 0.45; /* metres that a polygon may miss the ground by */
 
 const Json *seeds_read(Bytes data)
 {

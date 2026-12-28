@@ -189,7 +189,7 @@ static bool returns(const Arena *arena, Vec place, const uint8_t *good)
         const double *at = here.at.v;
         for (size_t i = 0; i < arena->mesh->poly_count; i++) {
             Vec near;
-            if (good[i] && nav_nearest(&arena->mesh->polys[i], here.at, &near) <= s->radius + STEP && fabs(near.v[1] - at[1]) <= s->climb) {
+            if (good[i] && nav_nearest(&arena->mesh->polys[i], here.at, &near) <= s->radius + STEP && fabs(near.v[1] - at[1]) <= s->climb + 2 * s->cell_height) {
                 return true;
             }
         }
@@ -201,7 +201,7 @@ static bool returns(const Arena *arena, Vec place, const uint8_t *good)
             }
             double x = at[0] + STEP * ways[w][0], z = at[2] + STEP * ways[w][1], knee = at[1] + s->climb + 0.1;
             double ground = floor_under(&arena->floors, x, z, at[1] + s->climb);
-            if (at[1] - ground > s->climb || wall_between(&arena->walls, (Vec){{at[0], knee, at[2]}}, (Vec){{x, knee, z}})) {
+            if (ground == NOWHERE || wall_between(&arena->walls, (Vec){{at[0], knee, at[2]}}, (Vec){{x, knee, z}})) {
                 continue;
             }
             seen[row * SIDE + column] = 1;
