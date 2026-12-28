@@ -59,6 +59,9 @@ static const ArenaRow ARENAS[] = {
     {"primattica", "Primattica", 152, 9018, SET_RED_DRAGON, "17", nullptr, 0, PRIMATTICA_EXTRAS, COUNT(PRIMATTICA_EXTRAS), nullptr, 0, 0, 1, nullptr},
     {"crossfire", "Crossfire", 153, 9019, SET_STEEL_MILL, "18", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
     {"yngwtsf", "Y.N.G.W.T.S.F.", 154, 9020, SET_BIG_CITY, "19", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"marsh-g", "Death Marshes G", 67, 0, SET_CASTLE, "(23) Lev3 G", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"marsh-h", "Death Marshes H", 68, 0, SET_CASTLE, "(24) Lev3 H", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"marsh-b", "Death Marshes B", 62, 0, SET_CASTLE, "(18) Lev3 B", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
 };
 
 const ArenaRow *arena_row(const char *id)
@@ -96,6 +99,9 @@ static const SongLevels LEVELS[] = {
     {"primattica", 98, 108},
     {"crossfire", 51, 59},
     {"yngwtsf", 84, 92},
+    {"marsh-g", 61, 71},
+    {"marsh-h", 61, 71},
+    {"marsh-b", 61, 71},
 };
 /* The gain of song 6, of the Lightship, is the middle one of the others and is not measured. */
 static const SongGain GAINS[] = {{1, 0.35}, {2, 0.24}, {3, 0.45}, {4, 0.27}, {5, 0.46}, {6, 0.35}};
