@@ -20,13 +20,14 @@
 static const double NEAR = 16;
 static const uint32_t CLOUDS = 0x100000;
 
-static Json *region_fog(Bytes region, bool under)
+static Json *region_fog(Bytes region, bool under, double metres)
 {
-    return fog_of(region, under ? 4 : 0, be32(region, under ? 12 : 8), NEAR, be_float(region, under ? 24 : 16), TUROK2_METRES);
+    return fog_of(region, under ? 4 : 0, be32(region, under ? 12 : 8), NEAR, be_float(region, under ? 24 : 16), metres);
 }
 
 /* Writes sky.json and its texture. The layers of an archive share one picture. */
-static void add_sky(Pack *pack, const char *base, const Archive *archive, const Json *look, Json *reach, Json *sources)
+static void add_sky(Pack *pack, const char *base, const Archive *archive, double metres, const Json *look, Json *reach,
+                    Json *sources)
 {
     static const char *const kept[] = {"rise", "slide", "drift", "fade"};
     NEED(archive->clouds.count, "%s: the region has clouds, and the archive holds none", base);
@@ -44,7 +45,7 @@ static void add_sky(Pack *pack, const char *base, const Archive *archive, const 
     for (size_t i = 0; i < archive->clouds.count; i++) {
         const CloudLayer *layer = &archive->clouds.items[i];
         NEED(same_skin(layer->skin, skin), "%s: the archive holds no single picture for its clouds", base);
-        json_push(layers, JSON_NEW({"height", json_float(rounded(layer->height * TUROK2_METRES, 4))}, {"tile", json_get(look, "tile")},
+        json_push(layers, JSON_NEW({"height", json_float(rounded(layer->height * metres, 4))}, {"tile", json_get(look, "tile")},
                                    {"opacity", json_float(rounded(layer->opacity, 4))}));
     }
     Json *document = JSON_NEW({"schema", json_text("motech.sky/1")}, {"texture", json_text(path)}, {"reach", reach},
@@ -70,14 +71,15 @@ void turok2_lights(Pack *pack, const Overlay *overlay)
     /* The light travels away from where it stands, and z turns over. */
     Vec travel = {{-s8(archive.light, 17), -s8(archive.light, 18), s8(archive.light, 19)}};
     Json *rig = authentic_rig(byte_colour(archive.light, 13), byte_colour(archive.light, 10), travel);
-    Json *above = region_fog(region, false), *clear = json_get(above, "color");
-    Json *air = JSON_NEW({"fog", above}, {"underwater", region_fog(region, true)}, {"sampling", json_text("three-point")},
+    double metres = arena_metres(arena);
+    Json *above = region_fog(region, false, metres), *clear = json_get(above, "color");
+    Json *air = JSON_NEW({"fog", above}, {"underwater", region_fog(region, true, metres)}, {"sampling", json_text("three-point")},
                          {"sky", JSON_NEW({"top", clear}, {"horizon", clear})});
     Json *sources = json_list();
     json_push(sources, overlay->row);
     json_push(sources, archive.source);
     light_rig_add(pack, &files, json_get(spec, "dynamic"), rig, air, sources);
     if (be32(region, 68) & CLOUDS && (!arena->scene || archive.clouds.count)) {
-        add_sky(pack, files.base, &archive, json_get(spec, "sky"), json_get(above, "far"), sources);
+        add_sky(pack, files.base, &archive, metres, json_get(spec, "sky"), json_get(above, "far"), sources);
     }
 }

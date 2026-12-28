@@ -39,8 +39,10 @@ static void add_square(Triangles *solid, const Vec corner[static 4], int surface
 }
 
 /* One flight from the edge of the floor at a place down to the next floor. Answers the place at its foot. */
-static Vec add_flight(Cart *cart, PlacedObjects *placed, Triangles *solid, const Triangles *floors, Vec from, const Extra *extra)
+static Vec add_flight(Cart *cart, const ArenaRow *row, PlacedObjects *placed, Triangles *solid, const Triangles *floors, Vec from,
+                      const Extra *extra)
 {
+    double metres = arena_metres(row);
     static const double ways[4][2] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
     static const int yaws[4] = {-16383, 0, 16383, 32767}; /* the object looks along +z of the level when it is not turned */
     const double *way = ways[extra->way];
@@ -56,26 +58,28 @@ static Vec add_flight(Cart *cart, PlacedObjects *placed, Triangles *solid, const
     Vec foot = {{x + CLEAR * way[0], 0, z + CLEAR * way[1]}};
     NEED(edge < FARTHEST && floor_under(floors, foot.v[0], foot.v[2], top - STEP, &base), "an extra ladder has no floor at its foot");
     foot.v[1] = base;
-    double low = base, front_x = x + LIP * way[0], front_z = z + LIP * way[1], side_x = way[1] * HALF, side_z = -way[0] * HALF;
+    double lip_by = LIP * row->size, half = HALF * row->size; /* of the drawn ladder, which grows with the level */
+    double low = base, front_x = x + lip_by * way[0], front_z = z + lip_by * way[1], side_x = way[1] * half, side_z = -way[0] * half;
     const Vec climb[] = {{{front_x - side_x, low, front_z - side_z}}, {{front_x + side_x, low, front_z + side_z}},
                          {{front_x + side_x, top, front_z + side_z}}, {{front_x - side_x, top, front_z - side_z}}};
     const Vec lip[] = {climb[3], climb[2], {{x + side_x, top, z + side_z}}, {{x - side_x, top, z - side_z}}};
     add_square(solid, climb, SURFACE_CLIMB);
     add_square(solid, lip, SURFACE_GROUND);
-    for (double height = top; height > base + STEP; height -= SEGMENT * TUROK2_METRES) {
+    for (double height = top; height > base + STEP; height -= SEGMENT * metres) {
         Thing ladder = {.object = OBJECT_LADDER, .actor = ACTOR_SCENERY, .scale = {{0.5, 0.5, 0.5}}, .turn = yaw_quat(yaws[extra->way]),
-                        .at = {{x / TUROK2_METRES, height / TUROK2_METRES - SEGMENT, -z / TUROK2_METRES}}};
-        PUSH(placed, placed_of(cart, &ladder));
+                        .at = {{x / metres, height / metres - SEGMENT, -z / metres}}};
+        PUSH(placed, placed_of(cart, &ladder, metres));
     }
     return foot;
 }
 
 /* A still platform on the water over a placement. */
-static void add_raft(Cart *cart, PlacedObjects *placed, Triangles *solid, Vec at, double water)
+static void add_raft(Cart *cart, const ArenaRow *row, PlacedObjects *placed, Triangles *solid, Vec at, double water)
 {
+    double metres = arena_metres(row);
     Thing raft = {.object = OBJECT_RAFT, .actor = ACTOR_SCENERY, .scale = {{0.5, 0.5, 0.5}}, .turn = NO_TURN,
-                  .at = {{at.v[0] / TUROK2_METRES, (water + FREEBOARD) / TUROK2_METRES, -at.v[2] / TUROK2_METRES}}};
-    PlacedObject object = placed_of(cart, &raft);
+                  .at = {{at.v[0] / metres, (water + FREEBOARD * row->size) / metres, -at.v[2] / metres}}};
+    PlacedObject object = placed_of(cart, &raft, metres);
     Triangles faces = lift_faces(&object);
     for (size_t i = 0; i < faces.count; i++) {
         PUSH(solid, faces.items[i]);
@@ -89,10 +93,10 @@ void extras_add(Cart *cart, const ArenaRow *row, const Archive *archive, const J
     for (size_t i = 0; i < row->extra_count; i++) {
         const Extra *extra = &row->extras[i];
         NEED((size_t)extra->instance < archive->instances.count, "%s has no instance %d", row->id, extra->instance);
-        Vec at = level_metres(archive->instances.items[extra->instance].at, TUROK2_METRES);
+        Vec at = level_metres(archive->instances.items[extra->instance].at, arena_metres(row));
         if (extra->flights) {
             for (int flight = 0; flight < extra->flights; flight++) {
-                at = add_flight(cart, placed, solid, &floors, at, extra);
+                at = add_flight(cart, row, placed, solid, &floors, at, extra);
             }
         } else {
             double water = -INFINITY;
@@ -100,7 +104,7 @@ void extras_add(Cart *cart, const ArenaRow *row, const Archive *archive, const J
                 water = fmax(water, json_get_number(surfaces->items[k], "water_y"));
             }
             NEED(water > -INFINITY, "%s has no water for a raft", row->id);
-            add_raft(cart, placed, solid, at, water);
+            add_raft(cart, row, placed, solid, at, water);
         }
     }
 }

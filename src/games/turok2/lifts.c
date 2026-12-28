@@ -93,7 +93,8 @@ static Json *lift_row(const Thing *thing, size_t number, const PlacedObject *pla
                     {"rest", json_floats((double[]){rounded(platform->rest[0], 4), rounded(platform->rest[1], 4)}, 2)});
 }
 
-Json *lifts_add(Pack *pack, Cart *cart, const char *base, const Archive *archive, PlacedObjects *placed, Triangles *solid)
+Json *lifts_add(Pack *pack, Cart *cart, const char *base, const Archive *archive, double metres, PlacedObjects *placed,
+                Triangles *solid)
 {
     Json *out = json_list();
     Triangles floors = *solid; /* before any platform */
@@ -103,7 +104,7 @@ Json *lifts_add(Pack *pack, Cart *cart, const char *base, const Archive *archive
             continue;
         }
         Platform platform = cart_platform(cart, thing->actor);
-        PlacedObject object = placed_of(cart, thing);
+        PlacedObject object = placed_of(cart, thing, metres);
         Triangles faces = lift_faces(&object);
         Box box = box_of(&faces);
         if (!faces.count || box.low[0] == box.high[0] || box.low[2] == box.high[2]) {
@@ -111,7 +112,7 @@ Json *lifts_add(Pack *pack, Cart *cart, const char *base, const Archive *archive
         }
         Vec deck = deck_of(&faces);
         Vec move = level_metres((Vec){{platform.slide * sin(platform.angle), platform.rise, platform.slide * cos(platform.angle)}},
-                                TUROK2_METRES);
+                                metres);
         bool moves = vec_length(move) > 0 && platform.seconds > 0;
         if (moves && floor_beside(&floors, &box, (Vec){0}, deck.v[1]) && floor_beside(&floors, &box, move, deck.v[1])) {
             object.node = text("lift%zu", i);

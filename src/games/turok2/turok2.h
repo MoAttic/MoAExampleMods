@@ -5,11 +5,13 @@
 #include "core/catalog.h"
 #include "core/cues.h"
 #include "core/level.h"
+#include "core/n64music.h"
 #include "core/skin.h"
 
 extern const Layout TUROK2;
 /* Metres of a source unit. Every start of the game names a body with the radius 40.96 and the step 30.72, which are those of a Rage Wars
- * fighter, and the levels of the matches and of the story hold one size. So a unit is that of Rage Wars. */
+ * fighter, and the levels of the matches and of the story hold one size. So a unit is that of Rage Wars. An arena with corridors too low
+ * for that fighter is made larger by the size of its row. */
 static const double TUROK2_METRES = 0.02;
 
 /* A corner of the walked mesh that stands elsewhere in the arena than in the cartridge, by its number and a move in metres. */
@@ -49,8 +51,18 @@ typedef struct {
     size_t cover_count;
     double pit; /* metres that the floor of lava with no way out lies under the drawn lava, so that no bot takes it for a way down. A kill
                  * box of the seeds covers it. 0 for lava that one wades through */
+    double size;      /* times the size of the cartridge, so 1 for a level that a fighter fits */
+    const int *start; /* the number of the pickup where a story level starts instead of at its own player, or NULL */
 } ArenaRow;
 [[nodiscard]] const ArenaRow *arena_row(const char *id);
+/* Metres of a source unit in an arena. */
+[[nodiscard]] static inline double arena_metres(const ArenaRow *row)
+{
+    NEED(row->size > 0, "%s has no size", row->id);
+    return TUROK2_METRES * row->size;
+}
+/* The songs of the cartridge and the gain of each. */
+extern const Score TUROK2_SCORE;
 
 typedef struct {
     int object, actor;
@@ -100,7 +112,7 @@ enum { SURFACE_GROUND, SURFACE_CLIMB, SURFACES };
 
 /* A place where a fighter enters a scene. */
 typedef struct {
-    int row; /* its number in the warp table, or of the instance in a story level */
+    int row; /* its number in the warp table, or of the instance or the pickup in a story level */
     Vec at;
     double yaw; /* radians, as an instance turns */
 } Start;
@@ -140,8 +152,10 @@ typedef struct {
 /* The first variant of an object as it stands in the start of its first clip. An object may draw nothing. */
 [[nodiscard]] const ObjectModel *cart_model(Cart *cart, int object);
 
+/* The start of a story level at a pickup, on the ground under it. */
+[[nodiscard]] Starts ground_pickup_start(const Archive *archive, int number);
 /* The walked mesh in metres and its surfaces: all of it, or for a story level what is in reach of the starts. */
-[[nodiscard]] Triangles ground_walked(const Archive *archive, const Starts *starts, double pit, Json **surfaces);
+[[nodiscard]] Triangles ground_walked(const Archive *archive, const Starts *starts, double pit, double metres, Json **surfaces);
 /* Adds the covers of an arena, which hold from above and from below. */
 void ground_add_covers(Triangles *solid, const Archive *archive, const ArenaRow *row);
 /* Adds the drawn walls and ceilings, and for a match the drawn floors that are no bed of water or lava. A face with holes in its picture
@@ -157,13 +171,14 @@ void ground_sink(Triangles *solid, Json *surfaces);
 [[nodiscard]] Json *ground_ladders(const Triangles *solid);
 /* The rows of the platforms that stop beside a floor at both ends, and each as a node of its own among the placed objects. Any other one
  * stands still where it rests, drawn and solid. */
-[[nodiscard]] Json *lifts_add(Pack *pack, Cart *cart, const char *base, const Archive *archive, PlacedObjects *placed, Triangles *solid);
+[[nodiscard]] Json *lifts_add(Pack *pack, Cart *cart, const char *base, const Archive *archive, double metres, PlacedObjects *placed,
+                              Triangles *solid);
 /* Whether the walked mesh goes on behind a door, seen from both of its sides. */
 [[nodiscard]] bool ground_leads_on(const PlacedObject *door, const Triangles *floors);
 
 void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arenas);
 /* An object where it stands, with the batches that can be drawn. */
-[[nodiscard]] PlacedObject placed_of(Cart *cart, const Thing *thing);
+[[nodiscard]] PlacedObject placed_of(Cart *cart, const Thing *thing, double metres);
 
 /* One fighter of the select screen. */
 typedef struct {

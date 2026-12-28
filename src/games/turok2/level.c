@@ -8,24 +8,27 @@
 static const double FITTING = 0.9; /* of the scenery rows that draw, at least this share fills its bounds, else the rows are misread */
 static const double SLACK = 13;    /* source units, a step of a byte box and what the rows cut off */
 
-static Matrix matrix_of(const Thing *thing) { return level_placement(thing->at, thing->scale, thing->turn, TUROK2_METRES); }
+static Matrix matrix_of(const Thing *thing, double metres)
+{
+    return level_placement(thing->at, thing->scale, thing->turn, metres);
+}
 
-static void check_rows(const Archive *archive, Cart *cart, const char *id)
+static void check_rows(const Archive *archive, Cart *cart, const char *id, double metres)
 {
     size_t drawing = 0, fitting = 0;
     for (size_t i = 0; i < archive->scenery.count; i++) {
         const Thing *thing = &archive->scenery.items[i];
         const Batches *batches = &cart_model(cart, thing->object)->batches;
-        Matrix matrix = matrix_of(thing);
+        Matrix matrix = matrix_of(thing, metres);
         drawing += batches->count > 0;
-        fitting += level_fits(&matrix, thing->bounds, SLACK, batches, TUROK2_METRES);
+        fitting += level_fits(&matrix, thing->bounds, SLACK, batches, metres);
     }
     NEED((double)fitting >= FITTING * (double)drawing, "%s: only %zu of %zu scenery rows fill their bounds", id, fitting, drawing);
 }
 
-PlacedObject placed_of(Cart *cart, const Thing *thing)
+PlacedObject placed_of(Cart *cart, const Thing *thing, double metres)
 {
-    PlacedObject out = {.object = thing->object, .variation = cart_variation(cart, thing->actor), .matrix = matrix_of(thing)};
+    PlacedObject out = {.object = thing->object, .variation = cart_variation(cart, thing->actor), .matrix = matrix_of(thing, metres)};
     const Batches *batches = &cart_model(cart, thing->object)->batches;
     for (size_t i = 0; i < batches->count; i++) {
         if (level_picture_add(&cart->pictures, &batches->items[i])) {
@@ -36,7 +39,7 @@ PlacedObject placed_of(Cart *cart, const Thing *thing)
 }
 
 /* Everything that the arena draws. */
-static PlacedObjects stand(const Archive *archive, Cart *cart, const Triangles *floors)
+static PlacedObjects stand(const Archive *archive, Cart *cart, double metres, const Triangles *floors)
 {
     PlacedObjects out = {0};
     for (size_t i = 0; i < archive->scenery.count + archive->instances.count; i++) {
@@ -46,7 +49,7 @@ static PlacedObjects stand(const Archive *archive, Cart *cart, const Triangles *
         if (kind != ACTOR_PROP && (kind != ACTOR_DOOR || !cart_model(cart, thing->object)->batches.count)) {
             continue;
         }
-        PlacedObject placed = placed_of(cart, thing);
+        PlacedObject placed = placed_of(cart, thing, metres);
         if (placed.batches.count && (kind != ACTOR_DOOR || !ground_leads_on(&placed, floors))) {
             PUSH(&out, placed);
         }
@@ -54,14 +57,15 @@ static PlacedObjects stand(const Archive *archive, Cart *cart, const Triangles *
     return out;
 }
 
-static Json *place(const Thing *thing) { return rounded_vec(level_metres(thing->at, TUROK2_METRES)); }
+static Json *place(const Thing *thing, double metres) { return rounded_vec(level_metres(thing->at, metres)); }
 
 static Json *level_document(const ArenaRow *row, const char *base, const Archive *archive, const Starts *entries)
 {
     Json *starts = json_list(), *instances = json_list(), *pickups = json_list();
+    double metres = arena_metres(row);
     for (size_t i = 0; i < entries->count; i++) {
         const Start *start = &entries->items[i];
-        json_push(starts, JSON_NEW({"source", json_int(start->row)}, {"position", rounded_vec(level_metres(start->at, TUROK2_METRES))},
+        json_push(starts, JSON_NEW({"source", json_int(start->row)}, {"position", rounded_vec(level_metres(start->at, metres))},
                                    {"yaw", json_float(rounded(-start->yaw, 5) + 0.0)}));
     }
     for (size_t i = 0; i < archive->instances.count; i++) {
@@ -69,12 +73,12 @@ static Json *level_document(const ArenaRow *row, const char *base, const Archive
         const double *scale = thing->scale.v;
         Json *size = json_floats((double[]){rounded(scale[0], 5), rounded(scale[1], 5), rounded(scale[2], 5)}, 3);
         json_push(instances, JSON_NEW({"object", json_int(thing->object)}, {"actor", json_int(thing->actor)},
-                                      {"position", place(thing)}, {"scale", size}));
+                                      {"position", place(thing, metres)}, {"scale", size}));
     }
     for (size_t i = 0; i < archive->pickups.count; i++) {
         const Thing *thing = &archive->pickups.items[i];
         json_push(pickups, JSON_NEW({"object", json_int(thing->object)}, {"actor", json_int(thing->actor)},
-                                    {"position", place(thing)}, {"radius", json_float(rounded(thing->radius * TUROK2_METRES, 4))}));
+                                    {"position", place(thing, metres)}, {"radius", json_float(rounded(thing->radius * metres, 4))}));
     }
     return JSON_NEW({"schema", json_text("motech.level/1")}, {"name", json_text(row->id)},
                     {"geometry", json_text(text("%s/level.glb", base))}, {"collision", json_text(text("%s/collision.bin", base))},
@@ -117,7 +121,7 @@ static void move_corners(Archive *archive, const ArenaRow *row)
         const CornerMove *move = &row->moves[i];
         NEED((size_t)move->corner < archive->point_count, "%s has no corner %d to move", row->name, move->corner);
         Vec *corner = &archive->points[move->corner];
-        *corner = vec_add(*corner, level_metres(move->by, 1 / TUROK2_METRES));
+        *corner = vec_add(*corner, level_metres(move->by, 1 / arena_metres(row)));
     }
     for (size_t i = 0; i < archive->triangle_count; i++) {
         NEED(!floor[i] || looks_up(archive, archive->triangles[i].corner) || turn_diagonal(archive, &archive->triangles[i]),
@@ -157,16 +161,20 @@ void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arena
 {
     Archive archive = turok2_archive(pack->source, row->archive);
     NEED(!strcmp(archive.name, row->name), "level %zu is named %s and not %s", row->archive, archive.name, row->name);
-    check_rows(&archive, cart, row->id);
+    double metres = arena_metres(row);
+    check_rows(&archive, cart, row->id, metres);
     move_corners(&archive, row);
-    Starts starts = row->scene ? turok2_starts(pack->source, row->scene, row->archive) : own_starts(&archive, cart);
+    NEED(!row->start || !row->scene, "%s: a match starts at its warp table, not at a pickup", row->id);
+    Starts starts = row->scene   ? turok2_starts(pack->source, row->scene, row->archive)
+                    : row->start ? ground_pickup_start(&archive, *row->start)
+                                 : own_starts(&archive, cart);
     Json *surfaces, *sources = json_list(), *own = json_list();
-    Triangles solid = ground_walked(&archive, &starts, row->pit, &surfaces);
+    Triangles solid = ground_walked(&archive, &starts, row->pit, metres, &surfaces);
     ground_add_covers(&solid, &archive, row);
-    PlacedObjects placed = stand(&archive, cart, &solid);
+    PlacedObjects placed = stand(&archive, cart, metres, &solid);
     ground_add_drawn(&solid, &placed, &cart->pictures, row->scene != 0, row->pit);
     const char *base = text("levels/%s/%s", pack->id, row->id), *path = text("%s/level.json", base);
-    Json *lifts = lifts_add(pack, cart, base, &archive, &placed, &solid);
+    Json *lifts = lifts_add(pack, cart, base, &archive, metres, &placed, &solid);
     ground_sink(&solid, surfaces);
     extras_add(cart, row, &archive, surfaces, &placed, &solid);
     if (row->scene) {

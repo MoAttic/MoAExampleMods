@@ -66,13 +66,13 @@ static bool is_wet(const Archive *archive, size_t number)
 
 /* Whether a fighter gets from a triangle to its neighbour. Dry ground that is too steep to stand on and higher than a jump is a way down
  * only, so it is entered from its top. */
-static bool gets_over(const Archive *archive, size_t number, size_t other)
+static bool gets_over(const Archive *archive, size_t number, size_t other, double metres)
 {
     const Walked *from = &archive->triangles[number], *to = &archive->triangles[other];
     Vec corner[3];
     corners_of(archive, other, corner);
     double top = highest(corner), shared = -INFINITY;
-    if (to->flags & WALKED_LADDER || is_wet(archive, other) || faces_up(corner) || (top - lowest(corner)) * TUROK2_METRES <= JUMP) {
+    if (to->flags & WALKED_LADDER || is_wet(archive, other) || faces_up(corner) || (top - lowest(corner)) * metres <= JUMP) {
         return true;
     }
     for (int i = 0; i < 9; i++) {
@@ -80,38 +80,56 @@ static bool gets_over(const Archive *archive, size_t number, size_t other)
             shared = fmax(shared, corner[i / 3].v[1]);
         }
     }
-    return shared > -INFINITY && (top - shared) * TUROK2_METRES <= STEP;
+    return shared > -INFINITY && (top - shared) * metres <= STEP;
+}
+
+/* The triangle over or under a place whose height is nearest to it. */
+static size_t ground_under(const Archive *archive, Vec at, double *ground)
+{
+    int under = -1;
+    double least = INFINITY;
+    for (size_t i = 0; i < archive->triangle_count; i++) {
+        Vec corner[3];
+        double height;
+        corners_of(archive, i, corner);
+        if (triangle_over(corner, at.v[0], at.v[2], 1e-4, &height) && fabs(at.v[1] - height) < least) {
+            least = fabs(at.v[1] - height);
+            *ground = height;
+            under = (int)i;
+        }
+    }
+    NEED(under >= 0, "a start of %s at %g, %g, %g has no ground under it", archive->name, at.v[0], at.v[1], at.v[2]);
+    return (size_t)under;
+}
+
+Starts ground_pickup_start(const Archive *archive, int number)
+{
+    NEED(number >= 0 && (size_t)number < archive->pickups.count, "%s has no pickup %d to start at", archive->name, number);
+    Vec at = archive->pickups.items[number].at; /* a pickup hovers over its floor */
+    (void)ground_under(archive, at, &at.v[1]);
+    Starts out = {0};
+    PUSH(&out, (Start){.row = number, .at = at});
+    return out;
 }
 
 /* Marks the triangles that a fighter reaches over the neighbour links from the ground under the starts. */
-static uint8_t *in_reach(const Archive *archive, const Starts *starts)
+static uint8_t *in_reach(const Archive *archive, const Starts *starts, double metres)
 {
     uint8_t *found = mem(archive->triangle_count, 1);
     Ints stack = {0};
     for (size_t s = 0; s < starts->count; s++) {
-        Vec at = starts->items[s].at;
-        int under = -1;
-        double least = INFINITY;
-        for (size_t i = 0; i < archive->triangle_count; i++) {
-            Vec corner[3];
-            double height;
-            corners_of(archive, i, corner);
-            if (triangle_over(corner, at.v[0], at.v[2], 1e-4, &height) && fabs(at.v[1] - height) < least) {
-                least = fabs(at.v[1] - height);
-                under = (int)i;
-            }
-        }
-        NEED(under >= 0, "a start of %s at %g, %g, %g has no ground under it", archive->name, at.v[0], at.v[1], at.v[2]);
+        double ground;
+        size_t under = ground_under(archive, starts->items[s].at, &ground);
         if (!found[under]) {
             found[under] = 1;
-            PUSH(&stack, under);
+            PUSH(&stack, (int)under);
         }
     }
     while (stack.count) {
         size_t number = (size_t)stack.items[--stack.count];
         for (int k = 0; k < 3; k++) {
             int other = archive->triangles[number].neighbour[k];
-            if (other != OPEN_EDGE && !found[other] && gets_over(archive, number, (size_t)other)) {
+            if (other != OPEN_EDGE && !found[other] && gets_over(archive, number, (size_t)other, metres)) {
                 found[other] = 1;
                 PUSH(&stack, other);
             }
@@ -123,9 +141,9 @@ static uint8_t *in_reach(const Archive *archive, const Starts *starts)
 /* A corner of the walked mesh in metres, on whole source units of 2 cm from above. The source has edges that lean by a few millimetres.
  * The game cuts the ground around water into slabs at every corner and takes two pieces of water in a slab that thin for one over the
  * other. */
-static Vec on_grid(Vec point)
+static Vec on_grid(Vec point, double metres)
 {
-    return level_metres((Vec){{(double)whole(point.v[0]), point.v[1], (double)whole(point.v[2])}}, TUROK2_METRES);
+    return level_metres((Vec){{(double)whole(point.v[0]), point.v[1], (double)whole(point.v[2])}}, metres);
 }
 
 static const double WADES = 0.41;    /* metres of water in which a fighter stands, as over the shelves of Fish in a Barrel */
@@ -141,7 +159,7 @@ static Vec look_from(const Vec corner[static 3], int k)
 
 /* Whether a wet floor hangs whole over another one. The game takes one piece of water for each place on the plan, from the lowest bed up, so
  * the higher floor is a shelf in that water. */
-static bool is_shelf(const Archive *archive, size_t number)
+static bool is_shelf(const Archive *archive, size_t number, double metres)
 {
     Vec corner[3], below[3];
     corners_of(archive, number, corner);
@@ -153,7 +171,7 @@ static bool is_shelf(const Archive *archive, size_t number)
         for (size_t i = 0; i < archive->triangle_count; i++) {
             corners_of(archive, i, below);
             if (is_wet(archive, i) && faces_up(below) && triangle_over(below, x, z, 0, &height) &&
-                (lowest(corner) - height) * TUROK2_METRES > STEP) {
+                (lowest(corner) - height) * metres > STEP) {
                 covered++;
                 break;
             }
@@ -172,16 +190,17 @@ static bool is_lava(const Archive *archive, size_t number)
 }
 
 /* The layer over a triangle. Only a floor that hurts has lava, and a wall of the same region stays dry. */
-static bool layer_over(const Archive *archive, size_t number, Layer *out)
+static bool layer_over(const Archive *archive, size_t number, double metres, Layer *out)
 {
     Vec corner[3];
     corners_of(archive, number, corner);
     Bytes region = region_of(archive, number);
     bool hurts = be32(region, 68) & HURTS, wet = is_wet(archive, number), floor = faces_up(corner);
-    if (wet ? floor && is_shelf(archive, number) : !hurts || !floor) {
+    if (wet ? floor && is_shelf(archive, number, metres) : !hurts || !floor) {
         return false;
     }
-    double height = wet ? water_height(archive, number) * TUROK2_METRES : highest(corner) * TUROK2_METRES + LAYER;
+    /* The drawn lava grows with the level. */
+    double height = wet ? water_height(archive, number) * metres : highest(corner) * metres + LAYER * (metres / TUROK2_METRES);
     *out = (Layer){rounded(height, 4), hurts ? be16(region, 80) : 0};
     return true;
 }
@@ -386,13 +405,13 @@ Json *ground_ladders(const Triangles *solid)
     return out;
 }
 
-Triangles ground_walked(const Archive *archive, const Starts *starts, double pit, Json **surfaces)
+Triangles ground_walked(const Archive *archive, const Starts *starts, double pit, double metres, Json **surfaces)
 {
-    const uint8_t *chosen = starts->source ? nullptr : in_reach(archive, starts);
+    const uint8_t *chosen = starts->source ? nullptr : in_reach(archive, starts, metres);
     Layers layers = {0};
     Layer layer;
     for (size_t i = 0; i < archive->triangle_count; i++) {
-        if ((!chosen || chosen[i]) && !(pit > 0 && is_lava(archive, i)) && layer_over(archive, i, &layer)) {
+        if ((!chosen || chosen[i]) && !(pit > 0 && is_lava(archive, i)) && layer_over(archive, i, metres, &layer)) {
             add_layer(&layers, layer);
         }
     }
@@ -410,10 +429,10 @@ Triangles ground_walked(const Archive *archive, const Starts *starts, double pit
         Vec corner[3];
         corners_of(archive, i, corner);
         /* The z of the level turns over, so the corners change their order for a floor to face up. */
-        Triangle triangle = {.corner = {on_grid(corner[0]), on_grid(corner[2]), on_grid(corner[1])}};
+        Triangle triangle = {.corner = {on_grid(corner[0], metres), on_grid(corner[2], metres), on_grid(corner[1], metres)}};
         if (archive->triangles[i].flags & WALKED_LADDER) {
             triangle.surface = SURFACE_CLIMB;
-        } else if (layer_over(archive, i, &layer)) {
+        } else if (layer_over(archive, i, metres, &layer)) {
             triangle.surface = SURFACES + (int)layer_index(&layers, layer);
         }
         PUSH(&out, triangle);
@@ -463,7 +482,7 @@ void ground_add_covers(Triangles *solid, const Archive *archive, const ArenaRow 
                  number);
             half.corner[k] = archive->points[number];
             half.corner[k].v[1] = archive->points[corner[0]].v[1];
-            half.corner[k] = on_grid(half.corner[k]);
+            half.corner[k] = on_grid(half.corner[k], arena_metres(row));
         }
         PUSH(solid, half);
     }

@@ -38,27 +38,27 @@ static const Extra ESCHERIA_EXTRAS[] = {{3, 1, 2}, {5, 1, 0}}, PRIMATTICA_EXTRAS
  * Blood Lust and 6 for Frag Tag. An archive names itself otherwise at times, and the last five hold a number alone. The set of textures
  * is the choice of the player on the cartridge, and here each arena has one that suits it. */
 static const ArenaRow ARENAS[] = {
-    {"adia", "Port of Adia", 51, 0, SET_CASTLE, "(7) Lev1 A", ADIA_MOVES, COUNT(ADIA_MOVES), nullptr, 0, ADIA_COVERS, COUNT(ADIA_COVERS), 0},
-    {"experimentata", "Experimentata", 136, 9001, SET_STEEL_MILL, "Experimentata  (1)", nullptr, 0, nullptr, 0, nullptr, 0, 0},
-    {"moonlit-mayhem", "Moonlit Mayhem", 137, 9002, SET_CASTLE, "Moonlit Mayhem (2)", nullptr, 0, nullptr, 0, nullptr, 0, 0},
-    {"close-quartered", "Close Quartered", 138, 9003, SET_JAILHOUSE, "Endangered species (3)", nullptr, 0, nullptr, 0, nullptr, 0, 0},
-    {"vulcans-forge", "Vulcan's Forge", 139, 9004, SET_RED_DRAGON, "Vulcan's Forge (4)", nullptr, 0, nullptr, 0, nullptr, 0, 0},
-    {"teleportastic", "Teleportastic", 140, 9005, SET_STEEL_MILL, "Teleportastic (5)", nullptr, 0, nullptr, 0, nullptr, 0, 1.5},
-    {"mirrororrim", "Mirrororrim", 141, 9006, SET_CATACOMBS, "MirrorrorriM (6)", nullptr, 0, nullptr, 0, nullptr, 0, 0},
+    {"adia", "Port of Adia", 51, 0, SET_CASTLE, "(7) Lev1 A", ADIA_MOVES, COUNT(ADIA_MOVES), nullptr, 0, ADIA_COVERS, COUNT(ADIA_COVERS), 0, 1, nullptr},
+    {"experimentata", "Experimentata", 136, 9001, SET_STEEL_MILL, "Experimentata  (1)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"moonlit-mayhem", "Moonlit Mayhem", 137, 9002, SET_CASTLE, "Moonlit Mayhem (2)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"close-quartered", "Close Quartered", 138, 9003, SET_JAILHOUSE, "Endangered species (3)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"vulcans-forge", "Vulcan's Forge", 139, 9004, SET_RED_DRAGON, "Vulcan's Forge (4)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"teleportastic", "Teleportastic", 140, 9005, SET_STEEL_MILL, "Teleportastic (5)", nullptr, 0, nullptr, 0, nullptr, 0, 1.5, 1, nullptr},
+    {"mirrororrim", "Mirrororrim", 141, 9006, SET_CATACOMBS, "MirrorrorriM (6)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
     {"fish-in-a-barrel", "Fish in a Barrel", 142, 9007, SET_OAK_FORT, "Fish in a barrel (7)", nullptr, 0,
-     FISH_EXTRAS, COUNT(FISH_EXTRAS), nullptr, 0, 0},
-    {"h-2-whoa", "H 2 Whoa!", 143, 9008, SET_BIG_CITY, "H 2 Whoa! (8)", nullptr, 0, WHOA_EXTRAS, COUNT(WHOA_EXTRAS), nullptr, 0, 0},
-    {"escheria", "Escheria", 144, 9009, SET_CASTLE, "Escheria (9)", nullptr, 0, ESCHERIA_EXTRAS, COUNT(ESCHERIA_EXTRAS), nullptr, 0, 0},
-    {"mosh-crypt", "Mosh Crypt", 145, 9010, SET_CATACOMBS, "Mosh crypt (10)", nullptr, 0, nullptr, 0, nullptr, 0, 0},
-    {"squares-cubed", "Squares Cubed", 146, 9011, SET_STEEL_MILL, "Squares Cubed (11)", nullptr, 0, nullptr, 0, nullptr, 0, 0},
-    {"crazy-eight", "Crazy Eight", 147, 9012, SET_BIG_CITY, "Crazy Eight (12)", nullptr, 0, nullptr, 0, nullptr, 0, 0},
-    {"bullseye", "Bullseye", 148, 9013, SET_OAK_FORT, "Bullseye (13)", nullptr, 0, nullptr, 0, nullptr, 0, 0},
-    {"madhouse", "Madhouse!", 149, 9015, SET_JAILHOUSE, "Madhouse! (14)", nullptr, 0, nullptr, 0, nullptr, 0, 0},
-    {"snap", "Snap", 150, 9016, SET_CASTLE, "15", nullptr, 0, nullptr, 0, nullptr, 0, 0},
-    {"sneaks-n-ladders", "Sneaks N Ladders", 151, 9017, SET_OAK_FORT, "16", nullptr, 0, SNEAKS_EXTRAS, COUNT(SNEAKS_EXTRAS), nullptr, 0, 0},
-    {"primattica", "Primattica", 152, 9018, SET_RED_DRAGON, "17", nullptr, 0, PRIMATTICA_EXTRAS, COUNT(PRIMATTICA_EXTRAS), nullptr, 0, 0},
-    {"crossfire", "Crossfire", 153, 9019, SET_STEEL_MILL, "18", nullptr, 0, nullptr, 0, nullptr, 0, 0},
-    {"yngwtsf", "Y.N.G.W.T.S.F.", 154, 9020, SET_BIG_CITY, "19", nullptr, 0, nullptr, 0, nullptr, 0, 0},
+     FISH_EXTRAS, COUNT(FISH_EXTRAS), nullptr, 0, 0, 1, nullptr},
+    {"h-2-whoa", "H 2 Whoa!", 143, 9008, SET_BIG_CITY, "H 2 Whoa! (8)", nullptr, 0, WHOA_EXTRAS, COUNT(WHOA_EXTRAS), nullptr, 0, 0, 1, nullptr},
+    {"escheria", "Escheria", 144, 9009, SET_CASTLE, "Escheria (9)", nullptr, 0, ESCHERIA_EXTRAS, COUNT(ESCHERIA_EXTRAS), nullptr, 0, 0, 1, nullptr},
+    {"mosh-crypt", "Mosh Crypt", 145, 9010, SET_CATACOMBS, "Mosh crypt (10)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"squares-cubed", "Squares Cubed", 146, 9011, SET_STEEL_MILL, "Squares Cubed (11)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"crazy-eight", "Crazy Eight", 147, 9012, SET_BIG_CITY, "Crazy Eight (12)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"bullseye", "Bullseye", 148, 9013, SET_OAK_FORT, "Bullseye (13)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"madhouse", "Madhouse!", 149, 9015, SET_JAILHOUSE, "Madhouse! (14)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"snap", "Snap", 150, 9016, SET_CASTLE, "15", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"sneaks-n-ladders", "Sneaks N Ladders", 151, 9017, SET_OAK_FORT, "16", nullptr, 0, SNEAKS_EXTRAS, COUNT(SNEAKS_EXTRAS), nullptr, 0, 0, 1, nullptr},
+    {"primattica", "Primattica", 152, 9018, SET_RED_DRAGON, "17", nullptr, 0, PRIMATTICA_EXTRAS, COUNT(PRIMATTICA_EXTRAS), nullptr, 0, 0, 1, nullptr},
+    {"crossfire", "Crossfire", 153, 9019, SET_STEEL_MILL, "18", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"yngwtsf", "Y.N.G.W.T.S.F.", 154, 9020, SET_BIG_CITY, "19", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
 };
 
 const ArenaRow *arena_row(const char *id)
@@ -97,8 +97,9 @@ static const SongLevels LEVELS[] = {
     {"crossfire", 51, 59},
     {"yngwtsf", 84, 92},
 };
-static const SongGain GAINS[] = {{1, 0.35}, {2, 0.24}, {3, 0.45}, {4, 0.27}, {5, 0.46}};
-static const Score SCORE = {.bank = {0x1E0014, 0x480014, SAMPLES}, .start = SOUND_FILE, .songs = table_songs, .region = 0x5A,
+/* The gain of song 6, of the Lightship, is the middle one of the others and is not measured. */
+static const SongGain GAINS[] = {{1, 0.35}, {2, 0.24}, {3, 0.45}, {4, 0.27}, {5, 0.46}, {6, 0.35}};
+const Score TUROK2_SCORE = {.bank = {0x1E0014, 0x480014, SAMPLES}, .start = SOUND_FILE, .songs = table_songs, .region = 0x5A,
                             .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
 
 static CueSounds find_cue(Pack *pack, int64_t number);
@@ -111,7 +112,7 @@ static void convert(Pack *pack)
     for (size_t i = 0; i < COUNT(ARENAS); i++) {
         turok2_add_arena(pack, &cart, &ARENAS[i], &arenas);
     }
-    music_add(pack, &TUROK2, &SCORE, &arenas);
+    music_add(pack, &TUROK2, &TUROK2_SCORE, &arenas);
     catalog_add(pack, "rompack", TUROK2.title, fighters.items, fighters.count, &arenas);
     turok2_weapons(pack, find_cue);
 }
