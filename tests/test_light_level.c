@@ -333,7 +333,19 @@ static void no_profile_of_an_imported_map_holds_a_live_lamp(void)
         }
         count++;
     }
-    CHECK(count == 3);
+    /* Each one that an index lists was looked at. */
+    size_t listed = 0;
+    for (size_t i = 0; i < assets()->count; i++) {
+        const char *path = assets()->items[i].name;
+        if (strncmp(path, "overlays/", 9) != 0 || !strstr(path, "/overlay.json")) {
+            continue;
+        }
+        const Json *files = json_get(asset_json(path), "files");
+        for (size_t k = 0; k < files->count; k++) {
+            listed += strstr(json_get_text(files->items[k], "to"), "/light_profile.json") != nullptr;
+        }
+    }
+    CHECK(count >= 3 && count == listed);
 }
 
 /* --- the air and the files --- */

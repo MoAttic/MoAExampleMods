@@ -8,7 +8,8 @@
  * that light. The level turns z over, and the light with it.
  *
  * The bit 0x100000 in the word at byte 68 of a region turns the clouds on. A cloud layer of the archive gives its texture, its two tints,
- * its height and its opacity. How it moves and how often it repeats is not proved, so the overlay authors it. */
+ * its height and its opacity. How it moves and how often it repeats is not proved, so the overlay authors it. The regions of the matches
+ * have the bit too, over layers that are all empty, and their sky is the colour of the fog. */
 #include "core/files.h"
 #include "core/light_rig.h"
 #include "core/n64fog.h"
@@ -60,7 +61,8 @@ void turok2_lights(Pack *pack, const Overlay *overlay)
     NEED(spec->kind == JSON_OBJECT && spec->count == 3, "%s: needs region, dynamic and sky", overlay->file);
     schema_check(json_get(spec, "sky"), schema_load("sky-look"), "sky");
     LevelFiles files = level_files(pack, overlay);
-    Archive archive = turok2_archive(pack->source, arena_row(json_get_text(files.level, "name"))->archive);
+    const ArenaRow *arena = arena_row(json_get_text(files.level, "name"));
+    Archive archive = turok2_archive(pack->source, arena->archive);
     int64_t number = json_get_int(spec, "region");
     NEED(number >= 0 && (size_t)number < archive.regions.count, "%s: %s has no region %lld", overlay->file, archive.name,
          (long long)number);
@@ -75,7 +77,7 @@ void turok2_lights(Pack *pack, const Overlay *overlay)
     json_push(sources, overlay->row);
     json_push(sources, archive.source);
     light_rig_add(pack, &files, json_get(spec, "dynamic"), rig, air, sources);
-    if (be32(region, 68) & CLOUDS) {
+    if (be32(region, 68) & CLOUDS && (!arena->scene || archive.clouds.count)) {
         add_sky(pack, files.base, &archive, json_get(spec, "sky"), json_get(above, "far"), sources);
     }
 }

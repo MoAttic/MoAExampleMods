@@ -5,7 +5,8 @@
  * and its ground is left out. A shot does not know the edges of the mesh. The drawn walls stop it, so each drawn face that is too steep to
  * stand on and higher than a step is solid too, and so is each drawn ceiling, which holds a swimmer in a flooded tunnel. The mesh ends up to
  * two metres before the walls. The cartridge stops a fighter there, and MonkeyWars would let him fall through the gap, so the drawn floors
- * are solid too.
+ * of a match arena are solid too. A story level keeps the mesh alone, since its scenery goes on far beyond, and it leaves out what hangs
+ * over its water, for one swims under a pier that is too low to walk under.
  *
  * The region of a floor may hurt whoever stands on it. The game knows harm only in water, so such a floor lies under a thin layer of it. */
 #include <math.h>
@@ -415,12 +416,18 @@ Triangles ground_walked(const Archive *archive, const Starts *starts, double pit
     return out;
 }
 
+/* Whether a face is neither a floor nor a ceiling. */
+static bool upright(const Vec corner[static 3])
+{
+    Vec across = triangle_normal(corner);
+    return fabs(across.v[1]) < STAND * vec_length(across);
+}
+
 /* Whether a face is a wall that is higher than a step, or a ceiling. */
 static bool holds_back(const Vec corner[static 3])
 {
     Vec across = triangle_normal(corner);
-    double length = vec_length(across);
-    return length > 0 && (across.v[1] <= -STAND * length || (across.v[1] < STAND * length && highest(corner) - lowest(corner) > STEP));
+    return vec_length(across) > 0 && (upright(corner) ? highest(corner) - lowest(corner) > STEP : across.v[1] < 0);
 }
 
 /* Whether a drawn floor is the bed of water or lava, which the walked mesh holds with its layer. */
@@ -438,7 +445,39 @@ static bool is_bed(const Triangles *walked, const Vec corner[static 3])
     return false;
 }
 
-void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, double pit)
+void ground_add_covers(Triangles *solid, const Archive *archive, const ArenaRow *row)
+{
+    static const int halves[4][3] = {{0, 1, 2}, {0, 2, 3}, {0, 2, 1}, {0, 3, 2}};
+    for (size_t i = 0; i < 4 * row->cover_count; i++) {
+        const int *corner = row->covers[i / 4].corner;
+        Triangle half = {0};
+        for (int k = 0; k < 3; k++) {
+            int number = corner[halves[i % 4][k]];
+            NEED((size_t)number < archive->point_count && (size_t)corner[0] < archive->point_count, "%s has no corner %d to cover", row->id,
+                 number);
+            half.corner[k] = archive->points[number];
+            half.corner[k].v[1] = archive->points[corner[0]].v[1];
+            half.corner[k] = on_grid(half.corner[k]);
+        }
+        PUSH(solid, half);
+    }
+}
+
+/* Whether a part of a face lies over water. */
+static bool over_water(const Triangles *walked, const Vec corner[static 3])
+{
+    for (size_t i = 0; i < 4 * walked->count; i++) {
+        const Triangle *t = &walked->items[i / 4];
+        Vec at = look_from(corner, (int)(i % 4));
+        double height;
+        if (t->surface >= SURFACES && triangle_over(t->corner, at.v[0], at.v[2], 1e-4, &height) && height < at.v[1]) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, bool match, double pit)
 {
     const Triangles walked = *solid;
     for (size_t p = 0; p < placed->count; p++) {
@@ -461,8 +500,9 @@ void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const Level
                         wall.corner[k].v[1] -= pit;
                     }
                 }
-                bool floor = vec_length(triangle_normal(wall.corner)) > 0 && faces_up(wall.corner);
-                if ((holds && holds_back(wall.corner)) || (floor && !is_bed(&walked, wall.corner))) {
+                bool floor = match && vec_length(triangle_normal(wall.corner)) > 0 && faces_up(wall.corner);
+                bool hangs = !match && triangle_normal(wall.corner).v[1] < 0 && !upright(wall.corner) && over_water(&walked, wall.corner);
+                if ((holds && !hangs && holds_back(wall.corner)) || (floor && !is_bed(&walked, wall.corner))) {
                     PUSH(solid, wall);
                 }
             }

@@ -18,6 +18,11 @@ typedef struct {
     Vec by;
 } CornerMove;
 
+/* A square of ground that shuts the space under a stair, over four corners of the walked mesh at the height of the first one. */
+typedef struct {
+    int corner[4];
+} Cover;
+
 /* A thing that an arena gets beside its archive, named by an instance: ladders from the edge of its floor down, or a raft over it. */
 typedef struct {
     int instance;
@@ -40,6 +45,8 @@ typedef struct {
     size_t move_count;
     const Extra *extras;
     size_t extra_count;
+    const Cover *covers;
+    size_t cover_count;
     double pit; /* metres that the floor of lava with no way out lies under the drawn lava, so that no bot takes it for a way down. A kill
                  * box of the seeds covers it. 0 for lava that one wades through */
 } ArenaRow;
@@ -135,9 +142,11 @@ typedef struct {
 
 /* The walked mesh in metres and its surfaces: all of it, or for a story level what is in reach of the starts. */
 [[nodiscard]] Triangles ground_walked(const Archive *archive, const Starts *starts, double pit, Json **surfaces);
-/* Adds the drawn walls and ceilings, and the drawn floors that are no bed of water or lava. A face with holes in its picture
+/* Adds the covers of an arena, which hold from above and from below. */
+void ground_add_covers(Triangles *solid, const Archive *archive, const ArenaRow *row);
+/* Adds the drawn walls and ceilings, and for a match the drawn floors that are no bed of water or lava. A face with holes in its picture
  * lets a shot through and stays out, and so do water and lava. The lava of a pit gives its floor instead. */
-void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, double pit);
+void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, bool match, double pit);
 /* The faces of an object where it stands. */
 [[nodiscard]] Triangles lift_faces(const PlacedObject *placed);
 /* Adds the extras of an arena, drawn and solid. */

@@ -100,7 +100,7 @@ static void a_ladder_into_a_low_pipe_is_no_way_for_a_bot(void)
     add_face(&level, 200, 0, 0, 300, 0, DRY, WALKED_WALL | WALKED_LADDER);
     Triangles solid = ground_walked(&level, &starts, 0, &surfaces);
     /* A ceiling of 180 units over the upper floor, less than a fighter of 184.32. */
-    PUSH(&solid, (Triangle){.corner = {{{-20, 9.6, 20}}, {{40, 9.6, -30}}, {{-20, 9.6, -30}}}});
+    PUSH(&solid, (Triangle){.corner = {{{-20, 9.6, 20}}, {{-20, 9.6, -30}}, {{40, 9.6, -30}}}});
     CHECK(triangle_normal(solid.items[solid.count - 1].corner).v[1] < 0);
     CHECK(ground_ladders(&solid)->count == 0 && count_of(&solid, SURFACE_CLIMB) == 2);
 }
@@ -187,8 +187,8 @@ static void a_flooded_room_ends_under_its_ceiling(void)
         Json *surfaces;
         add_floor(&level, 0, 500, 0, 500, 0, POOL, WALKED_WET);
         Triangles solid = ground_walked(&level, &starts, 0, &surfaces);
-        PUSH(&solid, (Triangle){.corner = {{{-50, roofs[i], 50}}, {{100, roofs[i], -50}}, {{-50, roofs[i], -50}}}});
-        PUSH(&solid, (Triangle){.corner = {{{-50, roofs[i], 50}}, {{100, roofs[i], 50}}, {{100, roofs[i], -50}}}});
+        PUSH(&solid, (Triangle){.corner = {{{-50, roofs[i], 50}}, {{-50, roofs[i], -50}}, {{100, roofs[i], -50}}}});
+        PUSH(&solid, (Triangle){.corner = {{{-50, roofs[i], 50}}, {{100, roofs[i], -50}}, {{100, roofs[i], 50}}}});
         CHECK(triangle_normal(solid.items[2].corner).v[1] < 0);
         ground_sink(&solid, surfaces);
         bool full = i == 0;
