@@ -6,7 +6,7 @@
   "sun": {"color": [1.0, 0.82, 0.6], "intensity": 0.6, "direction": [0.45, -0.82, 0.36]},
   "fill": {"color": [0.72, 0.66, 0.9], "intensity": 0.35, "direction": [-0.6, -0.35, -0.72]},
   "lamps": {"color": [1.0, 0.72, 0.46], "intensity": 1.1, "range": 18.0, "shadow": false, "at": [
-   {"list": "instances", "number": 4, "move": [-1.8, -2.6, -2.1]},
+   {"list": "instances", "number": 4, "move": [-1.9, -2.6, 0.1]},
    {"list": "instances", "number": 6, "move": [-0.1, 4.5, -8.8]},
    {"list": "instances", "number": 8, "move": [16.0, 10.5, 0.8]},
    {"list": "starts", "number": 0, "move": [-2.0, 4.5, 0.6]},
@@ -14,7 +14,7 @@
    {"list": "instances", "number": 9, "move": [-1.1, 4.5, -17.8]},
    {"list": "instances", "number": 4, "move": [13.8, 4.5, 1.1]},
    {"list": "starts", "number": 3, "move": [8.2, 4.5, 6.0]},
-   {"list": "starts", "number": 2, "move": [2.2, 4.5, -1.1]},
+   {"list": "starts", "number": 2, "move": [-1.8, 4.5, -0.4]},
    {"list": "instances", "number": 1, "move": [-4.0, 4.6, 21.5]},
    {"list": "starts", "number": 3, "move": [-8.1, 4.5, -7.1]},
    {"list": "instances", "number": 0, "move": [9.1, 4.9, 6.3]}

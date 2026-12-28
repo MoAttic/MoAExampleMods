@@ -6,17 +6,17 @@
   "sun": {"color": [0.85, 0.95, 0.9], "intensity": 0.6, "direction": [0.45, -0.82, 0.36]},
   "fill": {"color": [0.56, 0.74, 0.9], "intensity": 0.35, "direction": [-0.6, -0.35, -0.72]},
   "lamps": {"color": [0.8, 0.92, 0.86], "intensity": 1.1, "range": 18.0, "shadow": false, "at": [
-   {"list": "instances", "number": 8, "move": [0.0, 4.5, 2.8]},
-   {"list": "instances", "number": 13, "move": [-0.1, 4.5, -2.8]},
+   {"list": "instances", "number": 13, "move": [-0.1, 4.5, 1.4]},
+   {"list": "instances", "number": 8, "move": [0.2, 4.5, -1.4]},
    {"list": "instances", "number": 5, "move": [0.3, 4.5, 3.3]},
    {"list": "instances", "number": 7, "move": [-0.6, 4.5, -2.2]},
-   {"list": "instances", "number": 12, "move": [0.0, 4.5, -4.2]},
-   {"list": "instances", "number": 9, "move": [0.0, 4.5, 4.2]},
+   {"list": "starts", "number": 0, "move": [0.2, 4.5, -5.8]},
    {"list": "starts", "number": 2, "move": [0.8, 4.5, -3.7]},
    {"list": "instances", "number": 10, "move": [0.0, 4.5, 0.0]},
    {"list": "instances", "number": 13, "move": [3.3, -1.6, -17.6]},
    {"list": "instances", "number": 10, "move": [9.7, 4.5, 17.7]},
    {"list": "instances", "number": 11, "move": [-8.2, 4.7, 13.0]},
+   {"list": "starts", "number": 1, "move": [0.1, 4.5, 3.0]},
    {"list": "instances", "number": 0, "move": [-0.3, 4.5, 6.5]}
   ]},
   "water": {"height": 0.6, "color": [1.0, 0.45, 0.15], "intensity": 0.8, "range": 14.0}

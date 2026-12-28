@@ -9,9 +9,9 @@
    {"list": "instances", "number": 3, "move": [1.1, 4.5, 4.9]},
    {"list": "starts", "number": 2, "move": [4.8, 4.5, -1.0]},
    {"list": "instances", "number": 5, "move": [3.7, 1.5, 12.6]},
-   {"list": "instances", "number": 3, "move": [-4.1, 4.9, -6.2]},
    {"list": "instances", "number": 4, "move": [-2.7, 4.5, 6.8]},
    {"list": "instances", "number": 5, "move": [3.3, 4.7, 0.7]},
+   {"list": "instances", "number": 8, "move": [9.4, 4.4, -7.0]},
    {"list": "instances", "number": 8, "move": [-0.7, 4.7, 3.2]},
    {"list": "instances", "number": 0, "move": [4.0, 4.5, 0.0]},
    {"list": "starts", "number": 1, "move": [1.2, 4.5, -5.2]}
