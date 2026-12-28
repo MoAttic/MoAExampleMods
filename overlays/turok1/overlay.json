@@ -4,14 +4,14 @@
  "files": [
   {
    "file": "audio/turok.json",
-   "sha256": "e82915cc1bd744986e2c667d1795e2141f8d22dd4e7c0354d7e04485d6da2c21",
+   "sha256": "ff65b48a03f45074f3b8c473817e69d8ed540bc40ca55adc64a19765a90b10f7",
    "kind": "cues",
    "to": "data/turok1/cue-table.json",
    "base": {"path": "source", "sha256": "0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"}
   },
   {
    "file": "audio/campaigner.json",
-   "sha256": "4edae6f7fa02351e36e3e17fc9aea5e9fe3cb45d154620b789f46cc0548b1fbb",
+   "sha256": "6282bd9ad2f79d85261f5eab80a51d71a57500c9d544f78724759f2be486aa7a",
    "kind": "cues",
    "to": "data/turok1/cue-table.json",
    "base": {
@@ -21,7 +21,7 @@
   },
   {
    "file": "audio/longhunter.json",
-   "sha256": "49bd277276196dc9b4a5f68c56e30c28a223d01a90f2f9c6ffd857f288840720",
+   "sha256": "c06aa78d8b4f200a2f2c7563cc538f01d54e3efa419bfb04d10080200f7f256d",
    "kind": "cues",
    "to": "data/turok1/cue-table.json",
    "base": {
@@ -31,7 +31,7 @@
   },
   {
    "file": "audio/soldier.json",
-   "sha256": "96bd366f8b22f173c57f710658c445fa2148c61698f71d2ed778fa887e2ba895",
+   "sha256": "bda56ee68d5590b209162d7c270b43523f57ea178784eccd0009f82caa588c4f",
    "kind": "cues",
    "to": "data/turok1/cue-table.json",
    "base": {

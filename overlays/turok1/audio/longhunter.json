@@ -7,6 +7,16 @@
  "source_sha256": "0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44",
  "cues": [
   {
+   "cue": "footstep",
+   "source": {
+    "bank": "sfx",
+    "key": 181
+   },
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
+  },
+  {
    "cue": "pain",
    "source": {
     "bank": "sfx",
@@ -49,7 +59,6 @@
   }
  ],
  "missing": [
-  "footstep",
   "land",
   "shoot",
   "death",
