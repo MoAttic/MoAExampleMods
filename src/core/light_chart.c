@@ -142,7 +142,7 @@ static void set_axes(Chart *chart, const SceneFaces *faces)
     NEED(chosen, "a wall has no side with a length");
 }
 
-static const Chart *sorted_charts; /* of the sort at hand */
+static thread_local const Chart *sorted_charts; /* of the sort at hand */
 
 static int by_size(const void *a, const void *b)
 {

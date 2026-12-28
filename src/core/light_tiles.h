@@ -1,36 +1,58 @@
-/* The tracked form of baked light, motech.light-tiles/1: how bright each texel of each wall is beside the light that the cartridge gave it.
- * It names no game.
+/* The tracked form of a finished bake: motech.light-tiles/1 for the walls and motech.light-air/1 for the light in the air. Both give back every
+ * byte of the bake. It names no game.
  *
- * The reader makes the walls, their order, their size in texels and their old colours from the level of the player. The file states none of
- * them, so it holds no place, size, outline or colour of the cartridge, and without the level its numbers do not even part into walls.
- * A texel that no triangle shows takes whatever costs least, so no outline stands in the numbers either.
+ * The reader makes the walls and their sizes from the level of the player, so the file states none of them. It holds the colour that the bake
+ * gave each texel, which holds the room colours of the cartridge.
  *
- * MTLT, the version 1, the sha256 of the file that tells the build of the level as 64 letters, then as floats the texels for a metre, the
- * exposure, the ceiling, the scale of the light and the step of the waves, the crc32 of the wall sizes, and one probe for the air: six
- * faces of sky and six of bounce. Then the count of the suns and live lamps, each as the length of its name, the name and its channel.
- * Then the size of the coded numbers, and those.
+ * Two builds of one level, such as two editions of a cartridge, have the same walls in another order. So the walls stand in an order of their
+ * own (light_tiles_order), the light of the first build is written in full, and any other build says only what differs from it.
  *
- * The numbers are one stream of adaptive bits. For each wall it holds four planes in blocks of cosines: the brightness, and what red, green
- * and blue miss after it, which is nothing where no live lamp was taken out. After all walls it holds the visibility of the live lamps,
- * without a loss. A stored value is the square root of the light over the scale, times 255. */
+ * NNNN.tiles, little endian: MTLT and the version 1. As doubles the texels for a metre and the ceiling. The rows of the image and the crc32 of
+ * the wall sizes. A byte with the count of the suns and live lamps, each as the length of its name, the name and its channel. A byte with the
+ * count of the builds, each as the sha256 of the file that tells it, in 64 letters, as doubles the exposure and the scale of the light, and
+ * the crc32 of its texels. Then the size of the stream, and the stream.
+ *
+ * NNNN.air: MTLA and the version 1. A byte with the count of the builds, in the order of the tiles, each as the head of its light_probes.bin
+ * from the origin to the scales, and the crc32 of its probes. Then the size of the stream, and the stream. */
 #ifndef CORE_LIGHT_TILES_H
 #define CORE_LIGHT_TILES_H
 
-#include "core/light_air.h"
-#include "core/light_keep.h"
+#include "core/light_chart.h"
+
+enum {
+    TEXEL_BYTES = 7,  /* red, green, blue and four channels of visibility */
+    PROBE_BYTES = 37, /* whether it is open, and three colours for six faces of sky and six of bounce */
+    AIR_HEAD = 44,    /* origin, steps, counts and two scales */
+};
+
+/* The light of one build. */
+typedef struct {
+    const char *source; /* the sha256 of the file that tells the build of the level */
+    double exposure, scale;
+    const uint8_t *texels; /* of every wall, in the order of the walls */
+    Bytes air;             /* AIR_HEAD bytes and then the probes */
+} TilesBuild;
 
 typedef struct {
-    const Lit *lit;
-    const Layers *layers;
-    const OldLight *old;
-    const Air *air;
-    const int *channels;
-    const char *source; /* the sha256 of the file that tells the build of the level */
-    double exposure;
-    double quality; /* the step of the waves, in steps of 255 of the brightness on screen */
+    const char *name;
+    int channel;
+} TilesLamp;
+
+typedef struct {
+    double density, ceiling;
+    size_t height;
+    const int (*walls)[2]; /* texels across and down */
+    size_t wall_count;
+    const TilesLamp *lamps;
+    size_t lamp_count;
+    const TilesBuild *builds;
+    size_t build_count;
 } TilesInput;
 
-/* Only a level that keeps its old colours has all of its still light in one part. */
+/* The numbers of the charts in the order of the file: the tallest first, then the widest, then by the box around each in the level and by the
+ * way it faces. It is the same for every build that has the same walls. */
+[[nodiscard]] size_t *light_tiles_order(const Charts *charts);
 [[nodiscard]] Bytes light_tiles_file(const TilesInput *input);
+[[nodiscard]] Bytes light_air_file(const TilesInput *input);
 
 #endif

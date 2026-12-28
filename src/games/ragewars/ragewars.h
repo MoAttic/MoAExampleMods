@@ -115,6 +115,15 @@ typedef struct {
 
 /* The baked light of every level that has a profile, as one archive that the game mounts beside its own pack. tell gets one line for each
  * level. */
-[[nodiscard]] Bytes ragewars_light(Bytes game, bool tiles, Ints numbers, void (*tell)(const char *line));
+[[nodiscard]] Bytes ragewars_light(Bytes game, void (*tell)(const char *line));
+
+/* The pack that the game made of one edition of the cartridge, and the bake of it. */
+typedef struct {
+    Bytes game, light;
+} RageBake;
+
+/* The files of core/light_tiles.h that MonkeyWars tracks, with the light profile, for each level: NNNN.tiles, NNNN.air and NNNN.json, as one
+ * archive. The first bake is written in full, and any other edition says only what differs. */
+[[nodiscard]] Bytes ragewars_light_files(const RageBake *bakes, size_t count, void (*tell)(const char *line));
 
 #endif
