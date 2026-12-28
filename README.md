@@ -73,6 +73,22 @@ A fighter of Rage Wars is 184.32 units tall, and a unit is 0.02 m. A converter n
 body that a level was built for becomes that fighter. The heights stand in the actor records of the cartridge, and not in the shape of a
 level: Turok 3 builds its story for a hero of 114.688 units and its matches for fighters of 184.32.
 
+## The arenas of Turok 2
+
+The pack holds the Port of Adia and all 19 arenas of the matches, 13 for Blood Lust and 6 for Frag Tag, under the titles of the menu of the
+cartridge. Their unit is 0.02 m: a match starts with a body of the radius and the step of Rage Wars, and every floor that a fighter reaches
+has more room over it than his 184.32 units.
+
+- **Starts** are those of the warp table of the cartridge. The seeds add more, until each arena has twelve.
+- **Ladders** are faces of the walked mesh with a flag. One that a bot can take stands in `ladders` too.
+- **Lava and acid** do the damage of the cartridge, as a thin layer of liquid. A pit of it with no way out has a kill box.
+- **Platforms** that rise or slide between two floors are lifts.
+- **Textures** come in nine sets, which the player chose on the cartridge. Each arena has one.
+- **Extras** stand in `src/games/turok2/turok2.c`: ladders out of places that only a long fall or a swim leaves, and two rafts. The cartridge
+  has no bots, and the bake refuses an arena with a place that they never leave.
+- **Teleporters** are not converted. Two arenas have a pair each.
+- **Music**: a match names no song, so each arena plays that of a level of the story.
+
 ## Rules for a converter
 
 - Take every byte range through `SOURCE_SPAN`, so the manifest shows where each file came from.
