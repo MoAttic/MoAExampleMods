@@ -3,8 +3,8 @@
  "island": {"list": "pickups", "number": 158},
  "kill": [],
  "starts": [
-  {"list": "starts", "number": 7},
-  {"list": "starts", "number": 10},
+  {"list": "starts", "number": 7, "move": [-0.409, 0.695, 0.206]},
+  {"list": "starts", "number": 10, "move": [0.089, 0.695, -0.071]},
   {"list": "pickups", "number": 158},
   {"list": "pickups", "number": 160},
   {"list": "pickups", "number": 164},
@@ -37,6 +37,6 @@
   {"list": "instances", "number": 93, "kind": "roam"},
   {"list": "instances", "number": 96, "kind": "roam"},
   {"list": "instances", "number": 100, "kind": "roam"},
-  {"list": "starts", "number": 7, "kind": "sight"}
+  {"list": "starts", "number": 7, "kind": "sight", "move": [-0.409, 0.695, 0.206]}
  ]
 }

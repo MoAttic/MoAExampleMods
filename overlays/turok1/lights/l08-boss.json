@@ -1,0 +1,17 @@
+{
+ "region_info": 0,
+ "dynamic": {
+  "ambient": [0.21, 0.23, 0.3],
+  "sun": {"color": [0.75, 0.82, 1.0], "intensity": 0.8, "direction": [0.55, -0.62, 0.56]},
+  "fill": {"color": [0.45, 0.55, 0.85], "intensity": 0.35, "direction": [-0.6, -0.3, -0.74]},
+  "lamps": {"color": [0.5, 0.85, 1.0], "intensity": 0.9, "range": 24.0, "shadow": false, "at": [
+   {"list": "instances", "number": 0, "move": [2.0, 5.0, 28.988]},
+   {"list": "instances", "number": 0, "move": [-77.0, 5.0, 56.988]},
+   {"list": "instances", "number": 0, "move": [20.821, 5.0, 108.63]},
+   {"list": "instances", "number": 0, "move": [78.0, 5.0, 52.988]},
+   {"list": "instances", "number": 0, "move": [-52.0, 13.363, 2.988]},
+   {"list": "instances", "number": 0, "move": [-36.0, 5.0, 96.988]}
+  ]},
+  "water": {"height": 1.6, "color": [0.2, 0.55, 0.8], "intensity": 0.8, "range": 24.0}
+ }
+}

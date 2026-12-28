@@ -197,10 +197,10 @@ static void a_vine_wall_of_turok_1_is_climbed_and_stone_is_not(void)
 {
     Json *surfaces, *ladders;
     Level vines = made_walked(8), stone = made_walked(0x208);
-    Soup soup = collision_read(level_collision(&vines, nullptr, &surfaces, &ladders));
+    Soup soup = collision_read(level_collision(&vines, nullptr, nullptr, &surfaces, &ladders));
     CHECK(surfaces->count == 2 && soup.surfaces[2] == 1 && soup.surfaces[3] == 1 && soup.surfaces[0] == 0);
     CHECK(ladders->count == 1);
-    soup = collision_read(level_collision(&stone, nullptr, &surfaces, &ladders));
+    soup = collision_read(level_collision(&stone, nullptr, nullptr, &surfaces, &ladders));
     CHECK(soup.surfaces[2] == 0 && ladders->count == 0);
 }
 

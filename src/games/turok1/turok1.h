@@ -24,6 +24,7 @@ typedef struct {
     const char *id, *title;
     int archive;
     bool pools; /* only the largest pool and the ground around it */
+    int island; /* the pickup on the ground that the navmesh covers, as the seeds of the arena name it, or -1 for all of it */
 } TurokArena;
 enum { TUROK1_ARENA_COUNT = 6 };
 extern const TurokArena TUROK1_ARENAS[TUROK1_ARENA_COUNT];
@@ -141,8 +142,9 @@ void level_close_rows(Level *level, Library *library);
  * around it. */
 [[nodiscard]] uint8_t *level_pools(const Level *level, Box *box);
 /* The collision file of the chosen triangles, or of all, and the surfaces they number. Surface 0 is dry, one follows for each water
- * height, and the last one is climbed. ladders gets the ladders that a bot takes over it. */
-[[nodiscard]] Bytes level_collision(const Level *level, const uint8_t *chosen, Json **surfaces, Json **ladders);
+ * height, and the last one is climbed. ladders gets the ladders that a bot takes over it, only those of the island under home when
+ * there is a home in metres. */
+[[nodiscard]] Bytes level_collision(const Level *level, const uint8_t *chosen, const Vec *home, Json **surfaces, Json **ladders);
 
 /* Turok, the Campaigner, the Longhunter and the soldier, in the order of the menu. */
 enum { TUROK1_FIGHTERS = 4 };

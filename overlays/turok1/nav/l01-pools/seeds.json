@@ -5,7 +5,7 @@
  "starts": [
   {"list": "starts", "number": 0},
   {"list": "instances", "number": 15},
-  {"list": "starts", "number": 0, "move": [0, 0, -8]},
+  {"list": "starts", "number": 0, "move": [0, 0, -16]},
   {"list": "instances", "number": 14},
   {"list": "pickups", "number": 37},
   {"list": "pickups", "number": 15},
@@ -14,13 +14,13 @@
   {"list": "pickups", "number": 23}
  ],
  "items": [
-  {"list": "pickups", "number": 2, "move": [0, 3.1, 0], "kind": "ammo", "seconds": 30}
+  {"list": "pickups", "number": 2, "move": [0.064, 6.144, 0.869], "kind": "ammo", "seconds": 30}
  ],
  "points": [
-  {"list": "instances", "number": 7, "move": [0, 3.1, 0], "kind": "swim"},
-  {"list": "instances", "number": 8, "move": [0, 3.1, 0], "kind": "swim"},
-  {"list": "instances", "number": 10, "move": [0, 3.1, 0], "kind": "swim"},
-  {"list": "instances", "number": 11, "move": [0, 3.1, 0], "kind": "swim"},
+  {"list": "instances", "number": 7, "move": [0, 6.2, 0], "kind": "swim"},
+  {"list": "instances", "number": 8, "move": [0, 6.2, 0], "kind": "swim"},
+  {"list": "instances", "number": 10, "move": [0, 6.2, 0], "kind": "swim"},
+  {"list": "instances", "number": 11, "move": [0, 6.2, 0], "kind": "swim"},
   {"list": "pickups", "number": 24, "kind": "roam"},
   {"list": "pickups", "number": 27, "kind": "roam"}
  ]

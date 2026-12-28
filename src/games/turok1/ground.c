@@ -5,6 +5,7 @@
 #include "core/collision.h"
 #include "core/ladder.h"
 #include "core/number.h"
+#include "core/seeds.h"
 #include "games/turok1/turok1.h"
 
 /* Flags of a walked triangle. WALL stands on the steep faces that join two floors. The game draws vines on the ones without the others,
@@ -95,7 +96,7 @@ static double water_height(const Level *level, size_t triangle)
     return height;
 }
 
-Bytes level_collision(const Level *level, const uint8_t *chosen, Json **surfaces, Json **ladders)
+Bytes level_collision(const Level *level, const uint8_t *chosen, const Vec *home, Json **surfaces, Json **ladders)
 {
     Doubles levels = {0};
     int *number = mem(level->point_count, sizeof *number); /* the new number of a point plus one */
@@ -152,10 +153,12 @@ Bytes level_collision(const Level *level, const uint8_t *chosen, Json **surfaces
         row++;
     }
     Soup soup = {used, points, rows, surface, faces};
-    /* A bot ladder stands between dry floors. A fighter in water swims, and the navmesh has no floor under its ladder. */
+    /* A bot ladder stands between dry floors of the navmesh, or the game refuses the level. A fighter in water swims, and the navmesh
+     * has no floor under its ladder. */
     Triangles solid = soup_triangles(&soup), dry = {0};
+    const uint8_t *mine = home ? soup_island(&soup, nullptr, *home) : nullptr;
     for (size_t i = 0; i < solid.count; i++) {
-        if (solid.items[i].surface == 0 || solid.items[i].surface == climb) {
+        if ((!mine || mine[i]) && (solid.items[i].surface == 0 || solid.items[i].surface == climb)) {
             PUSH(&dry, solid.items[i]);
         }
     }

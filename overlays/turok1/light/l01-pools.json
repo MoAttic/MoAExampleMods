@@ -6,18 +6,18 @@
    {"name": "key", "color": [1.0, 0.95, 0.85], "intensity": 2.2, "direction": [0.40205, -0.84811, 0.34505], "angle": 0.6}
   ],
   "points": [
-   {"name": "gate-ember", "at": {"list": "pickups", "number": 37, "move": [0.0, 2.09, -0.01]}, "color": [1.0, 0.62, 0.3], "intensity": 1.6, "radius": 0.2, "range": 8.0, "shadow": true, "live": false},
-   {"name": "ledge-ember", "at": {"list": "pickups", "number": 17, "move": [0.0, 2.1, -0.0]}, "color": [1.0, 0.62, 0.3], "intensity": 1.6, "radius": 0.2, "range": 8.0, "shadow": true, "live": false},
-   {"name": "pool-west", "at": {"list": "pickups", "number": 17, "move": [5.85, 0.8, -1.33]}, "color": [0.2, 0.72, 0.8], "intensity": 0.8, "radius": 0.6, "range": 6.0, "shadow": true, "live": false},
-   {"name": "pool-east", "at": {"list": "pickups", "number": 12, "move": [20.77, 2.84, 12.79]}, "color": [0.2, 0.72, 0.8], "intensity": 0.8, "radius": 0.6, "range": 6.0, "shadow": true, "live": false}
+   {"name": "gate-ember", "at": {"list": "pickups", "number": 37, "move": [0.0, 4.18, -0.02]}, "color": [1.0, 0.62, 0.3], "intensity": 6.4, "radius": 0.4, "range": 16.0, "shadow": true, "live": false},
+   {"name": "ledge-ember", "at": {"list": "pickups", "number": 17, "move": [0.0, 4.2, -0.0]}, "color": [1.0, 0.62, 0.3], "intensity": 6.4, "radius": 0.4, "range": 16.0, "shadow": true, "live": false},
+   {"name": "pool-west", "at": {"list": "pickups", "number": 17, "move": [11.7, 1.6, -2.66]}, "color": [0.2, 0.72, 0.8], "intensity": 3.2, "radius": 1.2, "range": 12.0, "shadow": true, "live": false},
+   {"name": "pool-east", "at": {"list": "pickups", "number": 12, "move": [41.54, 5.68, 25.58]}, "color": [0.2, 0.72, 0.8], "intensity": 3.2, "radius": 1.2, "range": 12.0, "shadow": true, "live": false}
   ],
   "spots": [],
   "glows": [],
-  "sky": {"color": [0.62, 0.76, 1.0], "intensity": 0.2, "reach": 25.0, "contact": 1.0},
+  "sky": {"color": [0.62, 0.76, 1.0], "intensity": 0.2, "reach": 50.0, "contact": 1.0},
   "ground": {"color": [0.1, 0.34, 0.32], "intensity": 0.1},
   "shadow_tint": {"color": [0.214, 0.643, 1.0], "intensity": 0.14},
   "rim": {"color": [0.4, 1.0, 0.9], "intensity": 0.7, "direction": [0.56672, -0.49273, -0.66034]}
  },
- "baked": {"texels_per_metre": 3.0, "rays": 96, "bounces": 2},
+ "baked": {"texels_per_metre": 1.5, "rays": 96, "bounces": 2},
  "look": {"style": "clean-directional", "floor": {"percentile": 10, "match": 0.9}, "ceiling": 1.0, "key_to_fill": {"least": 4, "most": 12}}
 }

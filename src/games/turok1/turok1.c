@@ -39,12 +39,12 @@ static Songs read_songs(const Source *source, size_t start)
 }
 
 const TurokArena TUROK1_ARENAS[TUROK1_ARENA_COUNT] = {
-    {"l01", "Hub Ruins", 4, false},
-    {"l01-pools", "Hub Ruins Pools", 4, true},
-    {"l02-boss", "Level 2 Boss Room", 48, false},
-    {"l04-boss", "Level 4 Boss Room", 49, false},
-    {"l08-boss", "Level 8 Boss Room", 3, false},
-    {"l08-final", "Level 8 Final Room", 0, false},
+    {"l01", "Hub Ruins", 4, false, 158},
+    {"l01-pools", "Hub Ruins Pools", 4, true, -1},
+    {"l02-boss", "Level 2 Boss Room", 48, false, -1},
+    {"l04-boss", "Level 4 Boss Room", 49, false, -1},
+    {"l08-boss", "Level 8 Boss Room", 3, false, -1},
+    {"l08-final", "Level 8 Final Room", 0, false, -1},
 };
 static const SongLevels LEVELS[] = {{"l01", 4, 4},      {"l01-pools", 4, 4}, {"l02-boss", 48, 48},
                                     {"l04-boss", 49, 49}, {"l08-boss", 3, 3},  {"l08-final", 0, 0}};
@@ -127,7 +127,13 @@ static Arena add_arena(Pack *pack, Library *library, const Level *level, const W
         json_push(sources, library_object(library, objects.items[i])->source);
     }
     pack_add(pack, text("%s/level.glb", base), model, sources);
-    pack_add_from(pack, text("%s/collision.bin", base), level_collision(level, chosen, &surfaces, &ladders), level->source);
+    Vec home = {0};
+    if (arena->island >= 0) {
+        NEED((size_t)arena->island < level->pickups.count, "%s: there is no pickup %d", arena->id, arena->island);
+        home = vec_scaled(level->pickups.items[arena->island].at, TUROK1_METRES);
+    }
+    Bytes collision = level_collision(level, chosen, arena->island >= 0 ? &home : nullptr, &surfaces, &ladders);
+    pack_add_from(pack, text("%s/collision.bin", base), collision, level->source);
     json_push(own, level->source);
     json_push(own, warps->source);
     const char *path = text("%s/level.json", base);

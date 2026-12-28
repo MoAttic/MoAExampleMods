@@ -1,0 +1,42 @@
+{
+ "schema": "modinstaller.nav-seeds/1",
+ "kill": [
+  {"list": "instances", "number": 0, "move": [-4.528, -29.964, 30.586]}
+ ],
+ "starts": [
+  {"list": "instances", "number": 0, "move": [2.0, -0.0, 28.988]},
+  {"list": "instances", "number": 0, "move": [-77.0, -0.0, 56.988]},
+  {"list": "instances", "number": 0, "move": [20.821, -0.0, 108.63]},
+  {"list": "instances", "number": 0, "move": [78.0, -0.0, 52.988]},
+  {"list": "instances", "number": 0, "move": [-52.0, 8.363, 2.988]},
+  {"list": "instances", "number": 0, "move": [-36.0, -0.0, 96.988]},
+  {"list": "instances", "number": 0, "move": [52.0, 8.19, 2.988]},
+  {"list": "instances", "number": 0, "move": [-2.0, -0.0, -21.012]},
+  {"list": "instances", "number": 0, "move": [33.0, -0.0, 63.988]},
+  {"list": "instances", "number": 0, "move": [-34.0, -0.0, 52.988]},
+  {"list": "instances", "number": 0, "move": [-3.0, -0.0, 76.988]},
+  {"list": "instances", "number": 0, "move": [19.0, 12.305, 2.988]}
+ ],
+ "items": [
+  {"list": "instances", "number": 0, "move": [36.0, -0.0, 30.988], "kind": "health", "seconds": 30},
+  {"list": "instances", "number": 0, "move": [-19.0, 12.4, 3.988], "kind": "ammo", "seconds": 30},
+  {"list": "instances", "number": 0, "move": [-70.0, 8.394, 27.988], "kind": "weapon", "seconds": 30},
+  {"list": "instances", "number": 0, "move": [70.0, 8.194, 25.988], "kind": "ammo", "seconds": 30},
+  {"list": "instances", "number": 0, "move": [-55.0, 1.933, 74.988], "kind": "health", "seconds": 30},
+  {"list": "instances", "number": 0, "move": [-35.0, -0.0, 23.988], "kind": "ammo", "seconds": 30},
+  {"list": "instances", "number": 0, "move": [59.0, 3.193, 72.988], "kind": "health", "seconds": 30},
+  {"list": "instances", "number": 0, "move": [41.0, -0.0, 91.988], "kind": "ammo", "seconds": 30}
+ ],
+ "points": [
+  {"list": "instances", "number": 0, "move": [36.0, -0.0, 30.988], "kind": "sight"},
+  {"list": "instances", "number": 0, "move": [-19.0, 12.4, 3.988], "kind": "roam"},
+  {"list": "instances", "number": 0, "move": [-70.0, 8.394, 27.988], "kind": "roam"},
+  {"list": "instances", "number": 0, "move": [70.0, 8.194, 25.988], "kind": "roam"},
+  {"list": "instances", "number": 0, "move": [-55.0, 1.933, 74.988], "kind": "roam"},
+  {"list": "instances", "number": 0, "move": [-35.0, -0.0, 23.988], "kind": "roam"},
+  {"list": "instances", "number": 0, "move": [59.0, 3.193, 72.988], "kind": "roam"},
+  {"list": "instances", "number": 0, "move": [41.0, -0.0, 91.988], "kind": "roam"},
+  {"list": "instances", "number": 0, "move": [-5.001, -0.0, 108.732], "kind": "roam"},
+  {"list": "instances", "number": 0, "move": [53.0, -0.0, 48.988], "kind": "roam"}
+ ]
+}

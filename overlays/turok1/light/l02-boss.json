@@ -1,0 +1,27 @@
+{
+ "schema": "motech.light-profile/2",
+ "level": "turok1:l02-boss",
+ "scene": {
+  "suns": [
+   {"name": "key", "color": [0.7, 0.76, 1.0], "intensity": 1.8, "direction": [0.66742, -0.47673, 0.57208], "angle": 0.6}
+  ],
+  "points": [
+   {"name": "ember-1", "at": {"list": "instances", "number": 0, "move": [134.841, -13.289, -5.0]}, "color": [1.0, 0.62, 0.3], "intensity": 14.0, "radius": 0.4, "range": 22.0, "shadow": true, "live": false},
+   {"name": "ember-2", "at": {"list": "instances", "number": 0, "move": [192.841, -11.281, 50.0]}, "color": [1.0, 0.62, 0.3], "intensity": 14.0, "radius": 0.4, "range": 22.0, "shadow": true, "live": false},
+   {"name": "ember-3", "at": {"list": "instances", "number": 0, "move": [207.841, -10.382, -24.0]}, "color": [1.0, 0.62, 0.3], "intensity": 14.0, "radius": 0.4, "range": 22.0, "shadow": true, "live": false},
+   {"name": "ember-4", "at": {"list": "instances", "number": 0, "move": [119.841, -10.336, 68.0]}, "color": [1.0, 0.62, 0.3], "intensity": 14.0, "radius": 0.4, "range": 22.0, "shadow": true, "live": false},
+   {"name": "ember-5", "at": {"list": "instances", "number": 0, "move": [71.841, -10.285, 20.0]}, "color": [1.0, 0.62, 0.3], "intensity": 14.0, "radius": 0.4, "range": 22.0, "shadow": true, "live": false},
+   {"name": "ember-6", "at": {"list": "instances", "number": 0, "move": [156.841, -10.285, -69.0]}, "color": [1.0, 0.62, 0.3], "intensity": 14.0, "radius": 0.4, "range": 22.0, "shadow": true, "live": false},
+   {"name": "ember-7", "at": {"list": "instances", "number": 0, "move": [88.841, -11.27, -49.0]}, "color": [1.0, 0.62, 0.3], "intensity": 14.0, "radius": 0.4, "range": 22.0, "shadow": true, "live": false},
+   {"name": "ember-8", "at": {"list": "instances", "number": 0, "move": [150.841, -11.909, 36.0]}, "color": [1.0, 0.62, 0.3], "intensity": 14.0, "radius": 0.4, "range": 22.0, "shadow": true, "live": false}
+  ],
+  "spots": [],
+  "glows": [],
+  "sky": {"color": [0.62, 0.76, 1.0], "intensity": 0.42, "reach": 50.0, "contact": 1.0},
+  "ground": {"color": [0.3, 0.24, 0.18], "intensity": 0.22},
+  "shadow_tint": {"color": [0.273, 0.455, 1.0], "intensity": 0.12},
+  "rim": {"color": [1.0, 0.62, 0.3], "intensity": 0.7, "direction": [0.61591, -0.32299, -0.71856]}
+ },
+ "baked": {"texels_per_metre": 1.0, "rays": 96, "bounces": 2},
+ "look": {"style": "clean-directional", "floor": {"percentile": 10, "match": 0.85}, "ceiling": 0.85, "key_to_fill": {"least": 1.5, "most": 9}}
+}
