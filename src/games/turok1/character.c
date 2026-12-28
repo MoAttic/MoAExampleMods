@@ -129,6 +129,18 @@ static BytesList records(Bytes data)
     return table(cut(data, 0, 8 + stride * count), stride, false, 0);
 }
 
+/* The track numbers of the first nodes. */
+static Bytes first_tracks(Bytes pairs, size_t nodes)
+{
+    enum { STRIDE = 4 };
+    NEED(be32(pairs, 0) == STRIDE && be32(pairs, 4) >= nodes && pairs.size >= 8 + STRIDE * nodes, "a clip has fewer tracks than places");
+    Buffer out = {0};
+    put_be32(&out, STRIDE);
+    put_be32(&out, (uint32_t)nodes);
+    put_bytes(&out, cut(pairs, 8, 8 + STRIDE * nodes));
+    return bytes_of(&out);
+}
+
 Poses turok1_clip(Bytes packed)
 {
     BytesList parts = members(packed);
@@ -149,7 +161,8 @@ Poses turok1_clip(Bytes packed)
             rotations.values[4 * frames * i + k] = samples[k];
         }
     }
-    return n64_poses(plain(parts.items[1]), plain(parts.items[2]), frames, &positions, &rotations);
+    Bytes rest = plain(parts.items[2]);
+    return n64_poses(first_tracks(plain(parts.items[1]), be32(rest, 4)), rest, frames, &positions, &rotations);
 }
 
 /* A clip without the walk of its roots. The last frame stands one stride ahead of the first, and the game moves the player itself,

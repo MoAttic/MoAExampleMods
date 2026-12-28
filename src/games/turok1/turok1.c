@@ -1,5 +1,4 @@
-/* The pack of the first game: Turok 1 Level 1, cartridge archive 4, as the Frag arena l01 and the swimming arena l01-pools, the boss
- * rooms of the archives 48, 49, 3 and 0, and the player character. */
+/* The pack of the first game: the arenas of arenas/ and the fighters. */
 #include "games/turok1/turok1.h"
 
 #include "core/clip_patch.h"
@@ -38,25 +37,25 @@ static Songs read_songs(const Source *source, size_t start)
     return out;
 }
 
-const TurokArena TUROK1_ARENAS[TUROK1_ARENA_COUNT] = {
-    {"l01", "Hub Ruins", 4, false, 158},
-    {"l01-pools", "Hub Ruins Pools", 4, true, -1},
-    {"l03-boss", "Level 3 Boss Room", 48, false, -1},
-    {"l05-boss", "Level 5 Boss Room", 49, false, -1},
-    {"l08-boss", "Level 8 Boss Room", 3, false, -1},
-    {"l08-final", "Level 8 Final Room", 0, false, -1},
+/* The compiler counts the rows of arenas/. */
+#define CUT(...) {__VA_ARGS__}
+#define WHOLE {0}
+#define ARENA(id, title, archive, cut, island) {id, title, archive, cut, island},
+const TurokArena TUROK1_ARENAS[] = {
+#include "games/turok1/arenas/rows.h"
 };
-static const SongLevels LEVELS[] = {{"l01", 4, 4},      {"l01-pools", 4, 4}, {"l03-boss", 48, 48},
-                                    {"l05-boss", 49, 49}, {"l08-boss", 3, 3},  {"l08-final", 0, 0}};
-/* Each boss song was mixed from the instruments of the pack and set to the level of song 0. */
+#undef ARENA
+const size_t TUROK1_ARENA_COUNT = COUNT(TUROK1_ARENAS);
+#define ARENA(id, title, archive, cut, island) {id, archive, archive},
+static const SongLevels LEVELS[] = {
+#include "games/turok1/arenas/rows.h"
+};
+#undef ARENA
+static_assert(COUNT(LEVELS) == COUNT(TUROK1_ARENAS));
+/* Each song was mixed from the instruments of the pack and set to the level of song 0. */
 static const SongGain GAINS[] = {{0, 0.87}, {3, 0.45}, {5, 0.42}, {9, 0.34}};
 const Score TUROK1_SCORE = {.bank = {0x626DD0, 0, 0x628350}, .start = 0x1F00, .songs = read_songs, .region = 0x44,
                             .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
-
-static bool inside(Vec at, const Box *box)
-{
-    return !box || (box->low_x <= at.v[0] && at.v[0] <= box->high_x && box->low_z <= at.v[2] && at.v[2] <= box->high_z);
-}
 
 static Json *metres(Vec at)
 {
@@ -67,14 +66,15 @@ static Json *metres(Vec at)
     return json_floats(out, 3);
 }
 
-/* Starts are warps. Lists keep source order, so an overlay names a source placement by list and number. */
-static Json *level_document(const char *id, const char *base, Json *surfaces, Json *ladders, const Level *level, const Warps *warps,
-                            const Box *box)
+/* Starts are warps. Lists keep source order, so an overlay names a source placement by list and number. A level has lifts and points of
+ * killing ground only when it holds some. */
+static Json *level_document(const char *base, const TurokArena *arena, const Ground *ground, const Json *lifts, const Level *level,
+                            const Warps *warps)
 {
     Json *starts = json_list(), *instances = json_list(), *pickups = json_list();
     for (size_t i = 0; i < warps->count; i++) {
         const Warp *warp = &warps->items[i];
-        if (inside(warp->at, box)) {
+        if (box_holds(&arena->cut, warp->at)) {
             json_push(starts, JSON_NEW({"source", json_int(warp->source)}, {"position", metres(warp->at)},
                                        {"yaw", json_float(rounded(warp->yaw, 5))}));
         }
@@ -82,7 +82,7 @@ static Json *level_document(const char *id, const char *base, Json *surfaces, Js
     for (size_t i = 0; i < level->instances.count; i++) {
         const Thing *thing = &level->instances.items[i];
         const double *scale = thing->scale.v;
-        if (inside(thing->at, box)) {
+        if (box_holds(&arena->cut, thing->at)) {
             Json *size = json_floats((double[]){rounded(scale[0], 5), rounded(scale[1], 5), rounded(scale[2], 5)}, 3);
             json_push(instances, JSON_NEW({"object", json_int(thing->object)}, {"actor", json_int(thing->actor)},
                                           {"position", metres(thing->at)}, {"scale", size}));
@@ -90,54 +90,58 @@ static Json *level_document(const char *id, const char *base, Json *surfaces, Js
     }
     for (size_t i = 0; i < level->pickups.count; i++) {
         const Thing *thing = &level->pickups.items[i];
-        if (inside(thing->at, box)) {
+        if (box_holds(&arena->cut, thing->at)) {
             json_push(pickups, JSON_NEW({"object", json_int(thing->object)}, {"actor", json_int(thing->actor)},
                                         {"position", metres(thing->at)},
                                         {"radius", json_float(rounded(thing->radius * TUROK1_METRES, 4))}));
         }
     }
-    return JSON_NEW({"schema", json_text("motech.level/1")}, {"name", json_text(id)},
-                    {"geometry", json_text(text("%s/level.glb", base))}, {"collision", json_text(text("%s/collision.bin", base))},
-                    {"surfaces", surfaces}, {"starts", starts}, {"instances", instances}, {"pickups", pickups}, {"ladders", ladders});
+    Json *out = JSON_NEW({"schema", json_text("motech.level/1")}, {"name", json_text(arena->id)},
+                         {"geometry", json_text(text("%s/level.glb", base))}, {"collision", json_text(text("%s/collision.bin", base))},
+                         {"surfaces", ground->surfaces}, {"starts", starts}, {"instances", instances}, {"pickups", pickups});
+    if (lifts->count) {
+        json_set(out, "lifts", (Json *)lifts);
+    }
+    json_set(out, "ladders", ground->ladders);
+    if (ground->pits->count) {
+        json_set(out, "nav", JSON_NEW({"points", ground->pits}, {"links", json_list()}));
+    }
+    return out;
 }
 
 static Arena add_arena(Pack *pack, Library *library, const Level *level, const Warps *warps, const TurokArena *arena)
 {
-    Box cut_box, *box = nullptr;
-    const uint8_t *chosen = nullptr;
-    if (arena->pools) {
-        chosen = level_pools(level, &cut_box);
-        box = &cut_box;
-    }
-    const Placement **placements = (const Placement **)mem(level->placements.count, sizeof *placements);
-    size_t count = 0;
-    for (size_t i = 0; i < level->placements.count; i++) {
-        if (inside(level->placements.items[i].at, box)) {
-            placements[count++] = &level->placements.items[i];
-        }
-    }
     const char *base = text("levels/%s/%s", pack->id, arena->id);
+    Level cut = level_cut(level, &arena->cut);
+    Placements drawn = level_scenery(library, level, &arena->cut);
+    Triangles solid = level_close(library, level, &cut, &arena->cut, &drawn);
+    Machines machines = {.pack = pack, .library = library, .base = base, .drawn = &drawn, .solid = &solid, .lifts = json_list()};
+    level_machines(&machines, &cut, &arena->cut);
     Ints objects = {0};
-    Json *sources = json_list(), *own = json_list(), *surfaces, *ladders;
-    Bytes model = level_model(library, placements, count, &objects);
+    Json *sources = json_list(), *own = json_list(), *ground_source = json_list();
+    Bytes model = level_model(library, &drawn, &objects);
     json_push(sources, level->source);
     json_push(sources, level->actor_source);
     ints_unique(&objects);
     for (size_t i = 0; i < objects.count; i++) {
-        json_push(sources, library_object(library, objects.items[i])->source);
+        json_push(sources, library_source(library, objects.items[i]));
     }
     pack_add(pack, text("%s/level.glb", base), model, sources);
     Vec home = {0};
     if (arena->island >= 0) {
         NEED((size_t)arena->island < level->pickups.count, "%s: there is no pickup %d", arena->id, arena->island);
+        NEED(box_holds(&arena->cut, level->pickups.items[arena->island].at), "%s: the pickup %d lies outside of the cut", arena->id,
+             arena->island);
         home = vec_scaled(level->pickups.items[arena->island].at, TUROK1_METRES);
     }
-    Bytes collision = level_collision(level, chosen, arena->island >= 0 ? &home : nullptr, &surfaces, &ladders);
-    pack_add_from(pack, text("%s/collision.bin", base), collision, level->source);
+    json_push(ground_source, level->source);
+    Ground ground;
+    Bytes collision = level_collision(&cut, &solid, arena->island >= 0 ? &home : nullptr, &ground);
+    pack_add(pack, text("%s/collision.bin", base), collision, solid.count ? sources : ground_source);
     json_push(own, level->source);
     json_push(own, warps->source);
     const char *path = text("%s/level.json", base);
-    pack_add(pack, path, json_write(level_document(arena->id, base, surfaces, ladders, level, warps, box), false), own);
+    pack_add(pack, path, json_write(level_document(base, arena, &ground, machines.lifts, level, warps), false), own);
     return (Arena){.id = arena->id, .title = arena->title, .level = path};
 }
 
@@ -191,16 +195,32 @@ static CueSounds find_cue(Pack *pack, int64_t number)
 
 static void apply_cues(Pack *pack, const Overlay *overlay) { cues_apply(pack, overlay, find_cue); }
 
+/* The nav points of a level are its ground that kills, and each of them needs its kill box. */
+static void apply_seeds(Pack *pack, const Overlay *overlay)
+{
+    const Json *level = pack_json(pack, overlay->base), *nav = json_find(level, "nav"), *kill = json_get(seeds_read(overlay->data), "kill");
+    for (size_t i = 0; nav && i < json_get(nav, "points")->count; i++) {
+        bool named = false;
+        for (size_t k = 0; k < kill->count; k++) {
+            const Json *seed = kill->items[k];
+            named = named || (!strcmp(json_get_text(seed, "list"), "nav") && json_get_int(seed, "number") == (int64_t)i &&
+                              !json_find(seed, "move"));
+        }
+        NEED(named, "%s: kill does not name the point %zu of nav, where the ground kills", overlay->file, i);
+    }
+    seeds_apply(pack, overlay);
+}
+
 static const Handler HANDLERS[] = {
     {"cues", nullptr, apply_cues},
     {"clip-patch", nullptr, clip_patch_apply},
     {"seeded", "lights.json", turok1_lights},
     {"seeded", "camera_tour.json", camera_tour_apply},
-    {"seeded", "spawns.json", seeds_apply},
+    {"seeded", "spawns.json", apply_seeds},
     {"seeded", "light_profile.json", light_level_apply},
 };
 static const char *const SOURCES[] = {"0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"};
 
-const Converter turok1_converter = {.id = "turok1", .version = "9", .ending = "rompack", .sources = SOURCES,
+const Converter turok1_converter = {.id = "turok1", .version = "10", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS)};

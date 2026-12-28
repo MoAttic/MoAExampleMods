@@ -183,7 +183,9 @@ static Level made_walked(int wall)
     static const Vec points[] = {{{0, 0, 200}},   {{200, 0, 200}},   {{200, 0, 0}},    {{0, 0, 0}},
                                  {{0, 150, 0}},   {{200, 150, 0}},   {{200, 150, -200}}, {{0, 150, -200}}};
     static const int corners[][3] = {{0, 1, 2}, {0, 2, 3}, {3, 2, 5}, {3, 5, 4}, {4, 5, 6}, {4, 6, 7}};
-    Level out = {.points = mem(COUNT(points), sizeof *out.points), .point_count = COUNT(points),
+    static Bytes dry;
+    dry = (Bytes){mem(72, 1), 72};
+    Level out = {.infos = {&dry, 1}, .points = mem(COUNT(points), sizeof *out.points), .point_count = COUNT(points),
                  .triangles = mem(COUNT(corners), sizeof *out.triangles), .triangle_count = COUNT(corners)};
     memcpy(out.points, points, sizeof points);
     for (size_t i = 0; i < COUNT(corners); i++) {
@@ -195,13 +197,14 @@ static Level made_walked(int wall)
 
 static void a_vine_wall_of_turok_1_is_climbed_and_stone_is_not(void)
 {
-    Json *surfaces, *ladders;
+    Ground ground;
+    const Triangles none = {0};
     Level vines = made_walked(0x18), stone = made_walked(8);
-    Soup soup = collision_read(level_collision(&vines, nullptr, nullptr, &surfaces, &ladders));
-    CHECK(surfaces->count == 2 && soup.surfaces[2] == 1 && soup.surfaces[3] == 1 && soup.surfaces[0] == 0);
-    CHECK(ladders->count == 1);
-    soup = collision_read(level_collision(&stone, nullptr, nullptr, &surfaces, &ladders));
-    CHECK(soup.surfaces[2] == 0 && ladders->count == 0);
+    Soup soup = collision_read(level_collision(&vines, &none, nullptr, &ground));
+    CHECK(ground.surfaces->count == 2 && soup.surfaces[2] == 1 && soup.surfaces[3] == 1 && soup.surfaces[0] == 0);
+    CHECK(ground.ladders->count == 1);
+    soup = collision_read(level_collision(&stone, &none, nullptr, &ground));
+    CHECK(soup.surfaces[2] == 0 && ground.ladders->count == 0);
 }
 
 static const char *seed_rows(int count, double apart)

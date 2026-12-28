@@ -59,9 +59,7 @@ static void read_walked(Level *level, Bytes part)
         NEED((size_t)t->info < level->infos.count, "a triangle names no region info");
         for (size_t k = 0; k < 3; k++) {
             t->corner[k] = (int)be16(faces.items[i], 4 + 2 * k);
-            t->neighbour[k] = (int)be16(faces.items[i], 10 + 2 * k);
             NEED((size_t)t->corner[k] < points.count, "a triangle names no vertex");
-            NEED(t->neighbour[k] == NO_NEIGHBOUR || (size_t)t->neighbour[k] < faces.count, "a triangle names no neighbour");
         }
     }
 }
@@ -75,13 +73,15 @@ Level level_read(const Source *source, size_t archive)
                                        {"index", (int64_t)archive})};
     Span bank_at = layout_span(&TUROK1, source, "actors");
     BytesList actors = rows(cut(source->data, bank_at.start, bank_at.end), ACTOR);
+    out.actors = actors;
     out.actor_source = SOURCE_SPAN(source, bank_at.start, bank_at.end, {"slot", (int64_t)layout_slot(&TUROK1, "actors")});
     NEED(out.parts.count == PARTS, "archive %zu holds %zu parts and not %d", archive, out.parts.count, PARTS);
     read_walked(&out, out.parts.items[1]);
     BytesList instances = plane_rows(out.parts.items[2], 36);
     for (size_t i = 0; i < instances.count; i++) {
         Bytes row = instances.items[i];
-        PUSH(&out.instances, (Thing){(int)be16(row, 0), (int)be16(row, 4), floats_at(row, 12), floats_at(row, 24), 0});
+        PUSH(&out.instances, (Thing){.object = (int)be16(row, 0), .actor = (int)be16(row, 4), .type = (int)be16(row, 2),
+                                     .yaw = be16s(row, 8), .at = floats_at(row, 12), .scale = floats_at(row, 24)});
     }
     BytesList cells = members(out.parts.items[4]);
     for (size_t i = 0; i < cells.count; i++) {

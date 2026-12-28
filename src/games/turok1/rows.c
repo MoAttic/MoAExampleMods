@@ -32,11 +32,11 @@ typedef struct {
 
 static Slab slab_of(Library *library, Placement *place)
 {
-    const SceneObject *object = library_object(library, place->object);
+    const SceneObject *object = library_object(library, place->object, place->pose);
     double low[3] = {INFINITY, INFINITY, INFINITY}, high[3] = {-INFINITY, -INFINITY, -INFINITY}, turn[3][3];
     for (size_t b = 0; b < object->count; b++) {
         for (size_t i = 0; i < 3 * object->items[b].vertices.count; i++) {
-            double value = object->items[b].vertices.items[i / 3].position[i % 3];
+            double value = object->items[b].points[i / 3].v[i % 3];
             low[i % 3] = fmin(low[i % 3], value);
             high[i % 3] = fmax(high[i % 3], value);
         }

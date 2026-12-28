@@ -1,5 +1,8 @@
-/* The drawn level: the batches of the scenery objects, their textures and the glTF file. The turn direction, the y up object space and
- * the 0.02 metres of a unit were measured on Turok 1 only. */
+/* The drawn level: the batches of the scenery objects and the machines, their textures and the glTF file.
+ *
+ * Measured on Turok 1 only: the turn direction, the y up space of scenery, and the space of an object with a skeleton. That one is z up
+ * and mirrored: its place (x, y, z) stands in the level at (x, z, y). The faces of all 57 such objects wind the other way round than
+ * those of scenery, and with this mapping 107 of the 109 doors and gates of the cartridge stand on a floor. */
 #include <math.h>
 #include <stdlib.h>
 
@@ -19,7 +22,7 @@ Library library_open(Pack *pack)
 {
     Library out = {.pack = pack, .objects = layout_bank(&TUROK1, pack->source, "objects"),
                    .pictures = layout_bank(&TUROK1, pack->source, "pictures")};
-    out.read = mem(out.objects.count, sizeof *out.read);
+    out.read = mem(out.objects.count * POSES, sizeof *out.read);
     return out;
 }
 
@@ -32,8 +35,8 @@ static Vec normal_of_face(const SceneBatch *batch, size_t vertex)
             continue;
         }
         Vec at[3];
-        for (int k = 0; k < 9; k++) {
-            at[k / 3].v[k % 3] = batch->vertices.items[corner[k / 3]].position[k % 3];
+        for (int k = 0; k < 3; k++) {
+            at[k] = batch->points[corner[k]];
         }
         Vec normal = triangle_normal(at);
         double length = vec_length(normal);
@@ -44,7 +47,18 @@ static Vec normal_of_face(const SceneBatch *batch, size_t vertex)
     return (Vec){{0, 1, 0}};
 }
 
-static SceneBatch read_batch(Bytes raw)
+/* A place or a normal of a node, in the space of its object. Scenery has no node place. */
+static Vec posed(const Place *node, Vec at, bool normal)
+{
+    if (!node) {
+        return at;
+    }
+    Vec out = quat_rotate(node->turn, at);
+    out = normal ? out : vec_add(out, node->at);
+    return (Vec){{out.v[0], out.v[2], out.v[1]}};
+}
+
+static SceneBatch read_batch(Bytes raw, const Place *node)
 {
     BytesList parts = members(raw);
     NEED(parts.count == 3, "a batch holds %zu parts", parts.count);
@@ -60,38 +74,100 @@ static SceneBatch read_batch(Bytes raw)
         row[i] = (uint16_t)be16(words, 8 + 2 * i);
     }
     out.faces = n64_ring_faces(row, count, out.vertices.count);
+    out.points = mem(out.vertices.count, sizeof *out.points);
+    for (size_t i = 0; i < out.vertices.count; i++) {
+        const int *at = out.vertices.items[i].position;
+        out.points[i] = posed(node, (Vec){{at[0], at[1], at[2]}}, false);
+    }
     out.normals = mem(out.vertices.count, sizeof *out.normals);
     for (size_t i = 0; i < out.vertices.count; i++) {
         const int *n = out.vertices.items[i].normal;
         double length = pow(n[0] * n[0] + n[1] * n[1] + n[2] * n[2], 0.5);
         NEED(length == 0 || fabs(length - 127) < 6, "a vertex holds no unit normal");
-        out.normals[i] = length == 0 ? normal_of_face(&out, i) : (Vec){{n[0] / length, n[1] / length, n[2] / length}};
+        out.normals[i] = length == 0 ? normal_of_face(&out, i)
+                                     : posed(node, (Vec){{n[0] / length, n[1] / length, n[2] / length}}, true);
     }
     return out;
 }
 
-const SceneObject *library_object(Library *library, int number)
+Json *library_source(const Library *library, int number)
+{
+    return member_row(library->pack->source, "objects", span_at(&library->objects, (size_t)number, "object"), number);
+}
+
+static BytesList object_parts(const Library *library, int number)
 {
     Span span = span_at(&library->objects, (size_t)number, "object");
-    SceneObject *out = &library->read[number];
+    return members(cut(library->pack->source->data, span.start, span.end));
+}
+
+bool library_opens(const Library *library, int number)
+{
+    BytesList parts = object_parts(library, number);
+    return members(member(&parts, 2)).count > 1;
+}
+
+/* The places of the nodes at the end of a clip, and how many nodes have one. */
+static const Place *node_places(const BytesList *parts, const BytesList *nodes, Pose pose, size_t *count)
+{
+    BytesList clips = members(member(parts, 2)), chunks = members(member(&clips, pose == POSE_OPEN ? 1 : 0));
+    Poses frames = turok1_clip(member(&clips, pose == POSE_OPEN ? 1 : 0));
+    NEED(frames.count, "a machine has a clip of no frames");
+    *count = be32(plain(member(&chunks, 2)), 4);
+    int *parents = mem(nodes->count, sizeof *parents);
+    memset(parents, -1, nodes->count * sizeof *parents);
+    for (size_t i = 0; i < nodes->count; i++) {
+        BytesList node = members(nodes->items[i]);
+        Bytes links = plain(member(&node, 0));
+        for (size_t k = 0; k < be32(links, 4); k++) {
+            uint32_t child = be32(links, 8 + 4 * k);
+            NEED(child < *count, "a node names the child %u, which has no place", child);
+            parents[child] = (int)i;
+        }
+    }
+    return world_of(parents, frames.items[frames.count - 1], *count);
+}
+
+const SceneObject *library_object(Library *library, int number, Pose pose)
+{
+    NEED(number >= 0 && (size_t)number < library->objects.count, "there is no object %d", number);
+    SceneObject *out = &library->read[number * POSES + (int)pose];
     if (out->read) {
         return out;
     }
-    out->read = true;
-    out->source = member_row(library->pack->source, "objects", span, number);
-    BytesList parts = members(cut(library->pack->source->data, span.start, span.end));
+    *out = (SceneObject){.number = number, .pose = pose, .read = true};
+    BytesList parts = object_parts(library, number);
     BytesList geometry = members(member(&parts, 1)), nodes = members(member(&geometry, 1));
-    NEED(nodes.count == 1, "object %d has %zu nodes and is no scenery", number, nodes.count);
-    BytesList node = members(nodes.items[0]), details = members(member(&node, 2));
-    BytesList batches = details.count ? members(details.items[0]) : (BytesList){0};
-    out->items = mem(batches.count, sizeof *out->items);
-    for (size_t i = 0; i < batches.count; i++) {
-        SceneBatch batch = read_batch(batches.items[i]);
-        if (batch.faces.count) {
-            out->items[out->count++] = batch;
+    const Place *places = nullptr;
+    size_t placed = 0;
+    if (pose == POSE_STILL) {
+        NEED(nodes.count == 1, "object %d has %zu nodes and is no scenery", number, nodes.count);
+    } else {
+        places = node_places(&parts, &nodes, pose, &placed);
+    }
+    struct {
+        SceneBatch *items;
+        size_t count, room;
+    } drawn = {0};
+    for (size_t n = 0; n < nodes.count; n++) {
+        BytesList node = members(nodes.items[n]), details = members(member(&node, 2));
+        BytesList batches = details.count ? members(details.items[0]) : (BytesList){0};
+        NEED(!places || n < placed || !batches.count, "node %zu of object %d draws and has no place", n, number);
+        for (size_t i = 0; i < batches.count; i++) {
+            SceneBatch batch = read_batch(batches.items[i], places ? &places[n] : nullptr);
+            if (batch.faces.count) {
+                PUSH(&drawn, batch);
+            }
         }
     }
+    out->items = drawn.items;
+    out->count = drawn.count;
     return out;
+}
+
+static const SceneObject *drawn_object(Library *library, const Placement *place)
+{
+    return place->made ? place->made : library_object(library, place->object, place->pose);
 }
 
 /* The chip reads the alpha of a picture in a batch that it blends, such as water, and in one of a single colour, whose alpha is the
@@ -139,8 +215,8 @@ const SceneTexture *library_texture(Library *library, const SceneBatch *batch)
     return &library->textures.items[library->textures.count - 1];
 }
 
-/* The column major matrix from object units to metres. */
-static Json *matrix_of(const Placement *place)
+/* The turn of a placement times its scale, from object units to metres. */
+static void placement_turn(const Placement *place, double out[static 3][3])
 {
     /* Right handed: a quarter turn takes +z to +x. */
     static const int quarters[4][2] = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};
@@ -152,12 +228,39 @@ static Json *matrix_of(const Placement *place)
     } else {
         quat_rows(place->quat, turn);
     }
-    double out[16];
+    for (int i = 0; i < 9; i++) {
+        out[i / 3][i % 3] = turn[i / 3][i % 3] * place->scale.v[i % 3] * TUROK1_METRES;
+    }
+}
+
+void placement_faces(Library *library, const Placement *place, Triangles *out)
+{
+    const SceneObject *object = drawn_object(library, place);
+    double turn[3][3];
+    placement_turn(place, turn);
+    for (size_t b = 0; b < object->count; b++) {
+        const SceneBatch *batch = &object->items[b];
+        for (size_t f = 0; f < batch->faces.count; f++) {
+            Triangle face = {.surface = 0};
+            for (int i = 0; i < 9; i++) {
+                const double *at = batch->points[batch->faces.items[f].corner[i / 3]].v, *row = turn[i % 3];
+                face.corner[i / 3].v[i % 3] = row[0] * at[0] + row[1] * at[1] + row[2] * at[2] + place->at.v[i % 3] * TUROK1_METRES;
+            }
+            PUSH(out, face);
+        }
+    }
+}
+
+/* The column major matrix from object units to metres. */
+static Json *matrix_of(const Placement *place)
+{
+    double turn[3][3], out[16];
+    placement_turn(place, turn);
     for (int i = 0; i < 16; i++) {
         int column = i / 4, row = i % 4;
         double value = row == 3      ? column == 3
                        : column == 3 ? place->at.v[row] * TUROK1_METRES
-                                     : turn[row][column] * place->scale.v[column] * TUROK1_METRES;
+                                     : turn[row][column];
         out[i] = rounded(value, 7) + 0.0;
     }
     return json_floats(out, 16);
@@ -175,7 +278,10 @@ typedef struct {
         } *items;
         size_t count, room;
     } keys;
-    Ints *objects; /* in the order of the meshes */
+    struct {
+        const SceneObject **items;
+        size_t count, room;
+    } objects; /* in the order of the meshes */
 } Model;
 
 static int64_t material_of(Model *model, const SceneBatch *batch, const SceneTexture *texture)
@@ -219,7 +325,7 @@ static Json *primitive_of(Model *model, const SceneBatch *batch)
     for (size_t i = 0; i < batch->vertices.count; i++) {
         const N64Vertex *vertex = &batch->vertices.items[i];
         for (int k = 0; k < 3; k++) {
-            PUSH(&positions, vertex->position[k]);
+            PUSH(&positions, batch->points[i].v[k]);
             PUSH(&normals, batch->normals[i].v[k]);
         }
         PUSH(&uvs, vertex->st[0] * sx);
@@ -236,20 +342,23 @@ static Json *primitive_of(Model *model, const SceneBatch *batch)
     return JSON_NEW({"attributes", attributes}, {"indices", faces}, {"material", json_int(material_of(model, batch, texture))});
 }
 
-static int64_t mesh_of(Model *model, int number)
+static int64_t mesh_of(Model *model, const SceneObject *object)
 {
-    int held = ints_index(model->objects, number);
-    if (held >= 0) {
-        return held;
+    static const char *const endings[POSES] = {"", "_rest", "_open"};
+    for (size_t i = 0; i < model->objects.count; i++) {
+        if (model->objects.items[i] == object) {
+            return (int64_t)i;
+        }
     }
-    const SceneObject *object = library_object(model->library, number);
     Json *primitives = json_list();
     for (size_t i = 0; i < object->count; i++) {
         json_push(primitives, primitive_of(model, &object->items[i]));
     }
-    json_push(model->meshes, JSON_NEW({"name", json_text(text("object%04d", number))}, {"primitives", primitives}));
-    PUSH(model->objects, number);
-    return (int64_t)model->objects->count - 1;
+    const char *name = object->number < 0 ? text("cut%d", -1 - object->number)
+                                          : text("object%04d%s", object->number, endings[object->pose]);
+    json_push(model->meshes, JSON_NEW({"name", json_text(name)}, {"primitives", primitives}));
+    PUSH(&model->objects, object);
+    return (int64_t)model->objects.count - 1;
 }
 
 /* A drawn placement seen from above, with its vertices. */
@@ -307,29 +416,42 @@ static void add_clusters(Json *nodes, Json *roots, Spot *spots, size_t count)
     json_push(nodes, JSON_NEW({"name", json_text(name)}, {"children", children}));
 }
 
-Bytes level_model(Library *library, const Placement *const *placements, size_t count, Ints *objects)
+Bytes level_model(Library *library, const Placements *placements, Ints *objects)
 {
-    Model model = {.library = library, .glb = glb_new(), .materials = json_list(), .meshes = json_list(), .objects = objects};
-    Json *nodes = json_list(), *roots = json_list(), *scenes = json_list();
-    Spot *spots = mem(count, sizeof *spots);
-    size_t drawn = 0;
-    for (size_t i = 0; i < count; i++) {
-        const Placement *place = placements[i];
-        const SceneObject *object = library_object(library, place->object);
+    Model model = {.library = library, .glb = glb_new(), .materials = json_list(), .meshes = json_list()};
+    Json *nodes = json_list(), *roots = json_list(), *moving = json_list(), *scenes = json_list();
+    Spot *spots = mem(placements->count, sizeof *spots);
+    size_t still = 0;
+    for (size_t i = 0; i < placements->count; i++) {
+        const Placement *place = &placements->items[i];
+        const SceneObject *object = drawn_object(library, place);
         if (!object->count) {
             continue;
         }
-        Spot *spot = &spots[drawn];
-        *spot = (Spot){.at = {place->at.v[0], place->at.v[2]}, .node = (int)drawn};
-        for (size_t k = 0; k < object->count; k++) {
-            spot->vertices += object->items[k].vertices.count;
+        Json *node = JSON_NEW({"mesh", json_int(mesh_of(&model, object))}, {"matrix", matrix_of(place)},
+                              {"extras", JSON_NEW({"variation", json_int(place->variation)})});
+        if (place->node) {
+            json_set(node, "name", json_text(place->node));
+            json_push(moving, json_int((int64_t)nodes->count));
+        } else {
+            Spot *spot = &spots[still++];
+            *spot = (Spot){.at = {place->at.v[0], place->at.v[2]}, .node = (int)nodes->count};
+            for (size_t k = 0; k < object->count; k++) {
+                spot->vertices += object->items[k].vertices.count;
+            }
         }
-        drawn++;
-        json_push(nodes, JSON_NEW({"mesh", json_int(mesh_of(&model, place->object))}, {"matrix", matrix_of(place)},
-                                  {"extras", JSON_NEW({"variation", json_int(place->variation)})}));
+        json_push(nodes, node);
     }
-    NEED(drawn, "the level draws nothing");
-    add_clusters(nodes, roots, spots, drawn);
+    NEED(still, "the level draws nothing");
+    add_clusters(nodes, roots, spots, still);
+    for (size_t i = 0; i < moving->count; i++) {
+        json_push(roots, moving->items[i]);
+    }
+    for (size_t i = 0; i < model.objects.count; i++) {
+        if (model.objects.items[i]->number >= 0) {
+            PUSH(objects, model.objects.items[i]->number);
+        }
+    }
     json_push(scenes, JSON_NEW({"nodes", roots}));
     return glb_finish(&model.glb, JSON_NEW({"scene", json_int(0)}, {"scenes", scenes}, {"nodes", nodes},
                                            {"meshes", model.meshes}, {"materials", model.materials}));
