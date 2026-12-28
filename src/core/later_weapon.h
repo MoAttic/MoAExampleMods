@@ -32,6 +32,7 @@ typedef struct {
     int effect;            /* of a shot */
     int alt_effect;        /* of the second ammunition */
     int capacity, cost;
+    int found;             /* the sound of its pickup */
 } LaterRecord;
 
 /* Reads the weapon of a row. The pickup is held where the cartridge has one, else the first person model without its hands. */

@@ -10,7 +10,8 @@
 #include "core/later_weapon.h"
 #include "games/turok3/turok3.h"
 
-enum { LIST = 0x8010BAD8, RECORD = 100, COUNT_OF_RECORDS = 27, PROGRAM = 0x7FFFF400 };
+enum { LIST = 0x8010BAD8, RECORD = 100, COUNT_OF_RECORDS = 27, PROGRAM = 0x7FFFF400,
+       FOUND = 550 /* the sound that the pickup table at 0x800FFEA0 names for every weapon */ };
 
 #define BRASS {255, 214, 140}
 #define PLASMA {110, 200, 255}
@@ -130,7 +131,7 @@ static LaterRecord read_record(const Source *source, int view)
             continue;
         }
         LaterRecord out = {.view = view, .icon = number_at(record, 18), .pickup = number_at(record, 22), .crosshair = number_at(record, 24),
-                           .effect = -1, .alt_effect = -1};
+                           .effect = -1, .alt_effect = -1, .found = FOUND};
         uint32_t story = be32(record, 40), match = be32(record, 44), at = match ? match : story;
         if (at) {
             Bytes ammo = cut(source->data, at - PROGRAM, at - PROGRAM + 8);

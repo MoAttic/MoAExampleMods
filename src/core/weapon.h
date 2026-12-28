@@ -9,6 +9,7 @@
 #ifndef CORE_WEAPON_H
 #define CORE_WEAPON_H
 
+#include "core/catalog.h"
 #include "core/cues.h"
 #include "core/weapon_model.h"
 

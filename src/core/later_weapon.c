@@ -380,6 +380,7 @@ static void add_cues(const LaterArsenal *arsenal, Weapon *weapon, const Raw *raw
     int effects[] = {record->effect, record->alt_effect};
     add_cue(weapon, "raise", first_sound(raw, clip_with(raw, RAISE, RAISE)));
     add_cue(weapon, "lower", first_sound(raw, clip_with(raw, LOWER, LOWER)));
+    add_cue(weapon, "pickup", record->found);
     add_cue(weapon, "charge", weapon_clip(&weapon->clips, "charge") ? first_sound(raw, clip_with(raw, CHARGE, CHARGE)) : -1);
     for (size_t i = 0; i < COUNT(cues) && weapon->row->modes[i].kind; i++) {
         int clip_sound = first_sound(raw, fire), own = effect_sound(arsenal, effects[i]);
