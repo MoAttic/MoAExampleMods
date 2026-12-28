@@ -103,6 +103,36 @@
    }
   },
   {
+   "file": "anims/campaigner.json",
+   "sha256": "75cc9a8c12b500542b2b2735bb58a8f19f9624cec551fefcc8ec143cadae4402",
+   "kind": "clip-patch",
+   "to": "data/turok1/campaigner/clips.bin",
+   "base": {
+    "path": "data/turok1/campaigner/clips.bin",
+    "sha256": "e8ac5ffee85958ad5b71d52521d988304171128de221fe03743902ff948bc95c"
+   }
+  },
+  {
+   "file": "anims/longhunter.json",
+   "sha256": "2cd1f8bb0f2054012cff51ada7c41a89999c7f35ac5ae43d94bab14cdf75bf1b",
+   "kind": "clip-patch",
+   "to": "data/turok1/longhunter/clips.bin",
+   "base": {
+    "path": "data/turok1/longhunter/clips.bin",
+    "sha256": "9fd37d25fe0799ee5c054e8204d7851fdbdb46a2498dee8c239f020979c5fbb9"
+   }
+  },
+  {
+   "file": "anims/soldier.json",
+   "sha256": "b042ef30607c47d648aeec54a3302aa64e3f62d99ac44f6c0a464fb9a00d61c4",
+   "kind": "clip-patch",
+   "to": "data/turok1/soldier/clips.bin",
+   "base": {
+    "path": "data/turok1/soldier/clips.bin",
+    "sha256": "1ffc94c38616bfc46456e3bc75dc76e71ac6611c587b6b6b0209ea4a35738c2a"
+   }
+  },
+  {
    "file": "anims/turok.json",
    "sha256": "555b6119ce20e64c4a9df7f8f9f9cd7d4ccff9f8e802bc1e6c33389b67f97e33",
    "kind": "clip-patch",

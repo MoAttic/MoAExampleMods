@@ -255,8 +255,9 @@ static Fighter read_fighter(Pack *pack, const Role *role)
     FigureTexture *textures = mem(used.count, sizeof *textures);
     for (size_t i = 0; i < used.count; i++) {
         Span at = span_at(&bank, (size_t)used.items[i], "texture");
-        textures[i] = (FigureTexture){used.items[i], n64_texture(cut(source->data, at.start, at.end), nullptr)};
-        /* A texture of an enemy holds one picture for each outfit of its actors. A fighter wears the first. */
+        textures[i] = (FigureTexture){used.items[i], n64_paired_texture(cut(source->data, at.start, at.end), nullptr)};
+        /* A texture of an enemy holds one picture for each outfit of its actors, each with its own palette. A fighter wears the
+         * first. */
         textures[i].picture.count = 1;
         json_push(rows, SOURCE_SPAN(source, at.start, at.end, {"slot", 3}, {"index", used.items[i]}));
     }
