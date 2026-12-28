@@ -655,6 +655,22 @@ static void a_floor_with_a_step_on_its_middle_is_lit_from_above(void)
     CHECK(layers.parts[PART_LAMPS][3 * texel_at(&lit, 0, (Vec){{5, 0, 5}})] == 0); /* the step holds the light off */
 }
 
+static void a_face_shrunk_to_one_point_draws_nothing_and_stops_no_bake(void)
+{
+    /* A story level holds models scaled so small that all corners of a face fall on one point. */
+    Scene scene = made_scene();
+    made_add(&scene, made_sheet(0, 10, 0, 10, 0, 0), 0);
+    Part point = {{{{2, 1, 2}}, {{2, 1, 2}}, {{2, 1, 2}}, {{2, 1, 2}}}, false};
+    made_add(&scene, point, 0);
+    LightProfile profile = made_profile(1, 1, 0);
+    made_lamp(&profile, "lamp", (Vec){{5, 2, 5}});
+    Lit lit = lit_open(&scene, &profile);
+    Layers layers = layers_bake(&lit);
+    for (int i = 0; i <= 10; i++) {
+        CHECK(layers.parts[PART_LAMPS][3 * texel_at(&lit, 0, (Vec){{i, 0, 3}})] > 0);
+    }
+}
+
 static void a_deck_under_the_open_sky_is_lit_from_above(void)
 {
     Scene scene = made_scene();
@@ -878,6 +894,8 @@ TestList light_tests(void)
         {"the_edge_of_a_shadow_is_blended_and_the_rest_stays", the_edge_of_a_shadow_is_blended_and_the_rest_stays},
         {"a_sheet_is_lit_from_the_side_of_the_level", a_sheet_is_lit_from_the_side_of_the_level},
         {"a_floor_with_a_step_on_its_middle_is_lit_from_above", a_floor_with_a_step_on_its_middle_is_lit_from_above},
+        {"a_face_shrunk_to_one_point_draws_nothing_and_stops_no_bake",
+         a_face_shrunk_to_one_point_draws_nothing_and_stops_no_bake},
         {"a_deck_under_the_open_sky_is_lit_from_above", a_deck_under_the_open_sky_is_lit_from_above},
         {"the_floor_under_a_pillar_takes_the_light_beside_it", the_floor_under_a_pillar_takes_the_light_beside_it},
         {"near_surfaces_hold_the_sky_off_unless_contact_is_zero", near_surfaces_hold_the_sky_off_unless_contact_is_zero},

@@ -139,7 +139,10 @@ static void set_axes(Chart *chart, const SceneFaces *faces)
             chosen = true;
         }
     }
-    NEED(chosen, "a wall has no side with a length");
+    if (!chosen) { /* every corner of the chart is one point, as in a scaled down model: it draws nothing, so any axes do */
+        chart->axes[0] = (Vec){{1, 0, 0}};
+        chart->axes[1] = (Vec){{0, 0, 1}};
+    }
 }
 
 static thread_local const Chart *sorted_charts; /* of the sort at hand */
