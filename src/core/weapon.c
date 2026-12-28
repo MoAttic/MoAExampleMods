@@ -1,0 +1,307 @@
+#include "core/weapon.h"
+
+#include <math.h>
+
+#include "core/files.h"
+#include "core/number.h"
+
+enum { ICON = 128 };
+
+static const char *const CLIPS[] = {"idle", "raise", "lower", "fire", "reload", "empty", "alt_fire", "spin_up", "charge"};
+enum { NEEDED_CLIPS = 6 };
+
+const WeaponClip *weapon_clip(const WeaponClips *clips, const char *name)
+{
+    for (size_t i = 0; i < clips->count; i++) {
+        if (!strcmp(clips->items[i].name, name)) {
+            return &clips->items[i];
+        }
+    }
+    return nullptr;
+}
+
+static double cut4(double value) { return rounded(value, 4) + 0.0; }
+
+static Json *vec_json(Vec v) { return json_floats((double[]){cut4(v.v[0]), cut4(v.v[1]), cut4(v.v[2])}, 3); }
+
+static Json *quat_json(Quat q)
+{
+    double out[4];
+    for (int k = 0; k < 4; k++) {
+        out[k] = fmax(-1, fmin(1, rounded(q.v[k], 7) + 0.0));
+    }
+    return json_floats(out, 4);
+}
+
+static Json *light_json(const uint8_t colour[static 3], double intensity, double radius)
+{
+    double rgb[3];
+    for (int k = 0; k < 3; k++) {
+        rgb[k] = cut4(colour[k] / 255.0);
+    }
+    return JSON_NEW({"color", json_floats(rgb, 3)}, {"intensity", json_tidy(intensity)}, {"radius", json_tidy(radius)});
+}
+
+static Json *trail_json(const uint8_t colour[static 3], double width, double seconds)
+{
+    double rgba[4] = {0, 0, 0, 0.8};
+    for (int k = 0; k < 3; k++) {
+        rgba[k] = cut4(colour[k] / 255.0);
+    }
+    return JSON_NEW({"color", json_floats(rgba, 4)}, {"width", json_tidy(width)}, {"seconds", json_tidy(seconds)});
+}
+
+/* The clips as one MTCL file. The game asks for a reload and an empty clip of every weapon. No weapon of these cartridges reloads, so a clip
+ * that is missing here shows the keys of idle, and no key is written twice. */
+static Json *clips_json(const Weapon *weapon, const char *tracks, Buffer *out)
+{
+    size_t joints = weapon->view.joint_count, offsets[COUNT(CLIPS)] = {0};
+    Json *rows = json_list();
+    put_text(out, "MTCL");
+    put_le32(out, 1);
+    put_le32(out, (uint32_t)joints);
+    put_le32(out, (uint32_t)weapon->clips.count);
+    for (size_t n = 0; n < COUNT(CLIPS); n++) {
+        const WeaponClip *clip = weapon_clip(&weapon->clips, CLIPS[n]);
+        size_t held = n;
+        if (!clip) {
+            bool stands_in = !strcmp(CLIPS[n], "reload") || !strcmp(CLIPS[n], "empty");
+            NEED(n >= NEEDED_CLIPS || stands_in, "%s has no clip %s", weapon->row->id, CLIPS[n]);
+            if (!stands_in) {
+                continue;
+            }
+            held = 0;
+            clip = weapon_clip(&weapon->clips, CLIPS[0]);
+        } else {
+            offsets[n] = out->size;
+            for (size_t i = 0; i < clip->frames.count * joints; i++) {
+                Place place = clip->frames.items[i / joints][i % joints];
+                for (int k = 0; k < 7; k++) {
+                    put_f32(out, k < 3 ? place.at.v[k] : place.turn.v[k - 3]);
+                }
+            }
+        }
+        NEED(clip->frames.count, "%s has the empty clip %s", weapon->row->id, CLIPS[n]);
+        json_push(rows, JSON_NEW({"name", json_text(CLIPS[n])}, {"frames", json_int((int64_t)clip->frames.count)},
+                                 {"rate", json_tidy(clip->rate)}, {"loop", json_bool(!n)},
+                                 {"offset", json_int((int64_t)offsets[held])}));
+    }
+    return JSON_NEW({"tracks", json_text(tracks)}, {"clips", rows});
+}
+
+/* The tags stand on the joint that carries the muzzle, with the axes of the model: +z is forward and +x of the eject tag is the right side
+ * of the weapon, where a case leaves. */
+static Json *rig_json(const Weapon *weapon)
+{
+    static const Quat to_the_right = {{0, 1, 0, 0}};
+    const WeaponMesh *view = &weapon->view;
+    const Place *bind = world_of(view->parents, view->rest, view->joint_count);
+    WeaponTip tip = weapon_tip(view, weapon->row->hands);
+    Vec low, high;
+    WeaponMesh bare = weapon_still(view, weapon->row->hands);
+    weapon_box(&bare, &low, &high);
+    Vec breech = {{tip.at.v[0], tip.at.v[1], (low.v[2] + high.v[2]) / 2}};
+    Quat back = quat_inverse(bind[tip.joint].turn);
+    const struct {
+        const char *tag;
+        Vec at;
+        Quat turn;
+    } tags[] = {{"tag_muzzle", tip.at, back}, {"tag_eject", breech, quat_multiply(back, to_the_right)}};
+    Json *joints = json_list(), *mounts = json_list();
+    for (size_t i = 0; i < view->joint_count; i++) {
+        json_push(joints, JSON_NEW({"name", json_text(view->joints[i])}, {"parent", json_int(view->parents[i])}));
+    }
+    for (size_t i = 0; i < COUNT(tags); i++) {
+        Vec at = quat_rotate(back, vec_minus(tags[i].at, bind[tip.joint].at));
+        json_push(mounts, JSON_NEW({"tag", json_text(tags[i].tag)}, {"joint", json_text(view->joints[tip.joint])},
+                                   {"position", vec_json(at)}, {"rotation", quat_json(tags[i].turn)}));
+    }
+    return JSON_NEW({"joints", joints}, {"tags", mounts}, {"position", vec_json((Vec){0})}, {"rotation", quat_json(NO_TURN)},
+                    {"scale", json_int(1)});
+}
+
+/* The number a person wrote, else the one of the cartridge. */
+static double chosen(double written, double read) { return written > 0 ? written : read; }
+
+static bool flies(const char *kind)
+{
+    return !strcmp(kind, "projectile") || !strcmp(kind, "homing") || !strcmp(kind, "explosive");
+}
+
+/* The model of a projectile, once in the pack for each weapon and mode. */
+static Json *flight_json(Pack *pack, LevelPictures *pictures, const Weapon *weapon, size_t number)
+{
+    const WeaponRow *row = weapon->row;
+    const ModeRow *mode = &row->modes[number];
+    const Shot *shot = &weapon->shots[number];
+    const char *name = text("%s_shot%zu", row->id, number + 1), *path = text("models/%s/%s.glb", pack->id, name);
+    uint8_t colour[4] = {row->colour[0], row->colour[1], row->colour[2], 255};
+    WeaponMesh bolt = weapon_bolt(name, colour);
+    const WeaponMesh *mesh = weapon->flights[number] ? weapon->flights[number] : &bolt;
+    pack_add(pack, path, weapon_model(mesh, pictures), json_copy(weapon->sources));
+    double size = chosen(mode->flight_size, 0.4), speed = chosen(mode->speed, shot->speed), life = chosen(mode->life, shot->life);
+    NEED(speed > 0 && life > 0, "%s: a projectile without a speed or a life", row->id);
+    Json *out = JSON_NEW({"model", json_text(path)}, {"scale", json_tidy(1)}, {"speed", json_float(cut4(speed))},
+                         {"gravity", json_float(cut4(chosen(mode->gravity, shot->gravity)))}, {"life", json_float(cut4(life))},
+                         {"radius", json_float(cut4(fmin(size / 4, 0.15)))}, {"bounces", json_int(mode->bounces)},
+                         {"turn_rate", json_tidy(mode->turn_rate)}, {"trail", trail_json(row->colour, 0.04, 0.25)},
+                         {"light", light_json(row->colour, 1.5, 3)});
+    return out;
+}
+
+static Json *mode_json(Pack *pack, LevelPictures *pictures, const Weapon *weapon, size_t number)
+{
+    const WeaponRow *row = weapon->row;
+    const ModeRow *mode = &row->modes[number];
+    const Shot *shot = &weapon->shots[number];
+    double damage = mode->damage > 0 ? mode->damage : shot->damage * chosen(mode->factor, 1);
+    double interval = chosen(mode->interval, shot->interval), splash = chosen(mode->splash, shot->splash);
+    int pellets = mode->pellets ? mode->pellets : shot->pellets ? shot->pellets : 1;
+    int cost = !strcmp(row->ammo, "none") ? 0 : mode->cost ? mode->cost : shot->cost > 0 ? shot->cost : 1;
+    bool melee = !strcmp(mode->kind, "melee");
+    NEED(interval > 0, "%s: a shot without an interval", row->id);
+    Json *recoil = JSON_NEW({"pitch", json_tidy(mode->pitch)}, {"yaw", json_tidy(rounded(mode->pitch / 3, 2))},
+                            {"kick", json_tidy(mode->kick)});
+    Json *out = JSON_NEW({"kind", json_text(mode->kind)}, {"trigger", json_text(mode->trigger)}, {"damage", json_float(cut4(damage))},
+                         {"head_multiplier", json_tidy(chosen(mode->head, 2))}, {"limb_multiplier", json_tidy(chosen(mode->limb, 1))},
+                         {"interval", json_float(cut4(interval))}, {"windup", json_tidy(mode->windup)}, {"pellets", json_int(pellets)},
+                         {"spread", json_float(cut4(chosen(mode->spread, shot->spread)))}, {"range", json_tidy(mode->range)},
+                         {"cost", json_int(cost)}, {"recoil", recoil});
+    if (splash > 0) {
+        double radius = chosen(mode->splash_radius, shot->splash_radius);
+        json_set(out, "splash", JSON_NEW({"damage", json_float(cut4(splash))}, {"radius", json_float(cut4(radius))}));
+    }
+    if (flies(mode->kind)) {
+        json_set(out, "projectile", flight_json(pack, pictures, weapon, number));
+    } else if (!strcmp(mode->kind, "beam")) {
+        json_set(out, "beam", trail_json(row->colour, 0.06, fmin(interval, 0.2)));
+    } else if (!melee) {
+        json_set(out, "beam", trail_json(row->colour, 0.015, 0.05));
+    }
+    if (!melee) {
+        Json *muzzle = light_json(row->colour, 2, 4), *impact = light_json(row->colour, splash > 0 ? 4 : 1, splash > 0 ? 8 : 2);
+        json_set(muzzle, "seconds", json_tidy(0.08));
+        json_set(impact, "seconds", json_tidy(splash > 0 ? 0.4 : 0.1));
+        json_set(out, "muzzle_light", muzzle);
+        json_set(out, "impact_light", impact);
+    }
+    return out;
+}
+
+static Json *ammo_json(const Weapon *weapon)
+{
+    const WeaponRow *row = weapon->row;
+    int capacity = strcmp(row->ammo, "own") ? 0 : row->capacity ? row->capacity : weapon->capacity;
+    return JSON_NEW({"class", json_text(row->ammo)}, {"capacity", json_int(capacity)}, {"start", json_int(row->start)},
+                    {"pickup", json_int(row->pickup)}, {"magazine", json_int(0)}, {"reload_seconds", json_int(0)});
+}
+
+WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weapon, CueFinder find)
+{
+    const WeaponRow *row = weapon->row;
+    const char *base = text("data/%s/%s", pack->id, row->id), *view = text("models/%s/%s_1p.glb", pack->id, row->id);
+    const char *held_path = text("models/%s/%s.glb", pack->id, row->id), *tracks = text("%s/clips.bin", base);
+    WeaponMesh held = weapon->held.batches.count ? weapon->held : weapon_still(&weapon->view, row->hands);
+    held.name = row->id;
+    weapon_settle(&held, row->turn, row->length, row->grip);
+    WeaponTip muzzle = weapon_tip(&held, 0);
+    Vec low, high;
+    weapon_box(&held, &low, &high);
+    Buffer keys = {0};
+    Json *clips = clips_json(weapon, tracks, &keys), *modes = json_list();
+    pack_add(pack, view, weapon_model(&weapon->view, pictures), json_copy(weapon->sources));
+    pack_add(pack, held_path, weapon_model(&held, pictures), json_copy(weapon->sources));
+    pack_add(pack, tracks, bytes_of(&keys), json_copy(weapon->sources));
+    const char *icon = weapon->icon;
+    if (!icon) {
+        icon = text("images/%s/%s.png", pack->id, row->id);
+        pack_add(pack, icon, weapon_picture(&held, pictures, ICON), json_copy(weapon->sources));
+    }
+    for (size_t i = 0; i < COUNT(row->modes) && row->modes[i].kind; i++) {
+        json_push(modes, mode_json(pack, pictures, weapon, i));
+    }
+    /* At a pickup place the weapon lies level with its lowest point on the ground. */
+    Json *pose = JSON_NEW({"position", vec_json((Vec){{0, -low.v[1], -(low.v[2] + high.v[2]) / 2}})}, {"rotation", quat_json(NO_TURN)},
+                          {"scale", json_int(1)});
+    Json *preview = JSON_NEW({"scale", json_int(1)}, {"yaw", json_int(-90)}, {"pitch", json_int(10)}, {"y_offset", json_int(0)},
+                             {"spin_speed", json_int(60)});
+    Json *bot = JSON_NEW({"range_min", json_tidy(row->bot.range_min)}, {"range_max", json_tidy(row->bot.range_max)},
+                         {"weight", json_tidy(row->bot.weight)}, {"lead", json_tidy(row->bot.lead)});
+    Json *document = JSON_NEW({"schema", json_text("motech.weapon/1")}, {"id", json_text(row->id)}, {"slot", json_text(row->slot)},
+                              {"model_1p", json_text(view)}, {"rig_1p", rig_json(weapon)}, {"clips_1p", clips},
+                              {"model_3p", json_text(held_path)}, {"muzzle_3p", vec_json(muzzle.at)}, {"pickup_pose", pose},
+                              {"menu_preview", preview}, {"icon", json_text(icon)}, {"ammo", ammo_json(weapon)}, {"modes", modes},
+                              {"bot", bot});
+    if (weapon->crosshair) {
+        json_set(document, "crosshair", json_text(weapon->crosshair));
+    }
+    const char *path = text("%s/weapon.json", base);
+    pack_add(pack, path, json_write(document, false), json_copy(weapon->sources));
+    Json *owner = JSON_NEW({"kind", json_text("weapon")}, {"id", json_text(row->id)});
+    CueWishes wishes = {0};
+    for (size_t i = 0; i < weapon->cues.count; i++) {
+        PUSH(&wishes, (CueWish){weapon->cues.items[i].cue, weapon->cues.items[i].number});
+    }
+    cues_add(pack, owner, &wishes, find, weapon->sources);
+    return (WeaponEntry){row->id, row->title, path};
+}
+
+static void check_file(const Pack *pack, const char *id, const char *path)
+{
+    NEED(pack_find(pack, path), "weapon %s names %s, which the pack does not hold", id, path);
+}
+
+static void check_clips(const Pack *pack, const Json *weapon, const char *id)
+{
+    const Json *clips = json_get(weapon, "clips_1p"), *list = json_get(clips, "clips");
+    Bytes keys = pack_bytes(pack, json_get_text(clips, "tracks"));
+    size_t frame = json_get(json_get(weapon, "rig_1p"), "joints")->count * 7 * sizeof(float);
+    for (size_t n = 0; n < NEEDED_CLIPS; n++) {
+        size_t found = 0;
+        for (size_t i = 0; i < list->count; i++) {
+            found += !strcmp(json_get_text(list->items[i], "name"), CLIPS[n]);
+        }
+        NEED(found == 1, "weapon %s has %zu clips %s and not one", id, found, CLIPS[n]);
+    }
+    for (size_t i = 0; i < list->count; i++) {
+        size_t end = (size_t)json_get_int(list->items[i], "offset") + (size_t)json_get_int(list->items[i], "frames") * frame;
+        NEED(end <= keys.size, "weapon %s: the clip %s runs past its tracks", id, json_get_text(list->items[i], "name"));
+    }
+}
+
+static void check_mode(const Pack *pack, const Json *mode, const char *id, bool free)
+{
+    const char *kind = json_get_text(mode, "kind"), *trigger = json_get_text(mode, "trigger");
+    const Json *flight = json_find(mode, "projectile");
+    bool winds = !strcmp(trigger, "spin") || !strcmp(trigger, "charge");
+    NEED(flies(kind) == (flight != nullptr), "weapon %s: the kind %s does not fit its projectile", id, kind);
+    NEED(strcmp(kind, "explosive") || json_find(mode, "splash"), "weapon %s: an explosive mode has no splash", id);
+    NEED(strcmp(kind, "beam") || json_find(mode, "beam"), "weapon %s: a beam mode has no beam", id);
+    NEED(winds == (json_get_number(mode, "windup") > 0), "weapon %s: the windup does not fit the trigger %s", id, trigger);
+    NEED(!free || !json_get_int(mode, "cost"), "weapon %s takes no ammunition and a shot costs some", id);
+    if (flight) {
+        check_file(pack, id, json_get_text(flight, "model"));
+        NEED(!strcmp(kind, "homing") == (json_get_number(flight, "turn_rate") > 0), "weapon %s: only a homing shot turns", id);
+    }
+}
+
+void weapon_check(const Pack *pack, const char *id, const char *path)
+{
+    static const char *const files[] = {"model_1p", "model_3p", "menu_model", "icon", "alt_icon", "ammo_icon", "crosshair"};
+    const Json *weapon = pack_json(pack, path), *ammo = json_get(weapon, "ammo"), *modes = json_get(weapon, "modes");
+    const Json *bot = json_get(weapon, "bot");
+    NEED(!strcmp(json_get_text(weapon, "id"), id), "%s holds the weapon %s and not %s", path, json_get_text(weapon, "id"), id);
+    for (size_t i = 0; i < COUNT(files); i++) {
+        if (json_find(weapon, files[i])) {
+            check_file(pack, id, json_get_text(weapon, files[i]));
+        }
+    }
+    check_file(pack, id, json_get_text(json_get(weapon, "clips_1p"), "tracks"));
+    check_clips(pack, weapon, id);
+    const char *class = json_get_text(ammo, "class");
+    NEED(!strcmp(class, "own") == (json_get_int(ammo, "capacity") > 0), "weapon %s: the class %s does not fit its capacity", id, class);
+    for (size_t i = 0; i < modes->count; i++) {
+        check_mode(pack, modes->items[i], id, !strcmp(class, "none"));
+    }
+    NEED(json_get_number(bot, "range_max") > json_get_number(bot, "range_min"), "weapon %s: a bot finds no range for it", id);
+}

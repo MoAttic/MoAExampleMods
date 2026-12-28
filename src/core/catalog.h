@@ -1,7 +1,7 @@
 /* What a cartridge holds and what a pack shows.
  *
- * catalog_add writes pack.json, the one file that both sides of the contract share. It names every fighter and every arena in
- * menu order. */
+ * catalog_add writes pack.json, the one file that both sides of the contract share. It names every fighter, every
+ * arena and every weapon in menu order. */
 #ifndef CORE_CATALOG_H
 #define CORE_CATALOG_H
 
@@ -65,7 +65,19 @@ typedef struct {
     size_t count, room;
 } Arenas;
 
+/* A weapon entry of pack.json. path is its weapon.json. */
+typedef struct {
+    const char *id, *title, *path;
+} WeaponEntry;
+
+typedef struct {
+    WeaponEntry *items;
+    size_t count, room;
+} WeaponEntries;
+
 void catalog_add(Pack *pack, const char *kind, const char *title, const Fighter *fighters, size_t count, const Arenas *arenas);
+/* Puts the weapons into the listing that catalog_add wrote, in menu order. */
+void catalog_add_weapons(Pack *pack, const WeaponEntries *weapons);
 /* Writes the names of clips.json into the entry of a fighter, for an overlay that adds clips after the listing. */
 void catalog_refresh_moves(Pack *pack, const char *fighter);
 /* The rules of pack.json that its schema cannot say. Call it on a pack whose overlays are applied. */

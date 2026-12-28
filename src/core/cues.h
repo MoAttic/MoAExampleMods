@@ -24,4 +24,18 @@ typedef CueSounds (*CueFinder)(Pack *pack, int64_t number);
 
 void cues_apply(Pack *pack, const Overlay *overlay, CueFinder find);
 
+/* A cue of a weapon with the sound number that the source plays for it. */
+typedef struct {
+    const char *cue;
+    int64_t number;
+} CueWish;
+
+typedef struct {
+    CueWish *items;
+    size_t count, room;
+} CueWishes;
+
+/* Writes the cues of a weapon that a converter found itself. A cue without a wish, or whose number plays nothing, is missing. */
+void cues_add(Pack *pack, Json *owner, const CueWishes *wishes, CueFinder find, const Json *sources);
+
 #endif

@@ -1,0 +1,102 @@
+/* A weapon of a pack: motech.weapon/1 with its models, clips, pictures and sounds.
+ *
+ * A converter reads what its cartridge holds into a Weapon, and weapon_write puts the files into the pack. A shot takes its numbers from
+ * the cartridge. A ModeRow is what a person wrote on top: how the shot flies, how it is triggered and how it is tuned for a fighter with
+ * 100 points of health. */
+#ifndef CORE_WEAPON_H
+#define CORE_WEAPON_H
+
+#include "core/cues.h"
+#include "core/weapon_model.h"
+
+/* What a cartridge says of one shot, in metres, seconds and points of health. */
+typedef struct {
+    double damage; /* of one pellet or projectile */
+    double splash, splash_radius;
+    double spread; /* degrees, the half angle of the cone */
+    double speed, gravity, life;
+    double interval; /* from shot to shot */
+    int pellets, cost;
+} Shot;
+
+/* One way to fire, as a person tuned it. A field of 0 takes the number of the cartridge. */
+typedef struct {
+    const char *kind, *trigger;
+    double damage;
+    double factor; /* times the damage of the cartridge, 0 for once */
+    double interval, windup, spread, range;
+    double splash, splash_radius;
+    double speed, gravity, life;
+    double turn_rate;
+    double pitch, kick; /* the recoil */
+    double head, limb;  /* 0 for twice at the head and for the full damage at a limb */
+    int pellets, cost, bounces;
+    int flight_object;  /* the source object that flies, or 0 for a bolt in the colour of the weapon */
+    double flight_size; /* metres of its longest side */
+} ModeRow;
+
+typedef struct {
+    double range_min, range_max, weight, lead;
+} WeaponBot;
+
+/* A weapon as a person described it. view is the number that the cartridge gives its first person model. */
+typedef struct {
+    int view;
+    const char *id, *title;
+    const char *slot;       /* main, special, heavy or power */
+    const char *ammo;       /* none, own, bullets, energy or explosives */
+    int start, pickup;      /* rounds */
+    int capacity;           /* of an own store, 0 for the number of the cartridge */
+    double length;          /* metres of the longest side of the held model */
+    Quat turn;              /* that lays the barrel of the held model along +z */
+    Vec grip;               /* the place of the palm as a share of the box around the held model */
+    uint32_t hands;         /* the joints of the first person model that a held model made from it leaves out */
+    uint8_t colour[3];      /* of its shots and of their light */
+    WeaponBot bot;
+    ModeRow modes[2];       /* the second one has no kind when there is none */
+} WeaponRow;
+
+typedef struct {
+    const char *name; /* idle, raise, lower, fire, reload, empty, alt_fire, spin_up or charge */
+    Poses frames;     /* in the space of a mesh */
+    double rate;      /* frames in a second */
+} WeaponClip;
+
+typedef struct {
+    WeaponClip *items;
+    size_t count, room;
+} WeaponClips;
+
+/* A sound number of the source for a cue of the weapon. */
+typedef struct {
+    const char *cue;
+    int64_t number;
+} WeaponCue;
+
+typedef struct {
+    WeaponCue *items;
+    size_t count, room;
+} WeaponCues;
+
+/* What a cartridge holds for one weapon. */
+typedef struct {
+    const WeaponRow *row;
+    WeaponMesh view;     /* posed as in the first frame of idle */
+    WeaponClips clips;   /* idle, raise, lower and fire at least */
+    WeaponMesh held;     /* still. Without batches the view model without its hands is held */
+    const char *icon, *crosshair; /* pack paths. Without an icon the held model is drawn, and a crosshair may be missing */
+    Shot shots[2];
+    int capacity;        /* of the store of the cartridge */
+    const WeaponMesh *flights[2]; /* a still mesh that points along +z, or NULL for a bolt */
+    WeaponCues cues;
+    Json *sources;
+} Weapon;
+
+/* The clip with a name, or NULL. */
+[[nodiscard]] const WeaponClip *weapon_clip(const WeaponClips *clips, const char *name);
+/* Writes the files of a weapon and its rows of the cue table. */
+[[nodiscard]] WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weapon, CueFinder find);
+/* The rules of a weapon.json that its schema cannot say, for a pack whose overlays are applied. */
+void weapon_check(const Pack *pack, const char *id, const char *path);
+
+#endif

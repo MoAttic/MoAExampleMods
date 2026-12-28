@@ -6,6 +6,8 @@ static const char *const FALLOFFS[] = {"steep", "square", "plain", "none", "sile
 static const char *const CHARACTER[] = {"footstep", "jump", "land", "shoot", "pain", "death", "gib", "idle", "select", "swim",
                                         "splash"};
 static const char *const LEVEL[] = {"ambient", "water", "door", "lift", "portal", "pickup", "hazard"};
+static const char *const WEAPON[] = {"raise", "lower", "fire", "alt_fire", "reload", "empty", "charge", "spin_up", "flight", "impact",
+                                     "explode", "pickup"};
 
 static size_t times(const Json *list, const char *key, const char *cue)
 {
@@ -53,20 +55,71 @@ static Json *cue_row(const Json *cue, Json *owner, const CueSound *sound)
     return row;
 }
 
-void cues_apply(Pack *pack, const Overlay *overlay, CueFinder find)
+static const char *table_path(const Pack *pack) { return text("data/%s/cue-table.json", pack->id); }
+
+/* The cue table of the pack with one more owner. rows gets its list of cues. */
+static Json *open_table(const Pack *pack, Json *owner, Json *missing, Json **rows)
 {
-    const char *path = text("data/%s/cue-table.json", pack->id);
-    NEED(!strcmp(overlay->to, path), "a cue catalog of %s goes to %s", pack->id, path);
-    const Json *catalog = json_read(overlay->data, overlay->file);
-    check_catalog(catalog, pack);
+    const char *path = table_path(pack), *id = json_get_text(owner, "id");
     const Json *made = pack_find(pack, path) ? pack_json(pack, path) : nullptr;
-    Json *owners = made ? json_get(made, "owners") : json_list(), *rows = made ? json_get(made, "cues") : json_list();
-    Json *owner = json_get(catalog, "owner");
-    const char *id = json_get_text(owner, "id");
+    Json *owners = made ? json_get(made, "owners") : json_list();
+    *rows = made ? json_get(made, "cues") : json_list();
     for (size_t i = 0; i < owners->count; i++) {
         NEED(!json_equal(json_get(owners->items[i], "owner"), owner), "two catalogs for %s", id);
     }
-    json_push(owners, JSON_NEW({"owner", owner}, {"missing", json_get(catalog, "missing")}));
+    json_push(owners, JSON_NEW({"owner", owner}, {"missing", missing}));
+    return JSON_NEW({"schema", json_text("motech.cues/1")}, {"pack", json_text(pack->id)}, {"owners", owners}, {"cues", *rows});
+}
+
+/* Puts the table back into the pack with its earlier sources and the new ones. */
+static void close_table(Pack *pack, const Json *table, const Json *sources)
+{
+    Json *all = pack_take(pack, table_path(pack));
+    for (size_t i = 0; i < sources->count; i++) {
+        bool held = false;
+        for (size_t k = 0; k < all->count; k++) {
+            held = held || json_equal(all->items[k], sources->items[i]);
+        }
+        if (!held) {
+            json_push(all, sources->items[i]);
+        }
+    }
+    pack_add(pack, table_path(pack), json_write(table, false), all);
+}
+
+void cues_add(Pack *pack, Json *owner, const CueWishes *wishes, CueFinder find, const Json *sources)
+{
+    Json *missing = json_list(), *rows, *table = open_table(pack, owner, missing, &rows);
+    size_t known = 0;
+    for (size_t n = 0; n < COUNT(WEAPON); n++) {
+        size_t before = rows->count;
+        for (size_t i = 0; i < wishes->count; i++) {
+            if (strcmp(wishes->items[i].cue, WEAPON[n])) {
+                continue;
+            }
+            known++;
+            Json *cue = JSON_NEW({"cue", json_text(WEAPON[n])}, {"pick", json_text("random")}, {"gain", json_float(1)},
+                                 {"falloff", json_text("plain")});
+            CueSounds sounds = find(pack, wishes->items[i].number);
+            for (size_t k = 0; k < sounds.count; k++) {
+                json_push(rows, cue_row(cue, owner, &sounds.items[k]));
+            }
+        }
+        if (rows->count == before) {
+            json_push(missing, json_text(WEAPON[n]));
+        }
+    }
+    NEED(known == wishes->count, "%s names a cue that no weapon has", json_get_text(owner, "id"));
+    close_table(pack, table, sources);
+}
+
+void cues_apply(Pack *pack, const Overlay *overlay, CueFinder find)
+{
+    NEED(!strcmp(overlay->to, table_path(pack)), "a cue catalog of %s goes to %s", pack->id, table_path(pack));
+    const Json *catalog = json_read(overlay->data, overlay->file);
+    check_catalog(catalog, pack);
+    Json *owner = json_get(catalog, "owner"), *rows, *table = open_table(pack, owner, json_get(catalog, "missing"), &rows);
+    const char *id = json_get_text(owner, "id");
     const Json *cues = json_get(catalog, "cues");
     for (size_t i = 0; i < cues->count; i++) {
         const Json *cue = cues->items[i], *from = json_get(cue, "source");
@@ -78,9 +131,7 @@ void cues_apply(Pack *pack, const Overlay *overlay, CueFinder find)
             json_push(rows, cue_row(cue, owner, &sounds.items[k]));
         }
     }
-    Json *sources = pack_take(pack, path);
+    Json *sources = json_list();
     json_push(sources, overlay->row);
-    Json *table = JSON_NEW({"schema", json_text("motech.cues/1")}, {"pack", json_text(pack->id)}, {"owners", owners},
-                           {"cues", rows});
-    pack_add(pack, path, json_write(table, false), sources);
+    close_table(pack, table, sources);
 }

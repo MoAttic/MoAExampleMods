@@ -1,5 +1,7 @@
 #include "core/catalog.h"
 
+#include "core/weapon.h"
+
 size_t layout_slot(const Layout *layout, const char *name)
 {
     for (size_t i = 0; i < COUNT(layout->slots) && layout->slots[i].name; i++) {
@@ -99,6 +101,21 @@ void catalog_add(Pack *pack, const char *kind, const char *title, const Fighter 
     pack_add(pack, listing_path(pack), json_write(listing, false), sources);
 }
 
+void catalog_add_weapons(Pack *pack, const WeaponEntries *weapons)
+{
+    const char *path = listing_path(pack);
+    Json *listing = pack_json(pack, path), *list = json_get(listing, "weapons"), *sources = pack_take(pack, path);
+    NEED(!list->count, "%s lists its weapons twice", path);
+    for (size_t i = 0; i < weapons->count; i++) {
+        const WeaponEntry *weapon = &weapons->items[i];
+        Json *row = entry_row(weapon->id, weapon->title, i);
+        json_set(row, "weapon", json_text(weapon->path));
+        json_push(list, row);
+        add_sources(sources, pack, weapon->path);
+    }
+    pack_add(pack, path, json_write(listing, false), sources);
+}
+
 static Json *clip_names(const Pack *pack, const char *fighter)
 {
     const Json *clips = json_get(pack_json(pack, text("data/%s/%s/clips.json", pack->id, fighter)), "clips");
@@ -153,7 +170,7 @@ void catalog_check(const Pack *pack)
 {
     static const struct {
         const char *list, *main;
-    } lists[] = {{"characters", "model"}, {"arenas", "level"}, {"weapons", "model"}};
+    } lists[] = {{"characters", "model"}, {"arenas", "level"}, {"weapons", "weapon"}};
     const Json *listing = pack_json(pack, listing_path(pack));
     for (size_t i = 0; i < COUNT(lists); i++) {
         const Json *entries = json_get(listing, lists[i].list);
@@ -170,8 +187,13 @@ void catalog_check(const Pack *pack)
                 check_held(pack, id, json_get_text(music->items[n], "path"));
                 check_held(pack, id, text("data/%s/music.bin", pack->id));
             }
-            if (!i) {
+            if (!strcmp(lists[i].list, "characters")) {
                 check_moves(pack, entry, id);
+            }
+            if (!strcmp(lists[i].list, "weapons")) {
+                const char *path = json_get_text(entry, "weapon");
+                NEED(!strcmp(path, text("data/%s/%s/weapon.json", pack->id, id)), "pack.json: the weapon %s stands at %s", id, path);
+                weapon_check(pack, id, path);
             }
         }
     }

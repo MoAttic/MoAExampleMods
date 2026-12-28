@@ -18,9 +18,9 @@
     "fade_ms": {"type": "integer", "minimum": 0, "maximum": 600000}}}},
   "modes": {"type": "array", "minItems": 1, "items": {"type": "string", "enum": ["frag"]}}}}},
  "weapons": {"type": "array", "items": {"type": "object", "additionalProperties": false,
-  "required": ["id", "title", "order", "model"], "properties": {
-  "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,32}"}, "order": {"$ref": "order"}, "model": {"$ref": "path"},
-  "portrait": {"$ref": "path"}}}},
+  "required": ["id", "title", "order", "weapon"], "properties": {
+  "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,32}"}, "order": {"$ref": "order"},
+  "weapon": {"type": "string", "pattern": "data/[a-z0-9_-]+/[a-z0-9_-]+/weapon\\.json"}}}},
  "unlocks": {"type": "array", "minItems": 1,
   "description": "A pack without this field is open. Each step opens entries of this pack, and an entry that no step names is open.",
   "items": {"type": "object", "additionalProperties": false, "required": ["id", "title", "needs", "opens"], "properties": {
