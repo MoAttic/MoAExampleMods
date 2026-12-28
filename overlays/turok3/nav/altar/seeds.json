@@ -28,7 +28,6 @@
   {"list": "instances", "number": 13, "kind": "health", "seconds": 45},
   {"list": "instances", "number": 14, "kind": "health", "seconds": 45},
   {"list": "instances", "number": 15, "kind": "weapon", "seconds": 30},
-  {"list": "instances", "number": 16, "kind": "ammo", "seconds": 20},
   {"list": "instances", "number": 17, "kind": "weapon", "seconds": 30},
   {"list": "instances", "number": 18, "kind": "weapon", "seconds": 30}
  ],

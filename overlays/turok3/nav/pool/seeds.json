@@ -16,17 +16,13 @@
   {"list": "nav", "number": 88}
  ],
  "items": [
-  {"list": "instances", "number": 4, "kind": "ammo", "seconds": 50},
   {"list": "instances", "number": 5, "kind": "weapon", "seconds": 30},
-  {"list": "instances", "number": 6, "kind": "weapon", "seconds": 50},
   {"list": "instances", "number": 7, "kind": "weapon", "seconds": 30},
-  {"list": "instances", "number": 8, "kind": "weapon", "seconds": 30},
   {"list": "instances", "number": 9, "kind": "health", "seconds": 45},
   {"list": "instances", "number": 10, "kind": "health", "seconds": 45},
   {"list": "instances", "number": 11, "kind": "weapon", "seconds": 30},
   {"list": "instances", "number": 12, "kind": "ammo", "seconds": 20},
-  {"list": "instances", "number": 13, "kind": "weapon", "seconds": 30},
-  {"list": "instances", "number": 14, "kind": "weapon", "seconds": 30}
+  {"list": "instances", "number": 13, "kind": "weapon", "seconds": 30}
  ],
  "points": [
   {"list": "nav", "number": 0, "kind": "roam"},

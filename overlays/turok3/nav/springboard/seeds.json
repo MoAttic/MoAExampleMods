@@ -6,9 +6,6 @@
   {"list": "nav", "number": 4},
   {"list": "nav", "number": 10},
   {"list": "nav", "number": 18},
-  {"list": "nav", "number": 29},
-  {"list": "nav", "number": 31},
-  {"list": "nav", "number": 33},
   {"list": "nav", "number": 57},
   {"list": "nav", "number": 61},
   {"list": "nav", "number": 63},
@@ -18,8 +15,6 @@
   {"list": "nav", "number": 89}
  ],
  "items": [
-  {"list": "instances", "number": 8, "kind": "ammo", "seconds": 50},
-  {"list": "instances", "number": 9, "kind": "ammo", "seconds": 50},
   {"list": "instances", "number": 10, "kind": "weapon", "seconds": 30},
   {"list": "instances", "number": 11, "kind": "weapon", "seconds": 50},
   {"list": "instances", "number": 12, "kind": "weapon", "seconds": 30},

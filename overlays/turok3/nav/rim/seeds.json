@@ -2,7 +2,6 @@
  "schema": "modinstaller.nav-seeds/1",
  "kill": [],
  "starts": [
-  {"list": "nav", "number": 0},
   {"list": "nav", "number": 3},
   {"list": "nav", "number": 5},
   {"list": "nav", "number": 6},
