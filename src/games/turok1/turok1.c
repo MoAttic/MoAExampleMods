@@ -134,8 +134,9 @@ static void convert(Pack *pack)
     PUSH(&arenas, add_arena(pack, &library, &level, &warps, "l01", "Hub Ruins"));
     PUSH(&arenas, add_arena(pack, &library, &level, &warps, "l01-pools", "Hub Ruins Pools"));
     music_add(pack, &TUROK1, &TUROK1_SCORE, &arenas);
-    Fighter fighter = turok1_character(pack);
-    catalog_add(pack, "rompack", TUROK1.title, &fighter, 1, &arenas);
+    Fighter fighters[TUROK1_FIGHTERS];
+    turok1_fighters(pack, fighters);
+    catalog_add(pack, "rompack", TUROK1.title, fighters, TUROK1_FIGHTERS, &arenas);
 }
 
 /* A sound number is a key of slot 5: a set of a key table and, for each key, a table of 32 byte layers. A layer starts with the sound of

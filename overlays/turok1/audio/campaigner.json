@@ -1,0 +1,50 @@
+{
+ "schema": "modinstaller.cues/1",
+ "owner": {
+  "kind": "character",
+  "id": "campaigner"
+ },
+ "source_sha256": "0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44",
+ "cues": [
+  {
+   "cue": "select",
+   "source": {
+    "bank": "sfx",
+    "key": 583
+   },
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
+  },
+  {
+   "cue": "splash",
+   "source": {
+    "bank": "sfx",
+    "key": 112
+   },
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
+  },
+  {
+   "cue": "swim",
+   "source": {
+    "bank": "sfx",
+    "key": 118
+   },
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
+  }
+ ],
+ "missing": [
+  "footstep",
+  "jump",
+  "land",
+  "shoot",
+  "pain",
+  "death",
+  "gib",
+  "idle"
+ ]
+}

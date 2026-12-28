@@ -1,4 +1,4 @@
-/* The first game, the cartridge NTUP revision 1: the arenas of Level 1 and the player character.
+/* The first game, the cartridge NTUP revision 1: the arenas of Level 1 and the fighters.
  *
  * All of it holds for Turok 1 only: the root offset, the slot numbers, the six parts of an archive, tables in byte planes, every row
  * layout, the 38.272 tile and 5.12 height step of compact rows and the quaternion bytes over 127. A later game has to measure its
@@ -131,7 +131,9 @@ void level_close_rows(Level *level, Library *library);
  * water height. */
 [[nodiscard]] Bytes level_collision(const Level *level, const uint8_t *chosen, Json **surfaces);
 
-[[nodiscard]] Fighter turok1_character(Pack *pack);
+/* Turok, the Campaigner, the Longhunter and the soldier, in the order of the menu. */
+enum { TUROK1_FIGHTERS = 4 };
+void turok1_fighters(Pack *pack, Fighter out[static TUROK1_FIGHTERS]);
 void turok1_lights(Pack *pack, const Overlay *overlay);
 
 #endif

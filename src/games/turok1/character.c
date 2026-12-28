@@ -1,14 +1,18 @@
-/* Turok of the first game: object 482 of the model bank.
+/* The fighters of the first game: Turok, then the two bosses and the soldier, each an object of the model bank.
  *
  * A node of the geometry is a child list, a matrix leaf and its levels. A vertex is local to its node. A clip is seven chunks: the root
  * yaw of each frame, the track numbers of each node, the rest places, the position sets, the rotation sets, the transitions and the
- * events. A set is one delta coded stream. */
+ * events. A set is one delta coded stream.
+ *
+ * A figure holds its own weapon in the meshes of its hands and arms. The pack leaves those batches out, so the weapon of the match
+ * stands alone in the hand. */
 #include "core/skin.h"
 #include "games/turok1/turok1.h"
 
-enum { OBJECT = 482, JOINTS = 39 };
+/* The clips of a fighter, in the order of the numbers of a role. The object has no clip for the other names. */
+static const char *const CLIP_ROWS[] = {"portrait", "idle_breath", "run", "jump", "pain", "death"};
 
-static const char *const NAMES[JOINTS] = {
+static const char *const TUROK_JOINTS[] = {
     "pelvis",      "thigh_l",   "shin_l",      "foot_l",      "toe_l",       "thigh_r",     "shin_r",      "foot_r",
     "toe_r",       "flap_r_a",  "flap_r_b",    "flap_l_a",    "flap_l_b",    "chest",       "clavicle_l",  "upper_arm_l",
     "forearm_l",   "hand_l",    "clavicle_r",  "upper_arm_r", "forearm_r",   "hand_r",      "neck",        "head",
@@ -16,11 +20,60 @@ static const char *const NAMES[JOINTS] = {
     "braid_r_d",   "braid_r_e", "braid_l_a",   "braid_l_b",   "braid_l_c",   "braid_l_d",   "braid_l_e",
 };
 
-/* Chosen by eye from drawings of all 16. The object has no clip for the other names. */
-static const struct {
-    const char *name;
-    int number;
-} CLIPS[] = {{"portrait", 12}, {"idle_breath", 12}, {"run", 14}, {"jump", 13}, {"pain", 11}, {"death", 1}};
+static const char *const CAMPAIGNER_JOINTS[] = {
+    "pelvis",     "thigh_l",     "shin_l",    "foot_l",  "toe_l",      "thigh_r",     "shin_r",    "foot_r",
+    "toe_r",      "flap_a",      "flap_b",    "chest",   "clavicle_l", "upper_arm_l", "forearm_l", "hand_l",
+    "clavicle_r", "upper_arm_r", "forearm_r", "hand_r",  "neck",       "head",        "pad_l",     "pad_r",
+};
+
+static const char *const LONGHUNTER_JOINTS[] = {
+    "pelvis",     "thigh_l",     "shin_l",    "foot_l",  "toe_l",      "holster",     "thigh_r",   "shin_r",
+    "foot_r",     "toe_r",       "chest",     "clavicle_l", "upper_arm_l", "forearm_l", "hand_l",  "clavicle_r",
+    "upper_arm_r", "forearm_r",  "hand_r",    "neck",    "head",       "hair_a",      "hair_b",    "hair_c",
+};
+
+static const char *const SOLDIER_JOINTS[] = {
+    "pelvis",  "thigh_l",    "shin_l",      "foot_l",    "toe_l",      "thigh_r",     "shin_r",    "foot_r",
+    "toe_r",   "chest",      "clavicle_l",  "upper_arm_l", "forearm_l", "hand_l",     "clavicle_r", "upper_arm_r",
+    "forearm_r", "hand_r",   "neck",        "head",
+};
+
+/* The batches of one node that a fighter does not wear. batches is the count that the node holds. */
+typedef struct {
+    int joint;
+    size_t batches;
+    unsigned dropped; /* a bit for each batch */
+} Cut;
+
+typedef struct {
+    const char *id, *title;
+    int object;
+    double metres; /* for one unit of the source */
+    const char *const *joints;
+    size_t joint_count;
+    size_t chest;               /* the joints before it are the legs, it and the ones after it the upper body */
+    int clips[COUNT(CLIP_ROWS)]; /* chosen by eye from drawings */
+    bool jump_travels;          /* the jump clip walks, so it loses its stride as the run does */
+    Cut cuts[2];
+    size_t cut_count;
+} Role;
+
+static const Role ROLES[] = {
+    {.id = "turok", .title = "Turok", .object = 482, .metres = 1 / 240.0, .joints = TUROK_JOINTS,
+     .joint_count = COUNT(TUROK_JOINTS), .chest = 13, .clips = {12, 12, 14, 13, 11, 1}},
+    /* The staff in the right hand and the shield on the left forearm. */
+    {.id = "campaigner", .title = "Campaigner", .object = 466, .metres = 1 / 92.0, .joints = CAMPAIGNER_JOINTS,
+     .joint_count = COUNT(CAMPAIGNER_JOINTS), .chest = 11, .clips = {0, 0, 2, 13, 23, 27}, .jump_travels = true,
+     .cuts = {{14, 6, 0x38}, {19, 4, 0x0C}}, .cut_count = 2},
+    /* The rifle, which shares the node of the right hand. */
+    {.id = "longhunter", .title = "Longhunter", .object = 479, .metres = 1 / 95.0, .joints = LONGHUNTER_JOINTS,
+     .joint_count = COUNT(LONGHUNTER_JOINTS), .chest = 10, .clips = {0, 0, 2, 15, 18, 20}, .jump_travels = true,
+     .cuts = {{18, 8, 0xFD}}, .cut_count = 1},
+    /* The jump is the flight of the run: no clip of the soldier that keeps its heading leaves the ground. */
+    {.id = "soldier", .title = "Soldier", .object = 476, .metres = 1 / 76.0, .joints = SOLDIER_JOINTS,
+     .joint_count = COUNT(SOLDIER_JOINTS), .chest = 9, .clips = {0, 0, 2, 2, 15, 46}, .jump_travels = true},
+};
+static_assert(COUNT(ROLES) == TUROK1_FIGHTERS);
 
 /* One delta stream: a sample count, a 6 bit header for each block of 4 samples, then the steps of each channel. */
 static size_t read_stream(Bytes data, size_t channels, int **out)
@@ -99,12 +152,12 @@ static Poses read_clip(Bytes packed)
     return n64_poses(plain(parts.items[1]), plain(parts.items[2]), frames, &positions, &rotations);
 }
 
-/* A looping clip without the walk of its roots. The last frame stands one stride ahead of the first, and the game moves the player
- * itself, so each root loses that straight line along the ground. Sway and height stay. */
-static void keep_in_place(Poses *frames, const int *parents)
+/* A clip without the walk of its roots. The last frame stands one stride ahead of the first, and the game moves the player itself,
+ * so each root loses that straight line along the ground. Sway and height stay. */
+static void keep_in_place(Poses *frames, const int *parents, size_t joints)
 {
     NEED(frames->count >= 2, "a clip of one frame has no stride");
-    for (size_t j = 0; j < JOINTS; j++) {
+    for (size_t j = 0; j < joints; j++) {
         Vec stride = vec_minus(frames->items[frames->count - 1][j].at, frames->items[0][j].at);
         for (size_t i = 0; parents[j] < 0 && i < frames->count; i++) {
             double part = (double)i / (double)(frames->count - 1);
@@ -149,7 +202,7 @@ static Batch read_batch(Bytes raw, int joint)
     return out;
 }
 
-static Batches read_nodes(const BytesList *nodes, int *parents, Ints *used)
+static Batches read_nodes(const Role *role, const BytesList *nodes, int *parents, Ints *used)
 {
     Batches out = {0};
     for (size_t i = 0; i < nodes->count; i++) {
@@ -162,7 +215,18 @@ static Batches read_nodes(const BytesList *nodes, int *parents, Ints *used)
         }
         BytesList details = members(member(&parts, 2));
         BytesList batches = details.count ? members(details.items[0]) : (BytesList){0};
+        unsigned dropped = 0;
+        for (size_t c = 0; c < role->cut_count; c++) {
+            if (role->cuts[c].joint == (int)i) {
+                NEED(batches.count == role->cuts[c].batches, "%s: joint %zu holds %zu batches and not %zu", role->id, i,
+                     batches.count, role->cuts[c].batches);
+                dropped = role->cuts[c].dropped;
+            }
+        }
         for (size_t k = 0; k < batches.count; k++) {
+            if (k < 32 && (dropped >> k & 1)) {
+                continue;
+            }
             Batch batch = read_batch(batches.items[k], (int)i);
             if (batch.skin.texture != NO_TEXTURE) {
                 PUSH(used, batch.skin.texture);
@@ -174,39 +238,48 @@ static Batches read_nodes(const BytesList *nodes, int *parents, Ints *used)
     return out;
 }
 
-Fighter turok1_character(Pack *pack)
+static Fighter read_fighter(Pack *pack, const Role *role)
 {
     const Source *source = pack->source;
     Spans objects = layout_bank(&TUROK1, source, "objects"), bank = layout_bank(&TUROK1, source, "pictures");
-    Span span = span_at(&objects, OBJECT, "object");
+    Span span = span_at(&objects, (size_t)role->object, "object");
     Json *rows = json_list();
-    json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", 0}, {"index", OBJECT}));
+    json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", 0}, {"index", role->object}));
     BytesList parts = members(cut(source->data, span.start, span.end));
     BytesList geometry = members(member(&parts, 1)), nodes = members(member(&geometry, 1)), moves = members(member(&parts, 2));
-    NEED(nodes.count == JOINTS, "the figure has %zu joints and not %d", nodes.count, JOINTS);
-    int parents[JOINTS];
-    memset(parents, -1, sizeof parents);
+    NEED(nodes.count == role->joint_count, "%s has %zu joints and not %zu", role->id, nodes.count, role->joint_count);
+    int *parents = mem(nodes.count, sizeof *parents);
+    memset(parents, -1, nodes.count * sizeof *parents);
     Ints used = {0};
-    Batches batches = read_nodes(&nodes, parents, &used);
+    Batches batches = read_nodes(role, &nodes, parents, &used);
     FigureTexture *textures = mem(used.count, sizeof *textures);
     for (size_t i = 0; i < used.count; i++) {
         Span at = span_at(&bank, (size_t)used.items[i], "texture");
         textures[i] = (FigureTexture){used.items[i], n64_texture(cut(source->data, at.start, at.end), nullptr)};
+        /* A texture of an enemy holds one picture for each outfit of its actors. A fighter wears the first. */
+        textures[i].picture.count = 1;
         json_push(rows, SOURCE_SPAN(source, at.start, at.end, {"slot", 3}, {"index", used.items[i]}));
     }
-    FigureClip clips[COUNT(CLIPS)];
-    for (size_t i = 0; i < COUNT(CLIPS); i++) {
-        clips[i] = (FigureClip){CLIPS[i].name, CLIPS[i].number, read_clip(member(&moves, (size_t)CLIPS[i].number))};
-        if (!strcmp(clips[i].name, "run")) {
-            keep_in_place(&clips[i].frames, parents);
+    FigureClip clips[COUNT(CLIP_ROWS)];
+    for (size_t i = 0; i < COUNT(CLIP_ROWS); i++) {
+        clips[i] = (FigureClip){CLIP_ROWS[i], role->clips[i], read_clip(member(&moves, (size_t)role->clips[i]))};
+        if (!strcmp(clips[i].name, "run") || (role->jump_travels && !strcmp(clips[i].name, "jump"))) {
+            keep_in_place(&clips[i].frames, parents, role->joint_count);
         }
     }
     static const Masses masses = {.pelvis = 12, .chest = 24, .head = 5, .upper_arm = 2.5, .forearm = 1.5, .hand = 0.6, .thigh = 9,
                                   .shin = 4, .foot = 1.2};
-    Figure figure = {.id = "turok", .title = "Turok", .metres = 1 / 240.0, .joints = NAMES, .parents = parents,
-                     .joint_count = JOINTS, .batches = batches, .textures = textures, .texture_count = used.count, .clips = clips,
-                     .clip_count = COUNT(CLIPS), .hand = "hand_r", .head = "head", .chest = "chest", .upper = NAMES + 13,
-                     .upper_count = JOINTS - 13, .lower = NAMES + 1, .lower_count = 12, .bodies = human_bodies(&masses),
-                     .body_count = BODY_COUNT};
+    Figure figure = {.id = role->id, .title = role->title, .metres = role->metres, .joints = role->joints, .parents = parents,
+                     .joint_count = role->joint_count, .batches = batches, .textures = textures, .texture_count = used.count,
+                     .clips = clips, .clip_count = COUNT(CLIP_ROWS), .hand = "hand_r", .head = "head", .chest = "chest",
+                     .upper = role->joints + role->chest, .upper_count = role->joint_count - role->chest, .lower = role->joints + 1,
+                     .lower_count = role->chest - 1, .bodies = human_bodies(&masses), .body_count = BODY_COUNT};
     return figure_write(pack, &figure, rows);
+}
+
+void turok1_fighters(Pack *pack, Fighter out[static TUROK1_FIGHTERS])
+{
+    for (size_t i = 0; i < TUROK1_FIGHTERS; i++) {
+        out[i] = read_fighter(pack, &ROLES[i]);
+    }
 }

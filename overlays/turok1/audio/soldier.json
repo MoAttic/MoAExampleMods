@@ -1,0 +1,71 @@
+{
+ "schema": "modinstaller.cues/1",
+ "owner": {
+  "kind": "character",
+  "id": "soldier"
+ },
+ "source_sha256": "0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44",
+ "cues": [
+  {
+   "cue": "pain",
+   "source": {
+    "bank": "sfx",
+    "key": 508
+   },
+   "tag": "tag_head",
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
+  },
+  {
+   "cue": "pain",
+   "source": {
+    "bank": "sfx",
+    "key": 509
+   },
+   "tag": "tag_head",
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
+  },
+  {
+   "cue": "death",
+   "source": {
+    "bank": "sfx",
+    "key": 512
+   },
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
+  },
+  {
+   "cue": "splash",
+   "source": {
+    "bank": "sfx",
+    "key": 112
+   },
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
+  },
+  {
+   "cue": "swim",
+   "source": {
+    "bank": "sfx",
+    "key": 118
+   },
+   "gain": 1.0,
+   "falloff": "plain",
+   "pick": "random"
+  }
+ ],
+ "missing": [
+  "footstep",
+  "jump",
+  "land",
+  "shoot",
+  "gib",
+  "idle",
+  "select"
+ ]
+}
