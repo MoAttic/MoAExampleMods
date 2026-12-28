@@ -23,7 +23,7 @@
   {"list": "instances", "number": 6, "kind": "weapon", "seconds": 30},
   {"list": "instances", "number": 7, "kind": "weapon", "seconds": 50},
   {"list": "instances", "number": 8, "kind": "weapon", "seconds": 30},
-  {"list": "instances", "number": 9, "kind": "weapon", "seconds": 30, "move": [-0.0, 0, -1.6]},
+  {"list": "instances", "number": 9, "kind": "weapon", "seconds": 30, "move": [-2.4, 0, 0.0]},
   {"list": "instances", "number": 10, "kind": "health", "seconds": 45},
   {"list": "instances", "number": 11, "kind": "health", "seconds": 45},
   {"list": "instances", "number": 12, "kind": "weapon", "seconds": 30},
