@@ -128,7 +128,23 @@ static void put_loop(Buffer *out, const TrackEvents *track, size_t target, unsig
     put_u8(out, skip);
 }
 
-static bool read_meta(Reader *r, const TrackEvents *track, Buffer *out, bool *last)
+/* The mark of the place that a loop starts at. The player gives it nothing to do and counts it as an event. */
+static void put_start(Buffer *out)
+{
+    put(out, "\xff\x7f\x06", 3);
+    put_text(out, MARK);
+    put_u8(out, LOOP_START);
+    put_u8(out, 0);
+}
+
+static void add_event(TrackEvents *track, uint32_t tick, Buffer made, size_t place)
+{
+    PUSH(&track->events, (Event){tick, 1, track->events.count, bytes_of(&made)});
+    PUSH(&track->places, place);
+}
+
+/* A meta event that starts at the byte place. False at the end of the track. */
+static bool read_meta(Reader *r, TrackEvents *track, uint32_t tick, size_t place, Buffer *out, bool *last)
 {
     unsigned kind = next_byte(r);
     if (kind == 0x2F) {
@@ -142,10 +158,7 @@ static bool read_meta(Reader *r, const TrackEvents *track, Buffer *out, bool *la
     } else if (kind == LOOP_START) { /* its number is no use to a player */
         (void)next_byte(r);
         NEED(next_byte(r) == 0xFF, "a loop of a song has no start");
-        put(out, "\xff\x7f\x06", 3);
-        put_text(out, MARK);
-        put_u8(out, LOOP_START);
-        put_u8(out, 0);
+        put_start(out);
     } else {
         NEED(kind == LOOP_END && !r->left, "a track of a song holds the unknown event %#x", kind);
         unsigned count = next_raw(r), again = next_raw(r);
@@ -154,6 +167,13 @@ static bool read_meta(Reader *r, const TrackEvents *track, Buffer *out, bool *la
             back = back << 8 | next_raw(r);
         }
         NEED(back <= r->at, "a loop of a song starts before it");
+        /* A loop may go back to the delta time of its own end, and then holds nothing but that rest. The player only goes back
+         * to an earlier event, so one that does nothing takes the rest, and the end follows it at once. */
+        if (place && r->at - back == place) {
+            Buffer start = {0};
+            put_start(&start);
+            add_event(track, tick, start, place);
+        }
         put_loop(out, track, r->at - back, count, again);
         *last = count == FOREVER;
     }
@@ -185,7 +205,7 @@ static Events read_track(Bytes data, size_t start, size_t end)
         bool last = false;
         if (first == 0xFF) {
             status = 0;
-            if (!read_meta(&r, &track, &made, &last)) {
+            if (!read_meta(&r, &track, tick, place, &made, &last)) {
                 break;
             }
         } else {
@@ -207,8 +227,7 @@ static Events read_track(Bytes data, size_t start, size_t end)
                 PUSH(&ends, (Event){tick + next_number(&r), 0, ends.count, bytes_of(&stop)});
             }
         }
-        PUSH(&track.events, (Event){tick, 1, track.events.count, bytes_of(&made)});
-        PUSH(&track.places, place);
+        add_event(&track, tick, made, place);
         if (last) {
             break;
         }

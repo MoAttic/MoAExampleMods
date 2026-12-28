@@ -190,6 +190,18 @@ static void a_loop_names_the_tick_that_it_goes_back_to(void)
     CHECK(same_bytes(midi_of(song_of(&filled, 1)), made));
 }
 
+static void a_loop_over_its_own_rest_goes_back_to_an_event_in_front_of_it(void)
+{
+    /* a loop start, then a loop end after 5 ticks that goes back over its own 9 bytes */
+    Bytes track = RAW("\x00\xff\x2e\x00\xff\x05\xff\x2d\xff\xff\x00\x00\x00\x09\x00\xff\x2f");
+    static const char want[] = "MThd\0\0\0\6\0\1\0\1\0\x60MTrk\0\0\0\x28"
+                               "\0\xff\x7f\x06MWSQ\x2e\0"
+                               "\5\xff\x7f\x06MWSQ\x2e\0"
+                               "\0\xff\x7f\x0cMWSQ\x2d\xff\xff\0\0\0\5\0"
+                               "\0\xff\x2f\0";
+    CHECK(same_bytes(midi_of(song_of(&track, 1)), RAW(want)));
+}
+
 TestList media_tests(void)
 {
     static const Test tests[] = {
@@ -203,6 +215,7 @@ TestList media_tests(void)
         {"a_note_ends_after_its_length", a_note_ends_after_its_length},
         {"a_copied_run_reads_as_the_earlier_bytes", a_copied_run_reads_as_the_earlier_bytes},
         {"a_loop_names_the_tick_that_it_goes_back_to", a_loop_names_the_tick_that_it_goes_back_to},
+        {"a_loop_over_its_own_rest_goes_back_to_an_event_in_front_of_it", a_loop_over_its_own_rest_goes_back_to_an_event_in_front_of_it},
     };
     return (TestList){tests, COUNT(tests)};
 }
