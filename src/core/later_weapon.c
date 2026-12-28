@@ -47,7 +47,7 @@ LaterArsenal later_arsenal(Pack *pack, const Layout *layout, bool meshes)
     return out;
 }
 
-/* An object as the cartridge holds it. */
+/* An object as the cartridge holds it. What flies and what lies on the ground may have no joint. */
 typedef struct {
     Batches batches;
     int *parents;
@@ -67,9 +67,10 @@ static Raw read_object(const LaterArsenal *arsenal, size_t object, Json *sources
     N64Vertices block = n64_vertices(plain(member(&first, 0)), arsenal->layout->planes);
     if (arsenal->meshes) {
         commands = members(member(&geometry, 1));
-        nodes = rows(member(&first, 4), 112);
+        nodes = first.count > 4 ? rows(member(&first, 4), 112) : (BytesList){0};
     } else {
-        BytesList variants = members(member(&geometry, 2)), boxed = members(member(&geometry, 3));
+        BytesList variants = members(member(&geometry, 2));
+        BytesList boxed = geometry.count > 3 ? members(member(&geometry, 3)) : (BytesList){0};
         commands = members(member(&variants, 0));
         nodes = (BytesList){mem(boxed.count, sizeof(Bytes)), boxed.count};
         for (size_t i = 0; i < boxed.count; i++) {
@@ -123,6 +124,16 @@ static int clip_with(const Raw *raw, int low, int high)
         }
     }
     return -1;
+}
+
+/* The clip that puts the weapon away. The Spear of the third game gives it the number of the raise too, and there the raise stands first. */
+static int lower_clip(const Raw *raw)
+{
+    int at = clip_with(raw, LOWER, LOWER);
+    for (size_t i = raw->motions.count; at < 0 && i-- > 0;) {
+        at = raw->motions.items[i] == RAISE && (int)i != clip_with(raw, RAISE, RAISE) ? (int)i : -1;
+    }
+    return at;
 }
 
 static BytesList clip_parts(const Raw *raw, int clip)
@@ -379,7 +390,7 @@ static void add_cues(const LaterArsenal *arsenal, Weapon *weapon, const Raw *raw
     static const char *const cues[] = {"fire", "alt_fire"};
     int effects[] = {record->effect, record->alt_effect};
     add_cue(weapon, "raise", first_sound(raw, clip_with(raw, RAISE, RAISE)));
-    add_cue(weapon, "lower", first_sound(raw, clip_with(raw, LOWER, LOWER)));
+    add_cue(weapon, "lower", first_sound(raw, lower_clip(raw)));
     add_cue(weapon, "pickup", record->found);
     add_cue(weapon, "charge", weapon_clip(&weapon->clips, "charge") ? first_sound(raw, clip_with(raw, CHARGE, CHARGE)) : -1);
     for (size_t i = 0; i < COUNT(cues) && weapon->row->modes[i].kind; i++) {
@@ -404,7 +415,7 @@ Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const Weap
                            &arsenal->pictures);
     add_clip(&out, &raw, "idle", idle);
     add_clip(&out, &raw, "raise", clip_with(&raw, RAISE, RAISE));
-    add_clip(&out, &raw, "lower", clip_with(&raw, LOWER, LOWER));
+    add_clip(&out, &raw, "lower", lower_clip(&raw));
     add_clip(&out, &raw, "fire", fire);
     add_clip(&out, &raw, "empty", clip_with(&raw, DRY, DRY));
     if (!strcmp(row->modes[0].trigger, "charge")) {

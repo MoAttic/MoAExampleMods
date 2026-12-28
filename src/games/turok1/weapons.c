@@ -202,12 +202,17 @@ static WeaponMesh read_pickup(Arsenal *arsenal, const WeaponRow *row, int number
     return weapon_still(&posed, 0);
 }
 
-/* The rows of an effect that fly and hurt flesh. hits gets the sounds of a hit, each once. */
+/* The rows of an effect that fly and hurt flesh. hits gets the sounds of a hit, each once. A row without a speed is a flash, but the rows of
+ * an arrow have none either, since the draw of the bow gives it. They count when no row of the effect flies. */
 static Shot read_shot(const Arsenal *arsenal, int effect, Ints *hits)
 {
     BytesList numbers = rows(arsenal->effects.items[0], 4), all = rows(arsenal->effects.items[1], EFFECT),
               harm = rows(arsenal->effects.items[2], HIT);
     Shot out = {0};
+    bool flies = false;
+    for (size_t i = 0; i < numbers.count; i++) {
+        flies = flies || (be32s(numbers.items[i], 0) == effect && be_half(all.items[i], 44) > 0);
+    }
     for (int pass = 0; pass < 2; pass++) {
         for (size_t i = 0; i < numbers.count; i++) {
             Bytes row = all.items[i];
@@ -216,8 +221,9 @@ static Shot read_shot(const Arsenal *arsenal, int effect, Ints *hits)
             }
             Bytes hit = member(&harm, be16(row, 2));
             double hurt = be_float(hit, 4 * FLESH), speed = be_half(row, 44);
+            bool counts = speed > 0 || !flies;
             if (!pass) {
-                out.damage = speed > 0 ? fmax(out.damage, hurt) : out.damage;
+                out.damage = counts ? fmax(out.damage, hurt) : out.damage;
                 for (size_t k = 0; k < SURFACES; k++) {
                     if (be16s(hit, 112 + 2 * k) > 0) {
                         PUSH(hits, be16s(hit, 112 + 2 * k));
@@ -225,7 +231,7 @@ static Shot read_shot(const Arsenal *arsenal, int effect, Ints *hits)
                 }
                 continue;
             }
-            if (speed <= 0 || hurt != out.damage) {
+            if (!counts || hurt != out.damage) {
                 continue;
             }
             out.pellets += (int)be16(row, 76);
