@@ -152,7 +152,13 @@ Bytes level_collision(const Level *level, const uint8_t *chosen, Json **surfaces
         row++;
     }
     Soup soup = {used, points, rows, surface, faces};
-    Triangles solid = soup_triangles(&soup);
-    *ladders = ladder_rows(&solid, climb);
+    /* A bot ladder stands between dry floors. A fighter in water swims, and the navmesh has no floor under its ladder. */
+    Triangles solid = soup_triangles(&soup), dry = {0};
+    for (size_t i = 0; i < solid.count; i++) {
+        if (solid.items[i].surface == 0 || solid.items[i].surface == climb) {
+            PUSH(&dry, solid.items[i]);
+        }
+    }
+    *ladders = ladder_rows(&dry, climb);
     return collision_write(&soup);
 }

@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stdlib.h>
 
+#include "core/collision.h"
 #include "core/files.h"
 #include "core/number.h"
 #include "games/turok1/turok1.h"
@@ -22,6 +23,27 @@ Library library_open(Pack *pack)
     return out;
 }
 
+/* A vertex with a zero normal points nowhere. It takes the normal of the first face that holds it, and up without one. */
+static Vec normal_of_face(const SceneBatch *batch, size_t vertex)
+{
+    for (size_t i = 0; i < batch->faces.count; i++) {
+        const int *corner = batch->faces.items[i].corner;
+        if ((size_t)corner[0] != vertex && (size_t)corner[1] != vertex && (size_t)corner[2] != vertex) {
+            continue;
+        }
+        Vec at[3];
+        for (int k = 0; k < 9; k++) {
+            at[k / 3].v[k % 3] = batch->vertices.items[corner[k / 3]].position[k % 3];
+        }
+        Vec normal = triangle_normal(at);
+        double length = vec_length(normal);
+        if (length > 0) {
+            return vec_scaled(normal, 1 / length);
+        }
+    }
+    return (Vec){{0, 1, 0}};
+}
+
 static SceneBatch read_batch(Bytes raw)
 {
     BytesList parts = members(raw);
@@ -33,18 +55,18 @@ static SceneBatch read_batch(Bytes raw)
     SceneBatch out = {.texture = texture == UINT32_MAX ? NO_TEXTURE : (int)texture, .flags = (int)be32(head, 4),
                       .scale = {(scale >> 16) / 65536.0 / 32, (scale & 0xFFFF) / 65536.0 / 32},
                       .vertices = n64_vertices(plain(parts.items[2]), true), .tint = {be32(head, 8), be32(head, 12)}};
-    out.normals = mem(out.vertices.count, sizeof *out.normals);
-    for (size_t i = 0; i < out.vertices.count; i++) {
-        const int *n = out.vertices.items[i].normal;
-        double length = pow(n[0] * n[0] + n[1] * n[1] + n[2] * n[2], 0.5);
-        NEED(fabs(length - 127) < 6, "a vertex holds no unit normal");
-        out.normals[i] = (Vec){{n[0] / length, n[1] / length, n[2] / length}};
-    }
     uint16_t *row = mem(count, sizeof *row);
     for (size_t i = 0; i < count; i++) {
         row[i] = (uint16_t)be16(words, 8 + 2 * i);
     }
     out.faces = n64_ring_faces(row, count, out.vertices.count);
+    out.normals = mem(out.vertices.count, sizeof *out.normals);
+    for (size_t i = 0; i < out.vertices.count; i++) {
+        const int *n = out.vertices.items[i].normal;
+        double length = pow(n[0] * n[0] + n[1] * n[1] + n[2] * n[2], 0.5);
+        NEED(length == 0 || fabs(length - 127) < 6, "a vertex holds no unit normal");
+        out.normals[i] = length == 0 ? normal_of_face(&out, i) : (Vec){{n[0] / length, n[1] / length, n[2] / length}};
+    }
     return out;
 }
 

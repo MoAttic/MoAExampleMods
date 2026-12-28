@@ -184,6 +184,10 @@ static void a_loop_names_the_tick_that_it_goes_back_to(void)
         found = found || !memcmp(made.data + at, mark, sizeof mark - 1);
     }
     CHECK(found);
+    /* the loop counts 255 and so holds for ever, and the second end behind it is filler that nobody plays */
+    Bytes filled = RAW("\x00\xff\x2e\x00\xff\x01\x90\x3c\x64\x02\x02\xff\x2d\xff\xff\x00\x00\x00\x0e\x00\xff\x2d\xff\xff\x00\xff\xff"
+                       "\xff\x00\xff\x2f");
+    CHECK(same_bytes(midi_of(song_of(&filled, 1)), made));
 }
 
 TestList media_tests(void)

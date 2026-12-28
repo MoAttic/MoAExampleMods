@@ -10,6 +10,7 @@ enum {
     COPY = 0xFE,         /* the byte that starts a run of earlier bytes */
     LOOP_START = 0x2E,
     LOOP_END = 0x2D,
+    FOREVER = 0xFF,      /* the count of a loop that the player never leaves, so nothing after its end is played */
     PERCUSSION = 0xFFFF, /* the instrument number of the drum set */
     BANK_VERSION = 3,
     DRUMS = 9,
@@ -127,7 +128,7 @@ static void put_loop(Buffer *out, const TrackEvents *track, size_t target, unsig
     put_u8(out, skip);
 }
 
-static bool read_meta(Reader *r, const TrackEvents *track, Buffer *out)
+static bool read_meta(Reader *r, const TrackEvents *track, Buffer *out, bool *last)
 {
     unsigned kind = next_byte(r);
     if (kind == 0x2F) {
@@ -154,6 +155,7 @@ static bool read_meta(Reader *r, const TrackEvents *track, Buffer *out)
         }
         NEED(back <= r->at, "a loop of a song starts before it");
         put_loop(out, track, r->at - back, count, again);
+        *last = count == FOREVER;
     }
     return true;
 }
@@ -180,9 +182,10 @@ static Events read_track(Bytes data, size_t start, size_t end)
         tick += next_number(&r);
         unsigned first = next_byte(&r);
         Buffer made = {0};
+        bool last = false;
         if (first == 0xFF) {
             status = 0;
-            if (!read_meta(&r, &track, &made)) {
+            if (!read_meta(&r, &track, &made, &last)) {
                 break;
             }
         } else {
@@ -206,6 +209,9 @@ static Events read_track(Bytes data, size_t start, size_t end)
         }
         PUSH(&track.events, (Event){tick, 1, track.events.count, bytes_of(&made)});
         PUSH(&track.places, place);
+        if (last) {
+            break;
+        }
     }
     for (size_t i = 0; i < ends.count; i++) {
         PUSH(&track.events, ends.items[i]);

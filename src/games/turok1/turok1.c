@@ -48,7 +48,8 @@ const TurokArena TUROK1_ARENAS[TUROK1_ARENA_COUNT] = {
 };
 static const SongLevels LEVELS[] = {{"l01", 4, 4},      {"l01-pools", 4, 4}, {"l02-boss", 48, 48},
                                     {"l04-boss", 49, 49}, {"l08-boss", 3, 3},  {"l08-final", 0, 0}};
-static const SongGain GAINS[] = {{0, 0.87}, {3, 0.87}, {5, 0.87}, {9, 0.87}};
+/* Each boss song was mixed from the instruments of the pack and set to the level of song 0. */
+static const SongGain GAINS[] = {{0, 0.87}, {3, 0.45}, {5, 0.42}, {9, 0.34}};
 const Score TUROK1_SCORE = {.bank = {0x626DD0, 0, 0x628350}, .start = 0x1F00, .songs = read_songs, .region = 0x44,
                             .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
 
