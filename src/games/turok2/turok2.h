@@ -3,6 +3,7 @@
 #define GAMES_TUROK2_H
 
 #include "core/catalog.h"
+#include "core/cues.h"
 #include "core/level.h"
 #include "core/skin.h"
 
@@ -125,6 +126,7 @@ void turok2_fold_ends(Figure *figure);
 void turok2_face_out(Figure *figure);
 [[nodiscard]] Fighters turok2_characters(Pack *pack, const Cart *cart);
 
+void turok2_weapons(Pack *pack, CueFinder find);
 void turok2_lights(Pack *pack, const Overlay *overlay);
 
 #endif

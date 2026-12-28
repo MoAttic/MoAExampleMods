@@ -20,6 +20,12 @@ const WeaponClip *weapon_clip(const WeaponClips *clips, const char *name)
     return nullptr;
 }
 
+double weapon_flight_length(const ModeRow *mode)
+{
+    static const double LEVEL = 2; /* metres of a level for one of a figure */
+    return LEVEL * (mode->flight_size > 0 ? mode->flight_size : 0.4);
+}
+
 static double cut4(double value) { return rounded(value, 4) + 0.0; }
 
 static Json *vec_json(Vec v) { return json_floats((double[]){cut4(v.v[0]), cut4(v.v[1]), cut4(v.v[2])}, 3); }
@@ -136,14 +142,17 @@ static Json *flight_json(Pack *pack, LevelPictures *pictures, const Weapon *weap
     const Shot *shot = &weapon->shots[number];
     const char *name = text("%s_shot%zu", row->id, number + 1), *path = text("models/%s/%s.glb", pack->id, name);
     uint8_t colour[4] = {row->colour[0], row->colour[1], row->colour[2], 255};
+    static const Vec middle = {{0.5, 0.5, 0.5}};
+    double size = weapon_flight_length(mode);
     WeaponMesh bolt = weapon_bolt(name, colour);
+    weapon_settle(&bolt, NO_TURN, size, middle);
     const WeaponMesh *mesh = weapon->flights[number] ? weapon->flights[number] : &bolt;
     pack_add(pack, path, weapon_model(mesh, pictures), json_copy(weapon->sources));
-    double size = chosen(mode->flight_size, 0.4), speed = chosen(mode->speed, shot->speed), life = chosen(mode->life, shot->life);
+    double speed = chosen(mode->speed, shot->speed), life = chosen(mode->life, shot->life);
     NEED(speed > 0 && life > 0, "%s: a projectile without a speed or a life", row->id);
     Json *out = JSON_NEW({"model", json_text(path)}, {"scale", json_tidy(1)}, {"speed", json_float(cut4(speed))},
                          {"gravity", json_float(cut4(chosen(mode->gravity, shot->gravity)))}, {"life", json_float(cut4(life))},
-                         {"radius", json_float(cut4(fmin(size / 4, 0.15)))}, {"bounces", json_int(mode->bounces)},
+                         {"radius", json_float(cut4(fmin(size / 6, 0.2)))}, {"bounces", json_int(mode->bounces)},
                          {"turn_rate", json_tidy(mode->turn_rate)}, {"trail", trail_json(row->colour, 0.04, 0.25)},
                          {"light", light_json(row->colour, 1.5, 3)});
     return out;

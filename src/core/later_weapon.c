@@ -370,7 +370,7 @@ static void add_flight(LaterArsenal *arsenal, Weapon *weapon, size_t mode)
     static const Vec middle = {{0.5, 0.5, 0.5}};
     WeaponMesh *shot = mem(1, sizeof *shot);
     *shot = still_object(arsenal, text("%s_shot%zu", weapon->row->id, mode + 1), (size_t)row->flight_object, weapon->sources);
-    weapon_settle(shot, NO_TURN, row->flight_size, middle);
+    weapon_settle(shot, NO_TURN, weapon_flight_length(row), middle);
     weapon->flights[mode] = shot;
 }
 

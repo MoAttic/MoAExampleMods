@@ -7,6 +7,7 @@
 #define GAMES_TUROK1_H
 
 #include "core/catalog.h"
+#include "core/cues.h"
 #include "core/n64gfx.h"
 #include "core/n64music.h"
 
@@ -134,6 +135,14 @@ void level_close_rows(Level *level, Library *library);
 /* Turok, the Campaigner, the Longhunter and the soldier, in the order of the menu. */
 enum { TUROK1_FIGHTERS = 4 };
 void turok1_fighters(Pack *pack, Fighter out[static TUROK1_FIGHTERS]);
+/* What the reader knows of one fighter. */
+typedef struct Role Role;
+/* The batches of the nodes of an object with joints, and the parent of each node. The caller sets every parent to -1 first. A role
+ * leaves out the batches that its fighter does not wear, and NULL keeps them all. */
+[[nodiscard]] Batches turok1_nodes(const Role *role, const BytesList *nodes, int *parents, Ints *used);
+/* The frames of one packed clip. */
+[[nodiscard]] Poses turok1_clip(Bytes packed);
+void turok1_weapons(Pack *pack, CueFinder find);
 void turok1_lights(Pack *pack, const Overlay *overlay);
 
 #endif

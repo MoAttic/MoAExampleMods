@@ -43,6 +43,8 @@ static const SongGain GAINS[] = {{1, 0.35}};
 static const Score SCORE = {.bank = {0x1E0014, 0x480014, SAMPLES}, .start = SOUND_FILE, .songs = table_songs, .region = 0x5A,
                             .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
 
+static CueSounds find_cue(Pack *pack, int64_t number);
+
 static void convert(Pack *pack)
 {
     Cart cart = cart_open(pack);
@@ -53,6 +55,7 @@ static void convert(Pack *pack)
     }
     music_add(pack, &TUROK2, &SCORE, &arenas);
     catalog_add(pack, "rompack", TUROK2.title, fighters.items, fighters.count, &arenas);
+    turok2_weapons(pack, find_cue);
 }
 
 /* A sound number is a key of the effect tables of the sound data file. Its layers name sounds of the one instrument of the second bank,

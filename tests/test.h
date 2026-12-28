@@ -53,6 +53,7 @@ typedef struct {
 [[nodiscard]] TestList pack_tests(void);
 [[nodiscard]] TestList turok1_tests(void);
 [[nodiscard]] TestList turok2_character_tests(void);
+[[nodiscard]] TestList weapon_tests(void);
 
 /* A made cartridge image and its source. */
 [[nodiscard]] Bytes made_cartridge(size_t size);

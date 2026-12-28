@@ -3,6 +3,7 @@
 #define GAMES_TUROK3_H
 
 #include "core/catalog.h"
+#include "core/cues.h"
 #include "core/level.h"
 #include "core/skin.h"
 
@@ -102,6 +103,7 @@ typedef struct {
 /* Adds the files of all fighters and answers their FIGHTER_COUNT entries. */
 [[nodiscard]] Fighter *turok3_characters(Pack *pack);
 
+void turok3_weapons(Pack *pack, CueFinder find);
 void turok3_lights(Pack *pack, const Overlay *overlay);
 
 #endif

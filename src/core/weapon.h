@@ -2,7 +2,10 @@
  *
  * A converter reads what its cartridge holds into a Weapon, and weapon_write puts the files into the pack. A shot takes its numbers from
  * the cartridge. A ModeRow is what a person wrote on top: how the shot flies, how it is triggered and how it is tuned for a fighter with
- * 100 points of health. */
+ * 100 points of health.
+ *
+ * Two sizes of a metre meet here. The game draws a figure at 100 units for each metre and a level at 50. The models that a fighter holds
+ * count as a figure does. A range, a speed, a burst, a light and what flies count as a level does. */
 #ifndef CORE_WEAPON_H
 #define CORE_WEAPON_H
 
@@ -32,7 +35,7 @@ typedef struct {
     double head, limb;  /* 0 for twice at the head and for the full damage at a limb */
     int pellets, cost, bounces;
     int flight_object;  /* the source object that flies, or 0 for a bolt in the colour of the weapon */
-    double flight_size; /* metres of its longest side */
+    double flight_size; /* metres of its longest side beside a figure */
 } ModeRow;
 
 typedef struct {
@@ -92,6 +95,8 @@ typedef struct {
     Json *sources;
 } Weapon;
 
+/* The length of what a mode throws, in the metres of a level. A row counts in those of a figure, where a fighter is half as tall. */
+[[nodiscard]] double weapon_flight_length(const ModeRow *mode);
 /* The clip with a name, or NULL. */
 [[nodiscard]] const WeaponClip *weapon_clip(const WeaponClips *clips, const char *name);
 /* Writes the files of a weapon and its rows of the cue table. */

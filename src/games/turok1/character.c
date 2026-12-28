@@ -45,7 +45,7 @@ typedef struct {
     unsigned dropped; /* a bit for each batch */
 } Cut;
 
-typedef struct {
+struct Role {
     const char *id, *title;
     int object;
     double metres; /* for one unit of the source */
@@ -56,7 +56,7 @@ typedef struct {
     bool jump_travels;          /* the jump clip walks, so it loses its stride as the run does */
     Cut cuts[2];
     size_t cut_count;
-} Role;
+};
 
 static const Role ROLES[] = {
     {.id = "turok", .title = "Turok", .object = 482, .metres = 1 / 240.0, .joints = TUROK_JOINTS,
@@ -129,7 +129,7 @@ static BytesList records(Bytes data)
     return table(cut(data, 0, 8 + stride * count), stride, false, 0);
 }
 
-static Poses read_clip(Bytes packed)
+Poses turok1_clip(Bytes packed)
 {
     BytesList parts = members(packed);
     NEED(parts.count >= 5, "a clip holds %zu chunks", parts.count);
@@ -178,7 +178,8 @@ static Batch read_batch(Bytes raw, int joint)
     for (size_t i = 0; i < count; i++) {
         row[i] = (uint16_t)be16(words, 8 + 2 * i);
     }
-    Batch out = {.skin = {.texture = (int)be32(head, 0)}, .colour = {255, 255, 255, 255}, .corner_count = points.count,
+    Batch out = {.skin = {.texture = (int)be32(head, 0), .tint = {be32(head, 8), be32(head, 12)}},
+                 .blend = be32(head, 4) & FLAG_BLEND, .colour = {255, 255, 255, 255}, .corner_count = points.count,
                  .corners = mem(points.count, sizeof *out.corners), .faces = n64_ring_faces(row, count, points.count)};
     /* The words wind clockwise seen from the side of the normals, and a model file winds the other way. */
     for (size_t i = 0; i < out.faces.count; i++) {
@@ -202,7 +203,7 @@ static Batch read_batch(Bytes raw, int joint)
     return out;
 }
 
-static Batches read_nodes(const Role *role, const BytesList *nodes, int *parents, Ints *used)
+Batches turok1_nodes(const Role *role, const BytesList *nodes, int *parents, Ints *used)
 {
     Batches out = {0};
     for (size_t i = 0; i < nodes->count; i++) {
@@ -216,7 +217,7 @@ static Batches read_nodes(const Role *role, const BytesList *nodes, int *parents
         BytesList details = members(member(&parts, 2));
         BytesList batches = details.count ? members(details.items[0]) : (BytesList){0};
         unsigned dropped = 0;
-        for (size_t c = 0; c < role->cut_count; c++) {
+        for (size_t c = 0; role && c < role->cut_count; c++) {
             if (role->cuts[c].joint == (int)i) {
                 NEED(batches.count == role->cuts[c].batches, "%s: joint %zu holds %zu batches and not %zu", role->id, i,
                      batches.count, role->cuts[c].batches);
@@ -251,7 +252,7 @@ static Fighter read_fighter(Pack *pack, const Role *role)
     int *parents = mem(nodes.count, sizeof *parents);
     memset(parents, -1, nodes.count * sizeof *parents);
     Ints used = {0};
-    Batches batches = read_nodes(role, &nodes, parents, &used);
+    Batches batches = turok1_nodes(role, &nodes, parents, &used);
     FigureTexture *textures = mem(used.count, sizeof *textures);
     for (size_t i = 0; i < used.count; i++) {
         Span at = span_at(&bank, (size_t)used.items[i], "texture");
@@ -263,7 +264,7 @@ static Fighter read_fighter(Pack *pack, const Role *role)
     }
     FigureClip clips[COUNT(CLIP_ROWS)];
     for (size_t i = 0; i < COUNT(CLIP_ROWS); i++) {
-        clips[i] = (FigureClip){CLIP_ROWS[i], role->clips[i], read_clip(member(&moves, (size_t)role->clips[i]))};
+        clips[i] = (FigureClip){CLIP_ROWS[i], role->clips[i], turok1_clip(member(&moves, (size_t)role->clips[i]))};
         if (!strcmp(clips[i].name, "run") || (role->jump_travels && !strcmp(clips[i].name, "jump"))) {
             keep_in_place(&clips[i].frames, parents, role->joint_count);
         }
