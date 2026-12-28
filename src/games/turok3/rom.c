@@ -2,7 +2,8 @@
  *
  * A level archive is a set of 15 parts. Part 3 holds the instances, part 5 a set of grid cells, part 9 the nav points and part 10 the nav
  * links. A cell holds five tables: the second one places scenery and the third one pickups. The others are not read. The triangles of
- * part 1 are region planes, some of them inside lift shafts, so the walked level comes from part 4 of the placed objects. */
+ * part 1 are region planes, some of them inside lift shafts, so the walked level comes from part 4 of the placed objects. They do say where
+ * liquid stands. Part 8 is the name of the level, and that of a match starts with DM-. */
 #include <math.h>
 
 #include "games/turok3/turok3.h"
@@ -17,6 +18,8 @@ enum {
     TICKS = 15,      /* actor times are counted in fifteenths of a second */
     REGION = 136,    /* bytes of a region record */
     CLIMB = 0x10000000, /* the flag of a collision surface that a fighter climbs, the same bit as in Rage Wars */
+    WET = 1,            /* the flag of a region plane under liquid, the same bit as in Turok 2 */
+    HURTS = 0x400000,   /* the flag of a region whose liquid does damage */
 };
 
 /* The rows of one table. An empty one is an 8 byte marker. */
@@ -55,6 +58,32 @@ static void read_cell(Archive *out, Bytes cell)
     }
 }
 
+/* The places of a region plane are whole steps of this many source units. */
+static const double PLANE_STEP = 0.029296875;
+
+static void read_pools(Archive *out, const BytesList *walked)
+{
+    BytesList corners = table_rows(member(walked, 1), 16, true), planes = table_rows(member(walked, 2), 20, true);
+    for (size_t i = 0; i < planes.count; i++) {
+        Bytes row = planes.items[i];
+        if (!(be16(row, 2) & WET)) {
+            continue;
+        }
+        Pool pool = {.region = be16(row, 0), .top = -INFINITY};
+        NEED(pool.region < out->regions.count, "a region plane names the region %zu of %zu", pool.region, out->regions.count);
+        for (size_t k = 0; k < 3; k++) {
+            size_t corner = be16(row, 4 + 2 * k);
+            NEED(corner < corners.count, "a region plane names no corner");
+            pool.x[k] = PLANE_STEP * (int32_t)be32(corners.items[corner], 0);
+            pool.z[k] = PLANE_STEP * (int32_t)be32(corners.items[corner], 8);
+            pool.top = fmax(pool.top, PLANE_STEP * (int32_t)be32(corners.items[corner], 12));
+        }
+        Bytes region = out->regions.items[pool.region];
+        pool.damage = be32(region, 0x48) & HURTS ? be16(region, 0x54) : 0;
+        PUSH(&out->pools, pool);
+    }
+}
+
 Archive turok3_archive(const Source *source, int number)
 {
     Spans bank = layout_bank(&TUROK3, source, "levels");
@@ -65,7 +94,11 @@ Archive turok3_archive(const Source *source, int number)
                                          {"index", number})};
     BytesList walked = members(parts.items[1]), cells = members(parts.items[5]), instances = table_rows(parts.items[3], 40, true);
     BytesList points = table_rows(parts.items[9], 48, false), links = table_rows(parts.items[10], 6, false);
+    static const char mark[] = {'D', 'M', '-'};
+    Bytes name = plain(parts.items[8]);
+    out.match = name.size >= sizeof mark && !memcmp(name.data, mark, sizeof mark);
     out.regions = table_rows(member(&walked, 0), REGION, true);
+    read_pools(&out, &walked);
     for (size_t i = 0; i < cells.count; i++) {
         read_cell(&out, cells.items[i]);
     }
@@ -159,7 +192,20 @@ static void stand(SolidModel *out, const BytesList *mesh, Bytes animations, int 
     level_pose(&out->model.batches, pose, count);
 }
 
-SolidModel solid_model_read(const Source *source, int object)
+Ints grey_pictures(const Source *source)
+{
+    Spans bank = layout_bank(&TUROK3, source, "pictures");
+    Ints out = {0};
+    for (size_t i = 0; i < bank.count; i++) {
+        Span span = span_at(&bank, i, "texture");
+        if (n64_is_grey(cut(source->data, span.start, span.end))) {
+            PUSH(&out, (int)i);
+        }
+    }
+    return out;
+}
+
+SolidModel solid_model_read(const Source *source, int object, const Ints *grey)
 {
     Spans bank = layout_bank(&TUROK3, source, "objects");
     Span span = span_at(&bank, (size_t)object, "object");
@@ -168,10 +214,7 @@ SolidModel solid_model_read(const Source *source, int object)
     N64Vertices block = n64_vertices(plain(member(&mesh, 0)), TUROK3.planes);
     SolidModel out = {.solid = read_solid(member(&parts, 4), object)};
     out.model.source = SOURCE_SPAN(source, span.start, span.end, {"slot", (int64_t)layout_slot(&TUROK3, "objects")}, {"index", object});
-    out.model.batches = n64_batches(&block, &commands, TUROK3.flag_word, TUROK3.colour_word, nullptr);
-    for (size_t i = 0; i < out.model.batches.count; i++) {
-        out.model.batches.items[i].blend = false; /* this level draws every batch, with its holes */
-    }
+    out.model.batches = n64_batches(&block, &commands, TUROK3.flag_word, TUROK3.colour_word, grey);
     stand(&out, &mesh, member(&parts, 2), object);
     return out;
 }

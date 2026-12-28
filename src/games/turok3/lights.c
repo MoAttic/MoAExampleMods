@@ -1,4 +1,4 @@
-/* The light of the Turok 3 arena.
+/* The light of the Turok 3 arenas.
  *
  * The authentic values are read from the user's cartridge, so none is tracked. All of it was read from the game's own code and holds for
  * Turok 3 only. A 136 byte region record holds the fog colour at byte 0, the colour under water at byte 4, the depth at which fog starts at
@@ -18,8 +18,14 @@ void turok3_lights(Pack *pack, const Overlay *overlay)
     const Json *spec = json_read(overlay->data, overlay->file);
     NEED(spec->kind == JSON_OBJECT && spec->count == 3, "%s: needs archive, region and dynamic", overlay->file);
     int64_t number = json_get_int(spec, "archive"), index = json_get_int(spec, "region");
-    NEED(number == TUROK3_ARCHIVES[0] || number == TUROK3_ARCHIVES[1], "%s: the arena does not hold the archive %lld", overlay->file,
-         (long long)number);
+    LevelFiles files = level_files(pack, overlay);
+    const char *id = strrchr(files.base, '/') + 1;
+    bool held = false;
+    for (size_t i = 0; i < ARENA_ROWS * MOST_ARCHIVES; i++) {
+        const ArenaRow *row = &TUROK3_ARENAS[i / MOST_ARCHIVES];
+        held = held || (!strcmp(row->id, id) && number > 0 && row->archives[i % MOST_ARCHIVES] == number);
+    }
+    NEED(held, "%s: the arena %s does not hold the archive %lld", overlay->file, id, (long long)number);
     Archive archive = turok3_archive(pack->source, (int)number);
     NEED(index >= 0 && (size_t)index < archive.regions.count, "%s: archive %lld has no region %lld", overlay->file,
          (long long)number, (long long)index);
@@ -27,10 +33,14 @@ void turok3_lights(Pack *pack, const Overlay *overlay)
     /* The light travels away from where it stands, and z turns over. */
     Vec travel = {{-s8(block, 16), -s8(block, 17), s8(block, 18)}};
     Json *rig = authentic_rig(byte_colour(block, 0), byte_colour(block, 8), travel);
-    Json *above = fog_of(region, 0, be32(region, 8), NEAR, be_float(region, 16), TUROK3_METRES), *clear = json_get(above, "color");
+    double metres = archive_metres(&archive);
+    Json *above = fog_of(region, 0, be32(region, 8), NEAR, be_float(region, 16), metres), *clear = json_get(above, "color");
     Json *air = JSON_NEW({"fog", above}, {"sampling", json_text("three-point")},
                          {"sky", JSON_NEW({"top", clear}, {"horizon", clear})});
-    LevelFiles files = level_files(pack, overlay);
+    if (archive.pools.count) {
+        Bytes wet = archive.regions.items[archive.pools.items[0].region];
+        json_set(air, "underwater", fog_of(wet, 4, be32(wet, 12), NEAR, be_float(wet, 24), metres));
+    }
     Json *sources = json_list();
     json_push(sources, overlay->row);
     json_push(sources, archive.source);

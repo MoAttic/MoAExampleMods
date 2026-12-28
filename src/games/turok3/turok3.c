@@ -1,4 +1,4 @@
-/* The pack of the third game: its fighters and its arena. */
+/* The pack of the third game: its fighters and its arenas. */
 #include "games/turok3/turok3.h"
 
 #include "core/clip_patch.h"
@@ -21,11 +21,10 @@ const Layout TUROK3 = {
 
 enum { SOUND_FILE = 0xAC98D4, SAMPLES = 0x2182AC };
 
-/* Chapter 2 is the archives 14 to 30. The arena stands for all of them, so a match picks one song of the whole chapter. */
-static const SongLevels LEVELS[] = {{"c2", 14, 30}};
+/* A match of the game picks a song from a list of 38, whatever its level. These six are on it, and they are the songs of Chapter 2, the
+ * archives 14 to 30. So each arena picks from them. */
+enum { FIRST_SONGS = 14, LAST_SONGS = 30 };
 static const SongGain GAINS[] = {{17, 0.5}, {18, 0.37}, {19, 0.45}, {20, 0.51}, {21, 0.46}, {22, 0.41}};
-static const Score SCORE = {.bank = {0x1E0034, 0x800014, SAMPLES}, .start = SOUND_FILE, .songs = table_songs, .region = 0x62,
-                            .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
 
 static CueSounds find_cue(Pack *pack, int64_t number);
 
@@ -33,8 +32,14 @@ static void convert(Pack *pack)
 {
     const Fighter *fighters = turok3_characters(pack);
     Arenas arenas = {0};
-    turok3_add_arena(pack, &arenas);
-    music_add(pack, &TUROK3, &SCORE, &arenas);
+    turok3_add_arenas(pack, &arenas);
+    SongLevels levels[ARENA_ROWS];
+    for (size_t i = 0; i < ARENA_ROWS; i++) {
+        levels[i] = (SongLevels){TUROK3_ARENAS[i].id, FIRST_SONGS, LAST_SONGS};
+    }
+    const Score score = {.bank = {0x1E0034, 0x800014, SAMPLES}, .start = SOUND_FILE, .songs = table_songs, .region = 0x62,
+                         .levels = levels, .level_count = COUNT(levels), .gains = GAINS, .gain_count = COUNT(GAINS)};
+    music_add(pack, &TUROK3, &score, &arenas);
     catalog_add(pack, "rompack", TUROK3.title, fighters, FIGHTER_COUNT, &arenas);
     turok3_weapons(pack, find_cue);
 }
@@ -60,6 +65,6 @@ static const Handler HANDLERS[] = {
 };
 static const char *const SOURCES[] = {"26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"};
 
-const Converter turok3_converter = {.id = "turok3", .version = "11", .ending = "rompack", .sources = SOURCES,
+const Converter turok3_converter = {.id = "turok3", .version = "12", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS)};

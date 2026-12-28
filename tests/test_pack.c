@@ -304,18 +304,9 @@ static void the_gate_judges_bytes_and_not_names(void)
     CHECK(gate_judge("a.json", bytes_text(line)));
 }
 
-/* The hero of the story of Turok 3 is as tall in its arena as a fighter of Rage Wars, and its stairs stay lower than a step. */
-static void the_story_grows_to_the_fighter(void)
-{
-    enum { UNITS = 50 }; /* of the game in a metre */
-    CHECK(fabs(114.688 * TUROK3_METRES * UNITS - 184.32) < 1e-9);
-    CHECK(18.22 * TUROK3_METRES * UNITS < 30.72);
-}
-
 TestList pack_tests(void)
 {
     static const Test tests[] = {
-        {"the_story_grows_to_the_fighter", the_story_grows_to_the_fighter},
         {"only_paths_that_the_game_reads_go_into_a_pack", only_paths_that_the_game_reads_go_into_a_pack},
         {"an_actor_of_turok_3_says_which_picture_shows", an_actor_of_turok_3_says_which_picture_shows},
         {"the_table_of_turok_3_names_the_actor_and_the_model_of_each_fighter",

@@ -1,0 +1,18 @@
+{
+ "schema": "modinstaller.cues/1",
+ "owner": {
+  "kind": "level",
+  "id": "pool"
+ },
+ "source_sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706",
+ "cues": [],
+ "missing": [
+  "ambient",
+  "water",
+  "door",
+  "lift",
+  "portal",
+  "pickup",
+  "hazard"
+ ]
+}

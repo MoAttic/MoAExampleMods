@@ -1,4 +1,4 @@
-/* The third game, the cartridge NTKP revision 0: its arena and the fighters of its matches. */
+/* The third game, the cartridge NTKP revision 0: its arenas and the fighters of its matches. */
 #ifndef GAMES_TUROK3_H
 #define GAMES_TUROK3_H
 
@@ -8,13 +8,20 @@
 #include "core/skin.h"
 
 extern const Layout TUROK3;
-/* Metres of a source unit. The game holds two sizes of a fighter, in the fields 0xF8 of its actor records. The hero of the story, actor 0,
- * is 114.688 units tall, and the fighters of its own matches are 184.32, as those of Rage Wars are. This arena is a level of the story, so
- * it grows by the two heights. Each door that took the hero then takes a fighter. A unit of a match is 0.02 m. */
-static const double TUROK3_METRES = 0.02 * 184.32 / 114.688;
-/* The archives of the arena, joined in their shared frame. */
-enum { ARCHIVE_COUNT = 2 };
-extern const int TUROK3_ARCHIVES[ARCHIVE_COUNT];
+/* Metres of a source unit. The game holds two sizes of a fighter, in the fields 0xF8 of its actor records. The fighters of its own matches,
+ * actors 10 to 26, are 184.32 units tall, as those of Rage Wars are, so a level of a match keeps 0.02 m a unit. The hero of the story,
+ * actor 0, is 114.688, so a level of the story grows by the two heights. Each door that took the hero then takes a fighter. */
+static const double MATCH_METRES = 0.02, STORY_METRES = 0.02 * 184.32 / 114.688;
+
+enum { MOST_ARCHIVES = 2 };
+/* One data row for an arena. */
+typedef struct {
+    const char *id, *title;
+    int archives[MOST_ARCHIVES]; /* joined in their shared frame, and 0 for none */
+    int liquid;                  /* the object that draws the faces of a liquid, which a fighter passes, or 0 */
+} ArenaRow;
+enum { ARENA_ROWS = 26 };
+extern const ArenaRow TUROK3_ARENAS[ARENA_ROWS];
 
 typedef struct {
     int object, actor;
@@ -34,20 +41,40 @@ typedef struct {
     int from, to, kind;
 } NavPointLink;
 
+/* A piece of the ground plan under liquid, in source units. */
+typedef struct {
+    double x[3], z[3], top; /* top is the highest place of the liquid */
+    size_t region;
+    double damage; /* 0 for water */
+} Pool;
+
+typedef struct {
+    Pool *items;
+    size_t count, room;
+} Pools;
+
 typedef struct {
     Things scenery, instances, pickups;
     Vec *points;
     NavPointLink *links;
     size_t point_count, link_count;
     BytesList regions; /* one record of fog for each */
+    Pools pools;
+    bool match; /* a level of a match, not of the story */
     Json *source;
 } Archive;
 
 [[nodiscard]] Archive turok3_archive(const Source *source, int number);
+[[nodiscard]] static inline double archive_metres(const Archive *archive) { return archive->match ? MATCH_METRES : STORY_METRES; }
 
 enum { ACTOR_PLATFORM = 2, ACTOR_PLAYER = 11 };
-/* The surfaces of the arena. */
+/* The surfaces of an arena. Those of its liquids come after them. */
 enum { SURFACE_GROUND, SURFACE_CLIMB, SURFACES };
+
+/* Gives each floor that lies in a pool the surface of its liquid, and adds these to the surfaces of the level. The solid is in metres. A
+ * liquid stands as high as the nearest of its drawn faces, or as its pool says when none is drawn. A floor under two heights is cut where
+ * they meet. */
+void liquid_mark(Triangles *solid, const Pools *pools, const Doubles *faces, double metres, Json *surfaces);
 
 typedef struct {
     uint32_t type;
@@ -73,13 +100,18 @@ typedef struct {
     ObjectModel model;
     Triangles solid;
 } SolidModel;
-[[nodiscard]] SolidModel solid_model_read(const Source *source, int object);
+[[nodiscard]] SolidModel solid_model_read(const Source *source, int object, const Ints *grey);
+/* The numbers of the grey pictures, which take the two tints of a batch. */
+[[nodiscard]] Ints grey_pictures(const Source *source);
 
 /* The light block that the game hands to the chip for a level: the ambient colour twice, then the colour of one directional light twice
  * and its direction, each in four bytes. */
 enum { WORLD_LIGHT_START = 0x00103F20, WORLD_LIGHT_END = 0x00103F38 };
 
-void turok3_add_arena(Pack *pack, Arenas *arenas);
+/* The foot and the head of each wall that a fighter climbs, for the bots. */
+[[nodiscard]] Json *climb_rows(const Triangles *solid);
+
+void turok3_add_arenas(Pack *pack, Arenas *arenas);
 
 /* A fighter of the matches, in the order of the table that the cartridge holds. */
 typedef struct {
