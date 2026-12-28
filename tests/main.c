@@ -58,12 +58,20 @@ Bytes made_block(unsigned method, Bytes plain, Bytes stream)
     return bytes_of(&out);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     const TestList lists[] = {core_tests(), media_tests(), level_tests(), light_tests(), light_level_tests(), light_tiles_tests(), ragewars_tests(), disc_tests(),
                               pack_tests(), turok1_tests(), turok2_character_tests(), weapon_tests()};
+    bool weapon_only = argc == 3 && !strcmp(argv[1], "--suite") && !strcmp(argv[2], "weapon");
+    if (argc != 1 && !weapon_only) {
+        fprintf(stderr, "usage: %s [--suite weapon]\n", argv[0]);
+        return 2;
+    }
     size_t ran = 0;
     for (size_t i = 0; i < COUNT(lists); i++) {
+        if (weapon_only && i != COUNT(lists) - 1) {
+            continue;
+        }
         for (volatile size_t k = 0; k < lists[i].count; k++) { /* a refusal jumps back into the loop */
             jmp_buf trap;
             fail_trap = &trap;
