@@ -1,4 +1,4 @@
-/* The pack of the third game: its character and its arena. */
+/* The pack of the third game: its fighters and its arena. */
 #include "games/turok3/turok3.h"
 
 #include "core/clip_patch.h"
@@ -29,11 +29,11 @@ static const Score SCORE = {.bank = {0x1E0034, 0x800014, SAMPLES}, .start = SOUN
 
 static void convert(Pack *pack)
 {
-    Fighter fighter = turok3_character(pack);
+    const Fighter *fighters = turok3_characters(pack);
     Arenas arenas = {0};
     turok3_add_arena(pack, &arenas);
     music_add(pack, &TUROK3, &SCORE, &arenas);
-    catalog_add(pack, "rompack", TUROK3.title, &fighter, 1, &arenas);
+    catalog_add(pack, "rompack", TUROK3.title, fighters, FIGHTER_COUNT, &arenas);
 }
 
 /* A sound number is a key of the effect tables of the sound data file. Its layers name sounds of the one instrument of the second bank,

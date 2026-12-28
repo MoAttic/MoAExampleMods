@@ -47,6 +47,85 @@ static void an_actor_of_turok_3_says_which_picture_shows(void)
     REFUSED("names the picture -2", (void)actor_variation(&actors, 2));
 }
 
+/* A program of the third game that holds its table of fighters alone, and a record of an actor that names a body for each team. */
+static Bytes made_program(void)
+{
+    enum { ROWS = 0x100150, STRIDE = 28, WORDS = 0x101000, MEMORY = 0x7FFFF400 };
+    Buffer out = {.data = mem(0x102000, 1), .room = 0x102000};
+    for (size_t i = 0; i < FIGHTER_COUNT; i++) {
+        const uint32_t row[] = {(uint32_t)i + 1, 0, 0, (uint32_t)((size_t)MEMORY + WORDS + 32 * i), 0, (uint32_t)i + 10, 0};
+        out.size = ROWS + STRIDE * i;
+        for (size_t k = 0; k < COUNT(row); k++) {
+            put_be32(&out, row[k]);
+        }
+        out.size = WORDS + 32 * i;
+        put_text(&out, TUROK3_FIGHTERS[i].title);
+    }
+    out.size = out.room;
+    return bytes_of(&out);
+}
+
+static Bytes made_fighter(unsigned type, unsigned body, unsigned last_team)
+{
+    Buffer out = {0};
+    put_be32(&out, type);
+    while (out.size < 416) {
+        put_u8(&out, out.size == 0x15 ? last_team : out.size >= 0x12 && out.size < 0x15 ? body : 0);
+    }
+    return bytes_of(&out);
+}
+
+static void the_table_of_turok_3_names_the_actor_of_each_fighter(void)
+{
+    Bytes program = made_program();
+    for (size_t i = 0; i < FIGHTER_COUNT; i++) {
+        CHECK(turok3_fighter_actor(program, i) == (int)i + 10);
+    }
+    REFUSED("there is no fighter 17", (void)turok3_fighter_actor(program, FIGHTER_COUNT));
+    uint8_t *other = mem(program.size, 1);
+    memcpy(other, program.data, program.size);
+    other[0x101000 + 32] = 'j';
+    REFUSED("is not Joseph", (void)turok3_fighter_actor((Bytes){other, program.size}, 1));
+}
+
+static void an_actor_of_turok_3_wears_one_body_for_every_team(void)
+{
+    Bytes records[] = {made_fighter(ACTOR_PLAYER, 16, 16), made_fighter(ACTOR_PLAYER, 4, 5), made_fighter(ACTOR_PLAYER, 17, 17),
+                       made_fighter(ACTOR_PLATFORM, 0, 0)};
+    Actors actors = {.records = {records, COUNT(records)}};
+    CHECK(turok3_fighter_body(&actors, 0) == 16);
+    REFUSED("another body for team 3", (void)turok3_fighter_body(&actors, 1));
+    REFUSED("which is a weapon", (void)turok3_fighter_body(&actors, 2));
+    REFUSED("is no fighter", (void)turok3_fighter_body(&actors, 3));
+}
+
+/* Each fighter has the overlay of its clips, with every clip that the cartridge lacks, and a catalog of its own sounds.
+ * The cartridge holds no sample for the pain and the death of the Magmite. */
+static void every_fighter_of_turok_3_has_its_clips_and_its_sounds(void)
+{
+    static const char *const made[] = {"run_back", "climb", "swim_idle", "swim_forward", "shoot"};
+    static const char *const heard[] = {"footstep", "land", "pain", "death"};
+    for (size_t i = 0; i < FIGHTER_COUNT; i++) {
+        const char *id = TUROK3_FIGHTERS[i].id;
+        const Json *clips = json_get(asset_json(text("overlays/turok3/anims/%s.json", id)), "clips");
+        const Json *catalog = asset_json(text("overlays/turok3/audio/%s.json", id)), *cues = json_get(catalog, "cues");
+        CHECK(!strcmp(json_get_text(json_get(catalog, "owner"), "id"), id) && clips->count == COUNT(made));
+        for (size_t k = 0; k < COUNT(made); k++) {
+            CHECK(!strcmp(json_get_text(clips->items[k], "name"), made[k]));
+        }
+        for (size_t k = 0; k < COUNT(heard); k++) {
+            bool found = false;
+            for (size_t n = 0; n < cues->count; n++) {
+                found = found || !strcmp(json_get_text(cues->items[n], "cue"), heard[k]);
+            }
+            CHECK(found == (k < 2 || strcmp(id, "magmite") != 0));
+        }
+        for (size_t k = 0; k < i; k++) {
+            CHECK(strcmp(TUROK3_FIGHTERS[k].id, id) != 0);
+        }
+    }
+}
+
 static Bytes made_archive(bool turned)
 {
     Source source = made_source();
@@ -231,6 +310,9 @@ TestList pack_tests(void)
         {"the_story_grows_to_the_fighter", the_story_grows_to_the_fighter},
         {"only_paths_that_the_game_reads_go_into_a_pack", only_paths_that_the_game_reads_go_into_a_pack},
         {"an_actor_of_turok_3_says_which_picture_shows", an_actor_of_turok_3_says_which_picture_shows},
+        {"the_table_of_turok_3_names_the_actor_of_each_fighter", the_table_of_turok_3_names_the_actor_of_each_fighter},
+        {"an_actor_of_turok_3_wears_one_body_for_every_team", an_actor_of_turok_3_wears_one_body_for_every_team},
+        {"every_fighter_of_turok_3_has_its_clips_and_its_sounds", every_fighter_of_turok_3_has_its_clips_and_its_sounds},
         {"equal_input_gives_an_equal_pack", equal_input_gives_an_equal_pack},
         {"a_listing_names_each_entry_once_and_only_what_the_pack_holds", a_listing_names_each_entry_once_and_only_what_the_pack_holds},
         {"a_catalog_names_every_cue_of_its_owner", a_catalog_names_every_cue_of_its_owner},

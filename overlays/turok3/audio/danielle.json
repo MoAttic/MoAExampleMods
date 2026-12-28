@@ -1,22 +1,14 @@
 {
  "schema": "modinstaller.cues/1",
- "owner": {
-  "kind": "character",
-  "id": "danielle"
- },
+ "owner": {"kind": "character", "id": "danielle"},
  "source_sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706",
- "cues": [],
- "missing": [
-  "footstep",
-  "jump",
-  "land",
-  "shoot",
-  "pain",
-  "death",
-  "gib",
-  "idle",
-  "select",
-  "swim",
-  "splash"
- ]
+ "cues": [
+  {"cue": "footstep", "source": {"bank": "sfx", "key": 14010}, "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "jump", "source": {"bank": "sfx", "key": 5214}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "land", "source": {"bank": "sfx", "key": 14009}, "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "pain", "source": {"bank": "sfx", "key": 5211}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "death", "source": {"bank": "sfx", "key": 5204}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "splash", "source": {"bank": "sfx", "key": 14980}, "gain": 1.0, "falloff": "plain", "pick": "random"}
+ ],
+ "missing": ["shoot", "gib", "idle", "select", "swim"]
 }

@@ -1,4 +1,4 @@
-/* The third game, the cartridge NTKP revision 0: its arena and the player character. */
+/* The third game, the cartridge NTKP revision 0: its arena and the fighters of its matches. */
 #ifndef GAMES_TUROK3_H
 #define GAMES_TUROK3_H
 
@@ -79,7 +79,23 @@ typedef struct {
 enum { WORLD_LIGHT_START = 0x00103F20, WORLD_LIGHT_END = 0x00103F38 };
 
 void turok3_add_arena(Pack *pack, Arenas *arenas);
-[[nodiscard]] Fighter turok3_character(Pack *pack);
+
+/* A fighter of the matches, in the order of the table that the cartridge holds. */
+typedef struct {
+    const char *id, *title; /* the title is the name in the table */
+    const Masses *masses;
+    const Preview *preview;
+} FighterRow;
+enum { FIGHTER_COUNT = 17 };
+extern const FighterRow TUROK3_FIGHTERS[FIGHTER_COUNT];
+
+/* The actor that a row of the table names, for an image in big endian order. The row has to name the fighter of that place. */
+[[nodiscard]] int turok3_fighter_actor(Bytes image, size_t row);
+/* The body of the model bank that an actor wears. A fighter wears one for all four teams. */
+[[nodiscard]] int turok3_fighter_body(const Actors *actors, int number);
+/* Adds the files of all fighters and answers their FIGHTER_COUNT entries. */
+[[nodiscard]] Fighter *turok3_characters(Pack *pack);
+
 void turok3_lights(Pack *pack, const Overlay *overlay);
 
 #endif

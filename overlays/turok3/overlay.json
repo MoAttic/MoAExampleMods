@@ -4,7 +4,167 @@
  "files": [
   {
    "file": "audio/danielle.json",
-   "sha256": "a3b985e43b7d85783ae7ae33a9292ac08d6e185910448557382c743b483c2311",
+   "sha256": "0c47af1db12d140c3a1171278b0c8741dad6a23a1eed89d44375f8f4cbd71ebb",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/joseph.json",
+   "sha256": "f38acf590d2b31b7e625a6cece6a433890860d1ce782a16b306aa6fc1ee0ae35",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/joshua.json",
+   "sha256": "5ddd9a4147748542356c1d64e4af4e7367d98827ccd52a7db5053cc9637332ef",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/adon.json",
+   "sha256": "0c13d0f3f70a1874ace7bbe5ce57eca7af4d48b86238bc0e3d8abb5414a19cc7",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/spawn.json",
+   "sha256": "b291fc6dbffa0c7a4a8580cd075821c3d499028881bd402f2139ce896d8b8756",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/spawn_grunt.json",
+   "sha256": "02609e6df918a3c294e5db9bcdf9ae2a059a01754562f3c6d28c655cb5334166",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/guard.json",
+   "sha256": "9c34453d1cd0fce4d20efe078b0d5c285b75e9620620fc6c5140dc4bff3c2799",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/warrior.json",
+   "sha256": "0719d176f496e2ac8937a811a394b2411d1f8307048aa3df2186a2b0dc6d7c5e",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/ancient.json",
+   "sha256": "7c7df092398f7caf6b669dd34704b02288acbc24513a07a50e8a83fc1a26cb7c",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/scientist.json",
+   "sha256": "9fd3c1fecdee3af7c4619ef76706b27a30423a7f6a1f4c04f5b4e8d24f8c3f97",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/legionnaire.json",
+   "sha256": "fbcbce9a9bd520f7ba0a00f0467d18944489266e5cbf758290846159e95e36fb",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/magmite.json",
+   "sha256": "cea14ac86d2184da16d3faad277cc56052f23376fb3db0e244185e87ce59bc76",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/lost_one.json",
+   "sha256": "55c843a544eb985920e6c45afd7d2c420d053e6033befd7f908ce33458b161f7",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/infestoid.json",
+   "sha256": "2ab56767395e1ccbed0535084a8891bd204ae77e1f57b358871cc1dba569c3ed",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/slave.json",
+   "sha256": "5252a6f4c3576df4c8442101903c7f4ab13ee9a7a192dfb288014facd75bcd01",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/swat.json",
+   "sha256": "b8efe2a7137f5ec9d3b2dcbe426675bce43de1c84771c1ddb9e8d2bdb255a00c",
+   "kind": "cues",
+   "to": "data/turok3/cue-table.json",
+   "base": {
+    "path": "source",
+    "sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"
+   }
+  },
+  {
+   "file": "audio/raptor.json",
+   "sha256": "7937fd5258d0e870be3ead573b00c701ed82c3863ab845e622c21702a1779d3f",
    "kind": "cues",
    "to": "data/turok3/cue-table.json",
    "base": {
@@ -29,6 +189,166 @@
    "to": "data/turok3/danielle/clips.bin",
    "base": {
     "path": "data/turok3/danielle/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/joseph.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/joseph/clips.bin",
+   "base": {
+    "path": "data/turok3/joseph/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/joshua.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/joshua/clips.bin",
+   "base": {
+    "path": "data/turok3/joshua/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/adon.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/adon/clips.bin",
+   "base": {
+    "path": "data/turok3/adon/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/spawn.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/spawn/clips.bin",
+   "base": {
+    "path": "data/turok3/spawn/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/spawn_grunt.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/spawn_grunt/clips.bin",
+   "base": {
+    "path": "data/turok3/spawn_grunt/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/guard.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/guard/clips.bin",
+   "base": {
+    "path": "data/turok3/guard/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/warrior.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/warrior/clips.bin",
+   "base": {
+    "path": "data/turok3/warrior/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/ancient.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/ancient/clips.bin",
+   "base": {
+    "path": "data/turok3/ancient/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/scientist.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/scientist/clips.bin",
+   "base": {
+    "path": "data/turok3/scientist/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/legionnaire.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/legionnaire/clips.bin",
+   "base": {
+    "path": "data/turok3/legionnaire/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/magmite.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/magmite/clips.bin",
+   "base": {
+    "path": "data/turok3/magmite/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/lost_one.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/lost_one/clips.bin",
+   "base": {
+    "path": "data/turok3/lost_one/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/infestoid.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/infestoid/clips.bin",
+   "base": {
+    "path": "data/turok3/infestoid/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/slave.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/slave/clips.bin",
+   "base": {
+    "path": "data/turok3/slave/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/swat.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/swat/clips.bin",
+   "base": {
+    "path": "data/turok3/swat/clips.bin",
+    "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
+   }
+  },
+  {
+   "file": "anims/raptor.json",
+   "sha256": "c40d78ce1ab2c7093632194452188cf8b51ccba923afd6dc7ea00a00efe430ed",
+   "kind": "clip-patch",
+   "to": "data/turok3/raptor/clips.bin",
+   "base": {
+    "path": "data/turok3/raptor/clips.bin",
     "sha256": "4d7eb8c56b58819e140baf2bd4981b78e9bdea4f654df3b28354385273d49b48"
    }
   },

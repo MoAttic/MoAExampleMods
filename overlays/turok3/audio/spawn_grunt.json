@@ -1,0 +1,13 @@
+{
+ "schema": "modinstaller.cues/1",
+ "owner": {"kind": "character", "id": "spawn_grunt"},
+ "source_sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706",
+ "cues": [
+  {"cue": "footstep", "source": {"bank": "sfx", "key": 14034}, "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "land", "source": {"bank": "sfx", "key": 14033}, "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "pain", "source": {"bank": "sfx", "key": 15382}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "death", "source": {"bank": "sfx", "key": 15366}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "splash", "source": {"bank": "sfx", "key": 14980}, "gain": 1.0, "falloff": "plain", "pick": "random"}
+ ],
+ "missing": ["jump", "shoot", "gib", "idle", "select", "swim"]
+}
