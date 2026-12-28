@@ -69,5 +69,7 @@ typedef struct {
 
 /* The finished archive of one pack from the file of its source. */
 [[nodiscard]] Bytes pack_build(const Converter *converter, const char *source_path);
+/* The converted files alone, for the bakes of the author. No overlay lies on them, so no game takes this pack. */
+[[nodiscard]] Bytes pack_ground(const Converter *converter, const char *source_path);
 
 #endif

@@ -223,13 +223,27 @@ Bytes pack_archive(const Pack *pack)
     return zip_write(&out);
 }
 
+static Pack converted(const Converter *converter, const Source *source)
+{
+    NEED(text_index(converter->sources, converter->source_count, source->sha256) >= 0,
+         "%s has no proof for a source with SHA-256 %s", converter->id, source->sha256);
+    Pack out = pack_new(converter->id, source, converter->id, converter->version);
+    converter->convert(&out);
+    return out;
+}
+
+Bytes pack_ground(const Converter *converter, const char *source_path)
+{
+    Source source = converter->read(source_path);
+    Pack pack = converted(converter, &source);
+    pack_finish(&pack);
+    return pack_archive(&pack);
+}
+
 Bytes pack_build(const Converter *converter, const char *source_path)
 {
     Source source = converter->read(source_path);
-    NEED(text_index(converter->sources, converter->source_count, source.sha256) >= 0,
-         "%s has no proof for a source with SHA-256 %s", converter->id, source.sha256);
-    Pack pack = pack_new(converter->id, &source, converter->id, converter->version);
-    converter->convert(&pack);
+    Pack pack = converted(converter, &source);
     pack_apply_overlays(&pack, converter->handlers, converter->handler_count);
     catalog_check(&pack);
     pack_finish(&pack);

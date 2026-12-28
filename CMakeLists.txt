@@ -66,6 +66,9 @@ target_link_libraries(clean_gate PRIVATE modinstaller)
 modinstaller_options(clean_gate)
 
 # The bakes of the author. The navmesh bake alone needs C++, for Recast.
+add_executable(groundpack bake/ground.c)
+target_link_libraries(groundpack PRIVATE modinstaller)
+modinstaller_options(groundpack)
 option(MODINSTALLER_BAKE "Build the light bake and the navmesh bake" OFF)
 if(MODINSTALLER_BAKE)
     add_executable(lightbake bake/light.c)

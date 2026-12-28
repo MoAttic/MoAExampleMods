@@ -255,6 +255,7 @@ static void a_foreign_source_is_refused(void)
     FILE *file = fopen(image, "wb");
     NEED(file && fwrite(data.data, 1, data.size, file) == data.size && !fclose(file), "the test image cannot be written");
     REFUSED("has no proof for a source", (void)pack_build(&turok1_converter, image));
+    REFUSED("has no proof for a source", (void)pack_ground(&turok1_converter, image));
     const char *target = pack_install(&turok1_converter, bytes_text("archive"), folder);
     CHECK(same_bytes(read_file(target), bytes_text("archive")) && !strcmp(target, text("%s/packs/turok1/turok1.rompack", folder)));
     CHECK(same_bytes(read_file(pack_install(&turok1_converter, bytes_text("newer"), folder)), bytes_text("newer")));

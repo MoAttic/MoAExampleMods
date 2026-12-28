@@ -58,11 +58,16 @@ picture. `src/core/light_tiles.h` describes the form.
 
 ## A new navmesh
 
-A navmesh belongs to one `collision.bin`. After a change of the ground, make the pack, bake it and list the new digests:
+A navmesh belongs to one `collision.bin`, and the installer refuses one of other ground. After a change of the ground, write the converted
+files alone, bake each arena that changed into its overlay, and list the new digests:
 
 ```sh
+groundpack make <pack> <your ROM> <pack file>
 navbake <pack file> <arena> <seeds.json> <navmesh.bin>
+groundpack list <pack file> overlays/<pack>/overlay.json
 ```
+
+Build the installer again after that, for it holds the overlays inside.
 
 The bake refuses a start with no way to another one, water with no way out, and a fall that nobody comes back from. A ladder of the
 level is a way out, so a pit with a ladder needs no kill box.
