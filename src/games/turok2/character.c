@@ -187,7 +187,7 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
                      .clips = later_clips(member(&parts, 2), CLIPS, COUNT(CLIPS)), .clip_count = COUNT(CLIPS), .hand = "hand_r",
                      .head = "head", .chest = "chest", .upper = NAMES + 10, .upper_count = JOINTS - 10, .lower = NAMES + 2,
                      .lower_count = 8, .stray = "hand_r", .twin = "hand_l", .bodies = human_bodies(row->masses),
-                     .body_count = BODY_COUNT};
+                     .body_count = BODY_COUNT, .cuts = CUTS_FLESH};
     limbs_check_arms(&figure);
     turok2_fold_ends(&figure);
     turok2_face_out(&figure);

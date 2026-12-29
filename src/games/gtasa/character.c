@@ -183,7 +183,7 @@ Figure gtasa_figure(const char *id, const char *title, const SkinnedMesh *parts,
     int *parents = mem(joints, sizeof *parents);
     Figure out = {.id = id, .title = title, .metres = 1, .joints = names, .parents = parents, .joint_count = joints,
                   .textures = textures, .texture_count = count, .hand = "hand_r", .head = "head", .chest = "chest",
-                  .fraction_uvs = true};
+                  .fraction_uvs = true, .cuts = CUTS_FLESH};
     for (size_t i = 0; i < joints; i++) {
         names[i] = joint_name(bones[i].id);
         parents[i] = bones[i].parent;

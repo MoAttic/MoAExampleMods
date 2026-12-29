@@ -1,5 +1,6 @@
 #include "core/catalog.h"
 
+#include "core/gibs.h"
 #include "core/weapon.h"
 
 size_t layout_slot(const Layout *layout, const char *name)
@@ -197,4 +198,5 @@ void catalog_check(const Pack *pack)
             }
         }
     }
+    gibs_check(pack);
 }

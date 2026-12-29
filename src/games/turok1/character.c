@@ -327,7 +327,7 @@ static Fighter read_fighter(Pack *pack, const Role *role)
                      .clips = clips, .clip_count = COUNT(CLIP_ROWS), .hand = "hand_r", .head = "head", .chest = "chest",
                      .upper = role->joints + role->chest, .upper_count = role->joint_count - role->chest, .lower = role->joints + 1,
                      .lower_count = role->chest - 1, .bodies = human_bodies(&masses), .body_count = BODY_COUNT,
-                     .stance = stance};
+                     .stance = stance, .cuts = CUTS_FLESH};
     limbs_check_arms(&figure);
     return figure_write(pack, &figure, rows);
 }

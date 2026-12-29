@@ -10,7 +10,7 @@ static const char *const KNOWN[] = {
 /* The JSON files of a pack: folder, pack id, then the file, which is named after its schema. */
 static const char *const PACK_FILES[] = {
     "data/[a-z0-9_.-]+/(pack|extract-manifest|cue-table)\\.json",
-    "data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|weapon)\\.json",
+    "data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|gibs|weapon)\\.json",
     "levels/[a-z0-9_.-]+/[a-z0-9_.-]+/(level|spawns|waypoints|lights|light_profile|baked_light|atmosphere|camera_tour)\\.json",
 };
 

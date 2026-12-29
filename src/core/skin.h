@@ -1,4 +1,4 @@
-/* Writes the pack files of one skinned figure: model, rig, clips, ragdoll, textures and icon.
+/* Writes the pack files of one skinned figure: model, rig, gib sheet, clips, ragdoll, textures and icon.
  *
  * A reader gives the figure in the units of its source, z up and facing -y. The files are in metres, y up and facing +z, so every
  * vector turns by (x, y, z) to (x, z, -y). Each vertex follows one joint.
@@ -10,6 +10,7 @@
 #define CORE_SKIN_H
 
 #include "core/catalog.h"
+#include "core/gibs.h"
 #include "core/n64gfx.h"
 
 enum { CLIP_RATE = 30 };
@@ -52,6 +53,7 @@ typedef struct {
     size_t upper_count, lower_count;
     const Body *bodies;
     size_t body_count;
+    Cuts cuts;             /* what shows where the figure comes apart */
     const Place *rest;     /* the bind pose of the source. NULL takes the first frame of the idle clip */
     const Place *stance;   /* the figure as it stands straight and faces the front, from which the reach of a joint counts. NULL for
                             * a figure that stands so once no joint is turned */

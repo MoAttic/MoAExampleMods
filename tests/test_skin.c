@@ -26,7 +26,7 @@ static Figure made_figure(void)
     static const char *const upper[] = {"chest"}, *const lower[] = {"thigh_l"};
     Figure out = {.id = "made", .title = "Made", .metres = 0.01, .joints = NAMES, .parents = PARENTS, .joint_count = JOINTS,
                   .hand = "hand_r", .head = "head", .chest = "chest", .upper = upper, .upper_count = 1, .lower = lower,
-                  .lower_count = 1, .bodies = human_bodies(&masses), .body_count = BODY_COUNT};
+                  .lower_count = 1, .bodies = human_bodies(&masses), .body_count = BODY_COUNT, .cuts = CUTS_NONE};
     Place *idle = mem(JOINTS, sizeof *idle);
     for (int j = 0; j < JOINTS; j++) {
         idle[j] = (Place){WAYS[j], NO_TURN};

@@ -630,6 +630,7 @@ Fighter figure_write(Pack *pack, Figure *figure, Json *sources)
     Bytes clips = clips_file(figure, tracks, &listing, &out.moves);
     pack_add(pack, out.model, model_file(pack, figure, parts, bind, rest), json_copy(sources));
     pack_add(pack, text("%s/rig.json", base), json_write(rig_file(figure, parts, bind, stance_of(figure, rest)), false), json_copy(sources));
+    gibs_add(pack, figure->id, figure->cuts, json_copy(sources));
     pack_add(pack, text("%s/ragdoll.json", base), json_write(ragdoll_file(figure, parts), false), sources);
     pack_add(pack, tracks, clips, json_copy(sources));
     pack_add(pack, text("%s/clips.json", base), json_write(listing, false), json_copy(sources));

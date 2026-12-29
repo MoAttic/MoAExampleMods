@@ -60,6 +60,7 @@ typedef struct {
 [[nodiscard]] TestList falls_tests(void);
 [[nodiscard]] TestList weapon_tests(void);
 [[nodiscard]] TestList skin_tests(void);
+[[nodiscard]] TestList gibs_tests(void);
 
 /* A made cartridge image and its source. */
 [[nodiscard]] Bytes made_cartridge(size_t size);

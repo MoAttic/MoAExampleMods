@@ -85,6 +85,17 @@ level is a way out, so a pit with a ladder needs no kill box.
 A Turok pack holds the arenas that its cartridge made for its own matches, and no level of the story. Turok 1 has no matches, so the
 `turok1` pack holds its fighters and weapons and no arena.
 
+## How a fighter comes apart
+
+MonkeyWars cuts a fighter into head, torso, arms and legs by its `gibs.json`, and keeps one without that file whole. `src/core/gibs.c`
+makes the file from the model and the rig as they stand in the pack. For each part it tries planes along the bone, from the joint
+outward, and keeps the one with the shortest closed ring and the least skin on the wrong side. A body that no plane fits is refused.
+
+Each figure names what its cuts show: `CUTS_FLESH`, `CUTS_METAL` for a machine, which runs with oil, or `CUTS_NONE` for a body that
+stays whole. None of the fighters so far is a machine, for those in armour are alive under it.
+
+The check of a pack reads each sheet back against the skin once the overlays lie on it, by the rules of the game.
+
 ## The size of a level
 
 A fighter of Rage Wars is 184.32 units tall, and a unit is 0.02 m. The fighters of the matches of Turok 2 and Turok 3 have the same size,

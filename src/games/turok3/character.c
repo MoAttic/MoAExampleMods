@@ -227,7 +227,7 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
                      .hand = "hand_r", .head = "head", .chest = "chest", .upper = build->names + build->chest,
                      .upper_count = build->joints - build->chest, .lower = build->names + 1, .lower_count = build->chest - 1,
                      .stray = build->stray, .twin = build->twin, .shoulder = build->shoulder, .bodies = human_bodies(row->masses),
-                     .body_count = BODY_COUNT, .faces_back = build->faces_back};
+                     .body_count = BODY_COUNT, .faces_back = build->faces_back, .cuts = CUTS_FLESH};
     limbs_check_arms(&figure);
     stand_in_place(figure.clips, figure.clip_count);
     figure.textures = skin_textures(cast, &figure.batches, (size_t)skin, &figure.texture_count, rows);
