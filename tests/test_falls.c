@@ -176,34 +176,28 @@ static void a_long_ledge_has_links_beside_a_post(void)
     }
 }
 
-/* Whether a column shuts the floor at a place: inside its outline, whichever way that turns, and between its heights. */
-static bool shuts(const RecastColumn *column, double x, double y, double z)
-{
-    int left = 0;
-    for (int i = 0; i < column->count; i++) {
-        const float *a = column->outline + 3 * i, *b = column->outline + 3 * ((i + 1) % column->count);
-        left += (b[0] - a[0]) * (z - a[2]) - (b[2] - a[2]) * (x - a[0]) > 0;
-    }
-    return (left == 0 || left == column->count) && y >= column->low && y <= column->high;
-}
-
+/* A floor that goes on under the deck keeps its polygon, and the bot waits on it beside the deck. */
 static void nobody_waits_under_a_lift(void)
 {
-    Triangles deck = {0};
+    Triangles deck = {0}, walls = {0};
     add_floor(&deck, 0, 4, 0.2); /* z from 0 to 8 */
-    BakeLift lift = {.stops = {{{2, 0.2, 4}}, {{2, 9, 4}}}, .deck = deck};
-    RecastColumn column = bake_lift_column(&lift, &SETTINGS);
-    CHECK(shuts(&column, 2, 0, 4) && shuts(&column, 4.6, 0, 4) && shuts(&column, 2, 0, -0.6));
-    CHECK(!shuts(&column, 4.7, 0, 4) && !shuts(&column, 2, 9, 4) && !shuts(&column, 2, -4, 4));
-    /* The same lift that rests above. */
-    BakeLift turned = {.stops = {{{2, 9, 4}}, {{2, 0.2, 4}}}};
-    add_floor(&turned.deck, 0, 4, 9);
-    column = bake_lift_column(&turned, &SETTINGS);
-    CHECK(shuts(&column, 2, 0, 4) && !shuts(&column, 2, 9, 4));
-    /* One that slides shuts the floor under its whole way. */
-    BakeLift slider = {.stops = {{{2, 0.2, 4}}, {{12, 0.2, 4}}}, .deck = deck};
-    column = bake_lift_column(&slider, &SETTINGS);
-    CHECK(shuts(&column, 2, 0, 4) && shuts(&column, 7, 0, 4) && shuts(&column, 14.6, 0, 4) && !shuts(&column, 14.7, 0, 4));
+    NavPoly polys[] = {made_poly(-9, 9, 0), made_poly(-8, -1, 9)};
+    const NavMesh mesh = {.polys = polys, .poly_count = COUNT(polys)};
+    const BakeLift lift = {.stops = {{{2, 0.2, 4}}, {{2, 9, 4}}}, .deck = deck};
+    NavLink link = bake_lift_link(&mesh, &lift, &walls, &SETTINGS);
+    CHECK(fabs(fabs(link.start.v[0] - 2) - 2.655) < 0.01 && link.start.v[1] == 0 && fabs(link.start.v[2] - 4) < 0.1);
+    CHECK(link.end.v[0] == -1 && link.end.v[1] == 9);
+    /* A wall on one side of the deck leaves the other side. */
+    add_wall(&walls, 4.1, 0, 5);
+    link = bake_lift_link(&mesh, &lift, &walls, &SETTINGS);
+    CHECK(fabs(link.start.v[0] + 0.655) < 0.01);
+    /* A lift that slides sweeps its whole way, so both ends lie outside of it. */
+    const BakeLift slider = {.stops = {{{2, 0.2, 4}}, {{5, 0.2, 4}}}, .deck = deck};
+    link = bake_lift_link(&mesh, &slider, &(Triangles){0}, &SETTINGS);
+    CHECK(fabs(link.start.v[0] + 0.655) < 0.01 && fabs(link.end.v[0] - 7.655) < 0.01);
+    /* No floor beside the deck. */
+    polys[0] = made_poly(0.5, 3.5, 0);
+    REFUSED("a lift has no floor beside its deck", (void)bake_lift_link(&mesh, &lift, &(Triangles){0}, &SETTINGS));
 }
 
 static void a_lift_that_waits_for_a_rider_goes_one_way(void)

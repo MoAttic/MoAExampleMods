@@ -34,13 +34,8 @@ static void keep_tile(const unsigned char *tile, size_t size, void *context)
     put(out, tile, size);
 }
 
-typedef struct {
-    RecastColumn *items;
-    size_t count;
-} Columns;
-
-/* One Detour tile from the triangles, their areas, the columns of the lifts and the off mesh links. */
-static Bytes bake_tile(const Triangles *areas, const Columns *columns, const NavLinks *links, const BakeSettings *s)
+/* One Detour tile from the triangles, their areas and the off mesh links. */
+static Bytes bake_tile(const Triangles *areas, const NavLinks *links, const BakeSettings *s)
 {
     Soup soup = collision_read(collision_write_triangles(areas));
     float *points = mem(3 * soup.point_count, sizeof *points), *ends = mem(6 * links->count, sizeof *ends);
@@ -63,8 +58,7 @@ static Bytes bake_tile(const Triangles *areas, const Columns *columns, const Nav
     RecastInput input = {.cell = (float)s->cell, .cell_height = (float)s->cell_height, .height = (float)s->height,
                          .climb = (float)s->climb, .radius = (float)s->radius, .points = points, .triangles = triangles,
                          .areas = kinds, .point_count = (int)soup.point_count, .triangle_count = (int)soup.face_count,
-                         .link_ends = ends, .link_kinds = link_kinds, .link_both = both, .link_count = (int)links->count,
-                         .columns = columns->items, .column_count = (int)columns->count};
+                         .link_ends = ends, .link_kinds = link_kinds, .link_both = both, .link_count = (int)links->count};
     Buffer out = {0};
     const char *failed = recast_tile(&input, keep_tile, &out);
     NEED(!failed, "Recast makes no %s", failed);
@@ -169,17 +163,13 @@ static Bytes bake(const ZipFiles *pack, const char *arena, const Json *seeds)
     Triangles walls = bake_walls(&areas);
     size_t lift_count;
     const BakeLift *lifts = read_lifts(pack, level, &lift_count);
-    Columns columns = {mem(lift_count, sizeof *columns.items), lift_count};
-    for (size_t i = 0; i < lift_count; i++) {
-        columns.items[i] = bake_lift_column(&lifts[i], &settings);
-    }
-    NavMesh plain = nav_read_tile(bake_tile(&areas, &columns, &(NavLinks){0}, &settings));
+    NavMesh plain = nav_read_tile(bake_tile(&areas, &(NavLinks){0}, &settings));
     NavLinks found = bake_links(&plain, &areas, &settings);
     NavLinks links = bake_safe_links(&found, seeds_kill_boxes(level, &soup, json_get(seeds, "kill")), &settings);
     for (size_t i = 0; i < lift_count; i++) {
         PUSH(&links, bake_lift_link(&plain, &lifts[i], &walls, &settings));
     }
-    Bytes out = navmesh_file(bake_tile(&areas, &columns, &links, &settings), collision, &settings);
+    Bytes out = navmesh_file(bake_tile(&areas, &links, &settings), collision, &settings);
     NavMesh mesh = nav_read(out, collision);
     ladder_ways(&mesh, level);
     SeededLevel seeded = seeds_place(level, &mesh, &soup, seeds);

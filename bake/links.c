@@ -112,6 +112,8 @@ static bool dive_opens(Vec high, Vec low, const Triangles *walls, double body)
            !sight_blocked(walls, (Vec){{high.v[0], middle, high.v[2]}}, (Vec){{low.v[0], middle, low.v[2]}});
 }
 
+static double sideways(Vec a, Vec b) { return length_of((double[]){a.v[0] - b.v[0], a.v[2] - b.v[2]}, 2); }
+
 /* Twice the area of a triangle seen from above, over zero when it turns left. */
 static double turn_of(Vec a, Vec b, Vec c)
 {
@@ -124,18 +126,15 @@ static int by_ground_plan(const void *a, const void *b)
     return x[0] != y[0] ? (x[0] < y[0] ? -1 : 1) : x[2] != y[2] ? (x[2] < y[2] ? -1 : 1) : 0;
 }
 
-RecastColumn bake_lift_column(const BakeLift *lift, const BakeSettings *settings)
+LiftColumn bake_lift_column(const BakeLift *lift, const BakeSettings *settings)
 {
     enum { SIDES = 8 };
     const Vec way = vec_minus(lift->stops[1], lift->stops[0]);
-    const double lower = fmin(0, way.v[1]), around = SLIM * settings->radius / cos(M_PI / SIDES);
+    const double around = SLIM * settings->radius / cos(M_PI / SIDES);
     size_t count = 0, corners = 0;
-    double low = INFINITY, high = -INFINITY;
     Vec *points = mem(6 * SIDES * lift->deck.count, sizeof *points), *hull = mem(12 * SIDES * lift->deck.count + 1, sizeof *hull);
     for (size_t i = 0; i < 3 * lift->deck.count; i++) {
         const Vec at = lift->deck.items[i / 3].corner[i % 3];
-        low = fmin(low, at.v[1] + lower);
-        high = fmax(high, at.v[1] + lower);
         for (int k = 0; k < 2 * SIDES; k++) {
             const double angle = (k % SIDES + 0.5) * 2 * M_PI / SIDES;
             const Vec stop = k < SIDES ? at : vec_add(at, way);
@@ -156,39 +155,65 @@ RecastColumn bake_lift_column(const BakeLift *lift, const BakeSettings *settings
         }
         corners--; /* the other half begins with it */
     }
+    LiftColumn out = {.count = corners};
     NEED(corners >= 3 && corners <= COLUMN_CORNERS, "the deck of a lift has an outline of %zu corners", corners);
-    RecastColumn out = {.count = (int)corners, .low = (float)(low - settings->height), .high = (float)(high + settings->climb)};
-    for (size_t i = 0; i < 3 * corners; i++) {
-        out.outline[i] = (float)hull[i / 3].v[i % 3];
+    memcpy(out.corner, hull, corners * sizeof *hull);
+    return out;
+}
+
+static bool in_column(const LiftColumn *column, Vec at)
+{
+    for (size_t i = 0; i < column->count; i++) {
+        if (turn_of(column->corner[i], column->corner[(i + 1) % column->count], at) <= 0) {
+            return false;
+        }
     }
+    return true;
+}
+
+/* The end of a lift link at one stop: the floor outside of the column that lies nearest to the stop. A polygon that goes on under the deck
+ * has it on the outline of the column. */
+static Vec lift_end(const NavMesh *mesh, const LiftColumn *column, Vec stop, double reach, const Triangles *walls,
+                    const BakeSettings *settings)
+{
+    enum { PLACES = 64 }; /* on each side of the outline */
+    double best = INFINITY;
+    Vec out = {0};
+    for (size_t i = 0; i < mesh->poly_count; i++) {
+        Vec at;
+        double away = nav_nearest(&mesh->polys[i], stop, &at);
+        const bool under = in_column(column, at);
+        if (away > reach || away >= best) {
+            continue;
+        }
+        for (size_t n = 0; n < (under ? PLACES * column->count : 1); n++) {
+            if (under) {
+                const Vec a = column->corner[n / PLACES], b = column->corner[(n / PLACES + 1) % column->count];
+                const Vec place = vec_add(a, vec_scaled(vec_minus(b, a), (double)(n % PLACES) / PLACES));
+                away = nav_nearest(&mesh->polys[i], place, &at) > 0 ? INFINITY : sideways(at, stop);
+            }
+            /* the way is looked at one metre over deck and floor */
+            if (away < best && fabs(at.v[1] - stop.v[1]) <= settings->climb &&
+                !sight_blocked(walls, (Vec){{stop.v[0], stop.v[1] + 1, stop.v[2]}}, (Vec){{at.v[0], at.v[1] + 1, at.v[2]}})) {
+                best = away;
+                out = at;
+            }
+        }
+    }
+    NEED(best < INFINITY, "a lift has no floor beside its deck at the stop %g, %g, %g", stop.v[0], stop.v[1], stop.v[2]);
     return out;
 }
 
 NavLink bake_lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings)
 {
+    const LiftColumn column = bake_lift_column(lift, settings);
     double reach = 0;
-    Vec ends[2];
     for (size_t i = 0; i < 3 * lift->deck.count; i++) {
-        const double *at = lift->deck.items[i / 3].corner[i % 3].v;
-        reach = fmax(reach, length_of((double[]){at[0] - lift->stops[0].v[0], at[2] - lift->stops[0].v[2]}, 2));
+        reach = fmax(reach, sideways(lift->deck.items[i / 3].corner[i % 3], lift->stops[0]));
     }
     reach += 2 * settings->radius;
-    for (int end = 0; end < 2; end++) {
-        Vec stop = lift->stops[end];
-        double best = INFINITY;
-        for (size_t i = 0; i < mesh->poly_count; i++) {
-            Vec at;
-            double away = nav_nearest(&mesh->polys[i], stop, &at);
-            /* the way is looked at one metre over deck and floor */
-            if (away < best && away <= reach && fabs(at.v[1] - stop.v[1]) <= settings->climb &&
-                !sight_blocked(walls, (Vec){{stop.v[0], stop.v[1] + 1, stop.v[2]}}, (Vec){{at.v[0], at.v[1] + 1, at.v[2]}})) {
-                best = away;
-                ends[end] = at;
-            }
-        }
-        NEED(best < INFINITY, "a lift has no floor beside its deck at the stop %g, %g, %g", stop.v[0], stop.v[1], stop.v[2]);
-    }
-    return (NavLink){ends[0], ends[1], NAV_LIFT, !lift->ridden};
+    return (NavLink){lift_end(mesh, &column, lift->stops[0], reach, walls, settings),
+                     lift_end(mesh, &column, lift->stops[1], reach, walls, settings), NAV_LIFT, !lift->ridden};
 }
 
 /* For each polygon the number of its part, joined over shared edges. */
@@ -224,8 +249,6 @@ static Vec middle_of(Vec a, Vec b)
 {
     return (Vec){{(a.v[0] + b.v[0]) / 2, (a.v[1] + b.v[1]) / 2, (a.v[2] + b.v[2]) / 2}};
 }
-
-static double sideways(Vec a, Vec b) { return length_of((double[]){a.v[0] - b.v[0], a.v[2] - b.v[2]}, 2); }
 
 static int by_place(Vec a, Vec b)
 {

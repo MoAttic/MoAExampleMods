@@ -5,7 +5,6 @@
 #include "core/collision.h"
 #include "core/json.h"
 #include "core/navmesh.h"
-#include "recast.h"
 
 /* All lengths are metres, and the slope is in degrees. */
 typedef struct {
@@ -34,12 +33,16 @@ typedef struct {
 /* Shore links between open edges of water and floor, jumps and drops between separate floors, and dives between separate water surfaces,
  * of different height or parted by something that hangs down to the water. The body of a fighter has room on the whole way of a link. */
 [[nodiscard]] NavLinks bake_links(const NavMesh *mesh, const Triangles *areas, const BakeSettings *settings);
-/* The column of a lift that no fighter may stand in: the way of its deck seen from above and four fifths of a radius around it, over the
- * floor that the deck comes down on. A fighter who waited there would stand under the deck. The game lets a deck pass at half a radius. */
-[[nodiscard]] RecastColumn bake_lift_column(const BakeLift *lift, const BakeSettings *settings);
-/* The link of a lift. A stop is the middle of the deck, which is no floor of the navmesh, so each end is the nearest floor beside the deck
- * at the height of that stop. It starts at the place of rest. A ridden lift never comes to who waits at its other stop, so its link goes
- * one way. */
+/* The way of the deck of a lift seen from above and four fifths of a radius around it, a convex outline. A fighter who waits in it stands
+ * under the deck, which then halts over him. One who only crosses it is gone before that. The game lets a deck pass at half a radius. */
+enum { COLUMN_CORNERS = 32 };
+typedef struct {
+    Vec corner[COLUMN_CORNERS]; /* at height 0 */
+    size_t count;
+} LiftColumn;
+[[nodiscard]] LiftColumn bake_lift_column(const BakeLift *lift, const BakeSettings *settings);
+/* The link of a lift. A stop is the middle of the deck, and each end is the nearest floor outside of its column at the height of that stop.
+ * It starts at the place of rest. A ridden lift never comes to who waits at its other stop, so its link goes one way. */
 [[nodiscard]] NavLink bake_lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings);
 
 /* The links without the drops whose way touches a kill box: a bot would jump to its death. */
