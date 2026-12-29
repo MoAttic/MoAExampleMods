@@ -7,6 +7,7 @@
  * A figure holds its own weapon in the meshes of its hands and arms. The pack leaves those batches out, so the weapon of the match
  * stands alone in the hand. */
 #include "core/skin.h"
+#include "core/stance.h"
 #include "games/turok1/turok1.h"
 
 /* The clips of a fighter, in the order of the numbers of a role. The object has no clip for the other names. */
@@ -253,7 +254,7 @@ Batches turok1_nodes(const Role *role, const BytesList *nodes, int *parents, Int
 }
 
 /* The middle of a clip: the mean place and turn of each joint. The axes of a limb of these figures are rolled about it, so no pose
- * without turns stands. A run swings both sides alike about the straight figure, so its middle does. */
+ * without turns stands. A run swings both sides alike, so its middle stands upright, with limbs that are still bent. */
 static Place *middle_of(const Poses *frames, size_t joints)
 {
     Place *out = mem(joints, sizeof *out);
@@ -307,7 +308,9 @@ static Fighter read_fighter(Pack *pack, const Role *role)
             keep_in_place(&clips[i].frames, parents, role->joint_count);
         }
         if (!strcmp(clips[i].name, "run")) {
-            stance = middle_of(&clips[i].frames, role->joint_count);
+            /* the source has z up and its figures face -y */
+            stance = stance_of_limbs(role->joints, parents, role->joint_count, middle_of(&clips[i].frames, role->joint_count),
+                                     (Vec){{0, 0, -1}}, (Vec){{0, -1, 0}});
         }
     }
     static const Masses masses = {.pelvis = 12, .chest = 24, .head = 5, .upper_arm = 2.5, .forearm = 1.5, .hand = 0.6, .thigh = 9,

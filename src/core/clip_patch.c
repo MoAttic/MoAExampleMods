@@ -344,17 +344,21 @@ static Bytes moved_model(Bytes data, const Bones *bones, const Place *old, const
     return glb_file(document, bytes_of(&blob));
 }
 
-static Bones read_bones(const Json *rig)
+/* The joints with the pose that the model is bound in. The rig does not hold that pose: it holds how the figure stands straight. */
+static Bones read_bones(const Json *rig, Bytes model)
 {
-    const Json *joints = json_get(rig, "joints");
+    Bytes held;
+    const Json *joints = json_get(rig, "joints"), *nodes = json_get(glb_parts(model, &held), "nodes");
+    NEED(nodes->count > joints->count, "a model has %zu nodes for the %zu joints of its rig and a mesh", nodes->count, joints->count);
     const char **names = mem(joints->count, sizeof *names);
     int *parents = mem(joints->count, sizeof *parents);
     Place *rest = mem(joints->count, sizeof *rest);
     for (size_t i = 0; i < joints->count; i++) {
         names[i] = json_get_text(joints->items[i], "name");
         parents[i] = (int)json_get_int(joints->items[i], "parent");
-        json_numbers(json_get(joints->items[i], "position"), rest[i].at.v, 3);
-        json_numbers(json_get(joints->items[i], "rotation"), rest[i].turn.v, 4);
+        NEED(!strcmp(json_get_text(nodes->items[i], "name"), names[i]), "node %zu of a model is not the joint %s of its rig", i, names[i]);
+        json_numbers(json_get(nodes->items[i], "translation"), rest[i].at.v, 3);
+        json_numbers(json_get(nodes->items[i], "rotation"), rest[i].turn.v, 4);
     }
     return (Bones){names, parents, joints->count, rest};
 }
@@ -458,7 +462,7 @@ void clip_patch_apply(Pack *pack, const Overlay *overlay)
     const char *model = text("models/%s.glb", strchr(base, '/') + 1);
     const char *rig_path = text("%s/rig.json", base), *list_path = text("%s/clips.json", base);
     Json *rig = pack_json(pack, rig_path), *listing = pack_json(pack, list_path);
-    Bones bones = read_bones(rig);
+    Bones bones = read_bones(rig, pack_bytes(pack, model));
     Bytes body = pack_bytes(pack, overlay->to);
     Clips clips = read_clips(listing, body, bones.count);
     const Json *keep = json_get(hold_spec, "keep");
@@ -477,11 +481,6 @@ void clip_patch_apply(Pack *pack, const Overlay *overlay)
     const Place *pose = idle->frames.items[0], *bind = world_of(bones.parents, pose, bones.count);
     aim_tags(rig, &bones, bind, hold_seat(&hold, &bones, pose));
     Bytes bound = moved_model(pack_bytes(pack, model), &bones, world_of(bones.parents, bones.rest, bones.count), bind, pose);
-    for (size_t i = 0; i < bones.count; i++) {
-        Json *joint = json_get(rig, "joints")->items[i];
-        json_set(joint, "position", json_floats(pose[i].at.v, 3));
-        json_set(joint, "rotation", json_floats(pose[i].turn.v, 4));
-    }
     author(spec, &bones, &clips, overlay->file);
     for (size_t i = 0; i < moved.count; i++) {
         clip_find(&clips, moved.items[i].name)->frames = armed(&hold, keep, &bones, moved.items[i].name, &moved.items[i].frames);

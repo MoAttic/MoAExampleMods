@@ -8,9 +8,10 @@
  *
  * hold sets both arms of every converted clip to carry a weapon, except in the clips that keep names. See core/hold.h.
  *
- * The game takes the rest pose of a figure from frame 0 of idle_breath, and binds its model to it. So the model and the rig joints
- * move into the held pose too, and every tag of the rig takes the axes of the model there. The game turns the head by the facing of
- * its tag, so a tag that kept the axes of the source pose would turn it off the line of fire.
+ * The game takes the rest pose of a figure from frame 0 of idle_breath, and binds its model to it. So the model moves into the held
+ * pose too, and every tag of the rig takes the axes of the model there. The game turns the head by the facing of its tag, so a tag
+ * that kept the axes of the source pose would turn it off the line of fire. The joints of the rig stay: they hold how the figure
+ * stands straight, from which the game counts how far each joint bends.
  *
  * Each adjust adds its keys to a clip the figure has, before the hold.
  *
