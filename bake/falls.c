@@ -117,7 +117,9 @@ static void fall_down(const Arena *arena, Vec at, const double away[static 2], i
         if (ground == NOWHERE || y - ground <= s->climb) {
             return;
         }
-        if (!wall_between(&arena->walls, (Vec){{x, knee, z}}, (Vec){{x - s->radius * away[0], knee, z - s->radius * away[1]}})) {
+        /* The floor below gives a little past its edge, so the first place may lie in the wall. The look starts a step before it. */
+        Vec front = {{x + STEP * away[0], knee, z + STEP * away[1]}};
+        if (!wall_between(&arena->walls, front, (Vec){{x - s->radius * away[0], knee, z - s->radius * away[1]}})) {
             if (ground != deck) {
                 PUSH(out, (Vec){{x, ground, z}});
             }

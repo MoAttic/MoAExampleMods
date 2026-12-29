@@ -25,8 +25,8 @@ static NavPoly made_poly(double x0, double x1, double y)
                      .area = NAV_WALK};
 }
 
-/* Checks the arena with a start on each of its polygons, so each has a way back. */
-static void check(const Triangles *areas, NavPoly *polys, size_t count)
+/* Checks the arena with a start on each of its polygons, so each has a way back. Answers how many falls end in the kill boxes. */
+static size_t covered(const Triangles *areas, NavPoly *polys, size_t count, Json *kill)
 {
     Json *starts = json_list();
     for (size_t i = 0; i < count; i++) {
@@ -34,11 +34,13 @@ static void check(const Triangles *areas, NavPoly *polys, size_t count)
         double middle[] = {(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2};
         json_push(starts, JSON_NEW({"position", json_floats(middle, 3)}));
     }
-    const Json *spawns = JSON_NEW({"starts", starts}, {"items", json_list()}, {"kill", json_list()});
+    const Json *spawns = JSON_NEW({"starts", starts}, {"items", json_list()}, {"kill", kill});
     const Json *waypoints = JSON_NEW({"points", json_list()});
     NavMesh mesh = {.polys = polys, .poly_count = count};
-    CHECK(bake_check_falls(&mesh, areas, nullptr, 0, spawns, waypoints, &SETTINGS) == 0);
+    return bake_check_falls(&mesh, areas, nullptr, 0, spawns, waypoints, &SETTINGS);
 }
+
+static void check(const Triangles *areas, NavPoly *polys, size_t count) { CHECK(covered(areas, polys, count, json_list()) == 0); }
 
 static void a_floor_under_a_cliff_with_no_way_back_is_refused(void)
 {
@@ -68,6 +70,19 @@ static void a_slot_between_a_cliff_and_a_pier_catches_nobody(void)
     }
 }
 
+/* The foot of the cliff lies a centimetre past a step of the check, which still finds the floor there. */
+static void a_place_in_the_face_of_the_cliff_is_no_landing(void)
+{
+    Triangles areas = {0};
+    NavPoly ledge = made_poly(-8, -0.8, 10);
+    add_floor(&areas, -9, 0, 10);
+    add_wall(&areas, 0.21, 0, 10);
+    add_floor(&areas, 0.21, 9, 0);
+    Json *kill = json_list();
+    json_push(kill, JSON_NEW({"low", json_floats((double[]){0.21, -1, 0}, 3)}, {"high", json_floats((double[]){9, 1.5, 8}, 3)}));
+    CHECK(covered(&areas, &ledge, 1, kill) > 0);
+}
+
 static void a_shaft_that_takes_no_body_is_no_fall(void)
 {
     Triangles areas = {0};
@@ -84,6 +99,7 @@ TestList falls_tests(void)
     static const Test tests[] = {
         {"a_floor_under_a_cliff_with_no_way_back_is_refused", a_floor_under_a_cliff_with_no_way_back_is_refused},
         {"a_slot_between_a_cliff_and_a_pier_catches_nobody", a_slot_between_a_cliff_and_a_pier_catches_nobody},
+        {"a_place_in_the_face_of_the_cliff_is_no_landing", a_place_in_the_face_of_the_cliff_is_no_landing},
         {"a_shaft_that_takes_no_body_is_no_fall", a_shaft_that_takes_no_body_is_no_fall},
     };
     return (TestList){tests, COUNT(tests)};
