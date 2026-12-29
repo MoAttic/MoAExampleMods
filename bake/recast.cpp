@@ -73,14 +73,28 @@ bool over_nothing(const rcHeightfield &ground, int x, int z, int side, int floor
     return true;
 }
 
+constexpr unsigned char WATER = 2;
+
+// Whether the bed under the surface of water lies too deep for a step onto the ground beside it. A swimmer hangs under the surface, so there
+// the bank is a wall for him, though ground and surface are level.
+bool deep_under(const rcSpan *column, int surface, int climb)
+{
+    int bed = -1;
+    for (const rcSpan *span = column; span; span = span->next) {
+        const int top = static_cast<int>(span->smax);
+        if (top < surface && span->area != WATER) bed = std::max(bed, top);
+    }
+    return bed < surface - 2 * climb;
+}
+
 // Takes the floor that lies nearer to a wall than the reach of a fighter, in cells. rcErodeWalkableArea knows one distance for walls and
 // ledges, but the game keeps a body further from a wall than he may stand from a ledge. steep holds the columns and whole the areas
 // before the ledges went.
-void clear_of_walls(const rcHeightfield &steep, const std::vector<unsigned char> &whole, rcCompactHeightfield &floor, int reach, int radius, int height,
+// With swimmers it takes the surface of water alone, near the banks of deep water.
+void clear_of_walls(bool swimmers, const rcHeightfield &steep, const std::vector<unsigned char> &whole, rcCompactHeightfield &floor, int reach, int radius, int height,
                     int climb)
 {
     constexpr int STRAIGHT = 2, SLANTED = 3; // the measure of rcErodeWalkableArea
-    constexpr unsigned char WATER = 2;
     struct Place {
         int x, z, span;
     };
@@ -98,13 +112,21 @@ void clear_of_walls(const rcHeightfield &steep, const std::vector<unsigned char>
         out.x = at.x + rcGetDirOffsetX(side);
         out.z = at.z + rcGetDirOffsetY(side);
         out.span = static_cast<int>(floor.cells[out.x + out.z * floor.width].index) + next;
-        return true;
+        return !swimmers || whole[out.span] == WATER;
     };
     for (int z = 0; z < floor.height; ++z) {
         for (int x = 0; x < floor.width; ++x) {
             const rcCompactCell &cell = floor.cells[x + z * floor.width];
             for (int i = static_cast<int>(cell.index), end = i + static_cast<int>(cell.count); i < end; ++i) {
                 for (int side = 0; side < 4; ++side) {
+                    if (swimmers) {
+                        const int next = rcGetCon(floor.spans[i], side);
+                        if (whole[i] != WATER || next == RC_NOT_CONNECTED) continue;
+                        const rcCompactCell &land = floor.cells[x + rcGetDirOffsetX(side) + (z + rcGetDirOffsetY(side)) * floor.width];
+                        const bool bank = whole[static_cast<int>(land.index) + next] != WATER;
+                        if (bank && deep_under(steep.spans[x + z * steep.width], floor.spans[i].y, climb)) spread({x, z, i}, 0);
+                        continue;
+                    }
                     if (rcGetCon(floor.spans[i], side) != RC_NOT_CONNECTED) continue;
                     const int nx = x + rcGetDirOffsetX(side), nz = z + rcGetDirOffsetY(side);
                     const bool inside = nx >= 0 && nz >= 0 && nx < floor.width && nz < floor.height;
@@ -191,7 +213,8 @@ Ground build_ground(const RecastInput &in)
     // The erosion takes every edge of the floor for a ledge, also the one that the walls leave, so it comes first.
     const std::vector<unsigned char> whole(compact->areas, compact->areas + compact->spanCount);
     need(rcErodeWalkableArea(&context, ledge, *compact), "erosion");
-    clear_of_walls(*steep, whole, *compact, reach, radius, height, climb);
+    clear_of_walls(false, *steep, whole, *compact, reach, radius, height, climb);
+    clear_of_walls(true, *steep, whole, *compact, reach, radius, height, climb);
     need(rcBuildDistanceField(&context, *compact), "distance field");
     need(rcBuildRegions(&context, *compact, 0, 100, 400), "regions");
     Held<rcContourSet> contours(rcAllocContourSet());
