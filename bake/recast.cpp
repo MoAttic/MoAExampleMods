@@ -81,6 +81,10 @@ Ground build_ground(const RecastInput &in)
     Held<rcCompactHeightfield> compact(rcAllocCompactHeightfield());
     need(rcBuildCompactHeightfield(&context, height, climb, *solid, *compact), "compact heightfield");
     need(rcErodeWalkableArea(&context, radius, *compact), "erosion");
+    for (int i = 0; i < in.column_count; ++i) {
+        const RecastColumn &column = in.columns[i];
+        rcMarkConvexPolyArea(&context, column.outline, column.count, column.low, column.high, RC_NULL_AREA, *compact);
+    }
     need(rcBuildDistanceField(&context, *compact), "distance field");
     need(rcBuildRegions(&context, *compact, 0, 100, 400), "regions");
     Held<rcContourSet> contours(rcAllocContourSet());

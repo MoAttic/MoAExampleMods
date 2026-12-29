@@ -8,6 +8,8 @@
 #include "core/sight.h"
 
 static const double SPACING = 4; /* metres between two links of one kind that join the same parts */
+static const double PIECE = 2;   /* metres of an open edge that hold one end of a link */
+static const double SLIM = 0.8;  /* of the radius: the floor of the navmesh lies this near to a wall, by the size of its cells */
 enum { MOST_CORNERS = 6 };
 
 typedef struct {
@@ -110,6 +112,58 @@ static bool dive_opens(Vec high, Vec low, const Triangles *walls, double body)
            !sight_blocked(walls, (Vec){{high.v[0], middle, high.v[2]}}, (Vec){{low.v[0], middle, low.v[2]}});
 }
 
+/* Twice the area of a triangle seen from above, over zero when it turns left. */
+static double turn_of(Vec a, Vec b, Vec c)
+{
+    return (b.v[0] - a.v[0]) * (c.v[2] - a.v[2]) - (b.v[2] - a.v[2]) * (c.v[0] - a.v[0]);
+}
+
+static int by_ground_plan(const void *a, const void *b)
+{
+    const double *x = ((const Vec *)a)->v, *y = ((const Vec *)b)->v;
+    return x[0] != y[0] ? (x[0] < y[0] ? -1 : 1) : x[2] != y[2] ? (x[2] < y[2] ? -1 : 1) : 0;
+}
+
+RecastColumn bake_lift_column(const BakeLift *lift, const BakeSettings *settings)
+{
+    enum { SIDES = 8 };
+    const Vec way = vec_minus(lift->stops[1], lift->stops[0]);
+    const double lower = fmin(0, way.v[1]), around = settings->radius / cos(M_PI / SIDES);
+    size_t count = 0, corners = 0;
+    double low = INFINITY, high = -INFINITY;
+    Vec *points = mem(6 * SIDES * lift->deck.count, sizeof *points), *hull = mem(12 * SIDES * lift->deck.count + 1, sizeof *hull);
+    for (size_t i = 0; i < 3 * lift->deck.count; i++) {
+        const Vec at = lift->deck.items[i / 3].corner[i % 3];
+        low = fmin(low, at.v[1] + lower);
+        high = fmax(high, at.v[1] + lower);
+        for (int k = 0; k < 2 * SIDES; k++) {
+            const double angle = (k % SIDES + 0.5) * 2 * M_PI / SIDES;
+            const Vec stop = k < SIDES ? at : vec_add(at, way);
+            points[count++] = (Vec){{stop.v[0] + around * cos(angle), 0, stop.v[2] + around * sin(angle)}};
+        }
+    }
+    NEED(count, "a lift has no deck");
+    qsort(points, count, sizeof *points, by_ground_plan);
+    /* The lower half of the outline from left to right, then the upper half back. */
+    for (int half = 0; half < 2; half++) {
+        const size_t first = corners;
+        for (size_t i = 0; i < count; i++) {
+            const Vec at = points[half ? count - 1 - i : i];
+            while (corners >= first + 2 && turn_of(hull[corners - 2], hull[corners - 1], at) <= 1e-6) {
+                corners--;
+            }
+            hull[corners++] = at;
+        }
+        corners--; /* the other half begins with it */
+    }
+    NEED(corners >= 3 && corners <= COLUMN_CORNERS, "the deck of a lift has an outline of %zu corners", corners);
+    RecastColumn out = {.count = (int)corners, .low = (float)(low - settings->height), .high = (float)(high + settings->climb)};
+    for (size_t i = 0; i < 3 * corners; i++) {
+        out.outline[i] = (float)hull[i / 3].v[i % 3];
+    }
+    return out;
+}
+
 NavLink bake_lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings)
 {
     double reach = 0;
@@ -160,7 +214,7 @@ static int *parts_of(const NavMesh *mesh)
     return out;
 }
 
-/* An open edge of a polygon. */
+/* A piece of an open edge of a polygon. */
 typedef struct {
     Vec ends[2], middle;
     int area, part;
@@ -251,16 +305,47 @@ static int link_kind(const Edge *a, const Edge *b, bool a_is_high, Vec start, Ve
     return rise <= settings->jump ? NAV_JUMP : NAV_DROP;
 }
 
-/* Whether nothing lies between the end of a drop and the height that it starts from. The way over the edge is looked at apart. */
-static bool falls_free(const Triangles *areas, Vec start, Vec end)
+/* Whether nothing stands in a body that goes straight from one place to another. low and high are heights over its feet. */
+static bool body_passes(const Triangles *solid, Vec from, Vec to, double low, double high, double radius)
 {
-    static const double OVER = 0.5; /* metres over both floors */
-    return !sight_blocked(areas, (Vec){{end.v[0], start.v[1] + OVER, end.v[2]}}, (Vec){{end.v[0], end.v[1] + OVER, end.v[2]}});
+    enum { SIDES = 8, LINES = 5 };
+    for (int side = 0; side <= SIDES; side++) {
+        const double angle = side * 2 * M_PI / SIDES, out = side < SIDES ? radius : 0;
+        for (int line = 0; line < (high > low ? LINES : 1); line++) {
+            const Vec by = {{out * cos(angle), low + (high - low) * line / (LINES - 1), out * sin(angle)}};
+            if (sight_blocked(solid, vec_add(from, by), vec_add(to, by))) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/* Whether a fighter gets along a link: level from its higher end until he is over the lower one, and there down or up. The way over the
+ * edge and the shaft beside it both take his body, so no rail, no post, no ceiling and no floor stands in it. */
+static bool body_fits(const Triangles *solid, Vec high, Vec low, const BakeSettings *settings)
+{
+    const double knee = settings->climb + 0.05, radius = SLIM * settings->radius;
+    const Vec over = {{low.v[0], high.v[1], low.v[2]}};
+    return body_passes(solid, high, over, knee, settings->height, radius) &&
+           body_passes(solid, vec_add(low, (Vec){{0, knee, 0}}), vec_add(over, (Vec){{0, settings->height, 0}}), 0, 0, radius);
+}
+
+/* What stops a body: all but the surface of water. */
+static Triangles solid_of(const Triangles *areas)
+{
+    Triangles out = {0};
+    for (size_t i = 0; i < areas->count; i++) {
+        if (areas->items[i].surface != NAV_SWIM) {
+            PUSH(&out, areas->items[i]);
+        }
+    }
+    return out;
 }
 
 NavLinks bake_links(const NavMesh *mesh, const Triangles *areas, const BakeSettings *settings)
 {
-    const Triangles made = bake_walls(areas), *walls = &made;
+    const Triangles made = bake_walls(areas), *walls = &made, solid = solid_of(areas);
     const int *parts = parts_of(mesh);
     double reach = 2 * settings->radius + 1;
     struct {
@@ -275,8 +360,11 @@ NavLinks bake_links(const NavMesh *mesh, const Triangles *areas, const BakeSetti
         const NavPoly *poly = &mesh->polys[i];
         for (size_t k = 0; k < poly->count; k++) {
             Vec a = poly->verts[k], b = poly->verts[(k + 1) % poly->count];
-            if (poly->neighbours[k] < 0) {
-                PUSH(&edges, (Edge){{a, b}, middle_of(a, b), poly->area, parts[i]});
+            const Vec along = vec_minus(b, a);
+            const int pieces = poly->neighbours[k] < 0 ? (int)fmax(1, ceil(sideways(a, b) / PIECE)) : 0;
+            for (int n = 0; n < pieces; n++) {
+                const Vec from = vec_add(a, vec_scaled(along, (double)n / pieces)), to = vec_add(a, vec_scaled(along, (n + 1.0) / pieces));
+                PUSH(&edges, (Edge){{from, to}, middle_of(from, to), poly->area, parts[i]});
             }
         }
     }
@@ -284,7 +372,7 @@ NavLinks bake_links(const NavMesh *mesh, const Triangles *areas, const BakeSetti
         for (size_t k = i + 1; k < edges.count; k++) {
             const Edge *a = &edges.items[i], *b = &edges.items[k];
             Vec ends[2] = {a->middle, b->middle};
-            /* A link joins the middles of two edges, and a dive their nearest places. */
+            /* A link joins the middles of two pieces, and a dive their nearest places. */
             int rank = a->area == NAV_SWIM && b->area == NAV_SWIM && a->part != b->part ? closest(a, b, ends) : 0;
             double away = sideways(ends[0], ends[1]);
             if (away > reach) {
@@ -311,10 +399,7 @@ NavLinks bake_links(const NavMesh *mesh, const Triangles *areas, const BakeSetti
             near = near || (other->kind == link->kind && other->from == link->from && other->to == link->to &&
                             vec_apart(other->start, link->start) < SPACING);
         }
-        double top = link->start.v[1] + 0.5;
-        Vec over_start = {{link->start.v[0], top, link->start.v[2]}}, over_end = {{link->end.v[0], top, link->end.v[2]}};
-        if (near || (link->kind != NAV_DIVE && sight_blocked(walls, over_start, over_end)) || /* a dive is checked already */
-            (link->kind == NAV_DROP && !falls_free(areas, link->start, link->end))) {
+        if (near || (link->kind != NAV_DIVE && !body_fits(&solid, link->start, link->end, settings))) { /* a dive is checked already */
             continue;
         }
         PUSH(&kept, *link);

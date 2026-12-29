@@ -1,5 +1,7 @@
 /* Where a fighter falls and never comes back, on ground made in code. A ledge at height 10 ends at x 0 and its cliff goes down from there.
  * Places are metres. */
+#include <math.h>
+
 #include "bake.h"
 #include "test.h"
 
@@ -124,8 +126,84 @@ static size_t drops_to(double x0, double x1)
 
 static void no_bot_drops_through_a_floor(void)
 {
-    CHECK(drops_to(0.8, 8) == 1);
+    CHECK(drops_to(0.8, 8) == 2); /* one at each end of the 6 metres of the ledge */
     CHECK(drops_to(-8, -0.8) == 0);
+}
+
+/* The links between a ledge at height 10 that ends at x 0 and a floor at another height beyond it, with one more wall or floor. */
+static NavLinks links_past(double floor, const Triangles *more)
+{
+    Triangles areas = {0};
+    add_floor(&areas, -9, 0, 10);
+    add_floor(&areas, 0, 9, floor);
+    for (size_t i = 0; i < more->count; i++) {
+        PUSH(&areas, more->items[i]);
+    }
+    NavPoly polys[] = {made_poly(-8, -0.8, 10), made_poly(0.8, 8, floor)};
+    BakeSettings settings = SETTINGS;
+    settings.drop = 40;
+    return bake_links(&(NavMesh){.polys = polys, .poly_count = COUNT(polys)}, &areas, &settings);
+}
+
+static void a_link_needs_room_for_the_whole_body(void)
+{
+    for (int kind = 0; kind < 2; kind++) {
+        double floor = kind ? 0 : 8.5;
+        Triangles none = {0}, step = {0}, rail = {0}, ceiling = {0}, balcony = {0};
+        add_wall(&step, 0, 10, 10.4);
+        add_wall(&rail, 0, 10, 11);
+        add_floor(&ceiling, -9, 9, 13);
+        add_floor(&balcony, 1.2, 9, (floor + 10) / 2 + 1);
+        CHECK(links_past(floor, &none).count == 2);
+        CHECK(links_past(floor, &step).count == 2);
+        CHECK(links_past(floor, &rail).count == 0);
+        CHECK(links_past(floor, &ceiling).count == 0);
+        CHECK(links_past(floor, &balcony).count == 0);
+    }
+}
+
+/* A post stands before the middle of the ledge, and the rest of the ledge is free. */
+static void a_long_ledge_has_links_beside_a_post(void)
+{
+    Triangles post = {0};
+    const Vec c[] = {{{0.8, 0, 3.5}}, {{0.8, 0, 4.5}}, {{0.8, 14, 4.5}}, {{0.8, 14, 3.5}}};
+    PUSH(&post, (Triangle){{c[0], c[1], c[2]}, 0});
+    PUSH(&post, (Triangle){{c[0], c[2], c[3]}, 0});
+    NavLinks links = links_past(0, &post);
+    CHECK(links.count == 2);
+    for (size_t i = 0; i < links.count; i++) {
+        CHECK(fabs(links.items[i].start.v[2] - 4) > 1);
+    }
+}
+
+/* Whether a column shuts the floor at a place: inside its outline, whichever way that turns, and between its heights. */
+static bool shuts(const RecastColumn *column, double x, double y, double z)
+{
+    int left = 0;
+    for (int i = 0; i < column->count; i++) {
+        const float *a = column->outline + 3 * i, *b = column->outline + 3 * ((i + 1) % column->count);
+        left += (b[0] - a[0]) * (z - a[2]) - (b[2] - a[2]) * (x - a[0]) > 0;
+    }
+    return (left == 0 || left == column->count) && y >= column->low && y <= column->high;
+}
+
+static void nobody_waits_under_a_lift(void)
+{
+    Triangles deck = {0};
+    add_floor(&deck, 0, 4, 0.2); /* z from 0 to 8 */
+    BakeLift lift = {.stops = {{{2, 0.2, 4}}, {{2, 9, 4}}}, .deck = deck};
+    RecastColumn column = bake_lift_column(&lift, &SETTINGS);
+    CHECK(shuts(&column, 2, 0, 4) && shuts(&column, 4.8, 0, 4) && shuts(&column, 2, 0, -0.8));
+    CHECK(!shuts(&column, 5, 0, 4) && !shuts(&column, 2, 9, 4) && !shuts(&column, 2, -4, 4));
+    /* The same lift that rests above. */
+    BakeLift turned = {.stops = {{{2, 9, 4}}, {{2, 0.2, 4}}}};
+    add_floor(&turned.deck, 0, 4, 9);
+    column = bake_lift_column(&turned, &SETTINGS);
+    CHECK(shuts(&column, 2, 0, 4) && !shuts(&column, 2, 9, 4));
+    /* One that slides shuts the floor under its whole way. */
+    BakeLift slider = {.stops = {{{2, 0.2, 4}}, {{12, 0.2, 4}}}, .deck = deck};
+    column = bake_lift_column(&slider, &SETTINGS);
+    CHECK(shuts(&column, 2, 0, 4) && shuts(&column, 7, 0, 4) && shuts(&column, 14.7, 0, 4) && !shuts(&column, 15, 0, 4));
 }
 
 TestList falls_tests(void)
@@ -136,6 +214,9 @@ TestList falls_tests(void)
         {"a_place_in_the_face_of_the_cliff_is_no_landing", a_place_in_the_face_of_the_cliff_is_no_landing},
         {"no_bot_drops_into_a_kill_box", no_bot_drops_into_a_kill_box},
         {"no_bot_drops_through_a_floor", no_bot_drops_through_a_floor},
+        {"a_link_needs_room_for_the_whole_body", a_link_needs_room_for_the_whole_body},
+        {"a_long_ledge_has_links_beside_a_post", a_long_ledge_has_links_beside_a_post},
+        {"nobody_waits_under_a_lift", nobody_waits_under_a_lift},
         {"a_shaft_that_takes_no_body_is_no_fall", a_shaft_that_takes_no_body_is_no_fall},
     };
     return (TestList){tests, COUNT(tests)};

@@ -5,6 +5,7 @@
 #include "core/collision.h"
 #include "core/json.h"
 #include "core/navmesh.h"
+#include "recast.h"
 
 /* All lengths are metres, and the slope is in degrees. */
 typedef struct {
@@ -29,8 +30,11 @@ typedef struct {
 /* The triangles of one area, or with 0 the walls. */
 [[nodiscard]] Triangles bake_walls(const Triangles *areas);
 /* Shore links between open edges of water and floor, jumps and drops between separate floors, and dives between separate water surfaces,
- * of different height or parted by something that hangs down to the water. A drop crosses no floor and no wall on its way down. */
+ * of different height or parted by something that hangs down to the water. The body of a fighter has room on the whole way of a link. */
 [[nodiscard]] NavLinks bake_links(const NavMesh *mesh, const Triangles *areas, const BakeSettings *settings);
+/* The column of a lift that no fighter may stand in: the way of its deck seen from above and one radius around it, over the floor that
+ * the deck comes down on. A fighter who waited there would stand under the deck. */
+[[nodiscard]] RecastColumn bake_lift_column(const BakeLift *lift, const BakeSettings *settings);
 /* The link of a lift. A stop is the middle of the deck, which is no floor of the navmesh, so each end is the nearest floor beside the deck
  * at the height of that stop. */
 [[nodiscard]] NavLink bake_lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings);
