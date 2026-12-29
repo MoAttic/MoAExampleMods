@@ -4,7 +4,7 @@
  "files": [
   {
    "file": "audio/cj.json",
-   "sha256": "3f6957cfd9cf7368195eced705a386e3a1844879b9b536f08010e20a55ffff03",
+   "sha256": "3a1f9c24811e199abd0d0df8476a240bde57b6db5c2d9f4f97d4d7901c8ce5a5",
    "kind": "cues",
    "to": "data/gtasa/cues.json",
    "base": {

@@ -1,7 +1,8 @@
 /* The overlay kind cues: a catalog that a person wrote names a sound number of the source for each cue of a character or a level.
  * Its rows go into the cue table of the pack. The table also names the owner with its missing cues, so the game can tell a cue
- * without a sound from a forgotten one. A character may also have a quip, a line that a bot says now and then before it attacks. The
- * catalog then says how often, and that goes into the table as it is. */
+ * without a sound from a forgotten one. A character may also have lines that it says now and then: quip, of a bot before it attacks, and
+ * enemy_spot, of any fighter as an enemy comes into view. The member quip of the catalog then says how often, and that goes into the table
+ * as it is. */
 #ifndef CORE_CUES_H
 #define CORE_CUES_H
 

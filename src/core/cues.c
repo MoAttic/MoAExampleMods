@@ -4,7 +4,8 @@
 
 static const char *const FALLOFFS[] = {"steep", "square", "plain", "none", "silent"};
 static const char *const CHARACTER[] = {"footstep", "jump", "land", "swim", "splash", "pain", "death", "gib", "select", "attack"};
-static const char QUIP[] = "quip"; /* the one cue that a character may leave out unnamed */
+static const char QUIP[] = "quip"; /* the member that says how often a character speaks */
+static const char *const SPOKEN[] = {"quip", "enemy_spot"}; /* the cues that a character may leave out unnamed */
 static const char *const LEVEL[] = {"ambient", "water", "door", "lift", "portal", "pickup", "hazard"};
 static const char *const WEAPON[] = {"raise", "lower", "fire", "alt_fire", "reload", "empty", "charge", "spin_up", "flight", "impact",
                                      "explode", "pickup"};
@@ -35,9 +36,12 @@ static void check_catalog(const Json *catalog, const Pack *pack)
         NEED(used ? !left : left == 1, "the catalog of %s does not name the cue %s once", id, all[i]);
         known += used + left;
     }
-    size_t quips = times(cues, "cue", QUIP);
-    NEED(!json_find(catalog, QUIP) == !quips && (!quips || !level), "the catalog of %s needs a quip with its lines or neither", id);
-    known += quips;
+    size_t lines = 0;
+    for (size_t i = 0; i < COUNT(SPOKEN); i++) {
+        lines += times(cues, "cue", SPOKEN[i]);
+    }
+    NEED(!json_find(catalog, QUIP) == !lines && (!lines || !level), "the catalog of %s needs a quip with its lines or neither", id);
+    known += lines;
     NEED(known == cues->count + missing->count, "the catalog of %s names a cue that no %s has", id, kind);
 }
 

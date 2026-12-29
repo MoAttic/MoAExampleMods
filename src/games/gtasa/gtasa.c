@@ -137,6 +137,6 @@ static const char *const SOURCES[] = {"3327c6ac90120448e3514f00f54234dfa0232a557
 /* Its fighters idle armed. The pack has no pickup. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 45};
 
-const Converter gtasa_converter = {.id = "gtasa", .version = "11", .ending = "rompack", .sources = SOURCES,
+const Converter gtasa_converter = {.id = "gtasa", .version = "12", .ending = "rompack", .sources = SOURCES,
                                    .source_count = COUNT(SOURCES), .read = read_source, .convert = convert, .handlers = HANDLERS,
                                    .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

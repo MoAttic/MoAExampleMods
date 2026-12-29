@@ -88,7 +88,21 @@
   {"cue": "quip", "source": {"bank": "sfx", "key": 698318}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
   {"cue": "quip", "source": {"bank": "sfx", "key": 698319}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
   {"cue": "quip", "source": {"bank": "sfx", "key": 698320}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "quip", "source": {"bank": "sfx", "key": 698321}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"}
+  {"cue": "quip", "source": {"bank": "sfx", "key": 698321}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698308}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698309}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698310}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698311}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698312}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698313}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698314}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698315}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698316}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698317}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698318}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698319}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698320}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 698321}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"}
  ],
  "missing": ["jump", "gib"]
 }

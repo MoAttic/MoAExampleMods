@@ -261,6 +261,46 @@ static void a_character_may_have_a_quip_with_its_chance(void)
     REFUSED("needs a quip with its lines", cues_apply(&pack, &wrong, one_sound));
 }
 
+static void a_character_may_speak_at_the_sight_of_an_enemy(void)
+{
+    static const char sight[] = "{\"cue\": \"enemy_spot\", \"source\": {\"bank\": \"sfx\", \"key\": 7}, \"gain\": 1, \"falloff\": \"plain\", \"pick\": \"random\"}";
+    static const char often[] = "\"quip\": {\"chance\": 0.5, \"cooldown\": 20}, ";
+    Source source = made_source();
+    Pack pack = pack_new("demo", &source, "demo", "1");
+    Overlay spots = speech_overlay(&source, often, text("%s, %s", sight, sight));
+    cues_apply(&pack, &spots, one_sound);
+    const Json *table = pack_json(&pack, spots.to), *rows = json_get(table, "cues");
+    schema_check(table, schema_load("motech.cues/1"), "the table");
+    CHECK(rows->count == 2 && !strcmp(json_get_text(rows->items[1], "cue"), "enemy_spot"));
+    CHECK(json_get_int(json_get(json_get(table, "owners")->items[0], "quip"), "cooldown") == 20);
+    pack = pack_new("demo", &source, "demo", "1");
+    Overlay wrong = speech_overlay(&source, "", sight);
+    REFUSED("needs a quip with its lines", cues_apply(&pack, &wrong, one_sound));
+    wrong = cue_overlay(&source, sight, "\"ambient\", \"water\", \"door\", \"lift\", \"portal\", \"pickup\", \"hazard\"");
+    REFUSED("needs a quip with its lines", cues_apply(&pack, &wrong, one_sound));
+}
+
+/* The catalog of Carl Johnson that goes into the program gives him lines at the sight of an enemy, each once and picked at random. */
+static void carl_johnson_speaks_at_the_sight_of_an_enemy(void)
+{
+    const Json *catalog = asset_json("overlays/gtasa/audio/cj.json"), *cues = json_get(catalog, "cues");
+    schema_check(catalog, schema_load("modinstaller.cues/1"), "cj.json");
+    size_t lines = 0;
+    for (size_t i = 0; i < cues->count; i++) {
+        const Json *cue = cues->items[i];
+        if (strcmp(json_get_text(cue, "cue"), "enemy_spot")) {
+            continue;
+        }
+        lines++;
+        CHECK(!strcmp(json_get_text(cue, "pick"), "random") && !strcmp(json_get_text(cue, "tag"), "tag_head"));
+        for (size_t k = 0; k < i; k++) {
+            CHECK(strcmp(json_get_text(cues->items[k], "cue"), "enemy_spot") ||
+                  json_get_int(json_get(cues->items[k], "source"), "key") != json_get_int(json_get(cue, "source"), "key"));
+        }
+    }
+    CHECK(lines > 1 && json_find(catalog, "quip"));
+}
+
 /* Every fighter of every pack can be heard to die, and to be hurt. The Magmite alone has no pain, for the cartridge has none. */
 static void every_fighter_has_a_pain_and_a_death(void)
 {
@@ -399,6 +439,8 @@ TestList pack_tests(void)
         {"a_listing_names_each_entry_once_and_only_what_the_pack_holds", a_listing_names_each_entry_once_and_only_what_the_pack_holds},
         {"a_catalog_names_every_cue_of_its_owner", a_catalog_names_every_cue_of_its_owner},
         {"a_character_may_have_a_quip_with_its_chance", a_character_may_have_a_quip_with_its_chance},
+        {"a_character_may_speak_at_the_sight_of_an_enemy", a_character_may_speak_at_the_sight_of_an_enemy},
+        {"carl_johnson_speaks_at_the_sight_of_an_enemy", carl_johnson_speaks_at_the_sight_of_an_enemy},
         {"every_fighter_has_a_pain_and_a_death", every_fighter_has_a_pain_and_a_death},
         {"the_program_holds_every_overlay_that_its_packs_list", the_program_holds_every_overlay_that_its_packs_list},
         {"a_build_lays_the_overlays_of_the_arenas_only_with_maps", a_build_lays_the_overlays_of_the_arenas_only_with_maps},

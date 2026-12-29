@@ -218,8 +218,9 @@ Each catalog in `overlays/<pack>/audio/` names the ten cues of a character: `foo
 
 - The humans of Turok 1 speak by the event of a clip: event 53 plays 275 to 277 at a hit, and event 56 plays 267 to 269 at a death.
 - The run of Turok names the step 188, whose sample is silent. He takes 181, the step of every other human there.
-- **`quip`** is optional. A bot says it now and then as it gets its target in sight. `chance` and `cooldown` say how often.
-- Carl Johnson alone has one: the 14 lines that the disc plays as he aims a gun at a person, context 175 of the speech table.
+- **`quip`** and **`enemy_spot`** are optional. A bot says a quip now and then as it gets its target in sight. Any fighter says a line of
+  `enemy_spot` as an enemy comes into view. The member `quip` says how often for both, with `chance` and `cooldown`.
+- Carl Johnson alone has them: the 14 lines that the disc plays as he aims a gun at a person, context 175 of the speech table.
 
 ## Rules for a converter
 
