@@ -222,21 +222,21 @@
    "sha256": "f997f65440da230b0b69559b73854fdb03dfa54e30fc77f38cc7539849367264",
    "kind": "seeded",
    "to": "levels/turok2/experimentata/lights.json",
-   "base": {"path": "levels/turok2/experimentata/level.glb", "sha256": "bc4caf63d126226743f004fbd17eeb79f6de7c4bf67461894d1dfaa63b26196b"}
+   "base": {"path": "levels/turok2/experimentata/level.glb", "sha256": "11e65a4308a13466d205b4f0b963dd068b4db1e5343fd21452d12499197b81b3"}
   },
   {
    "file": "camera/experimentata.json",
    "sha256": "d66a23151699fbbf83199ae4307b8777da398a46fd258973e77f01a1d97364a2",
    "kind": "seeded",
    "to": "levels/turok2/experimentata/camera-tour.json",
-   "base": {"path": "levels/turok2/experimentata/level.glb", "sha256": "bc4caf63d126226743f004fbd17eeb79f6de7c4bf67461894d1dfaa63b26196b"}
+   "base": {"path": "levels/turok2/experimentata/level.glb", "sha256": "11e65a4308a13466d205b4f0b963dd068b4db1e5343fd21452d12499197b81b3"}
   },
   {
    "file": "light/experimentata.json",
    "sha256": "e9a6d324e48f1ab052aec90a91e695f99f519e2397bf02d10cfe6df73cce2622",
    "kind": "seeded",
    "to": "levels/turok2/experimentata/light-profile.json",
-   "base": {"path": "levels/turok2/experimentata/level.glb", "sha256": "bc4caf63d126226743f004fbd17eeb79f6de7c4bf67461894d1dfaa63b26196b"}
+   "base": {"path": "levels/turok2/experimentata/level.glb", "sha256": "11e65a4308a13466d205b4f0b963dd068b4db1e5343fd21452d12499197b81b3"}
   },
   {
    "file": "audio/moonlit-mayhem.json",
@@ -264,21 +264,21 @@
    "sha256": "dee133934b9e2f184e0364a42795c2be108a996bec98bedcb88e5856bf5d2e0f",
    "kind": "seeded",
    "to": "levels/turok2/moonlit-mayhem/lights.json",
-   "base": {"path": "levels/turok2/moonlit-mayhem/level.glb", "sha256": "4d0cd2bee31bdd74064532a77386c481587a1c054d14f2b9ae9f4d914120d5ef"}
+   "base": {"path": "levels/turok2/moonlit-mayhem/level.glb", "sha256": "7a1f4c2f1314f5d11576901fcf1ce5db58e70e48c711b7690dca8bcd1ca8d97b"}
   },
   {
    "file": "camera/moonlit-mayhem.json",
    "sha256": "3e65eefe8616b358bf6f4843dd4b75c7e56572c4640f33d8384f1ddae7990881",
    "kind": "seeded",
    "to": "levels/turok2/moonlit-mayhem/camera-tour.json",
-   "base": {"path": "levels/turok2/moonlit-mayhem/level.glb", "sha256": "4d0cd2bee31bdd74064532a77386c481587a1c054d14f2b9ae9f4d914120d5ef"}
+   "base": {"path": "levels/turok2/moonlit-mayhem/level.glb", "sha256": "7a1f4c2f1314f5d11576901fcf1ce5db58e70e48c711b7690dca8bcd1ca8d97b"}
   },
   {
    "file": "light/moonlit-mayhem.json",
    "sha256": "8dbce29c955d1e0d99c1c040c31053f97689ef3916ad77eb45b692cdd1f30222",
    "kind": "seeded",
    "to": "levels/turok2/moonlit-mayhem/light-profile.json",
-   "base": {"path": "levels/turok2/moonlit-mayhem/level.glb", "sha256": "4d0cd2bee31bdd74064532a77386c481587a1c054d14f2b9ae9f4d914120d5ef"}
+   "base": {"path": "levels/turok2/moonlit-mayhem/level.glb", "sha256": "7a1f4c2f1314f5d11576901fcf1ce5db58e70e48c711b7690dca8bcd1ca8d97b"}
   },
   {
    "file": "audio/close-quartered.json",
@@ -306,21 +306,21 @@
    "sha256": "f3079f3db6edd6fed80c557d4f1ce20bc9767eb8bd8c92370f555c3f23b4a0a5",
    "kind": "seeded",
    "to": "levels/turok2/close-quartered/lights.json",
-   "base": {"path": "levels/turok2/close-quartered/level.glb", "sha256": "65f50e13fdac06075158a7e606efc2fe3e53a4a6bec284df7b24efb93fcaa8b7"}
+   "base": {"path": "levels/turok2/close-quartered/level.glb", "sha256": "b81c72c38e516a90ee43373908c115ef1244864d1ae05b53880956c2578c2322"}
   },
   {
    "file": "camera/close-quartered.json",
    "sha256": "bd126ade91fc1d075a5cdb43b8ea184ae7d45bf8818f6ec769f4559828572954",
    "kind": "seeded",
    "to": "levels/turok2/close-quartered/camera-tour.json",
-   "base": {"path": "levels/turok2/close-quartered/level.glb", "sha256": "65f50e13fdac06075158a7e606efc2fe3e53a4a6bec284df7b24efb93fcaa8b7"}
+   "base": {"path": "levels/turok2/close-quartered/level.glb", "sha256": "b81c72c38e516a90ee43373908c115ef1244864d1ae05b53880956c2578c2322"}
   },
   {
    "file": "light/close-quartered.json",
    "sha256": "1f780c96c7dcc32bbd848c1d64643c15612ad1190f01d830a0e0ce7e9df6fcba",
    "kind": "seeded",
    "to": "levels/turok2/close-quartered/light-profile.json",
-   "base": {"path": "levels/turok2/close-quartered/level.glb", "sha256": "65f50e13fdac06075158a7e606efc2fe3e53a4a6bec284df7b24efb93fcaa8b7"}
+   "base": {"path": "levels/turok2/close-quartered/level.glb", "sha256": "b81c72c38e516a90ee43373908c115ef1244864d1ae05b53880956c2578c2322"}
   },
   {
    "file": "audio/vulcans-forge.json",
@@ -348,21 +348,21 @@
    "sha256": "74da4c10c3c77914cddf6e970f5bab4cd8f368fec8f5218211d6457537929cf3",
    "kind": "seeded",
    "to": "levels/turok2/vulcans-forge/lights.json",
-   "base": {"path": "levels/turok2/vulcans-forge/level.glb", "sha256": "c86c79173c9c22e66e9c1b0309a218aad38392c0ff2105820bbc11d572da33ae"}
+   "base": {"path": "levels/turok2/vulcans-forge/level.glb", "sha256": "5c4033ac04c939125b44a02af0d2a98bc5091c206c9fbfe74765b5e4af4df9f0"}
   },
   {
    "file": "camera/vulcans-forge.json",
    "sha256": "73d0b2d9bf06d081fd3da2dfacc7d1e56ea295fa068d2a6bd5c270790cd1677b",
    "kind": "seeded",
    "to": "levels/turok2/vulcans-forge/camera-tour.json",
-   "base": {"path": "levels/turok2/vulcans-forge/level.glb", "sha256": "c86c79173c9c22e66e9c1b0309a218aad38392c0ff2105820bbc11d572da33ae"}
+   "base": {"path": "levels/turok2/vulcans-forge/level.glb", "sha256": "5c4033ac04c939125b44a02af0d2a98bc5091c206c9fbfe74765b5e4af4df9f0"}
   },
   {
    "file": "light/vulcans-forge.json",
    "sha256": "9f733d444c8d437659c10aeb516f1f85f46957dec2eb5454d7f32690806f2574",
    "kind": "seeded",
    "to": "levels/turok2/vulcans-forge/light-profile.json",
-   "base": {"path": "levels/turok2/vulcans-forge/level.glb", "sha256": "c86c79173c9c22e66e9c1b0309a218aad38392c0ff2105820bbc11d572da33ae"}
+   "base": {"path": "levels/turok2/vulcans-forge/level.glb", "sha256": "5c4033ac04c939125b44a02af0d2a98bc5091c206c9fbfe74765b5e4af4df9f0"}
   },
   {
    "file": "audio/teleportastic.json",
@@ -390,21 +390,21 @@
    "sha256": "3548bb64d8477f63b2a3078310d36b5a17ac0c195de289c037e86a943fe1c1f8",
    "kind": "seeded",
    "to": "levels/turok2/teleportastic/lights.json",
-   "base": {"path": "levels/turok2/teleportastic/level.glb", "sha256": "3c310ad69d05877d003f474c138e52c3bf6f785a52a675a49fcaa557c8e964e2"}
+   "base": {"path": "levels/turok2/teleportastic/level.glb", "sha256": "0ff828cdf81924e412e8b1822d057679e0d83526d2c6590a820e2d045a018f02"}
   },
   {
    "file": "camera/teleportastic.json",
    "sha256": "7b6db85bda08757f91e1e944e4a2cf9b5c1ac022b298eb8d2304f379b18e6cde",
    "kind": "seeded",
    "to": "levels/turok2/teleportastic/camera-tour.json",
-   "base": {"path": "levels/turok2/teleportastic/level.glb", "sha256": "3c310ad69d05877d003f474c138e52c3bf6f785a52a675a49fcaa557c8e964e2"}
+   "base": {"path": "levels/turok2/teleportastic/level.glb", "sha256": "0ff828cdf81924e412e8b1822d057679e0d83526d2c6590a820e2d045a018f02"}
   },
   {
    "file": "light/teleportastic.json",
    "sha256": "0a86d2c9c0602a3cc1a6c2dbca430d874e518bf422a1be770d4b5a50a1562ba3",
    "kind": "seeded",
    "to": "levels/turok2/teleportastic/light-profile.json",
-   "base": {"path": "levels/turok2/teleportastic/level.glb", "sha256": "3c310ad69d05877d003f474c138e52c3bf6f785a52a675a49fcaa557c8e964e2"}
+   "base": {"path": "levels/turok2/teleportastic/level.glb", "sha256": "0ff828cdf81924e412e8b1822d057679e0d83526d2c6590a820e2d045a018f02"}
   },
   {
    "file": "audio/mirrororrim.json",
@@ -432,21 +432,21 @@
    "sha256": "bd27a3e1d73558caf30b922d983ae8a2b6e8cc17c7b6e15064087a91d0139a23",
    "kind": "seeded",
    "to": "levels/turok2/mirrororrim/lights.json",
-   "base": {"path": "levels/turok2/mirrororrim/level.glb", "sha256": "f298a0715f87f1aa922479d2da355848229476bb904d175893dce6113958609b"}
+   "base": {"path": "levels/turok2/mirrororrim/level.glb", "sha256": "0470c62db748c7a0d47f2bdefcdb9ad89c83d9403d716dc6cc987dd9f9fd19cf"}
   },
   {
    "file": "camera/mirrororrim.json",
    "sha256": "f4d604d79de363a957bb16fcfcddb2fc3d2a3eb62f793dacbdb620a44b7c42c8",
    "kind": "seeded",
    "to": "levels/turok2/mirrororrim/camera-tour.json",
-   "base": {"path": "levels/turok2/mirrororrim/level.glb", "sha256": "f298a0715f87f1aa922479d2da355848229476bb904d175893dce6113958609b"}
+   "base": {"path": "levels/turok2/mirrororrim/level.glb", "sha256": "0470c62db748c7a0d47f2bdefcdb9ad89c83d9403d716dc6cc987dd9f9fd19cf"}
   },
   {
    "file": "light/mirrororrim.json",
    "sha256": "3568f202d557abefc3793f4c12c17ba079cc2d096aad529ecc6c48f5eea3617b",
    "kind": "seeded",
    "to": "levels/turok2/mirrororrim/light-profile.json",
-   "base": {"path": "levels/turok2/mirrororrim/level.glb", "sha256": "f298a0715f87f1aa922479d2da355848229476bb904d175893dce6113958609b"}
+   "base": {"path": "levels/turok2/mirrororrim/level.glb", "sha256": "0470c62db748c7a0d47f2bdefcdb9ad89c83d9403d716dc6cc987dd9f9fd19cf"}
   },
   {
    "file": "audio/fish-in-a-barrel.json",
@@ -474,21 +474,21 @@
    "sha256": "77cc68d63e482e3aebd3d455147ba72ea85cf6081cde774f22e3be917a04d98f",
    "kind": "seeded",
    "to": "levels/turok2/fish-in-a-barrel/lights.json",
-   "base": {"path": "levels/turok2/fish-in-a-barrel/level.glb", "sha256": "98abe45201ab246b25b634bf80fdbd1bd2634b0f878a74679310f2045c10c168"}
+   "base": {"path": "levels/turok2/fish-in-a-barrel/level.glb", "sha256": "c3050de8d27fd6fe726167d095ec3a82827881851cf883660f64f96c99f7ed17"}
   },
   {
    "file": "camera/fish-in-a-barrel.json",
    "sha256": "5adedea80a8ba6c2a23ce20a49361f1cd5da232b9c2db286dcc9ed95e8cc8ad6",
    "kind": "seeded",
    "to": "levels/turok2/fish-in-a-barrel/camera-tour.json",
-   "base": {"path": "levels/turok2/fish-in-a-barrel/level.glb", "sha256": "98abe45201ab246b25b634bf80fdbd1bd2634b0f878a74679310f2045c10c168"}
+   "base": {"path": "levels/turok2/fish-in-a-barrel/level.glb", "sha256": "c3050de8d27fd6fe726167d095ec3a82827881851cf883660f64f96c99f7ed17"}
   },
   {
    "file": "light/fish-in-a-barrel.json",
    "sha256": "993a756f74bc3f9f98a20eeb3f48f6aeedc4fffb554fa284e8b7561022691101",
    "kind": "seeded",
    "to": "levels/turok2/fish-in-a-barrel/light-profile.json",
-   "base": {"path": "levels/turok2/fish-in-a-barrel/level.glb", "sha256": "98abe45201ab246b25b634bf80fdbd1bd2634b0f878a74679310f2045c10c168"}
+   "base": {"path": "levels/turok2/fish-in-a-barrel/level.glb", "sha256": "c3050de8d27fd6fe726167d095ec3a82827881851cf883660f64f96c99f7ed17"}
   },
   {
    "file": "audio/h-2-whoa.json",
@@ -516,21 +516,21 @@
    "sha256": "147b7b445d951aa63507a1e584805dd8b2cfe438f00947faa629351bb96ae2e7",
    "kind": "seeded",
    "to": "levels/turok2/h-2-whoa/lights.json",
-   "base": {"path": "levels/turok2/h-2-whoa/level.glb", "sha256": "31d236295ea5519f70d6a04ce91f6280830707bb34e307a80f738d1210e45f7c"}
+   "base": {"path": "levels/turok2/h-2-whoa/level.glb", "sha256": "e3b0167764637ba77d5b6ec965c3333523c3ac715a308aaabd9d6e7cee20439d"}
   },
   {
    "file": "camera/h-2-whoa.json",
    "sha256": "45a8b0abfe81f535da76a7b98e4833dc2e61546002b25384b3b38337c7a30cdd",
    "kind": "seeded",
    "to": "levels/turok2/h-2-whoa/camera-tour.json",
-   "base": {"path": "levels/turok2/h-2-whoa/level.glb", "sha256": "31d236295ea5519f70d6a04ce91f6280830707bb34e307a80f738d1210e45f7c"}
+   "base": {"path": "levels/turok2/h-2-whoa/level.glb", "sha256": "e3b0167764637ba77d5b6ec965c3333523c3ac715a308aaabd9d6e7cee20439d"}
   },
   {
    "file": "light/h-2-whoa.json",
    "sha256": "102e9d2d96b0fbf45e4a14c6a9981e34185f02051ed62f11f79340bbdc199a99",
    "kind": "seeded",
    "to": "levels/turok2/h-2-whoa/light-profile.json",
-   "base": {"path": "levels/turok2/h-2-whoa/level.glb", "sha256": "31d236295ea5519f70d6a04ce91f6280830707bb34e307a80f738d1210e45f7c"}
+   "base": {"path": "levels/turok2/h-2-whoa/level.glb", "sha256": "e3b0167764637ba77d5b6ec965c3333523c3ac715a308aaabd9d6e7cee20439d"}
   },
   {
    "file": "audio/escheria.json",
@@ -558,21 +558,21 @@
    "sha256": "cbb0af2ce8c27f64962ce7e8ad6ac309091e69ea6c60edae65f7a7d0e5a4878b",
    "kind": "seeded",
    "to": "levels/turok2/escheria/lights.json",
-   "base": {"path": "levels/turok2/escheria/level.glb", "sha256": "eeb3662b0021649c6cdb01e165dc7f6ed3223693094a92b35d45c5fe437761de"}
+   "base": {"path": "levels/turok2/escheria/level.glb", "sha256": "2b3b2b0980f4e9f83dd92fb98298055a26d3c42968594362d8a5ac35894306b0"}
   },
   {
    "file": "camera/escheria.json",
    "sha256": "8f1542ce835fa150f96bc878243e92e986390b94926e9fbce44947d70fb27e4b",
    "kind": "seeded",
    "to": "levels/turok2/escheria/camera-tour.json",
-   "base": {"path": "levels/turok2/escheria/level.glb", "sha256": "eeb3662b0021649c6cdb01e165dc7f6ed3223693094a92b35d45c5fe437761de"}
+   "base": {"path": "levels/turok2/escheria/level.glb", "sha256": "2b3b2b0980f4e9f83dd92fb98298055a26d3c42968594362d8a5ac35894306b0"}
   },
   {
    "file": "light/escheria.json",
    "sha256": "f33b3067455be29166d5cdb59e08d89a61c852d94fa2b0d0c27be4425d5a92ff",
    "kind": "seeded",
    "to": "levels/turok2/escheria/light-profile.json",
-   "base": {"path": "levels/turok2/escheria/level.glb", "sha256": "eeb3662b0021649c6cdb01e165dc7f6ed3223693094a92b35d45c5fe437761de"}
+   "base": {"path": "levels/turok2/escheria/level.glb", "sha256": "2b3b2b0980f4e9f83dd92fb98298055a26d3c42968594362d8a5ac35894306b0"}
   },
   {
    "file": "audio/mosh-crypt.json",
@@ -600,21 +600,21 @@
    "sha256": "0dfc146cde51259b0364a1641e05640f686b49bc53e795d63952fd87513d2103",
    "kind": "seeded",
    "to": "levels/turok2/mosh-crypt/lights.json",
-   "base": {"path": "levels/turok2/mosh-crypt/level.glb", "sha256": "3747a901cb5e9eebc63f23116e157431bbf1344043f9f692100d0eec144d8420"}
+   "base": {"path": "levels/turok2/mosh-crypt/level.glb", "sha256": "ff2ea4e2450743aed3eeda400f93ce9ba953dbbc4a899dbfde45534dcf33fcb3"}
   },
   {
    "file": "camera/mosh-crypt.json",
    "sha256": "382734186e56a35bdb38dc0edb296fe262674ef4d5462af8dc2945a3a7f482b4",
    "kind": "seeded",
    "to": "levels/turok2/mosh-crypt/camera-tour.json",
-   "base": {"path": "levels/turok2/mosh-crypt/level.glb", "sha256": "3747a901cb5e9eebc63f23116e157431bbf1344043f9f692100d0eec144d8420"}
+   "base": {"path": "levels/turok2/mosh-crypt/level.glb", "sha256": "ff2ea4e2450743aed3eeda400f93ce9ba953dbbc4a899dbfde45534dcf33fcb3"}
   },
   {
    "file": "light/mosh-crypt.json",
    "sha256": "85a338926e44abb233a549b7e1e19777aa989c7492d9a111532ae642cf08aabf",
    "kind": "seeded",
    "to": "levels/turok2/mosh-crypt/light-profile.json",
-   "base": {"path": "levels/turok2/mosh-crypt/level.glb", "sha256": "3747a901cb5e9eebc63f23116e157431bbf1344043f9f692100d0eec144d8420"}
+   "base": {"path": "levels/turok2/mosh-crypt/level.glb", "sha256": "ff2ea4e2450743aed3eeda400f93ce9ba953dbbc4a899dbfde45534dcf33fcb3"}
   },
   {
    "file": "audio/squares-cubed.json",
@@ -642,21 +642,21 @@
    "sha256": "26fa5412d3fed368d1226345d05682d997bbfee293bf9a3fe6e176af9bf3b138",
    "kind": "seeded",
    "to": "levels/turok2/squares-cubed/lights.json",
-   "base": {"path": "levels/turok2/squares-cubed/level.glb", "sha256": "73f205b45c61a1efc930c59d21b3e2e16b4a49ba56d8d0172fee5a0515a1dd98"}
+   "base": {"path": "levels/turok2/squares-cubed/level.glb", "sha256": "ae61681aa4c079642d99ecd87f45bda9f2347bf32dd9a37abf6da4e7a83ee796"}
   },
   {
    "file": "camera/squares-cubed.json",
    "sha256": "eca0937ad747eafc066fc0ba5c7251c1c40099d4f8c9230469dafb1fe39a91ec",
    "kind": "seeded",
    "to": "levels/turok2/squares-cubed/camera-tour.json",
-   "base": {"path": "levels/turok2/squares-cubed/level.glb", "sha256": "73f205b45c61a1efc930c59d21b3e2e16b4a49ba56d8d0172fee5a0515a1dd98"}
+   "base": {"path": "levels/turok2/squares-cubed/level.glb", "sha256": "ae61681aa4c079642d99ecd87f45bda9f2347bf32dd9a37abf6da4e7a83ee796"}
   },
   {
    "file": "light/squares-cubed.json",
    "sha256": "1970d3fa6e801de88dde77efbdc5a744f8046f8c9a1de6471e536e57146f79a8",
    "kind": "seeded",
    "to": "levels/turok2/squares-cubed/light-profile.json",
-   "base": {"path": "levels/turok2/squares-cubed/level.glb", "sha256": "73f205b45c61a1efc930c59d21b3e2e16b4a49ba56d8d0172fee5a0515a1dd98"}
+   "base": {"path": "levels/turok2/squares-cubed/level.glb", "sha256": "ae61681aa4c079642d99ecd87f45bda9f2347bf32dd9a37abf6da4e7a83ee796"}
   },
   {
    "file": "audio/crazy-eight.json",
@@ -684,21 +684,21 @@
    "sha256": "72da338e7611b2f44c0de4e64880871bfa223bf8c1932470ce234f9d1931d56f",
    "kind": "seeded",
    "to": "levels/turok2/crazy-eight/lights.json",
-   "base": {"path": "levels/turok2/crazy-eight/level.glb", "sha256": "5b7d31e18c91802aed6d57b1e1838452226108880b96c9337312cd0be6815a52"}
+   "base": {"path": "levels/turok2/crazy-eight/level.glb", "sha256": "c85618a0b7492504432e8f06c953e1caaa41e93957ee5f31e9912f166c2570e0"}
   },
   {
    "file": "camera/crazy-eight.json",
    "sha256": "6234dfe5fa58d376c5c73fc1c4cdfeca335b948e50a5a1216a9fd5956dcf4290",
    "kind": "seeded",
    "to": "levels/turok2/crazy-eight/camera-tour.json",
-   "base": {"path": "levels/turok2/crazy-eight/level.glb", "sha256": "5b7d31e18c91802aed6d57b1e1838452226108880b96c9337312cd0be6815a52"}
+   "base": {"path": "levels/turok2/crazy-eight/level.glb", "sha256": "c85618a0b7492504432e8f06c953e1caaa41e93957ee5f31e9912f166c2570e0"}
   },
   {
    "file": "light/crazy-eight.json",
    "sha256": "0a5232dd50f6eef7f9c41d81b5654a44bb937a3f7b586fd8a40ce9af5073c7bc",
    "kind": "seeded",
    "to": "levels/turok2/crazy-eight/light-profile.json",
-   "base": {"path": "levels/turok2/crazy-eight/level.glb", "sha256": "5b7d31e18c91802aed6d57b1e1838452226108880b96c9337312cd0be6815a52"}
+   "base": {"path": "levels/turok2/crazy-eight/level.glb", "sha256": "c85618a0b7492504432e8f06c953e1caaa41e93957ee5f31e9912f166c2570e0"}
   },
   {
    "file": "audio/bullseye.json",
@@ -726,21 +726,21 @@
    "sha256": "d33a4d4b5c82c09a489281e6536857bc90a945af4dd25d1e3fd01a917f1ce526",
    "kind": "seeded",
    "to": "levels/turok2/bullseye/lights.json",
-   "base": {"path": "levels/turok2/bullseye/level.glb", "sha256": "e4b382a6511e3ea7752dcdf362c83c78d1f463048ceef1a256487360c14d83b3"}
+   "base": {"path": "levels/turok2/bullseye/level.glb", "sha256": "62d82eb192e72f46e4ee78984e84b49a6df5528fd86b7670cabf7170108380ba"}
   },
   {
    "file": "camera/bullseye.json",
    "sha256": "5cdc912df978974ad9c83b82ded8aea783de4dd041e54929817a646ba0ac0bef",
    "kind": "seeded",
    "to": "levels/turok2/bullseye/camera-tour.json",
-   "base": {"path": "levels/turok2/bullseye/level.glb", "sha256": "e4b382a6511e3ea7752dcdf362c83c78d1f463048ceef1a256487360c14d83b3"}
+   "base": {"path": "levels/turok2/bullseye/level.glb", "sha256": "62d82eb192e72f46e4ee78984e84b49a6df5528fd86b7670cabf7170108380ba"}
   },
   {
    "file": "light/bullseye.json",
    "sha256": "6aa6eba9d7e1ab9b1676bab4b836aebb924db715184a037a1e6a58b4a5c40289",
    "kind": "seeded",
    "to": "levels/turok2/bullseye/light-profile.json",
-   "base": {"path": "levels/turok2/bullseye/level.glb", "sha256": "e4b382a6511e3ea7752dcdf362c83c78d1f463048ceef1a256487360c14d83b3"}
+   "base": {"path": "levels/turok2/bullseye/level.glb", "sha256": "62d82eb192e72f46e4ee78984e84b49a6df5528fd86b7670cabf7170108380ba"}
   },
   {
    "file": "audio/madhouse.json",
@@ -768,21 +768,21 @@
    "sha256": "245889024e101e071734f2ec1014190af638c0e34998205b91ed0632183cda02",
    "kind": "seeded",
    "to": "levels/turok2/madhouse/lights.json",
-   "base": {"path": "levels/turok2/madhouse/level.glb", "sha256": "69a6d368ba0f5cde7d7d6fb847128b2dea66642c2473af2018dfcdcf4b0328de"}
+   "base": {"path": "levels/turok2/madhouse/level.glb", "sha256": "ee26d9462945e77ed221e84842eaac3f9dff29cc9d14f28526898bcd5106d8a8"}
   },
   {
    "file": "camera/madhouse.json",
    "sha256": "48e405824b7314cd054ddf77f64058e2b47811441f67cb6289bc5d46769cca78",
    "kind": "seeded",
    "to": "levels/turok2/madhouse/camera-tour.json",
-   "base": {"path": "levels/turok2/madhouse/level.glb", "sha256": "69a6d368ba0f5cde7d7d6fb847128b2dea66642c2473af2018dfcdcf4b0328de"}
+   "base": {"path": "levels/turok2/madhouse/level.glb", "sha256": "ee26d9462945e77ed221e84842eaac3f9dff29cc9d14f28526898bcd5106d8a8"}
   },
   {
    "file": "light/madhouse.json",
    "sha256": "fba372ff6c70bf18061041c11b79c7aafec9e3a1b1d6c111928e80a2bb3f0a7f",
    "kind": "seeded",
    "to": "levels/turok2/madhouse/light-profile.json",
-   "base": {"path": "levels/turok2/madhouse/level.glb", "sha256": "69a6d368ba0f5cde7d7d6fb847128b2dea66642c2473af2018dfcdcf4b0328de"}
+   "base": {"path": "levels/turok2/madhouse/level.glb", "sha256": "ee26d9462945e77ed221e84842eaac3f9dff29cc9d14f28526898bcd5106d8a8"}
   },
   {
    "file": "audio/snap.json",
@@ -810,21 +810,21 @@
    "sha256": "bbcf56ba4460283d0a151b023afa6f1fe9e6a5ebe0279923de27f27a8f7cd390",
    "kind": "seeded",
    "to": "levels/turok2/snap/lights.json",
-   "base": {"path": "levels/turok2/snap/level.glb", "sha256": "7b352a7cc81337d340220b8cb8548cf3779b6c8a0e679432eec637ac92eedd05"}
+   "base": {"path": "levels/turok2/snap/level.glb", "sha256": "da74205ed3dc354cdc0afe4ea6dafee0a2292952f73af59290643a45269c778b"}
   },
   {
    "file": "camera/snap.json",
    "sha256": "80f70579701420fbf001cf875a95fbbed97951e4c603dae997ef3f7f314351e5",
    "kind": "seeded",
    "to": "levels/turok2/snap/camera-tour.json",
-   "base": {"path": "levels/turok2/snap/level.glb", "sha256": "7b352a7cc81337d340220b8cb8548cf3779b6c8a0e679432eec637ac92eedd05"}
+   "base": {"path": "levels/turok2/snap/level.glb", "sha256": "da74205ed3dc354cdc0afe4ea6dafee0a2292952f73af59290643a45269c778b"}
   },
   {
    "file": "light/snap.json",
    "sha256": "8b83ecc00759ab87bee3501d807b82711289733c85e265ef101a0a589b2bd9b5",
    "kind": "seeded",
    "to": "levels/turok2/snap/light-profile.json",
-   "base": {"path": "levels/turok2/snap/level.glb", "sha256": "7b352a7cc81337d340220b8cb8548cf3779b6c8a0e679432eec637ac92eedd05"}
+   "base": {"path": "levels/turok2/snap/level.glb", "sha256": "da74205ed3dc354cdc0afe4ea6dafee0a2292952f73af59290643a45269c778b"}
   },
   {
    "file": "audio/sneaks-n-ladders.json",
@@ -852,21 +852,21 @@
    "sha256": "b7f7ca75b8bd4479bb044919e49d6f3069bc9d3b2cfb0f573d77783c53be6f9e",
    "kind": "seeded",
    "to": "levels/turok2/sneaks-n-ladders/lights.json",
-   "base": {"path": "levels/turok2/sneaks-n-ladders/level.glb", "sha256": "a2fefff765be01bbc79928d41cc7512f3f248f9aaa2b3ee9f5f465b937fe0ff3"}
+   "base": {"path": "levels/turok2/sneaks-n-ladders/level.glb", "sha256": "f50b6b17b5601c1f67892659367c0a40446a1f780ec1633f59c042ae64372f1d"}
   },
   {
    "file": "camera/sneaks-n-ladders.json",
    "sha256": "f69c3e1a6078901050b15e11bd1bb2c74c0c144ee3caab1b677505eadaaea7f0",
    "kind": "seeded",
    "to": "levels/turok2/sneaks-n-ladders/camera-tour.json",
-   "base": {"path": "levels/turok2/sneaks-n-ladders/level.glb", "sha256": "a2fefff765be01bbc79928d41cc7512f3f248f9aaa2b3ee9f5f465b937fe0ff3"}
+   "base": {"path": "levels/turok2/sneaks-n-ladders/level.glb", "sha256": "f50b6b17b5601c1f67892659367c0a40446a1f780ec1633f59c042ae64372f1d"}
   },
   {
    "file": "light/sneaks-n-ladders.json",
    "sha256": "b17bb15551672075b2ac6df4816d97b1c8f2fb6b036524f798948e0b8bcbbdc1",
    "kind": "seeded",
    "to": "levels/turok2/sneaks-n-ladders/light-profile.json",
-   "base": {"path": "levels/turok2/sneaks-n-ladders/level.glb", "sha256": "a2fefff765be01bbc79928d41cc7512f3f248f9aaa2b3ee9f5f465b937fe0ff3"}
+   "base": {"path": "levels/turok2/sneaks-n-ladders/level.glb", "sha256": "f50b6b17b5601c1f67892659367c0a40446a1f780ec1633f59c042ae64372f1d"}
   },
   {
    "file": "audio/primattica.json",
@@ -894,21 +894,21 @@
    "sha256": "03dde36c7585aa07b7c273f7705c473d78f0aec1dc3b441f70bb8e6df2a61da8",
    "kind": "seeded",
    "to": "levels/turok2/primattica/lights.json",
-   "base": {"path": "levels/turok2/primattica/level.glb", "sha256": "d9d37c77a2b3afef2ff551d42f068de72a8996c095fb3ecef75fb5c19b49cdaf"}
+   "base": {"path": "levels/turok2/primattica/level.glb", "sha256": "3adb1d755328680e4973b5ca610f6e28183fae27a31f824ad20ddfb1e033485a"}
   },
   {
    "file": "camera/primattica.json",
    "sha256": "0ac5af00ba611a50cfd76b8eb3e72cfde28c24b793f7751dae6443e4c8ed3728",
    "kind": "seeded",
    "to": "levels/turok2/primattica/camera-tour.json",
-   "base": {"path": "levels/turok2/primattica/level.glb", "sha256": "d9d37c77a2b3afef2ff551d42f068de72a8996c095fb3ecef75fb5c19b49cdaf"}
+   "base": {"path": "levels/turok2/primattica/level.glb", "sha256": "3adb1d755328680e4973b5ca610f6e28183fae27a31f824ad20ddfb1e033485a"}
   },
   {
    "file": "light/primattica.json",
    "sha256": "d0bd1441cab57f13e0234b05755586d8c42c6ebe51e574ff1337dda660995a4c",
    "kind": "seeded",
    "to": "levels/turok2/primattica/light-profile.json",
-   "base": {"path": "levels/turok2/primattica/level.glb", "sha256": "d9d37c77a2b3afef2ff551d42f068de72a8996c095fb3ecef75fb5c19b49cdaf"}
+   "base": {"path": "levels/turok2/primattica/level.glb", "sha256": "3adb1d755328680e4973b5ca610f6e28183fae27a31f824ad20ddfb1e033485a"}
   },
   {
    "file": "audio/crossfire.json",
@@ -936,21 +936,21 @@
    "sha256": "a29f1b18bfbdcb0999eda63737660ba7c5e8fe587a9fbeed4f07c7e9d5d69d2e",
    "kind": "seeded",
    "to": "levels/turok2/crossfire/lights.json",
-   "base": {"path": "levels/turok2/crossfire/level.glb", "sha256": "3de66d2660636cb528c15022f76c9f811153e452e639c2dd5afa834ece9a91b3"}
+   "base": {"path": "levels/turok2/crossfire/level.glb", "sha256": "4eaca5bab3b0e9bd0322ab4e338036ee860f50b96f8c8e7460bd8141774bb54a"}
   },
   {
    "file": "camera/crossfire.json",
    "sha256": "836b6b50e902113737b14e58b6a00fcb7082ce67c8f6ae258d5db2839c1aff94",
    "kind": "seeded",
    "to": "levels/turok2/crossfire/camera-tour.json",
-   "base": {"path": "levels/turok2/crossfire/level.glb", "sha256": "3de66d2660636cb528c15022f76c9f811153e452e639c2dd5afa834ece9a91b3"}
+   "base": {"path": "levels/turok2/crossfire/level.glb", "sha256": "4eaca5bab3b0e9bd0322ab4e338036ee860f50b96f8c8e7460bd8141774bb54a"}
   },
   {
    "file": "light/crossfire.json",
    "sha256": "3485fb2d222e8a8b9a3af02c91cbe2173dc81b75e3a5775d510567ff7df75b78",
    "kind": "seeded",
    "to": "levels/turok2/crossfire/light-profile.json",
-   "base": {"path": "levels/turok2/crossfire/level.glb", "sha256": "3de66d2660636cb528c15022f76c9f811153e452e639c2dd5afa834ece9a91b3"}
+   "base": {"path": "levels/turok2/crossfire/level.glb", "sha256": "4eaca5bab3b0e9bd0322ab4e338036ee860f50b96f8c8e7460bd8141774bb54a"}
   },
   {
    "file": "audio/yngwtsf.json",
@@ -978,21 +978,21 @@
    "sha256": "edcd5aa9a52c6bc0da40f80ba6c903647731a209a99b7dff8ea26882a567b364",
    "kind": "seeded",
    "to": "levels/turok2/yngwtsf/lights.json",
-   "base": {"path": "levels/turok2/yngwtsf/level.glb", "sha256": "78e4f478550aeb44a3789420955fdc9250408812ec38a7447f21572757f455b9"}
+   "base": {"path": "levels/turok2/yngwtsf/level.glb", "sha256": "d662056c30a0d75a86d2a647e6bc4dcc2cada541b09ab7466dfa706cf27fd102"}
   },
   {
    "file": "camera/yngwtsf.json",
    "sha256": "c7babb666352d4a22683eae0f08c27017e939ec439ee139acbd9373107f76ab5",
    "kind": "seeded",
    "to": "levels/turok2/yngwtsf/camera-tour.json",
-   "base": {"path": "levels/turok2/yngwtsf/level.glb", "sha256": "78e4f478550aeb44a3789420955fdc9250408812ec38a7447f21572757f455b9"}
+   "base": {"path": "levels/turok2/yngwtsf/level.glb", "sha256": "d662056c30a0d75a86d2a647e6bc4dcc2cada541b09ab7466dfa706cf27fd102"}
   },
   {
    "file": "light/yngwtsf.json",
    "sha256": "4ce8d5d6832a764654cb9ee86a34b9f9419b01e5c510cffc1cc75c1f4b23dc63",
    "kind": "seeded",
    "to": "levels/turok2/yngwtsf/light-profile.json",
-   "base": {"path": "levels/turok2/yngwtsf/level.glb", "sha256": "78e4f478550aeb44a3789420955fdc9250408812ec38a7447f21572757f455b9"}
+   "base": {"path": "levels/turok2/yngwtsf/level.glb", "sha256": "d662056c30a0d75a86d2a647e6bc4dcc2cada541b09ab7466dfa706cf27fd102"}
   }
  ]
 }
