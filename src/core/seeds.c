@@ -233,6 +233,27 @@ SeededLevel seeds_place(const Json *level, const NavMesh *mesh, const Soup *coll
     };
 }
 
+void lift_ways(NavMesh *mesh, const Json *level)
+{
+    const Json *lifts = json_find(level, "lifts");
+    for (size_t i = 0; i < mesh->link_count; i++) {
+        NavLink *link = &mesh->links[i];
+        double nearest = INFINITY;
+        for (size_t k = 0; link->kind == NAV_LIFT && lifts && k < lifts->count; k++) {
+            const Json *stops = json_get(lifts->items[k], "stops");
+            Vec from, to;
+            json_numbers(stops->items[0], from.v, 3);
+            json_numbers(stops->items[1], to.v, 3);
+            const double away = vec_apart(link->start, from) + vec_apart(link->end, to);
+            if (away < nearest) {
+                nearest = away;
+                link->both = strcmp(json_get(lifts->items[k], "leaves")->items[0]->text, "ridden") != 0;
+            }
+        }
+        NEED(link->kind != NAV_LIFT || nearest < INFINITY, "a lift link has no lift");
+    }
+}
+
 void seeds_apply(Pack *pack, const Overlay *overlay)
 {
     LevelFiles files = level_files(pack, overlay);
@@ -240,6 +261,7 @@ void seeds_apply(Pack *pack, const Overlay *overlay)
     NEED(!strcmp(overlay->base, level), "%s: seeds are made for the level.json beside their file", overlay->file);
     NavMesh mesh = nav_read(pack_bytes(pack, text("%s/navmesh.bin", files.base)), files.collision);
     ladder_ways(&mesh, files.level);
+    lift_ways(&mesh, files.level);
     Soup soup = collision_read(files.collision);
     SeededLevel made = seeds_place(files.level, &mesh, &soup, seeds_read(overlay->data));
     Json *sources = json_list();

@@ -21,8 +21,9 @@
  * | 3  | jump  | two floors, both ways                                                  |
  * | 4  | drop  | a floor to a lower one, one way from its first end                     |
  * | 5  | shore | water and floor, both ways                                             |
- * | 6  | lift  | the floor beside the deck of a lift at its two stops, from its place   |
- * |    |       | of rest, and back too unless the lift waits there for a rider          |
+ * | 6  | lift  | the floor beside the deck of a lift, from its place of rest to its     |
+ * |    |       | other stop. The file says both ways, and level.json names the lifts    |
+ * |    |       | that wait for a rider at their place of rest and never come back empty |
  * | 7  | dive  | two separate water surfaces, through an opening under water, both ways |
  *
  * The poly flag of an area id n is bit n - 1. A ladder is a way too, both ways, but no link of the file. It stands in level.json. */

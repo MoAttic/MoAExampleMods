@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "bake.h"
+#include "core/seeds.h"
 #include "test.h"
 
 static const BakeSettings SETTINGS = {.radius = 0.8192, .reach = 1.1264, .height = 3.6864, .climb = 0.6144, .slope = 45, .jump = 2, .drop = 4.5};
@@ -240,6 +241,26 @@ static void a_lift_that_waits_for_a_rider_goes_one_way(void)
     }
 }
 
+static void the_level_says_which_lifts_go_one_way(void)
+{
+    Json *lifts = json_list();
+    const char *const leaves[] = {"timed", "ridden"};
+    for (int i = 0; i < 2; i++) {
+        Json *stops = json_list(), *why = json_list();
+        json_push(stops, json_floats((double[]){20 * i, 0, 0}, 3));
+        json_push(stops, json_floats((double[]){20 * i, 9, 0}, 3));
+        json_push(why, json_text(leaves[i]));
+        json_push(why, json_text("timed"));
+        json_push(lifts, JSON_NEW({"stops", stops}, {"leaves", why}));
+    }
+    NavLink links[] = {{{{2, 0, 0}}, {{2, 9, 0}}, NAV_LIFT, true}, {{{22, 0, 0}}, {{18, 9, 0}}, NAV_LIFT, true},
+                       {{{20, 0, 0}}, {{20, 1, 0}}, NAV_JUMP, true}};
+    NavMesh mesh = {.links = links, .link_count = COUNT(links)};
+    lift_ways(&mesh, JSON_NEW({"lifts", lifts}));
+    CHECK(links[0].both && !links[1].both && links[2].both);
+    REFUSED("a lift link has no lift", lift_ways(&mesh, JSON_NEW({"lifts", json_list()})));
+}
+
 TestList falls_tests(void)
 {
     static const Test tests[] = {
@@ -251,6 +272,7 @@ TestList falls_tests(void)
         {"a_link_needs_room_for_the_whole_body", a_link_needs_room_for_the_whole_body},
         {"a_long_ledge_has_links_beside_a_post", a_long_ledge_has_links_beside_a_post},
         {"nobody_waits_under_a_lift", nobody_waits_under_a_lift},
+        {"the_level_says_which_lifts_go_one_way", the_level_says_which_lifts_go_one_way},
         {"a_lift_leads_to_each_floor_beside_it", a_lift_leads_to_each_floor_beside_it},
         {"a_lift_that_waits_for_a_rider_goes_one_way", a_lift_that_waits_for_a_rider_goes_one_way},
         {"a_shaft_that_takes_no_body_is_no_fall", a_shaft_that_takes_no_body_is_no_fall},

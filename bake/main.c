@@ -54,7 +54,9 @@ static Bytes bake_tile(const Triangles *areas, const NavLinks *links, const Bake
             ends[6 * i + k] = (float)(k < 3 ? links->items[i].start.v[k] : links->items[i].end.v[k - 3]);
         }
         link_kinds[i] = (unsigned char)links->items[i].kind;
-        both[i] = links->items[i].both;
+        both[i] = links->items[i].kind != NAV_DROP;
+        NEED(links->items[i].both == both[i] || links->items[i].kind == NAV_LIFT, "a link of the kind %d goes one way, and the game refuses it",
+             links->items[i].kind);
     }
     RecastInput input = {.cell = (float)s->cell, .cell_height = (float)s->cell_height, .height = (float)s->height,
                          .climb = (float)s->climb, .radius = (float)s->radius, .reach = (float)s->reach, .ledge = (float)s->ledge, .points = points, .triangles = triangles,
@@ -176,6 +178,7 @@ static Bytes bake(const ZipFiles *pack, const char *arena, const Json *seeds)
     Bytes out = navmesh_file(bake_tile(&areas, &links, &settings), collision, &settings);
     NavMesh mesh = nav_read(out, collision);
     ladder_ways(&mesh, level);
+    lift_ways(&mesh, level);
     SeededLevel seeded = seeds_place(level, &mesh, &soup, seeds);
     size_t covered = bake_check_falls(&mesh, &all, lifts, lift_count, seeded.spawns, seeded.waypoints, &settings);
     print_counts(&mesh, &seeded, covered);
