@@ -269,13 +269,13 @@ WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weap
     const char *path = text("%s/weapon.json", base);
     pack_add(pack, path, json_write(document, false), json_copy(weapon->sources));
     Json *owner = JSON_NEW({"kind", json_text("weapon")}, {"id", json_text(row->id)});
-    CueWishes wishes = {0};
+    CueOwner voice = {.owner = owner, .sources = weapon->sources};
     for (size_t i = 0; i < weapon->cues.count; i++) {
         const WeaponCue *cue = &weapon->cues.items[i];
         bool shot = !strcmp(cue->cue, "fire") || !strcmp(cue->cue, "alt_fire");
-        PUSH(&wishes, (CueWish){cue->cue, cue->number, .near = row->suppressed && shot});
+        PUSH(&voice.wishes, (CueWish){cue->cue, cue->number, .near = row->suppressed && shot});
     }
-    cues_add(pack, owner, &wishes, find, weapon->sources);
+    cues_add(pack, &voice, 1, find);
     return (WeaponEntry){row->id, row->title, path, row->pool};
 }
 

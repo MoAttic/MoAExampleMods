@@ -132,24 +132,16 @@ static const Row ROWS_OF_THE_GAME[] = {
      .fire = SECOND_SHOT, .charge = SHOT, .effects = {310}, .sounds = {366}, .found = 206},
 };
 
-/* The banks that the weapons share. */
-typedef struct {
-    Pack *pack;
-    Spans objects;
-    BytesList numbers, effects;
-    LevelPictures pictures;
-} Arsenal;
-
-static Arsenal arsenal_open(Pack *pack)
+Turok1Arsenal turok1_arsenal(Pack *pack)
 {
     const Source *source = pack->source;
     Spans root = spans(source->data, TUROK1.root);
     Span numbers = span_at(&root, NUMBERS, "bank"), effects = span_at(&root, EFFECTS, "bank");
-    Arsenal out = {.pack = pack, .objects = layout_bank(&TUROK1, source, "objects"),
-                   .numbers = rows(cut(source->data, numbers.start, numbers.end), 2),
-                   .effects = members(cut(source->data, effects.start, effects.end)),
-                   .pictures = {.pack = pack, .bank = layout_bank(&TUROK1, source, "pictures"),
-                                .slot = (int64_t)layout_slot(&TUROK1, "pictures")}};
+    Turok1Arsenal out = {.pack = pack, .objects = layout_bank(&TUROK1, source, "objects"),
+                         .numbers = rows(cut(source->data, numbers.start, numbers.end), 2),
+                         .effects = members(cut(source->data, effects.start, effects.end)),
+                         .pictures = {.pack = pack, .bank = layout_bank(&TUROK1, source, "pictures"),
+                                      .slot = (int64_t)layout_slot(&TUROK1, "pictures")}};
     NEED(out.numbers.count == out.objects.count && out.effects.count == 3, "the numbers of the objects or the effects do not fit");
     return out;
 }
@@ -162,13 +154,20 @@ typedef struct {
     Ints motions;
 } Raw;
 
-static Raw read_object(const Arsenal *arsenal, int number, Json *sources)
+size_t turok1_object(const Turok1Arsenal *arsenal, int number)
+{
+    for (size_t i = 0; i < arsenal->numbers.count; i++) {
+        if (be16(arsenal->numbers.items[i], 0) == (unsigned)number) {
+            return i;
+        }
+    }
+    fail("no object has the number %d", number);
+}
+
+static Raw read_object(const Turok1Arsenal *arsenal, int number, Json *sources)
 {
     const Source *source = arsenal->pack->source;
-    size_t object = 0;
-    while (object < arsenal->numbers.count && be16(arsenal->numbers.items[object], 0) != (unsigned)number) {
-        object++;
-    }
+    size_t object = turok1_object(arsenal, number);
     Span span = span_at(&arsenal->objects, object, "object");
     json_push(sources, SOURCE_SPAN(source, span.start, span.end, {"slot", 0}, {"index", (int64_t)object}));
     BytesList parts = members(cut(source->data, span.start, span.end)), geometry = members(member(&parts, 1));
@@ -211,21 +210,21 @@ static void add_clip(Weapon *weapon, const Raw *raw, const char *name, int motio
     PUSH(&weapon->clips, (WeaponClip){name, frames, RATE});
 }
 
-/* The pickup as a still mesh. Its one node has no clip, and its size does not matter, since a held model is fitted to a length. */
-static WeaponMesh read_pickup(Arsenal *arsenal, const WeaponRow *row, int number, Json *sources)
+/* The one node of such an object has no clip. */
+WeaponMesh turok1_still(Turok1Arsenal *arsenal, const char *name, int number, double metres, Json *sources)
 {
     Raw raw = read_object(arsenal, number, sources);
     Place *still = mem(raw.nodes.count, sizeof *still);
     for (size_t i = 0; i < raw.nodes.count; i++) {
         still[i].turn = NO_TURN;
     }
-    WeaponMesh posed = weapon_mesh(row->id, &raw.batches, raw.joints, raw.parents, raw.nodes.count, still, 1, &arsenal->pictures);
+    WeaponMesh posed = weapon_mesh(name, &raw.batches, raw.joints, raw.parents, raw.nodes.count, still, metres, &arsenal->pictures);
     return weapon_still(&posed, nullptr);
 }
 
 /* The rows of an effect that fly and hurt flesh. hits gets the sounds of a hit, each once. A row without a speed is a flash, but the rows of
  * an arrow have none either, since the draw of the bow gives it. They count when no row of the effect flies. */
-static Shot read_shot(const Arsenal *arsenal, int effect, Ints *hits)
+static Shot read_shot(const Turok1Arsenal *arsenal, int effect, Ints *hits)
 {
     BytesList numbers = rows(arsenal->effects.items[0], 4), all = rows(arsenal->effects.items[1], EFFECT),
               harm = rows(arsenal->effects.items[2], HIT);
@@ -274,7 +273,7 @@ static void add_cue(Weapon *weapon, const char *cue, int sound)
     }
 }
 
-static Weapon read_weapon(Arsenal *arsenal, const Row *row)
+static Weapon read_weapon(Turok1Arsenal *arsenal, const Row *row)
 {
     Weapon out = {.row = &row->row, .sources = json_list()};
     Raw raw = read_object(arsenal, row->row.view, out.sources);
@@ -292,7 +291,7 @@ static Weapon read_weapon(Arsenal *arsenal, const Row *row)
         add_clip(&out, &raw, "alt_fire", row->fire);
     }
     if (row->pickup) {
-        out.held = read_pickup(arsenal, &row->row, row->pickup, out.sources);
+        out.held = turok1_still(arsenal, row->row.id, row->pickup, 1, out.sources); /* its length is set later */
     }
     static const char *const cues[] = {"fire", "alt_fire"};
     for (size_t i = 0; i < COUNT(row->effects) && row->row.modes[i].kind; i++) {
@@ -312,7 +311,7 @@ const WeaponRow *turok1_weapon_at(size_t index) { return index < COUNT(ROWS_OF_T
 
 void turok1_weapons(Pack *pack, CueFinder find)
 {
-    Arsenal arsenal = arsenal_open(pack);
+    Turok1Arsenal arsenal = turok1_arsenal(pack);
     WeaponEntries entries = {0};
     for (size_t i = 0; i < COUNT(ROWS_OF_THE_GAME); i++) {
         Weapon weapon = read_weapon(&arsenal, &ROWS_OF_THE_GAME[i]);

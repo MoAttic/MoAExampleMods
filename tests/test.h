@@ -59,6 +59,7 @@ typedef struct {
 [[nodiscard]] TestList relist_tests(void);
 [[nodiscard]] TestList falls_tests(void);
 [[nodiscard]] TestList weapon_tests(void);
+[[nodiscard]] TestList pickup_tests(void);
 [[nodiscard]] TestList skin_tests(void);
 [[nodiscard]] TestList gibs_tests(void);
 

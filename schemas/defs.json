@@ -11,7 +11,7 @@
  "order": {"type": "integer", "minimum": 0, "maximum": 65535, "description": "the place in the menu, used once in its list"},
  "quip": {"type": "object", "additionalProperties": false, "required": ["chance", "cooldown"], "properties": {
   "chance": {"type": "number", "minimum": 0.01, "maximum": 1}, "cooldown": {"type": "number", "minimum": 0, "maximum": 3600}}},
- "cue": {"type": "string", "enum": ["footstep", "jump", "land", "swim", "splash", "pain", "death", "gib", "select", "attack", "quip", "ambient", "water", "door", "lift", "portal", "pickup", "hazard", "raise", "lower", "fire", "alt_fire", "reload", "empty", "charge", "spin_up", "flight", "impact", "explode"]},
+ "cue": {"type": "string", "enum": ["footstep", "jump", "land", "swim", "splash", "pain", "death", "gib", "select", "attack", "quip", "ambient", "water", "door", "lift", "portal", "pickup", "hazard", "raise", "lower", "fire", "alt_fire", "reload", "empty", "charge", "spin_up", "flight", "impact", "explode", "announce", "respawn"]},
  "fog": {"type": "object", "additionalProperties": false, "required": ["color", "near", "far"], "properties": {
   "color": {"$ref": "vec3"}, "near": {"type": "number", "minimum": 0}, "far": {"type": "number", "minimum": 0}}},
  "rig_of_lights": {"type": "object", "additionalProperties": false, "required": ["ambient", "lights"], "properties": {
@@ -40,5 +40,19 @@
  "joint_keys": {"type": "object", "additionalProperties": {"type": "array", "minItems": 1, "items": {
   "type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}}, "description": "keys of a joint: frame, x, y, z"},
  "owner": {"type": "object", "additionalProperties": false, "required": ["kind", "id"], "properties": {
-  "kind": {"type": "string", "enum": ["character", "level", "weapon"]}, "id": {"$ref": "id"}}}
+  "kind": {"type": "string", "enum": ["character", "level", "pickup", "weapon"]},
+  "id": {"type": "string", "pattern": "[a-z0-9][a-z0-9_-]{0,63}(\\.(singleplayer|multiplayer))?", "description": "a look of a pickup has the name of its mode behind the id"}}},
+ "pickup_look": {"type": "object", "additionalProperties": false, "required": ["model", "animation"], "properties": {
+  "model": {"type": "string", "pattern": "models/.+\\.glb", "description": "Metres of a level, y up, its origin where the pickup stands."},
+  "icon": {"type": "string", "pattern": "images/.+\\.png", "description": "Optional. The picture of the pickup for the HUD."},
+  "animation": {"type": "object", "additionalProperties": false, "required": ["spin", "bob_height", "bob_seconds", "scale", "pulse", "pulse_seconds"], "properties": {
+   "spin": {"type": "number", "minimum": -720, "maximum": 720, "description": "Degrees a second."},
+   "bob_height": {"type": "number", "minimum": 0, "maximum": 2, "description": "Metres it rises over its place, 0 for none."},
+   "bob_seconds": {"type": "number", "minimum": 0, "maximum": 60, "description": "The time of one rise and fall, at least 0.1 with a height."},
+   "scale": {"type": "number", "minimum": 0.01, "maximum": 100, "description": "1 for the size of the model."},
+   "pulse": {"type": "number", "minimum": 0, "maximum": 0.9, "description": "The share of the scale that is added at the middle of a beat, 0 for none."},
+   "pulse_seconds": {"type": "number", "minimum": 0, "maximum": 60, "description": "The time of one beat, at least 0.1 with a pulse."}}},
+  "light": {"type": "object", "additionalProperties": false, "required": ["color", "radius", "intensity"], "description": "Optional. A pickup without it throws no light.", "properties": {
+   "color": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": 0, "maximum": 1}},
+   "radius": {"type": "number", "minimum": 0.01, "maximum": 32, "description": "Metres."}, "intensity": {"type": "number", "minimum": 0, "maximum": 6}}}}}
 }

@@ -1,0 +1,12 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "pack", "pickups"],
+ "description": "How the pickups of a pack look and move, as MoAttic/MonkeyWars reads them.",
+ "properties": {
+ "schema": {"const": "motech.pickup/1"}, "pack": {"$ref": "id"},
+ "pickups": {"type": "array", "minItems": 1, "maxItems": 256, "items": {"type": "object", "additionalProperties": false,
+  "required": ["id", "role", "base"], "properties": {
+  "id": {"type": "string", "pattern": "[a-z0-9][a-z0-9_-]{0,47}", "description": "The pickup it dresses, once in the file."},
+  "role": {"type": "string", "enum": ["health", "armor", "powerup", "ammo", "weapon", "flag", "key"], "description": "The role that the game gives a pickup of this id."},
+  "base": {"$ref": "pickup_look", "description": "The look of a mode that has none of its own."},
+  "singleplayer": {"$ref": "pickup_look", "description": "The look in Trials and every other match against the game."},
+  "multiplayer": {"$ref": "pickup_look", "description": "The look in a multiplayer match."}}}}
+}}

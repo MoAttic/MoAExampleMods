@@ -136,6 +136,9 @@ typedef struct {
 [[nodiscard]] Fighter *turok3_characters(Pack *pack);
 
 void turok3_weapons(Pack *pack, CueFinder find);
+void turok3_pickups(Pack *pack, CueFinder find);
+/* Whether an item turns on its place in the story or in a match. */
+[[nodiscard]] bool turok3_turns(int number, bool match);
 void turok3_lights(Pack *pack, const Overlay *overlay);
 
 #endif

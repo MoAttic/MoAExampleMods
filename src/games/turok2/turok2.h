@@ -191,6 +191,7 @@ void turok2_face_out(Figure *figure);
 /* A tuned row with the model and the time of a shot that the catalog gives its weapon. */
 [[nodiscard]] WeaponRow turok2_weapon_row(const WeaponRow *tuned, const Json *facts);
 void turok2_weapons(Pack *pack, CueFinder find);
+void turok2_pickups(Pack *pack, CueFinder find);
 void turok2_lights(Pack *pack, const Overlay *overlay);
 
 #endif

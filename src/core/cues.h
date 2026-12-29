@@ -25,7 +25,7 @@ typedef CueSounds (*CueFinder)(Pack *pack, int64_t number);
 
 void cues_apply(Pack *pack, const Overlay *overlay, CueFinder find);
 
-/* A cue of a weapon with the sound number that the source plays for it. */
+/* A cue of a weapon or a pickup with the sound number that the source plays for it. */
 typedef struct {
     const char *cue;
     int64_t number;
@@ -37,7 +37,18 @@ typedef struct {
     size_t count, room;
 } CueWishes;
 
-/* Writes the cues of a weapon that a converter found itself. A cue without a wish, or whose number plays nothing, is missing. */
-void cues_add(Pack *pack, Json *owner, const CueWishes *wishes, CueFinder find, const Json *sources);
+/* A weapon or the look of a pickup with the cues that a converter found itself. */
+typedef struct {
+    Json *owner; /* its kind and its id */
+    CueWishes wishes;
+    const Json *sources;
+} CueOwner;
+
+/* Writes the cues of some owners. A cue without a wish, or whose number plays nothing, is missing. */
+void cues_add(Pack *pack, const CueOwner *owners, size_t count, CueFinder find);
+/* Refuses a cue table that does not name each cue of an owner, either with a sound or once as missing. */
+void cues_answered(const Json *table, const char *kind, const char *id);
+/* How many owners of a kind a cue table has. */
+[[nodiscard]] size_t cues_owners(const Json *table, const char *kind);
 
 #endif

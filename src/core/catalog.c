@@ -2,6 +2,7 @@
 
 #include "core/ammo_pool.h"
 #include "core/gibs.h"
+#include "core/pickup.h"
 #include "core/weapon.h"
 
 size_t layout_slot(const Layout *layout, const char *name)
@@ -76,13 +77,7 @@ static void add_sources(Json *out, const Pack *pack, const char *path)
     const PackFile *file = pack_find(pack, path);
     NEED(file, "pack.json names %s, which the pack does not hold", path);
     for (size_t i = 0; i < file->sources->count; i++) {
-        bool held = false;
-        for (size_t k = 0; k < out->count; k++) {
-            held = held || json_equal(out->items[k], file->sources->items[i]);
-        }
-        if (!held) {
-            json_push(out, file->sources->items[i]);
-        }
+        json_push_once(out, file->sources->items[i]);
     }
 }
 
@@ -206,5 +201,6 @@ void catalog_check(const Pack *pack)
         }
     }
     gibs_check(pack);
+    pickups_check(pack);
     ammo_pools_check(pools, used, weapons);
 }

@@ -29,7 +29,18 @@ typedef struct {
     size_t arm_count;
 } LaterArsenal;
 
+static const double LATER_METRES = 0.02; /* metres of a unit of the world */
+
 [[nodiscard]] LaterArsenal later_arsenal(Pack *pack, const Layout *layout, bool meshes);
+/* The first object with a number, and the number of an object. */
+[[nodiscard]] size_t later_object(const LaterArsenal *arsenal, int number);
+[[nodiscard]] int later_number(const LaterArsenal *arsenal, size_t object);
+/* A still mesh of an object that lies in the world, with a unit of it in metres. */
+[[nodiscard]] WeaponMesh later_still(LaterArsenal *arsenal, const char *name, size_t object, double metres, Json *sources);
+/* Writes a HUD picture once and answers its path, or NULL when the cartridge has no picture with the number. */
+[[nodiscard]] const char *later_hud_path(LaterArsenal *arsenal, int number);
+/* The sound that an effect starts with, or -1. */
+[[nodiscard]] int later_effect_sound(const LaterArsenal *arsenal, int effect);
 
 /* What a weapon record of the program says. A number that the record leaves open is -1. */
 typedef struct {

@@ -33,7 +33,7 @@ The pack goes to `packs/<id>/` in the user folder, as `<id>.rompack`. The instal
   source placements by number, so no extracted coordinate is tracked.
 - `schemas/`: one schema for each JSON file, named by the text of its field `schema`: `motech.rig/1` stands in
   `motech.rig.1.schema.json`. `motech.*` is what the game reads and `modinstaller.*` stays in here. A JSON file of a pack is
-  named after its schema, and one that no schema covers is refused.
+  named after its schema, but for `pickups.json` with its `motech.pickup/1`. One that no schema covers is refused.
 - `bake/`: the light bake and the navmesh bake of the author. The navmesh bake alone needs C++, for Recast.
 - `tools/`: the content gate, which the tests run.
 
@@ -45,7 +45,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-`-DMODINSTALLER_MAPS=OFF` makes packs with fighters, weapons and their sounds and clips, and no arena, arena music or arena overlay.
+`-DMODINSTALLER_MAPS=OFF` makes packs with fighters, weapons, pickups and their sounds and clips, and no arena, arena music or arena overlay.
 It is `ON` when left out. `-DMODINSTALLER_VERSION=<version>` sets what `--version` prints.
 
 `.github/workflows/release.yml` runs on GitHub alone, for a `v1.0.<patch>` tag or by hand. It builds Linux x86_64 and Windows x64 without
@@ -85,7 +85,7 @@ level is a way out, so a pit with a ladder needs no kill box.
 ## The arenas
 
 A Turok pack holds the arenas that its cartridge made for its own matches, and no level of the story. Turok 1 has no matches, so the
-`turok1` pack holds its fighters and weapons and no arena.
+`turok1` pack holds its fighters, weapons and pickups and no arena.
 
 ## How a fighter comes apart
 
@@ -106,6 +106,24 @@ A pack holds every weapon that a player of its cartridge carries: 15 of Turok 1,
 `src/core/ammo_pool.c` holds the ammunition pools that the weapons share beside the stores of the game. A pool has the same values in
 every pack, since MonkeyWars refuses a pack that says something else of it. A shared pool needs two weapons in each pack that lists it.
 The Flame Thrower burns too many rounds for the store of the explosives, so it draws on energy.
+
+## The pickups
+
+`data/<pack>/pickups.json` says how each pickup looks, moves and sounds, and never what it gives. The head of each
+`src/games/<game>/pickups.c` names the items that are left out and why. `src/core/pickup.h` explains the form.
+
+- **Two looks.** `base` is the look of the story. `multiplayer` is that of a match, where the cartridge has another one. Turok 1 has no
+  matches. Turok 2 has eight weapons and one health for its matches. Turok 3 has a second item for nearly everything.
+- **The ids of the game.** Rage Wars numbers its health, powers and feathers as Turok 2 and Turok 3 do, so an id takes the item with its
+  number. A size of health that a story lacks shows the largest one that gives no more, or the smallest one. `ammo_bullets`, `ammo_energy`
+  and `ammo_explosives` show the small find of a kind, and the alternate id shows the large find. Every other item has an id of its own.
+- **Motion.** All three games turn a pickup by 75 degrees a second. None rises, beats or throws a light. In the story of Turok 3 only the
+  life force turns.
+- **Size.** The games draw a pickup at 0.35 of its model. A unit is 0.04 m in Turok 1 and 0.02 m in the later two.
+- **Sounds.** `pickup` is the sound of an item in the program. `respawn` is that of the effect 285 in Turok 2 and the sound 806 in a match
+  of Turok 3. Turok 1 and the story of Turok 3 have none, so it is missing there. `announce` is missing in every pack: Turok 2 and
+  Turok 3 play a short song from their sequences for a rare find, and a cue of the game is a sample.
+- **Pictures.** A HUD picture stands with each item that has one. Turok 1 has none.
 
 ## The size of a level
 

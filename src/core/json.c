@@ -101,6 +101,16 @@ void json_push(Json *list, Json *value)
     append(list, nullptr, value);
 }
 
+void json_push_once(Json *list, Json *value)
+{
+    for (size_t i = 0; i < list->count; i++) {
+        if (json_equal(list->items[i], value)) {
+            return;
+        }
+    }
+    json_push(list, value);
+}
+
 void json_set(Json *object, const char *key, Json *value)
 {
     NEED(object->kind == JSON_OBJECT, "the field %s is set on what is no object", key);

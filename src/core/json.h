@@ -40,6 +40,8 @@ typedef struct {
     json_object_of((const JsonField[]){__VA_ARGS__}, sizeof((const JsonField[]){__VA_ARGS__}) / sizeof(JsonField))
 
 void json_push(Json *list, Json *value);
+/* Adds a value that the list does not hold yet. */
+void json_push_once(Json *list, Json *value);
 /* Puts a field, in place of an earlier one with the same key. */
 void json_set(Json *object, const char *key, Json *value);
 void json_drop(Json *object, const char *key);

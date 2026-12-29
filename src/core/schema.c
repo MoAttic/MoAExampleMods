@@ -7,14 +7,17 @@ static const char *const KNOWN[] = {
     "enum", "const",      "pattern",  "minimum",              "maximum", "$ref",     "description", /* read by people only */
 };
 
-/* The JSON files of a pack: folder, pack id, then the file, which is named after its schema. The game reads those of motech. */
+/* The JSON files of a pack: folder, pack id, then the file. It is named after its schema, but for a list, which names its schema here.
+ * The game reads those of motech. */
 static const struct {
-    const char *path, *prefix;
+    const char *path, *prefix, *name;
 } PACK_FILES[] = {
-    {"data/[a-z0-9_.-]+/(pack|cues)\\.json", "motech"},
-    {"data/[a-z0-9_.-]+/extract-manifest\\.json", "modinstaller"},
-    {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|gibs|weapon)\\.json", "motech"},
-    {"levels/[a-z0-9_.-]+/[a-z0-9_.-]+/(level|spawns|waypoints|lights|light-profile|baked-light|atmosphere|camera-tour)\\.json", "motech"},
+    {"data/[a-z0-9_.-]+/(pack|cues)\\.json", "motech", nullptr},
+    {"data/[a-z0-9_.-]+/pickups\\.json", "motech", "pickup"},
+    {"data/[a-z0-9_.-]+/extract-manifest\\.json", "modinstaller", nullptr},
+    {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|gibs|weapon)\\.json", "motech", nullptr},
+    {"levels/[a-z0-9_.-]+/[a-z0-9_.-]+/(level|spawns|waypoints|lights|light-profile|baked-light|atmosphere|camera-tour)\\.json", "motech",
+     nullptr},
 };
 
 const Json *schema_load(const char *schema)
@@ -108,11 +111,12 @@ void schema_check(const Json *value, const Json *schema, const char *at)
 
 void schema_check_file(const char *path, Bytes data)
 {
-    const char *prefix = nullptr;
-    for (size_t i = 0; i < COUNT(PACK_FILES); i++) {
-        prefix = pattern_fits(PACK_FILES[i].path, path) ? PACK_FILES[i].prefix : prefix;
+    size_t kind = 0;
+    while (kind < COUNT(PACK_FILES) && !pattern_fits(PACK_FILES[kind].path, path)) {
+        kind++;
     }
-    NEED(prefix, "%s: no schema covers this file", path);
-    const char *name = strrchr(path, '/') + 1;
-    schema_check(json_read(data, path), schema_load(text("%s.%.*s/1", prefix, (int)(strlen(name) - strlen(".json")), name)), path);
+    NEED(kind < COUNT(PACK_FILES), "%s: no schema covers this file", path);
+    const char *file = strrchr(path, '/') + 1, *name = PACK_FILES[kind].name;
+    name = name ? name : text("%.*s", (int)(strlen(file) - strlen(".json")), file);
+    schema_check(json_read(data, path), schema_load(text("%s.%s/1", PACK_FILES[kind].prefix, name)), path);
 }

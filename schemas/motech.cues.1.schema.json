@@ -1,6 +1,6 @@
 {"type": "object", "additionalProperties": false, "required": ["schema", "pack", "owners", "cues"], "properties": {
  "schema": {"const": "motech.cues/1"}, "pack": {"$ref": "id"},
- "owners": {"type": "array", "description": "Each character and level with a catalog. Its cues stand in rows or in missing.",
+ "owners": {"type": "array", "description": "Each character, level, weapon and look of a pickup. Its cues stand in rows or in missing.",
   "items": {"type": "object", "additionalProperties": false, "required": ["owner", "missing"], "properties": {
   "owner": {"$ref": "owner"}, "quip": {"$ref": "quip"},
   "missing": {"type": "array", "items": {"$ref": "cue"}, "description": "The cues that have no sound here, by intent."}}}},

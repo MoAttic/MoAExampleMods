@@ -196,10 +196,9 @@ static void a_cue_without_a_sound_is_missing(void)
     CHECK(json_get(table, "cues")->count == 2 && json_get(owner, "missing")->count == 10);
     LevelPictures pictures = {.pack = &pack};
     Weapon weapon = made_weapon(&LAUNCHER, &pictures);
-    CueWishes wishes = {0};
-    PUSH(&wishes, (CueWish){.cue = "footstep", .number = 1});
-    REFUSED("no weapon has", cues_add(&pack, JSON_NEW({"kind", json_text("weapon")}, {"id", json_text("other")}), &wishes, one_sound,
-                                      weapon.sources));
+    CueOwner other = {.owner = JSON_NEW({"kind", json_text("weapon")}, {"id", json_text("other")}), .sources = weapon.sources};
+    PUSH(&other.wishes, (CueWish){.cue = "footstep", .number = 1});
+    REFUSED("no weapon has", cues_add(&pack, &other, 1, one_sound));
 }
 
 /* The barrel points along +z of the model, the hand is no part of it, and the held model lies with its grip on the origin. */

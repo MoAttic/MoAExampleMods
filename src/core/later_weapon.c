@@ -14,7 +14,6 @@ enum {
 };
 static const double EYE = 0.0004;     /* metres of a unit of a first person model */
 static const double SHIFT = 10.24 / 0.1; /* units of a first person model for one of its shift */
-static const double WORLD = 0.02; /* metres of a unit of the world */
 
 static Bytes slot_bytes(const Source *source, const Spans *root, size_t slot)
 {
@@ -96,7 +95,7 @@ static Raw read_object(const LaterArsenal *arsenal, size_t object, Json *sources
     return out;
 }
 
-static size_t object_of(const LaterArsenal *arsenal, int number)
+size_t later_object(const LaterArsenal *arsenal, int number)
 {
     for (size_t i = 0; i < arsenal->numbers.count; i++) {
         if (be16(arsenal->numbers.items[i], 0) == (unsigned)number) {
@@ -105,6 +104,8 @@ static size_t object_of(const LaterArsenal *arsenal, int number)
     }
     fail("no object has the number %d", number);
 }
+
+int later_number(const LaterArsenal *arsenal, size_t object) { return (int)be16(member(&arsenal->numbers, object), 0); }
 
 static bool has_object(const LaterArsenal *arsenal, int number)
 {
@@ -194,12 +195,11 @@ static const Place *raw_rest(const Raw *raw, int clip)
     return later_clips(raw->clips, &row, 1)->frames.items[0];
 }
 
-/* A still mesh of an object, such as a pickup or a shot, in the units of the world. */
-static WeaponMesh still_object(LaterArsenal *arsenal, const char *name, size_t object, Json *sources)
+WeaponMesh later_still(LaterArsenal *arsenal, const char *name, size_t object, double metres, Json *sources)
 {
     Raw raw = read_object(arsenal, object, sources);
     WeaponMesh posed = weapon_mesh(name, &raw.batches, raw.joints, raw.parents, raw.joint_count,
-                                   raw_rest(&raw, raw.clips.size > 8 ? 0 : -1), WORLD, &arsenal->pictures);
+                                   raw_rest(&raw, raw.clips.size > 8 ? 0 : -1), metres, &arsenal->pictures);
     return weapon_still(&posed, nullptr);
 }
 
@@ -241,10 +241,10 @@ Shot later_shot(const LaterArsenal *arsenal, int effect)
         /* the direction of a pellet is a base and a reach for each axis, and the reach is the whole width of the cone */
         double reach = fmax(fabs(be_half(pool, direction + 2)), fabs(be_half(pool, direction + 6)));
         out.spread = fmax(out.spread, atan(reach / 2) * 180 / M_PI);
-        out.speed = fmax(out.speed, fabs(be_half(pool, motion + 4)) * WORLD);
-        out.gravity = fmax(out.gravity, fmax(0, -be_half(pool, motion) * WORLD));
+        out.speed = fmax(out.speed, fabs(be_half(pool, motion + 4)) * LATER_METRES);
+        out.gravity = fmax(out.gravity, fmax(0, -be_half(pool, motion) * LATER_METRES));
         out.life = fmax(out.life, be16s(pool, params) / (double)TICKS);
-        double radius = u8(pool, impact + 8 * FLESH + 4) * WORLD;
+        double radius = u8(pool, impact + 8 * FLESH + 4) * LATER_METRES;
         if (radius > 0) {
             out.splash = out.damage;
             out.splash_radius = fmax(out.splash_radius, radius);
@@ -253,8 +253,7 @@ Shot later_shot(const LaterArsenal *arsenal, int effect)
     return out;
 }
 
-/* The sound that an effect starts with, or -1. */
-static int effect_sound(const LaterArsenal *arsenal, int effect)
+int later_effect_sound(const LaterArsenal *arsenal, int effect)
 {
     BytesList found = effect_rows(arsenal, effect);
     for (size_t i = 0; i < found.count; i++) {
@@ -340,8 +339,7 @@ Bytes later_hud(Bytes set)
     return png_write(width, height, out);
 }
 
-/* Writes a HUD picture once and answers its path, or NULL when the cartridge has no picture with the number. */
-static const char *hud_path(LaterArsenal *arsenal, int number)
+const char *later_hud_path(LaterArsenal *arsenal, int number)
 {
     const Source *source = arsenal->pack->source;
     for (size_t i = 0; number > 0 && i < arsenal->hud_numbers.count; i++) {
@@ -382,7 +380,7 @@ static void add_flight(LaterArsenal *arsenal, Weapon *weapon, size_t mode)
     static const Vec middle = {{0.5, 0.5, 0.5}};
     WeaponMesh *shot = mem(1, sizeof *shot);
     size_t object = row->flight_object == FIRST_OBJECT ? 0 : (size_t)row->flight_object;
-    *shot = still_object(arsenal, text("%s_shot%zu", weapon->row->id, mode + 1), object, weapon->sources);
+    *shot = later_still(arsenal, text("%s_shot%zu", weapon->row->id, mode + 1), object, LATER_METRES, weapon->sources);
     weapon_settle(shot, NO_TURN, weapon_flight_length(row), middle);
     weapon->flights[mode] = shot;
 }
@@ -396,7 +394,7 @@ static void add_cues(const LaterArsenal *arsenal, Weapon *weapon, const Raw *raw
     add_cue(weapon, "pickup", record->found);
     add_cue(weapon, "charge", weapon_clip(&weapon->clips, "charge") ? first_sound(raw, clip_with(raw, CHARGE, CHARGE)) : -1);
     for (size_t i = 0; i < COUNT(cues) && weapon->row->modes[i].kind; i++) {
-        int clip_sound = first_sound(raw, fire), own = effect_sound(arsenal, effects[i]);
+        int clip_sound = first_sound(raw, fire), own = later_effect_sound(arsenal, effects[i]);
         add_cue(weapon, cues[i], clip_sound > 0 ? clip_sound : own);
         bool bursts = weapon->row->modes[i].splash > 0 || weapon->shots[i].splash > 0;
         Ints hits = effect_hits(arsenal, effects[i]);
@@ -409,7 +407,7 @@ static void add_cues(const LaterArsenal *arsenal, Weapon *weapon, const Raw *raw
 Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const WeaponRow *row)
 {
     Weapon out = {.row = row, .sources = json_list()};
-    Raw raw = read_object(arsenal, object_of(arsenal, record->view), out.sources);
+    Raw raw = read_object(arsenal, later_object(arsenal, record->view), out.sources);
     int idle = clip_with(&raw, IDLE, IDLE), fire = clip_with(&raw, FIRE, FIRE_LAST);
     NEED(idle >= 0 && fire >= 0, "the weapon %d has no idle or no fire clip", record->view);
     out.view = weapon_mesh(text("%s_high", row->id), &raw.batches, raw.joints, raw.parents, raw.joint_count, raw_rest(&raw, idle), EYE,
@@ -428,12 +426,12 @@ Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const Weap
     out.eye = (Vec){{-record->shift[0] * SHIFT * EYE, -record->shift[1] * SHIFT * EYE, record->shift[2] * SHIFT * EYE}};
     out.arms = (WeaponArms){row->hands, arsenal->arms, arsenal->arm_count};
     if (row->held_object) {
-        out.held = still_object(arsenal, row->id, (size_t)row->held_object, out.sources);
+        out.held = later_still(arsenal, row->id, (size_t)row->held_object, LATER_METRES, out.sources);
     } else if (!row->holds_view && has_object(arsenal, record->pickup)) {
-        out.held = still_object(arsenal, row->id, object_of(arsenal, record->pickup), out.sources);
+        out.held = later_still(arsenal, row->id, later_object(arsenal, record->pickup), LATER_METRES, out.sources);
     }
-    out.icon = hud_path(arsenal, record->icon);
-    out.crosshair = hud_path(arsenal, record->crosshair);
+    out.icon = later_hud_path(arsenal, record->icon);
+    out.crosshair = later_hud_path(arsenal, record->crosshair);
     const int effects[] = {record->effect, record->alt_effect};
     for (size_t i = 0; i < COUNT(effects) && row->modes[i].kind; i++) {
         size_t frames = weapon_clip(&out.clips, "fire")->frames.count;
