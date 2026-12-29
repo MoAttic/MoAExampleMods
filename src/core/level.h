@@ -50,6 +50,8 @@ typedef struct {
     Pack *pack;
     Spans bank;
     int64_t slot;
+    /* A texture with this many pictures holds one for each set of the cartridge, and only that of the chosen set is read. 0 for none. */
+    size_t sets, set;
     struct {
         LevelPicture *items;
         size_t count, room;
@@ -72,6 +74,10 @@ typedef struct {
     PlacedObject *items;
     size_t count, room;
 } PlacedObjects;
+
+/* Why a platform leaves its place of rest and its other stop, as the word of its actor says: "timed" or "ridden", then "timed" or
+ * "empty". A word with any other bit is refused. */
+[[nodiscard]] Json *lift_leaves(uint32_t word);
 
 /* One mesh for each source object and one node for each placement, still nodes under clusters. A material lists its pictures and the time
  * of each, and a node says which one it shows. */

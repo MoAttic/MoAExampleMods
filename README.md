@@ -110,7 +110,8 @@ has more room over it than his 184.32 units.
 - **Starts** are those of the warp table of the cartridge. The seeds add more, until each arena has twelve.
 - **Ladders** are faces of the walked mesh with a flag. One that a bot can take stands in `ladders` too.
 - **Lava and acid** do the damage of the cartridge, as a thin layer of liquid. A pit of it with no way out has a kill box.
-- **Platforms** that rise or slide between two floors are lifts.
+- **Platforms** that rise or slide between two floors are lifts. Most wait for a rider and stay with him at the other stop. Those of
+  Teleportastic and Vulcan's Forge go and return on time alone.
 - **Textures** come in nine sets, which the player chose on the cartridge. Each arena has one.
 - **Extras** stand in `src/games/turok2/turok2.c`: ladders out of places that only a long fall or a swim leaves, and two rafts. The cartridge
   has no bots, and the bake refuses an arena with a place that they never leave.

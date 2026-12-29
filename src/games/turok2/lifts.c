@@ -90,7 +90,8 @@ static Json *lift_row(const Thing *thing, size_t number, const PlacedObject *pla
     return JSON_NEW({"object", json_int(thing->object)}, {"actor", json_int(thing->actor)}, {"instance", json_int((int64_t)number)},
                     {"node", json_text(placed->node)}, {"collision", json_text(collision)}, {"stops", stops},
                     {"speed", json_float(rounded(vec_length(move) / platform->seconds, 4))},
-                    {"rest", json_floats((double[]){rounded(platform->rest[0], 4), rounded(platform->rest[1], 4)}, 2)});
+                    {"rest", json_floats((double[]){rounded(platform->rest[0], 4), rounded(platform->rest[1], 4)}, 2)},
+                    {"leaves", lift_leaves(platform->word)});
 }
 
 Json *lifts_add(Pack *pack, Cart *cart, const char *base, const Archive *archive, double metres, PlacedObjects *placed,

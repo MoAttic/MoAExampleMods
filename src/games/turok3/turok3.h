@@ -79,6 +79,7 @@ typedef struct {
     double slide;
     double seconds;    /* of one move */
     double delays[2];  /* seconds before it goes and before it returns */
+    uint32_t word;     /* the bits that say why a platform leaves, for lift_leaves */
 } Actor;
 
 typedef struct {

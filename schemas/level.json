@@ -15,7 +15,7 @@
   "object": {"type": "integer"}, "actor": {"type": "integer"}, "position": {"$ref": "vec3"}, "radius": {"type": "number", "minimum": 0}}}},
  "lifts": {"type": "array", "description": "A level without this field has no lifts.",
   "items": {"type": "object", "additionalProperties": false,
-  "required": ["object", "actor", "instance", "node", "collision", "stops", "speed", "rest"], "properties": {
+  "required": ["object", "actor", "instance", "node", "collision", "stops", "speed", "rest", "leaves"], "properties": {
   "object": {"type": "integer"}, "actor": {"type": "integer"}, "instance": {"type": "integer", "minimum": 0},
   "node": {"type": "string", "pattern": "lift[0-9]+", "description": "A root node of the geometry that the game moves."},
   "collision": {"$ref": "path", "description": "MTLM of the lift at its place of rest, in the space of the level."},
@@ -23,7 +23,9 @@
    "description": "The middle of the top of the deck, where a fighter stands, in metres. The first is the place at rest."},
   "speed": {"type": "number", "minimum": 0, "description": "Metres per second."},
   "rest": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 0},
-   "description": "Seconds before the lift leaves its place of rest and before it returns."}}}},
+   "description": "Seconds before the lift leaves its place of rest and before it returns."},
+  "leaves": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string", "enum": ["timed", "ridden", "empty"]},
+   "description": "What lets the lift leave its first and its second stop."}}}},
  "ladders": {"type": "array", "description": "The ladders that a bot takes. A level without this field has none.",
   "items": {"type": "object", "additionalProperties": false, "required": ["foot", "head"], "properties": {
   "foot": {"$ref": "vec3", "description": "The floor before the foot of the ladder, in metres."},

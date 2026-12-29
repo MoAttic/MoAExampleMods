@@ -102,6 +102,14 @@ bool level_picture_add(LevelPictures *pictures, const Batch *batch)
     int number = batch->skin.texture;
     Span span = span_at(&pictures->bank, (size_t)number, "texture");
     Texture texture = n64_paired_texture(cut(source->data, span.start, span.end), batch->skin.tinted ? &batch->skin.tint : nullptr);
+    bool numbered = texture.count > 1;
+    size_t first = 0;
+    if (pictures->sets && texture.count == pictures->sets) {
+        NEED(pictures->set < pictures->sets, "there is no set %zu of %zu", pictures->set, pictures->sets);
+        first = pictures->set;
+        texture.frames += first;
+        texture.count = 1;
+    }
     LevelPicture out = {.skin = batch->skin, .count = texture.count, .width = texture.width, .height = texture.height,
                         .ticks = texture.ticks};
     size_t pixels = texture.width * texture.height;
@@ -115,7 +123,7 @@ bool level_picture_add(LevelPictures *pictures, const Batch *batch)
     Json *sources = json_list();
     json_push(sources, SOURCE_SPAN(source, span.start, span.end, {"slot", pictures->slot}, {"index", number}));
     for (size_t f = 0; out.drawn && f < texture.count; f++) {
-        const char *frame = texture.count > 1 ? text("_%02zu", f) : "";
+        const char *frame = numbered ? text("_%02zu", first + f) : "";
         out.paths[f] = text("textures/%s/%04d%s%s.png", pictures->pack->id, number, tints, frame);
         for (size_t i = 0; batch->blend && i < pixels; i++) {
             texture.frames[f][4 * i + 3] = 255;
@@ -125,6 +133,21 @@ bool level_picture_add(LevelPictures *pictures, const Batch *batch)
     }
     PUSH(&pictures->list, out);
     return out.drawn;
+}
+
+/* The bits of a platform actor. A rider halts the way back of one that returns empty. */
+enum { PLATFORM_MOVES = 0x4000000, LEAVES_RIDDEN = 0x100, RETURNS_EMPTY = 0x800, RIDER_HALTS = 0x20000 };
+
+Json *lift_leaves(uint32_t word)
+{
+    uint32_t back = word & (RETURNS_EMPTY | RIDER_HALTS);
+    bool known = !(word & ~(uint32_t)(PLATFORM_MOVES | LEAVES_RIDDEN | RETURNS_EMPTY | RIDER_HALTS));
+    NEED(known && word & PLATFORM_MOVES && (!back || back == (RETURNS_EMPTY | RIDER_HALTS)), "a platform moves in the unknown way %#x",
+         word);
+    Json *out = json_list();
+    json_push(out, json_text(word & LEAVES_RIDDEN ? "ridden" : "timed"));
+    json_push(out, json_text(back ? "empty" : "timed"));
+    return out;
 }
 
 /* The stored normals. A vertex that stores none takes the normal of its first face with an area. A vertex whose faces all have no area

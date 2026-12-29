@@ -234,10 +234,15 @@ static void a_platform_says_how_it_moves(void)
     put_float_be(record + 0x40, 300);
     put_float_be(record + 0x4C, 45);
     put_float_be(record + 0x60, 15);
+    record[0x38] = 4;
+    record[0x3A] = 9;
+    record[0x39] = 2;
     Bytes records[] = {{record, 120}, {record, 72}};
     Cart cart = {.actors = {records, COUNT(records)}};
     Platform platform = cart_platform(&cart, 0);
     CHECK(platform.rise == 300 && platform.slide == 0 && platform.seconds == 3 && platform.rest[0] == 1 && platform.rest[1] == 0);
+    const Json *leaves = lift_leaves(platform.word);
+    CHECK(leaves->count == 2 && !strcmp(leaves->items[0]->text, "ridden") && !strcmp(leaves->items[1]->text, "empty"));
     REFUSED("holds 72 bytes", (void)cart_platform(&cart, 1));
 }
 

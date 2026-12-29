@@ -31,7 +31,7 @@ typedef struct {
     const char *id, *title;
     size_t archive;
     int scene;        /* the number of its starts in the warp table */
-    int set;          /* the picture that each texture with one for every set shows */
+    size_t set;       /* the picture that each texture with one for every set shows */
     const char *name; /* that the archive gives itself */
     const Extra *extras;
     size_t extra_count;
@@ -106,6 +106,7 @@ typedef struct {
 typedef struct {
     double rise, slide, angle; /* the slide goes along the sine and the cosine of the angle in x and z */
     double seconds, rest[2];   /* of one way, before it leaves and before it returns */
+    uint32_t word;             /* the bits that say why it leaves, for lift_leaves */
 } Platform;
 
 /* The banks that the levels of one pack share. Each object is read once. */

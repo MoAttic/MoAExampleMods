@@ -284,7 +284,8 @@ static void add_platform(JoinedArena *arena, size_t number, const Actor *actor)
               JSON_NEW({"object", json_int(thing->object)}, {"actor", json_int(thing->actor)}, {"instance", json_int((int64_t)number)},
                        {"node", json_text(placed.node)}, {"collision", json_text(collision)}, {"stops", stops},
                        {"speed", json_float(rounded(fabs(travel) / actor->seconds, 4))},
-                       {"rest", json_floats((double[]){rounded(actor->delays[0], 4), rounded(actor->delays[1], 4)}, 2)}));
+                       {"rest", json_floats((double[]){rounded(actor->delays[0], 4), rounded(actor->delays[1], 4)}, 2)},
+                       {"leaves", lift_leaves(actor->word)}));
 }
 
 static Json *place_of(const Thing *thing, double metres) { return rounded_vec(level_metres(thing->at, metres)); }

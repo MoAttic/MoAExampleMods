@@ -263,6 +263,55 @@ static void a_wall_names_its_picture_and_water_runs_through_all(void)
     CHECK(json_get(extras, "variations")->count == 4 && json_get_int(extras, "frame_ticks") == 2 && !json_find(extras, "frames"));
 }
 
+/* The material of a wall with four pictures, for an arena that shows the third one of a texture with so many sets. */
+static const Json *material_with_sets(size_t sets, const Pack **made)
+{
+    static const uint8_t head[] = {1, 2, 1, 1}, first[] = {0, 0}, third[] = {0x11, 0x11}, colours[] = {0xF8, 0x01, 0x07, 0xC1};
+    static Pack pack;
+    static Source source;
+    Bytes other = {first, sizeof first};
+    source = made_source();
+    source.data = SET(SET({head, sizeof head}, SET(other, other, {third, sizeof third}, other), SET({colours, sizeof colours})));
+    pack = pack_new("demo", &source, "demo", "1");
+    LevelPictures pictures = {.pack = &pack, .bank = spans(source.data, 0), .sets = sets, .set = 2};
+    Batch batch = made_batch();
+    CHECK(level_picture_add(&pictures, &batch));
+    PlacedObjects placed = {0};
+    PUSH(&placed, (PlacedObject){.object = 7, .variation = RUNS_THROUGH, .batches = {&batch, 1, 1},
+                                 .matrix = level_placement((Vec){0}, (Vec){{1, 1, 1}}, NO_TURN, 1)});
+    Bytes blob;
+    *made = &pack;
+    return json_get(json_get(glb_parts(level_glb(&placed, &pictures), &blob), "materials")->items[0], "extras");
+}
+
+/* The bake of the light and the bounce of the renderer read the image of a material, so it must be the picture that shows. */
+static void an_arena_holds_the_pictures_of_its_own_set_alone(void)
+{
+    static const char alone[] = "textures/demo/0000_02.png";
+    const Pack *pack;
+    const Json *extras = material_with_sets(4, &pack);
+    CHECK(json_get(extras, "variations")->count == 1 && !strcmp(json_get_text(extras, "image"), alone) && pack->count == 1);
+    Picture shown = png_read(pack_bytes(pack, alone));
+    CHECK(shown.rgba[0] == 0 && shown.rgba[1] == 255 && shown.rgba[2] == 0);
+    extras = material_with_sets(9, &pack);
+    CHECK(json_get(extras, "variations")->count == 4 && !strcmp(json_get_text(extras, "image"), "textures/demo/0000_00.png"));
+}
+
+static void a_platform_leaves_as_its_word_says(void)
+{
+    static const struct {
+        uint32_t word;
+        const char *leaves[2];
+    } rows[] = {{0x4000000, {"timed", "timed"}}, {0x4000100, {"ridden", "timed"}}, {0x4020900, {"ridden", "empty"}}};
+    for (size_t i = 0; i < COUNT(rows); i++) {
+        const Json *leaves = lift_leaves(rows[i].word);
+        CHECK(leaves->count == 2 && !strcmp(leaves->items[0]->text, rows[i].leaves[0]) && !strcmp(leaves->items[1]->text, rows[i].leaves[1]));
+    }
+    REFUSED("the unknown way", (void)lift_leaves(0x4000400));
+    REFUSED("the unknown way", (void)lift_leaves(0x4000800));
+    REFUSED("the unknown way", (void)lift_leaves(0x100));
+}
+
 /* A figure of a chest with two arms of two bones, whose hands hang down. */
 static const char *const NAMES[] = {"chest", "upper_arm_r", "forearm_r", "hand_r", "upper_arm_l", "forearm_l", "hand_l"};
 static const int PARENTS[] = {-1, 0, 1, 2, 0, 4, 5};
@@ -301,6 +350,8 @@ TestList level_tests(void)
         {"seeds_become_starts_on_the_floor", seeds_become_starts_on_the_floor},
         {"a_placed_object_turns_z_over", a_placed_object_turns_z_over},
         {"a_wall_names_its_picture_and_water_runs_through_all", a_wall_names_its_picture_and_water_runs_through_all},
+        {"an_arena_holds_the_pictures_of_its_own_set_alone", an_arena_holds_the_pictures_of_its_own_set_alone},
+        {"a_platform_leaves_as_its_word_says", a_platform_leaves_as_its_word_says},
         {"a_held_weapon_stays_on_the_line_of_fire", a_held_weapon_stays_on_the_line_of_fire},
     };
     return (TestList){tests, COUNT(tests)};

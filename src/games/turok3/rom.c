@@ -128,6 +128,7 @@ Actor actor_at(const Actors *actors, int number)
     Actor out = {.type = be32(record, 0), .hidden = be32(record, 4) & HIDDEN};
     if (out.type == ACTOR_PLATFORM) {
         NEED(record.size == 120, "platform actor %d holds %zu bytes and not 120", number, record.size);
+        out.word = be32(record, 0x3C);
         out.rise = be_float(record, 0x44);
         out.slide = be_float(record, 0x48);
         out.seconds = be_float(record, 0x50) / TICKS;

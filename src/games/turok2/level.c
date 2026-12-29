@@ -85,26 +85,15 @@ static Json *level_document(const ArenaRow *row, const char *base, const Archive
                     {"starts", starts}, {"instances", instances}, {"pickups", pickups});
 }
 
-/* A texture of the matches holds one picture for each set, and its actor would run through them all. The water has pictures that move and
- * stands in no object with such a texture. */
-static void choose_set(PlacedObjects *placed, const LevelPictures *pictures, int set)
-{
-    for (size_t i = 0; i < placed->count; i++) {
-        PlacedObject *item = &placed->items[i];
-        for (size_t b = 0; b < item->batches.count; b++) {
-            const LevelPicture *picture = level_picture(pictures, &item->batches.items[b]);
-            if (picture && picture->count == SETS) {
-                item->variation = set;
-            }
-        }
-    }
-}
-
 void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arenas)
 {
     Archive archive = turok2_archive(pack->source, row->archive);
     NEED(!strcmp(archive.name, row->name), "level %zu is named %s and not %s", row->archive, archive.name, row->name);
     double metres = arena_metres(row);
+    /* A texture of the matches holds one picture for each set. The arenas share the pictures of the other textures alone. */
+    cart->pictures.sets = SETS;
+    cart->pictures.set = row->set;
+    cart->pictures.list.count = 0;
     check_rows(&archive, cart, row->id, metres);
     Starts starts = turok2_starts(pack->source, row->scene, row->archive);
     Json *surfaces, *sources = json_list(), *own = json_list();
@@ -115,7 +104,6 @@ void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arena
     Json *lifts = lifts_add(pack, cart, base, &archive, metres, &placed, &solid);
     ground_sink(&solid, surfaces);
     extras_add(cart, row, &archive, surfaces, &placed, &solid);
-    choose_set(&placed, &cart->pictures, row->set);
     Ints objects = {0};
     for (size_t i = 0; i < placed.count; i++) {
         PUSH(&objects, placed.items[i].object);

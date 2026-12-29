@@ -200,7 +200,7 @@ Platform cart_platform(const Cart *cart, int actor)
 {
     Bytes record = member(&cart->actors, (size_t)actor);
     NEED(record.size == PLATFORM, "the platform actor %d holds %zu bytes and not %d", actor, record.size, PLATFORM);
-    return (Platform){.rise = be_float(record, 0x40), .slide = be_float(record, 0x44), .angle = be_float(record, 0x48),
+    return (Platform){.word = be32(record, 0x38), .rise = be_float(record, 0x40), .slide = be_float(record, 0x44), .angle = be_float(record, 0x48),
                       .seconds = be_float(record, 0x4C) / TICKS,
                       .rest = {be_float(record, 0x60) / TICKS, be_float(record, 0x64) / TICKS}};
 }
