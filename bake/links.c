@@ -128,7 +128,7 @@ RecastColumn bake_lift_column(const BakeLift *lift, const BakeSettings *settings
 {
     enum { SIDES = 8 };
     const Vec way = vec_minus(lift->stops[1], lift->stops[0]);
-    const double lower = fmin(0, way.v[1]), around = settings->radius / cos(M_PI / SIDES);
+    const double lower = fmin(0, way.v[1]), around = SLIM * settings->radius / cos(M_PI / SIDES);
     size_t count = 0, corners = 0;
     double low = INFINITY, high = -INFINITY;
     Vec *points = mem(6 * SIDES * lift->deck.count, sizeof *points), *hull = mem(12 * SIDES * lift->deck.count + 1, sizeof *hull);

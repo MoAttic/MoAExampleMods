@@ -34,8 +34,8 @@ typedef struct {
 /* Shore links between open edges of water and floor, jumps and drops between separate floors, and dives between separate water surfaces,
  * of different height or parted by something that hangs down to the water. The body of a fighter has room on the whole way of a link. */
 [[nodiscard]] NavLinks bake_links(const NavMesh *mesh, const Triangles *areas, const BakeSettings *settings);
-/* The column of a lift that no fighter may stand in: the way of its deck seen from above and one radius around it, over the floor that
- * the deck comes down on. A fighter who waited there would stand under the deck. */
+/* The column of a lift that no fighter may stand in: the way of its deck seen from above and four fifths of a radius around it, over the
+ * floor that the deck comes down on. A fighter who waited there would stand under the deck. The game lets a deck pass at half a radius. */
 [[nodiscard]] RecastColumn bake_lift_column(const BakeLift *lift, const BakeSettings *settings);
 /* The link of a lift. A stop is the middle of the deck, which is no floor of the navmesh, so each end is the nearest floor beside the deck
  * at the height of that stop. It starts at the place of rest. A ridden lift never comes to who waits at its other stop, so its link goes

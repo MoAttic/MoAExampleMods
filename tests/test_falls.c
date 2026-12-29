@@ -193,8 +193,8 @@ static void nobody_waits_under_a_lift(void)
     add_floor(&deck, 0, 4, 0.2); /* z from 0 to 8 */
     BakeLift lift = {.stops = {{{2, 0.2, 4}}, {{2, 9, 4}}}, .deck = deck};
     RecastColumn column = bake_lift_column(&lift, &SETTINGS);
-    CHECK(shuts(&column, 2, 0, 4) && shuts(&column, 4.8, 0, 4) && shuts(&column, 2, 0, -0.8));
-    CHECK(!shuts(&column, 5, 0, 4) && !shuts(&column, 2, 9, 4) && !shuts(&column, 2, -4, 4));
+    CHECK(shuts(&column, 2, 0, 4) && shuts(&column, 4.6, 0, 4) && shuts(&column, 2, 0, -0.6));
+    CHECK(!shuts(&column, 4.7, 0, 4) && !shuts(&column, 2, 9, 4) && !shuts(&column, 2, -4, 4));
     /* The same lift that rests above. */
     BakeLift turned = {.stops = {{{2, 9, 4}}, {{2, 0.2, 4}}}};
     add_floor(&turned.deck, 0, 4, 9);
@@ -203,7 +203,7 @@ static void nobody_waits_under_a_lift(void)
     /* One that slides shuts the floor under its whole way. */
     BakeLift slider = {.stops = {{{2, 0.2, 4}}, {{12, 0.2, 4}}}, .deck = deck};
     column = bake_lift_column(&slider, &SETTINGS);
-    CHECK(shuts(&column, 2, 0, 4) && shuts(&column, 7, 0, 4) && shuts(&column, 14.7, 0, 4) && !shuts(&column, 15, 0, 4));
+    CHECK(shuts(&column, 2, 0, 4) && shuts(&column, 7, 0, 4) && shuts(&column, 14.6, 0, 4) && !shuts(&column, 14.7, 0, 4));
 }
 
 static void a_lift_that_waits_for_a_rider_goes_one_way(void)
