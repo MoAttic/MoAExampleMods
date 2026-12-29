@@ -12,6 +12,7 @@
 #include "core/limbs.h"
 #include "core/skin.h"
 #include "core/stance.h"
+#include "games/games.h"
 #include "games/turok1/turok1.h"
 
 /* The clips of a fighter, in the order of the numbers of a role. The object has no clip for the other names. */

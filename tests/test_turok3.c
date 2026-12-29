@@ -217,9 +217,22 @@ static void a_plain_ladder_is_found_once_and_a_wall_to_nowhere_never(void)
     CHECK(climb_rows(&bare)->count == 0);
 }
 
+/* The fighters of this pack, and no other one. test_scope.c holds the lists of the other packs. */
+static void the_pack_holds_exactly_the_allowed_fighters(void)
+{
+    static const char *const allowed[] = {"danielle", "joseph",  "joshua",   "adon",   "spawn",     "spawn_grunt",
+                                          "guard",    "warrior", "ancient",  "scientist", "legionnaire", "magmite",
+                                          "lost_one", "infestoid", "slave", "swat",   "raptor"};
+    CHECK(COUNT(allowed) == FIGHTER_COUNT);
+    for (size_t i = 0; i < COUNT(allowed) && i < FIGHTER_COUNT; i++) {
+        CHECK(!strcmp(TUROK3_FIGHTERS[i].id, allowed[i]));
+    }
+}
+
 TestList turok3_tests(void)
 {
     static const Test tests[] = {
+        {"the_pack_holds_exactly_the_allowed_fighters", the_pack_holds_exactly_the_allowed_fighters},
         {"every_arena_is_a_level_of_the_matches_with_a_name_of_its_own", every_arena_is_a_level_of_the_matches_with_a_name_of_its_own},
         {"every_arena_has_its_navmesh_its_light_and_its_tour", every_arena_has_its_navmesh_its_light_and_its_tour},
         {"only_floors_that_lie_in_a_pool_are_wet", only_floors_that_lie_in_a_pool_are_wet},

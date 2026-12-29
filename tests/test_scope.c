@@ -2,7 +2,6 @@
 #include "core/pack.h"
 #include "games/games.h"
 #include "games/turok2/turok2.h"
-#include "games/turok3/turok3.h"
 #include "test.h"
 
 /* Checks that a list is exactly the words of a text, in its order. */
@@ -33,12 +32,6 @@ static void the_packs_hold_exactly_the_allowed_fighters(void)
         ids[i] = roster[i].id;
     }
     CHECK(is_exactly(ids, count, "turok adon gant flesh_eater purr_lin end_trail fireborn iggy campaigner telset"));
-    for (size_t i = 0; i < FIGHTER_COUNT; i++) {
-        ids[i] = TUROK3_FIGHTERS[i].id;
-    }
-    CHECK(is_exactly(ids, FIGHTER_COUNT,
-                     "danielle joseph joshua adon spawn spawn_grunt guard warrior ancient scientist legionnaire magmite lost_one "
-                     "infestoid slave swat raptor"));
     CHECK(is_exactly(GTASA_FIGHTER_IDS, GTASA_FIGHTERS, "cj big_smoke"));
 }
 
