@@ -47,6 +47,12 @@ typedef struct {
  * It starts at the place of rest. A ridden lift never comes to who waits at its other stop, so its links go one way. */
 [[nodiscard]] NavLinks bake_lift_links(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings);
 
+/* Whether a drop or jump ends in the way of a lift deck. With the deck up a bot lands on it and stands there, and a lift that waits until
+ * it is empty never goes down again. */
+[[nodiscard]] bool bake_in_shaft(const NavLink *link, const BakeLift *lifts, size_t lift_count, const BakeSettings *settings);
+/* Those of the links into lift shafts that lead where no way of the mesh does. The mesh holds all other links. */
+[[nodiscard]] NavLinks bake_needed_links(const NavMesh *mesh, const NavLinks *shaft);
+
 /* The links without the drops whose way touches a kill box: a bot would jump to its death. */
 [[nodiscard]] NavLinks bake_safe_links(const NavLinks *links, const Json *kill, const BakeSettings *settings);
 /* Refuses an arena with a place that a fighter falls to and never leaves, unless a kill box covers it, or with a kill box that touches a

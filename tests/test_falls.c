@@ -241,6 +241,34 @@ static void a_lift_that_waits_for_a_rider_goes_one_way(void)
     }
 }
 
+static void no_bot_drops_into_the_way_of_a_lift(void)
+{
+    Triangles deck = {0};
+    add_floor(&deck, 0, 4, 0.2);
+    const BakeLift lift = {.stops = {{{2, 0.2, 4}}, {{2, 9, 4}}}, .deck = deck};
+    NavLink rows[] = {{{{-1, 9, 4}}, {{1.5, 0, 4}}, NAV_DROP, false},   /* down the shaft */
+                      {{{-1, 9, 4}}, {{-3, 0, 4}}, NAV_DROP, false},    /* beside it */
+                      {{{-1, 20, 4}}, {{1.5, 14, 4}}, NAV_DROP, false}, /* to a floor over the lift */
+                      {{{2, 1, 4}}, {{1.5, 0, 4}}, NAV_SHORE, true}};
+    for (size_t i = 0; i < COUNT(rows); i++) {
+        CHECK(bake_in_shaft(&rows[i], &lift, 1, &SETTINGS) == (i == 0));
+    }
+}
+
+/* Two drops lead down a shaft. One is enough where nothing else leads down, and none where a drop beside the shaft does. */
+static void a_drop_into_a_shaft_stays_where_it_is_the_only_way(void)
+{
+    NavPoly polys[] = {made_poly(-8, -1, 9), made_poly(-9, 9, 0)};
+    NavLink beside[] = {{{{-2, 9, 4}}, {{-3, 0, 4}}, NAV_DROP, false}};
+    NavLink down[] = {{{{-1, 9, 3}}, {{1.5, 0, 3}}, NAV_DROP, false}, {{{-1, 9, 5}}, {{1.5, 0, 5}}, NAV_DROP, false}};
+    const NavLinks shaft = {down, COUNT(down), COUNT(down)};
+    NavMesh mesh = {.polys = polys, .poly_count = COUNT(polys)};
+    CHECK(bake_needed_links(&mesh, &shaft).count == 1);
+    mesh.links = beside;
+    mesh.link_count = 1;
+    CHECK(bake_needed_links(&mesh, &shaft).count == 0);
+}
+
 static void the_level_says_which_lifts_go_one_way(void)
 {
     Json *lifts = json_list();
@@ -272,6 +300,8 @@ TestList falls_tests(void)
         {"a_link_needs_room_for_the_whole_body", a_link_needs_room_for_the_whole_body},
         {"a_long_ledge_has_links_beside_a_post", a_long_ledge_has_links_beside_a_post},
         {"nobody_waits_under_a_lift", nobody_waits_under_a_lift},
+        {"no_bot_drops_into_the_way_of_a_lift", no_bot_drops_into_the_way_of_a_lift},
+        {"a_drop_into_a_shaft_stays_where_it_is_the_only_way", a_drop_into_a_shaft_stays_where_it_is_the_only_way},
         {"the_level_says_which_lifts_go_one_way", the_level_says_which_lifts_go_one_way},
         {"a_lift_leads_to_each_floor_beside_it", a_lift_leads_to_each_floor_beside_it},
         {"a_lift_that_waits_for_a_rider_goes_one_way", a_lift_that_waits_for_a_rider_goes_one_way},

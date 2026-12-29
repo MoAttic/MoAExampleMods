@@ -61,7 +61,7 @@ typedef struct {
 
 /* The closest place of a polygon seen from above. Answers the sideways distance to it. */
 [[nodiscard]] double nav_nearest(const NavPoly *poly, Vec point, Vec *at);
-/* The polygon and the place on it for a point: at most 1 m sideways and 2 m below. area is 0 for any. -1 without such a floor. */
+/* The polygon and the place on it for a point: at most 1.7 m sideways and 2 m below. area is 0 for any. -1 without such a floor. */
 [[nodiscard]] int nav_snap(const NavMesh *mesh, Vec point, int area, Vec *at);
 
 /* One byte for each pair of polygons: whether the second is one step away from the first. */

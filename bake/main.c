@@ -168,13 +168,28 @@ static Bytes bake(const ZipFiles *pack, const char *arena, const Json *seeds)
     const BakeLift *lifts = read_lifts(pack, level, &lift_count);
     NavMesh plain = nav_read_tile(bake_tile(&areas, &(NavLinks){0}, &settings));
     NavLinks found = bake_links(&plain, &areas, &settings);
-    NavLinks links = bake_safe_links(&found, seeds_kill_boxes(level, &soup, json_get(seeds, "kill")), &settings);
+    NavLinks safe = bake_safe_links(&found, seeds_kill_boxes(level, &soup, json_get(seeds, "kill")), &settings), links = {0}, shaft = {0};
+    for (size_t i = 0; i < safe.count; i++) {
+        if (bake_in_shaft(&safe.items[i], lifts, lift_count, &settings)) {
+            PUSH(&shaft, safe.items[i]);
+        } else {
+            PUSH(&links, safe.items[i]);
+        }
+    }
     for (size_t i = 0; i < lift_count; i++) {
         const NavLinks rides = bake_lift_links(&plain, &lifts[i], &walls, &settings);
         for (size_t k = 0; k < rides.count; k++) {
             PUSH(&links, rides.items[k]);
         }
     }
+    NavMesh open = nav_read_tile(bake_tile(&areas, &links, &settings));
+    ladder_ways(&open, level);
+    lift_ways(&open, level);
+    const NavLinks needed = bake_needed_links(&open, &shaft);
+    for (size_t i = 0; i < needed.count; i++) {
+        PUSH(&links, needed.items[i]);
+    }
+    printf("drops into lift shafts %zu, kept %zu\n", shaft.count, needed.count);
     Bytes out = navmesh_file(bake_tile(&areas, &links, &settings), collision, &settings);
     NavMesh mesh = nav_read(out, collision);
     ladder_ways(&mesh, level);

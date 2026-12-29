@@ -260,6 +260,43 @@ NavLinks bake_lift_links(const NavMesh *mesh, const BakeLift *lift, const Triang
     return out;
 }
 
+bool bake_in_shaft(const NavLink *link, const BakeLift *lifts, size_t lift_count, const BakeSettings *settings)
+{
+    bool inside = false;
+    for (size_t k = 0; k < lift_count && (link->kind == NAV_DROP || link->kind == NAV_JUMP); k++) {
+        const LiftColumn column = bake_lift_column(&lifts[k], settings);
+        const double first = lifts[k].stops[0].v[1], second = lifts[k].stops[1].v[1];
+        const bool over = link->end.v[1] > fmax(first, second) + settings->climb, under = link->start.v[1] < fmin(first, second) - settings->climb;
+        inside = inside || (!over && !under && in_column(&column, link->end));
+    }
+    return inside;
+}
+
+NavLinks bake_needed_links(const NavMesh *mesh, const NavLinks *shaft)
+{
+    NavLinks ways = {0}, out = {0};
+    for (size_t i = 0; i < mesh->link_count; i++) {
+        PUSH(&ways, mesh->links[i]);
+    }
+    for (size_t i = 0; i < shaft->count; i++) {
+        const NavLink *link = &shaft->items[i];
+        NavMesh now = *mesh;
+        now.links = ways.items;
+        now.link_count = ways.count;
+        Vec at;
+        const int from = nav_snap(mesh, link->start, 0, &at), to = nav_snap(mesh, link->end, 0, &at);
+        NEED(from >= 0 && to >= 0, "a drop into a lift shaft ends on no polygon");
+        uint8_t *found = mem(mesh->poly_count, 1);
+        found[from] = 1;
+        nav_reach(nav_steps(&now), mesh->poly_count, found, false);
+        if (!found[to]) {
+            PUSH(&ways, *link);
+            PUSH(&out, *link);
+        }
+    }
+    return out;
+}
+
 /* A piece of an open edge of a polygon. */
 typedef struct {
     Vec ends[2], middle;
