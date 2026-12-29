@@ -1,6 +1,7 @@
 /* The ground of Turok 2 levels, made in code: ladders, lava, water and platforms. Places are source units until the ground is made. */
 #include <math.h>
 
+#include "core/assets.h"
 #include "games/turok2/turok2.h"
 #include "test.h"
 
@@ -53,8 +54,6 @@ static size_t add_face(Archive *level, double x, double z, double low, double hi
     return add_square(level, (Vec[]){{{x, low, z - lean}}, {{x, high, z}}, {{x + 100, high, z}}, {{x + 100, low, z - lean}}}, region, flags);
 }
 
-static Starts match(void) { return (Starts){.source = json_list()}; }
-
 /* The triangles of a surface. */
 static size_t count_of(const Triangles *solid, int surface)
 {
@@ -72,12 +71,11 @@ static void a_ladder_of_the_mesh_is_climbed_and_a_leaning_one_too(void)
     static const double leans[] = {0, 55}; /* 55 of 300 units is the steepest lean of a ladder of the matches */
     for (size_t i = 0; i < COUNT(leans); i++) {
         Archive level = made_level();
-        Starts starts = match();
         Json *surfaces;
         add_floor(&level, 0, 500, -500, -leans[i], 0, DRY, 0);
         add_floor(&level, 0, 500, 0, 500, 300, DRY, 0);
         add_face(&level, 200, 0, 0, 300, leans[i], DRY, WALKED_WALL | WALKED_LADDER);
-        Triangles solid = ground_walked(&level, &starts, 0, TUROK2_METRES, &surfaces);
+        Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
         CHECK(solid.count == 6 && count_of(&solid, SURFACE_CLIMB) == 2 && surfaces->count == SURFACES);
         CHECK(json_get(surfaces->items[SURFACE_CLIMB], "climb")->truth);
         const Json *rows = ground_ladders(&solid);
@@ -93,72 +91,52 @@ static void a_ladder_of_the_mesh_is_climbed_and_a_leaning_one_too(void)
 static void a_ladder_into_a_low_pipe_is_no_way_for_a_bot(void)
 {
     Archive level = made_level();
-    Starts starts = match();
     Json *surfaces;
     add_floor(&level, 0, 500, -500, 0, 0, DRY, 0);
     add_floor(&level, 0, 500, 0, 500, 300, DRY, 0);
     add_face(&level, 200, 0, 0, 300, 0, DRY, WALKED_WALL | WALKED_LADDER);
-    Triangles solid = ground_walked(&level, &starts, 0, TUROK2_METRES, &surfaces);
+    Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
     /* A ceiling of 180 units over the upper floor, less than a fighter of 184.32. */
     PUSH(&solid, (Triangle){.corner = {{{-20, 9.6, 20}}, {{-20, 9.6, -30}}, {{40, 9.6, -30}}}});
     CHECK(triangle_normal(solid.items[solid.count - 1].corner).v[1] < 0);
     CHECK(ground_ladders(&solid)->count == 0 && count_of(&solid, SURFACE_CLIMB) == 2);
 }
 
-static void a_story_level_goes_on_over_its_ladders(void)
-{
-    for (int ladder = 0; ladder < 2; ladder++) {
-        Archive level = made_level();
-        Json *surfaces;
-        size_t low = add_floor(&level, 0, 500, -500, 0, 0, DRY, 0), high = add_floor(&level, 0, 500, 0, 500, 300, DRY, 0);
-        size_t face = add_face(&level, 200, 0, 0, 300, 0, DRY, ladder ? WALKED_WALL | WALKED_LADDER : WALKED_WALL);
-        level.triangles[low].neighbour[0] = (int)face;
-        level.triangles[face].neighbour[0] = (int)high;
-        Starts starts = {0};
-        PUSH(&starts, (Start){.at = {{250, 0, -250}}});
-        Triangles solid = ground_walked(&level, &starts, 0, TUROK2_METRES, &surfaces);
-        CHECK(solid.count == (ladder ? 6 : 2));
-    }
-}
-
-static void a_match_leaves_out_the_faces_that_one_falls_along(void)
+static void an_arena_leaves_out_the_faces_that_one_falls_along(void)
 {
     Archive level = made_level();
-    Starts starts = match();
     Json *surfaces;
     add_floor(&level, 0, 500, -500, 0, 0, DRY, 0);
     add_face(&level, 200, 0, 0, 300, 0, DRY, WALKED_WALL);
-    Triangles solid = ground_walked(&level, &starts, 0, TUROK2_METRES, &surfaces);
+    Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
     CHECK(solid.count == 2);
 }
 
 static void a_floor_that_hurts_lies_under_a_thin_layer(void)
 {
     Archive level = made_level();
-    Starts starts = match();
     Json *surfaces;
     add_floor(&level, 0, 500, 0, 500, 0, DRY, 0);
     add_floor(&level, 600, 900, 0, 500, 100, LAVA, 0);
     add_floor(&level, 1000, 1300, 0, 500, 100, LAVA, 0);
-    Triangles solid = ground_walked(&level, &starts, 0, TUROK2_METRES, &surfaces);
+    Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
     CHECK(surfaces->count == SURFACES + 1 && count_of(&solid, SURFACES) == 4 && count_of(&solid, SURFACE_GROUND) == 2);
     CHECK(fabs(number_of(surfaces, SURFACES, "water_y") - 2.38) < 1e-9 && number_of(surfaces, SURFACES, "damage") == 5);
     /* The drawn lava is the floor of a pit, so the mesh gives none. */
-    solid = ground_walked(&level, &starts, 1.5, TUROK2_METRES, &surfaces);
+    solid = ground_walked(&level, 1.5, TUROK2_METRES, &surfaces);
     CHECK(surfaces->count == SURFACES && solid.count == 2);
 }
 
 static void water_lies_once_over_each_place(void)
 {
     Archive level = made_level();
-    Starts starts = match();
     Json *surfaces;
     add_floor(&level, 0, 1000, 0, 1000, 0, POOL, WALKED_WET);
     add_floor(&level, 200, 400, 200, 400, 280, POOL, WALKED_WET);
-    Triangles solid = ground_walked(&level, &starts, 0, TUROK2_METRES, &surfaces);
+    Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
     CHECK(count_of(&solid, SURFACES) == 2 && count_of(&solid, SURFACE_GROUND) == 2 && number_of(surfaces, SURFACES, "water_y") == 6);
     add_floor(&level, 900, 1500, 500, 900, 280, POOL, WALKED_WET);
-    REFUSED("with a part of it", (void)ground_walked(&level, &starts, 0, TUROK2_METRES, &surfaces));
+    REFUSED("with a part of it", (void)ground_walked(&level, 0, TUROK2_METRES, &surfaces));
 }
 
 /* The flag without a water plane over the floor, at the floor and under it. */
@@ -167,10 +145,9 @@ static void a_wet_floor_with_no_water_over_it_is_dry(void)
     static const double floors[] = {WATER, WATER + 20};
     for (size_t i = 0; i < COUNT(floors); i++) {
         Archive level = made_level();
-        Starts starts = match();
         Json *surfaces;
         add_floor(&level, 0, 500, 0, 500, floors[i], POOL, WALKED_WET);
-        Triangles solid = ground_walked(&level, &starts, 0, TUROK2_METRES, &surfaces);
+        Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
         CHECK(surfaces->count == SURFACES && count_of(&solid, SURFACE_GROUND) == 2);
     }
 }
@@ -178,12 +155,11 @@ static void a_wet_floor_with_no_water_over_it_is_dry(void)
 static void a_ladder_out_of_deep_water_gets_a_ledge(void)
 {
     Archive level = made_level();
-    Starts starts = match();
     Json *surfaces;
     add_floor(&level, 0, 500, -500, 0, 0, POOL, WALKED_WET);
     add_floor(&level, 0, 500, 0, 500, 600, DRY, 0);
     add_face(&level, 200, 0, 295, 600, 0, DRY, WALKED_WALL | WALKED_LADDER);
-    Triangles solid = ground_walked(&level, &starts, 0, TUROK2_METRES, &surfaces);
+    Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
     CHECK(solid.count == 10 && count_of(&solid, SURFACE_CLIMB) == 4);
     for (size_t i = 6; i < 8; i++) { /* the ladder goes on down to the ledge */
         const Vec *corner = solid.items[i].corner;
@@ -202,10 +178,9 @@ static void a_flooded_room_ends_under_its_ceiling(void)
     static const double roofs[] = {6, 5.6, 12}; /* metres: at the water, in it just over a tunnel, and far over it */
     for (size_t i = 0; i < COUNT(roofs); i++) {
         Archive level = made_level();
-        Starts starts = match();
         Json *surfaces;
         add_floor(&level, 0, 500, 0, 500, 0, POOL, WALKED_WET);
-        Triangles solid = ground_walked(&level, &starts, 0, TUROK2_METRES, &surfaces);
+        Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
         PUSH(&solid, (Triangle){.corner = {{{-50, roofs[i], 50}}, {{-50, roofs[i], -50}}, {{100, roofs[i], -50}}}});
         PUSH(&solid, (Triangle){.corner = {{{-50, roofs[i], 50}}, {{100, roofs[i], -50}}, {{100, roofs[i], 50}}}});
         CHECK(triangle_normal(solid.items[2].corner).v[1] < 0);
@@ -222,11 +197,10 @@ static void an_arena_of_a_larger_size_grows_with_its_water_and_lava(void)
     for (size_t i = 0; i < COUNT(sizes); i++) {
         ArenaRow row = {.id = "made", .size = sizes[i]};
         Archive level = made_level();
-        Starts starts = match();
         Json *surfaces;
         add_floor(&level, 0, 500, 0, 500, 100, LAVA, 0);
         add_floor(&level, 1000, 1500, 0, 500, 0, POOL, WALKED_WET);
-        Triangles solid = ground_walked(&level, &starts, 0, arena_metres(&row), &surfaces);
+        Triangles solid = ground_walked(&level, 0, arena_metres(&row), &surfaces);
         double high = -INFINITY, far = -INFINITY;
         for (size_t t = 0; t < solid.count; t++) {
             for (int k = 0; k < 3; k++) {
@@ -240,22 +214,7 @@ static void an_arena_of_a_larger_size_grows_with_its_water_and_lava(void)
     }
     ArenaRow none = {.id = "made"};
     REFUSED("has no size", (void)arena_metres(&none));
-    CHECK(arena_row("adia")->size == 1 && !arena_row("adia")->start);
-}
-
-static void a_row_starts_a_story_level_at_a_pickup(void)
-{
-    Archive level = made_level();
-    Json *surfaces;
-    add_floor(&level, 0, 500, 0, 500, 0, DRY, 0);
-    add_floor(&level, 1000, 1500, 0, 500, 100, DRY, 0);
-    PUSH(&level.pickups, (Thing){.at = {{100, 20, 100}}});
-    PUSH(&level.pickups, (Thing){.at = {{1250, 130, 250}}});
-    Starts starts = ground_pickup_start(&level, 1);
-    CHECK(starts.count == 1 && !starts.source && starts.items[0].row == 1 && starts.items[0].at.v[1] == 100);
-    Triangles solid = ground_walked(&level, &starts, 0, TUROK2_METRES, &surfaces);
-    CHECK(solid.count == 2 && solid.items[0].corner[0].v[0] == 20);
-    REFUSED("no pickup 2", (void)ground_pickup_start(&level, 2));
+    CHECK(arena_row("experimentata")->size == 1);
 }
 
 static void each_song_of_the_story_has_a_gain(void)
@@ -282,20 +241,39 @@ static void a_platform_says_how_it_moves(void)
     REFUSED("holds 72 bytes", (void)cart_platform(&cart, 1));
 }
 
+/* Each arena that has a navmesh has a row, and the rows are the archives 136 to 154 of the matches, each once. */
+static void the_arenas_are_those_of_the_matches(void)
+{
+    static const char folder[] = "overlays/turok2/nav/", file[] = "/navmesh.bin";
+    bool held[19] = {false};
+    size_t count = 0;
+    for (size_t i = 0; i < assets()->count; i++) {
+        const char *name = assets()->items[i].name, *end = strstr(name, file);
+        if (strncmp(name, folder, sizeof folder - 1) || !end) {
+            continue;
+        }
+        const ArenaRow *row = arena_row(text("%.*s", (int)(end - name - (long)(sizeof folder - 1)), name + sizeof folder - 1));
+        CHECK(row->archive >= 136 && row->archive <= 154 && !held[row->archive - 136]);
+        held[row->archive - 136] = true;
+        count++;
+    }
+    CHECK(count == 19);
+    REFUSED("no arena row has the id adia", (void)arena_row("adia"));
+}
+
 TestList turok2_tests(void)
 {
     static const Test tests[] = {
         {"a_ladder_of_the_mesh_is_climbed_and_a_leaning_one_too", a_ladder_of_the_mesh_is_climbed_and_a_leaning_one_too},
         {"a_ladder_into_a_low_pipe_is_no_way_for_a_bot", a_ladder_into_a_low_pipe_is_no_way_for_a_bot},
-        {"a_story_level_goes_on_over_its_ladders", a_story_level_goes_on_over_its_ladders},
-        {"a_match_leaves_out_the_faces_that_one_falls_along", a_match_leaves_out_the_faces_that_one_falls_along},
+        {"an_arena_leaves_out_the_faces_that_one_falls_along", an_arena_leaves_out_the_faces_that_one_falls_along},
+        {"the_arenas_are_those_of_the_matches", the_arenas_are_those_of_the_matches},
         {"a_floor_that_hurts_lies_under_a_thin_layer", a_floor_that_hurts_lies_under_a_thin_layer},
         {"water_lies_once_over_each_place", water_lies_once_over_each_place},
         {"a_wet_floor_with_no_water_over_it_is_dry", a_wet_floor_with_no_water_over_it_is_dry},
         {"a_ladder_out_of_deep_water_gets_a_ledge", a_ladder_out_of_deep_water_gets_a_ledge},
         {"a_flooded_room_ends_under_its_ceiling", a_flooded_room_ends_under_its_ceiling},
         {"an_arena_of_a_larger_size_grows_with_its_water_and_lava", an_arena_of_a_larger_size_grows_with_its_water_and_lava},
-        {"a_row_starts_a_story_level_at_a_pickup", a_row_starts_a_story_level_at_a_pickup},
         {"each_song_of_the_story_has_a_gain", each_song_of_the_story_has_a_gain},
         {"a_platform_says_how_it_moves", a_platform_says_how_it_moves},
     };

@@ -9,7 +9,6 @@
 #include "core/navmesh.h"
 #include "core/seeds.h"
 #include "core/sight.h"
-#include "games/turok1/turok1.h"
 #include "test.h"
 
 static Triangle flat(double x, double z, double y, int surface)
@@ -177,36 +176,6 @@ static void a_ladder_is_a_way_of_the_navmesh(void)
     CHECK(found[1] && back[0]);
 }
 
-/* A yard of 200 by 200 units with a ledge 150 units over it, and a wall between them with the given flags. */
-static Level made_walked(int wall)
-{
-    static const Vec points[] = {{{0, 0, 200}},   {{200, 0, 200}},   {{200, 0, 0}},    {{0, 0, 0}},
-                                 {{0, 150, 0}},   {{200, 150, 0}},   {{200, 150, -200}}, {{0, 150, -200}}};
-    static const int corners[][3] = {{0, 1, 2}, {0, 2, 3}, {3, 2, 5}, {3, 5, 4}, {4, 5, 6}, {4, 6, 7}};
-    static Bytes dry;
-    dry = (Bytes){mem(72, 1), 72};
-    Level out = {.infos = {&dry, 1}, .points = mem(COUNT(points), sizeof *out.points), .point_count = COUNT(points),
-                 .triangles = mem(COUNT(corners), sizeof *out.triangles), .triangle_count = COUNT(corners)};
-    memcpy(out.points, points, sizeof points);
-    for (size_t i = 0; i < COUNT(corners); i++) {
-        memcpy(out.triangles[i].corner, corners[i], sizeof corners[i]);
-        out.triangles[i].flags = i == 2 || i == 3 ? wall : 0;
-    }
-    return out;
-}
-
-static void a_vine_wall_of_turok_1_is_climbed_and_stone_is_not(void)
-{
-    Ground ground;
-    const Triangles none = {0};
-    Level vines = made_walked(0x18), stone = made_walked(8);
-    Soup soup = collision_read(level_collision(&vines, &none, nullptr, &ground));
-    CHECK(ground.surfaces->count == 2 && soup.surfaces[2] == 1 && soup.surfaces[3] == 1 && soup.surfaces[0] == 0);
-    CHECK(ground.ladders->count == 1);
-    soup = collision_read(level_collision(&stone, &none, nullptr, &ground));
-    CHECK(soup.surfaces[2] == 0 && ground.ladders->count == 0);
-}
-
 static const char *seed_rows(int count, double apart)
 {
     const char *out = "";
@@ -294,15 +263,6 @@ static void a_wall_names_its_picture_and_water_runs_through_all(void)
     CHECK(json_get(extras, "variations")->count == 4 && json_get_int(extras, "frame_ticks") == 2 && !json_find(extras, "frames"));
 }
 
-static void an_actor_of_turok_1_says_which_picture_shows(void)
-{
-    Bytes records[] = {made_actor(80, 77, 0), made_actor(80, 77, 3), made_actor(80, 77, RUNS_THROUGH), made_actor(80, 77, -2)};
-    BytesList actors = {records, COUNT(records)};
-    CHECK(turok1_variation(&actors, 0) == 0 && turok1_variation(&actors, 1) == 3 && turok1_variation(&actors, 2) == RUNS_THROUGH);
-    REFUSED("names the picture -2", (void)turok1_variation(&actors, 3));
-    REFUSED("no member 4", (void)turok1_variation(&actors, 4));
-}
-
 /* A figure of a chest with two arms of two bones, whose hands hang down. */
 static const char *const NAMES[] = {"chest", "upper_arm_r", "forearm_r", "hand_r", "upper_arm_l", "forearm_l", "hand_l"};
 static const int PARENTS[] = {-1, 0, 1, 2, 0, 4, 5};
@@ -338,11 +298,9 @@ TestList level_tests(void)
         {"a_tile_gives_its_floors_and_ways", a_tile_gives_its_floors_and_ways},
         {"a_ladder_joins_the_floors_at_its_ends", a_ladder_joins_the_floors_at_its_ends},
         {"a_ladder_is_a_way_of_the_navmesh", a_ladder_is_a_way_of_the_navmesh},
-        {"a_vine_wall_of_turok_1_is_climbed_and_stone_is_not", a_vine_wall_of_turok_1_is_climbed_and_stone_is_not},
         {"seeds_become_starts_on_the_floor", seeds_become_starts_on_the_floor},
         {"a_placed_object_turns_z_over", a_placed_object_turns_z_over},
         {"a_wall_names_its_picture_and_water_runs_through_all", a_wall_names_its_picture_and_water_runs_through_all},
-        {"an_actor_of_turok_1_says_which_picture_shows", an_actor_of_turok_1_says_which_picture_shows},
         {"a_held_weapon_stays_on_the_line_of_fire", a_held_weapon_stays_on_the_line_of_fire},
     };
     return (TestList){tests, COUNT(tests)};

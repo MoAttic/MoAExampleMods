@@ -67,16 +67,20 @@ navbake <pack file> <arena> <seeds.json> <navmesh.bin>
 The bake refuses a start with no way to another one, water with no way out, and a fall that nobody comes back from. A ladder of the
 level is a way out, so a pit with a ladder needs no kill box.
 
+## The arenas
+
+A Turok pack holds the arenas that its cartridge made for its own matches, and no level of the story. Turok 1 has no matches, so the
+`turok1` pack holds its fighters and weapons and no arena.
+
 ## The size of a level
 
-A fighter of Rage Wars is 184.32 units tall, and a unit is 0.02 m. A converter names the metres of a unit of its own game, so that the
-body that a level was built for becomes that fighter. The heights stand in the actor records of the cartridge, and not in the shape of a
-level: Turok 3 builds its story for a hero of 114.688 units and its matches for fighters of 184.32.
+A fighter of Rage Wars is 184.32 units tall, and a unit is 0.02 m. The fighters of the matches of Turok 2 and Turok 3 have the same size,
+so their arenas keep 0.02 m a unit. The heights stand in the actor records of the cartridge, and not in the shape of a level.
 
 ## The arenas of Turok 2
 
-The pack holds the Port of Adia and all 19 arenas of the matches, 13 for Blood Lust and 6 for Frag Tag, under the titles of the menu of the
-cartridge. Their unit is 0.02 m: a match starts with a body of the radius and the step of Rage Wars, and every floor that a fighter reaches
+The pack holds all 19 arenas of the matches, the archives 136 to 154, 13 for Blood Lust and 6 for Frag Tag, under the titles of the menu
+of the cartridge. Their unit is 0.02 m: a match starts with a body of the radius and the step of Rage Wars, and every floor that a fighter reaches
 has more room over it than his 184.32 units.
 
 - **Starts** are those of the warp table of the cartridge. The seeds add more, until each arena has twelve.
@@ -91,13 +95,11 @@ has more room over it than his 184.32 units.
 
 ## The arenas of Turok 3
 
-The `turok3` pack holds the Silo of the story, all 25 levels that the cartridge made for its matches, the archives 100 to 124, and 25
-levels of the story, five of each chapter. The name of a match level starts with `DM-`, and that alone says which size it has.
-`TUROK3_ARENAS` lists them. A story level too large for a match has a cut: a box in level metres, closed by walls that are not drawn. An
-arena plays the songs of its chapter, and a match level those of Chapter 2. A platform that slides stands still. A pool comes from the region planes of
-a level, and a ladder from the climb mark of its walls. Two things of the cartridge have no place in an arena of the game yet: a teleporter
-and a plate that throws a fighter. A spawn that only one of them leads back to is left out of the seeds, and both shafts of Jump For It have
-a lift instead.
+The `turok3` pack holds all 25 levels that the cartridge made for its matches, the archives 100 to 124. `TUROK3_ARENAS` lists them. An
+arena plays the songs of Chapter 2 of the story. A pool comes from the region planes of a level,
+and a ladder from the climb mark of its walls. Two things of the cartridge have no place in an arena of the game yet: a teleporter and
+a plate that throws a fighter. A spawn that only one of them leads back to is left out of the seeds, and both shafts of Jump For It
+have a lift instead.
 
 ## Rules for a converter
 

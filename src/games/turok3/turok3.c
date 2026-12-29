@@ -21,29 +21,11 @@ const Layout TUROK3 = {
 
 enum { SOUND_FILE = 0xAC98D4, SAMPLES = 0x2182AC };
 
-/* A match of the game picks a song from a list of 38, whatever its level. So an arena picks from the songs of a chapter of the story: a
- * level of the story from those of its own, and a level of a match, which belongs to none, from those of Chapter 2. */
-static const struct {
-    int first, last; /* the archives of the chapter */
-} CHAPTERS[] = {{0, 13}, {14, 30}, {31, 40}, {41, 55}, {56, 69}};
-enum { MATCH_CHAPTER = 1, FIRST_MATCH = 100 };
+/* A match of the game picks a song from a list of 38, whatever its level. So an arena picks from the songs of Chapter 2 of the story, the
+ * archives 14 to 30. */
+enum { CHAPTER_FIRST = 14, CHAPTER_LAST = 30 };
 
-static SongLevels song_levels(const ArenaRow *row)
-{
-    size_t chapter = row->archives[0] >= FIRST_MATCH ? MATCH_CHAPTER : 0;
-    while (row->archives[0] < FIRST_MATCH && row->archives[0] > CHAPTERS[chapter].last) {
-        chapter++;
-        NEED(chapter < COUNT(CHAPTERS), "the arena %s lies in no chapter", row->id);
-    }
-    return (SongLevels){row->id, CHAPTERS[chapter].first, CHAPTERS[chapter].last};
-}
-
-/* Every song of the five chapters. Songs 2 and 24 stay under the common loudness even at full gain. */
-static const SongGain GAINS[] = {
-    {2, 1}, {3, 0.53}, {5, 0.59}, {8, 0.34}, {9, 0.74}, {10, 0.4}, {12, 0.54}, {15, 0.44}, {17, 0.5}, {18, 0.37}, {19, 0.45},
-    {20, 0.51}, {21, 0.46}, {22, 0.41}, {24, 1}, {25, 0.94}, {26, 0.5}, {28, 0.37}, {29, 0.46}, {30, 0.75}, {31, 0.61},
-    {33, 0.45}, {35, 0.38}, {37, 0.47}, {39, 0.35}, {40, 0.27}, {51, 0.75}, {52, 0.4}, {53, 0.54}, {54, 0.5}, {55, 0.31},
-    {56, 0.91}, {57, 0.44}};
+static const SongGain GAINS[] = {{17, 0.5}, {18, 0.37}, {19, 0.45}, {20, 0.51}, {21, 0.46}, {22, 0.41}};
 
 static CueSounds find_cue(Pack *pack, int64_t number);
 
@@ -54,9 +36,9 @@ static void convert(Pack *pack)
     turok3_add_arenas(pack, &arenas);
     SongLevels levels[ARENA_ROWS];
     for (size_t i = 0; i < ARENA_ROWS; i++) {
-        levels[i] = song_levels(&TUROK3_ARENAS[i]);
+        levels[i] = (SongLevels){TUROK3_ARENAS[i].id, CHAPTER_FIRST, CHAPTER_LAST};
     }
-    const Score score = {.bank = {0x1E0034, 0x800014, SAMPLES}, .start = SOUND_FILE, .songs = table_songs, .region = 0x62,
+    const Score score = {.bank = {0x1E0034, 0x800014, SAMPLES}, .start = SOUND_FILE, .region = 0x62,
                          .levels = levels, .level_count = COUNT(levels), .gains = GAINS, .gain_count = COUNT(GAINS)};
     music_add(pack, &TUROK3, &score, &arenas);
     catalog_add(pack, "rompack", TUROK3.title, fighters, FIGHTER_COUNT, &arenas);
@@ -84,6 +66,6 @@ static const Handler HANDLERS[] = {
 };
 static const char *const SOURCES[] = {"26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"};
 
-const Converter turok3_converter = {.id = "turok3", .version = "13", .ending = "rompack", .sources = SOURCES,
+const Converter turok3_converter = {.id = "turok3", .version = "14", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS)};

@@ -85,50 +85,6 @@ static Json *level_document(const ArenaRow *row, const char *base, const Archive
                     {"starts", starts}, {"instances", instances}, {"pickups", pickups});
 }
 
-static bool looks_up(const Archive *archive, const int corner[static 3])
-{
-    return triangle_normal((Vec[]){archive->points[corner[0]], archive->points[corner[1]], archive->points[corner[2]]}).v[1] > 0;
-}
-
-/* Gives a triangle and the one beside it their other diagonal, where both then look up. Their links stay, for both lie in one floor. */
-static bool turn_diagonal(Archive *archive, Walked *walked)
-{
-    for (int i = 0; i < 9; i++) {
-        int link = walked->neighbour[i / 3], *own = walked->corner, last = own[i % 3], from = own[(i + 1) % 3], to = own[(i + 2) % 3];
-        Walked *beside = link == OPEN_EDGE ? walked : &archive->triangles[link];
-        for (int k = 0; k < 3 && beside != walked && beside->region == walked->region && beside->flags == walked->flags; k++) {
-            int far = beside->corner[k], one[] = {last, from, far}, two[] = {last, far, to};
-            bool shares = beside->corner[(k + 1) % 3] == to && beside->corner[(k + 2) % 3] == from;
-            if (shares && looks_up(archive, one) && looks_up(archive, two)) {
-                memcpy(walked->corner, one, sizeof one);
-                memcpy(beside->corner, two, sizeof two);
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-/* The z of the level turns over, and the move with it. A floor that a move folds over would lie twice over one place. The game takes two
- * pieces of water like that for a broken level and does not start, so the floor takes its other diagonal or the move is refused. */
-static void move_corners(Archive *archive, const ArenaRow *row)
-{
-    bool *floor = mem(archive->triangle_count, sizeof *floor);
-    for (size_t i = 0; i < archive->triangle_count; i++) {
-        floor[i] = looks_up(archive, archive->triangles[i].corner);
-    }
-    for (size_t i = 0; i < row->move_count; i++) {
-        const CornerMove *move = &row->moves[i];
-        NEED((size_t)move->corner < archive->point_count, "%s has no corner %d to move", row->name, move->corner);
-        Vec *corner = &archive->points[move->corner];
-        *corner = vec_add(*corner, level_metres(move->by, 1 / arena_metres(row)));
-    }
-    for (size_t i = 0; i < archive->triangle_count; i++) {
-        NEED(!floor[i] || looks_up(archive, archive->triangles[i].corner) || turn_diagonal(archive, &archive->triangles[i]),
-             "%s: a moved corner folds the floor triangle %zu over", row->name, i);
-    }
-}
-
 /* A texture of the matches holds one picture for each set, and its actor would run through them all. The water has pictures that move and
  * stands in no object with such a texture. */
 static void choose_set(PlacedObjects *placed, const LevelPictures *pictures, int set)
@@ -144,42 +100,22 @@ static void choose_set(PlacedObjects *placed, const LevelPictures *pictures, int
     }
 }
 
-/* The players that stand in a story level. */
-static Starts own_starts(const Archive *archive, const Cart *cart)
-{
-    Starts out = {0};
-    for (size_t i = 0; i < archive->instances.count; i++) {
-        const Thing *thing = &archive->instances.items[i];
-        if (cart_actor(cart, thing->actor) == ACTOR_PLAYER) {
-            PUSH(&out, (Start){(int)i, thing->at, thing->yaw * M_PI / 32767});
-        }
-    }
-    return out;
-}
-
 void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arenas)
 {
     Archive archive = turok2_archive(pack->source, row->archive);
     NEED(!strcmp(archive.name, row->name), "level %zu is named %s and not %s", row->archive, archive.name, row->name);
     double metres = arena_metres(row);
     check_rows(&archive, cart, row->id, metres);
-    move_corners(&archive, row);
-    NEED(!row->start || !row->scene, "%s: a match starts at its warp table, not at a pickup", row->id);
-    Starts starts = row->scene   ? turok2_starts(pack->source, row->scene, row->archive)
-                    : row->start ? ground_pickup_start(&archive, *row->start)
-                                 : own_starts(&archive, cart);
+    Starts starts = turok2_starts(pack->source, row->scene, row->archive);
     Json *surfaces, *sources = json_list(), *own = json_list();
-    Triangles solid = ground_walked(&archive, &starts, row->pit, metres, &surfaces);
-    ground_add_covers(&solid, &archive, row);
+    Triangles solid = ground_walked(&archive, row->pit, metres, &surfaces);
     PlacedObjects placed = stand(&archive, cart, metres, &solid);
-    ground_add_drawn(&solid, &placed, &cart->pictures, row->scene != 0, row->pit);
+    ground_add_drawn(&solid, &placed, &cart->pictures, row->pit);
     const char *base = text("levels/%s/%s", pack->id, row->id), *path = text("%s/level.json", base);
     Json *lifts = lifts_add(pack, cart, base, &archive, metres, &placed, &solid);
     ground_sink(&solid, surfaces);
     extras_add(cart, row, &archive, surfaces, &placed, &solid);
-    if (row->scene) {
-        choose_set(&placed, &cart->pictures, row->set);
-    }
+    choose_set(&placed, &cart->pictures, row->set);
     Ints objects = {0};
     for (size_t i = 0; i < placed.count; i++) {
         PUSH(&objects, placed.items[i].object);
@@ -187,9 +123,7 @@ void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arena
     ints_unique(&objects);
     json_push(own, archive.source);
     json_push(own, cart->actor_source);
-    if (starts.source) {
-        json_push(own, starts.source);
-    }
+    json_push(own, starts.source);
     json_push(sources, archive.source);
     json_push(sources, cart->actor_source);
     for (size_t i = 0; i < objects.count; i++) {

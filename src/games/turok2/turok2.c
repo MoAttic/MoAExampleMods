@@ -19,14 +19,6 @@ const Layout TUROK2 = {
     .flag_word = 2,
 };
 
-/* Both piers of the harbour have a ramp into the water. The south one drops 2.25 m over 4.1 m. The north one drops as much over 2.05 m,
- * which is 47.7 degrees and too steep to stand on, so nobody who fell in got out there. Its foot moves out by half a metre, with the
- * harbour bed under it, which makes it 41.5 degrees. */
-static const CornerMove ADIA_MOVES[] = {{138, {{0, 0, 0.5}}}, {139, {{0, 0, 0.5}}}, {175, {{0, 0, 0.5}}}, {176, {{0, 0, 0.5}}}};
-
-/* The shafts under the two stairs of the piers. Who swims there leaves it with a dive under the pier, which no bot does. */
-static const Cover ADIA_COVERS[] = {{{110, 111, 59, 60}}, {{129, 127, 126, 135}}};
-
 /* The tower in the pit of H 2 Whoa! and Sneaks N Ladders and the two nooks of Escheria and Primattica lie nine metres and more over the next
  * floor. In H 2 Whoa! the pit itself has no way up but the flooded shafts, and two closed rooms of Fish in a Barrel are all water. */
 static const Extra FISH_EXTRAS[] = {{11, 0, 0}, {6, 0, 0}};
@@ -38,30 +30,25 @@ static const Extra ESCHERIA_EXTRAS[] = {{3, 1, 2}, {5, 1, 0}}, PRIMATTICA_EXTRAS
  * Blood Lust and 6 for Frag Tag. An archive names itself otherwise at times, and the last five hold a number alone. The set of textures
  * is the choice of the player on the cartridge, and here each arena has one that suits it. */
 static const ArenaRow ARENAS[] = {
-    {"adia", "Port of Adia", 51, 0, SET_CASTLE, "(7) Lev1 A", ADIA_MOVES, COUNT(ADIA_MOVES), nullptr, 0, ADIA_COVERS, COUNT(ADIA_COVERS), 0, 1, nullptr},
-    {"experimentata", "Experimentata", 136, 9001, SET_STEEL_MILL, "Experimentata  (1)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"moonlit-mayhem", "Moonlit Mayhem", 137, 9002, SET_CASTLE, "Moonlit Mayhem (2)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"close-quartered", "Close Quartered", 138, 9003, SET_JAILHOUSE, "Endangered species (3)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"vulcans-forge", "Vulcan's Forge", 139, 9004, SET_RED_DRAGON, "Vulcan's Forge (4)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"teleportastic", "Teleportastic", 140, 9005, SET_STEEL_MILL, "Teleportastic (5)", nullptr, 0, nullptr, 0, nullptr, 0, 1.5, 1, nullptr},
-    {"mirrororrim", "Mirrororrim", 141, 9006, SET_CATACOMBS, "MirrorrorriM (6)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"fish-in-a-barrel", "Fish in a Barrel", 142, 9007, SET_OAK_FORT, "Fish in a barrel (7)", nullptr, 0,
-     FISH_EXTRAS, COUNT(FISH_EXTRAS), nullptr, 0, 0, 1, nullptr},
-    {"h-2-whoa", "H 2 Whoa!", 143, 9008, SET_BIG_CITY, "H 2 Whoa! (8)", nullptr, 0, WHOA_EXTRAS, COUNT(WHOA_EXTRAS), nullptr, 0, 0, 1, nullptr},
-    {"escheria", "Escheria", 144, 9009, SET_CASTLE, "Escheria (9)", nullptr, 0, ESCHERIA_EXTRAS, COUNT(ESCHERIA_EXTRAS), nullptr, 0, 0, 1, nullptr},
-    {"mosh-crypt", "Mosh Crypt", 145, 9010, SET_CATACOMBS, "Mosh crypt (10)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"squares-cubed", "Squares Cubed", 146, 9011, SET_STEEL_MILL, "Squares Cubed (11)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"crazy-eight", "Crazy Eight", 147, 9012, SET_BIG_CITY, "Crazy Eight (12)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"bullseye", "Bullseye", 148, 9013, SET_OAK_FORT, "Bullseye (13)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"madhouse", "Madhouse!", 149, 9015, SET_JAILHOUSE, "Madhouse! (14)", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"snap", "Snap", 150, 9016, SET_CASTLE, "15", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"sneaks-n-ladders", "Sneaks N Ladders", 151, 9017, SET_OAK_FORT, "16", nullptr, 0, SNEAKS_EXTRAS, COUNT(SNEAKS_EXTRAS), nullptr, 0, 0, 1, nullptr},
-    {"primattica", "Primattica", 152, 9018, SET_RED_DRAGON, "17", nullptr, 0, PRIMATTICA_EXTRAS, COUNT(PRIMATTICA_EXTRAS), nullptr, 0, 0, 1, nullptr},
-    {"crossfire", "Crossfire", 153, 9019, SET_STEEL_MILL, "18", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"yngwtsf", "Y.N.G.W.T.S.F.", 154, 9020, SET_BIG_CITY, "19", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"marsh-g", "Death Marshes G", 67, 0, SET_CASTLE, "(23) Lev3 G", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"marsh-h", "Death Marshes H", 68, 0, SET_CASTLE, "(24) Lev3 H", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
-    {"marsh-b", "Death Marshes B", 62, 0, SET_CASTLE, "(18) Lev3 B", nullptr, 0, nullptr, 0, nullptr, 0, 0, 1, nullptr},
+    {"experimentata", "Experimentata", 136, 9001, SET_STEEL_MILL, "Experimentata  (1)", nullptr, 0, 0, 1},
+    {"moonlit-mayhem", "Moonlit Mayhem", 137, 9002, SET_CASTLE, "Moonlit Mayhem (2)", nullptr, 0, 0, 1},
+    {"close-quartered", "Close Quartered", 138, 9003, SET_JAILHOUSE, "Endangered species (3)", nullptr, 0, 0, 1},
+    {"vulcans-forge", "Vulcan's Forge", 139, 9004, SET_RED_DRAGON, "Vulcan's Forge (4)", nullptr, 0, 0, 1},
+    {"teleportastic", "Teleportastic", 140, 9005, SET_STEEL_MILL, "Teleportastic (5)", nullptr, 0, 1.5, 1},
+    {"mirrororrim", "Mirrororrim", 141, 9006, SET_CATACOMBS, "MirrorrorriM (6)", nullptr, 0, 0, 1},
+    {"fish-in-a-barrel", "Fish in a Barrel", 142, 9007, SET_OAK_FORT, "Fish in a barrel (7)", FISH_EXTRAS, COUNT(FISH_EXTRAS), 0, 1},
+    {"h-2-whoa", "H 2 Whoa!", 143, 9008, SET_BIG_CITY, "H 2 Whoa! (8)", WHOA_EXTRAS, COUNT(WHOA_EXTRAS), 0, 1},
+    {"escheria", "Escheria", 144, 9009, SET_CASTLE, "Escheria (9)", ESCHERIA_EXTRAS, COUNT(ESCHERIA_EXTRAS), 0, 1},
+    {"mosh-crypt", "Mosh Crypt", 145, 9010, SET_CATACOMBS, "Mosh crypt (10)", nullptr, 0, 0, 1},
+    {"squares-cubed", "Squares Cubed", 146, 9011, SET_STEEL_MILL, "Squares Cubed (11)", nullptr, 0, 0, 1},
+    {"crazy-eight", "Crazy Eight", 147, 9012, SET_BIG_CITY, "Crazy Eight (12)", nullptr, 0, 0, 1},
+    {"bullseye", "Bullseye", 148, 9013, SET_OAK_FORT, "Bullseye (13)", nullptr, 0, 0, 1},
+    {"madhouse", "Madhouse!", 149, 9015, SET_JAILHOUSE, "Madhouse! (14)", nullptr, 0, 0, 1},
+    {"snap", "Snap", 150, 9016, SET_CASTLE, "15", nullptr, 0, 0, 1},
+    {"sneaks-n-ladders", "Sneaks N Ladders", 151, 9017, SET_OAK_FORT, "16", SNEAKS_EXTRAS, COUNT(SNEAKS_EXTRAS), 0, 1},
+    {"primattica", "Primattica", 152, 9018, SET_RED_DRAGON, "17", PRIMATTICA_EXTRAS, COUNT(PRIMATTICA_EXTRAS), 0, 1},
+    {"crossfire", "Crossfire", 153, 9019, SET_STEEL_MILL, "18", nullptr, 0, 0, 1},
+    {"yngwtsf", "Y.N.G.W.T.S.F.", 154, 9020, SET_BIG_CITY, "19", nullptr, 0, 0, 1},
 };
 
 const ArenaRow *arena_row(const char *id)
@@ -76,10 +63,8 @@ const ArenaRow *arena_row(const char *id)
 
 enum { SOUND_FILE = 0xBE1814, SAMPLES = 0x20F194 };
 
-/* The Port of Adia is the archives 51 to 59. The arenas of the matches name no song, so each plays that of the level in LEVELS whose
- * walls or mood are nearest. */
+/* The arenas of the matches name no song, so each plays that of the level of the story in LEVELS whose walls or mood are nearest. */
 static const SongLevels LEVELS[] = {
-    {"adia", 51, 59},
     {"experimentata", 98, 108},
     {"moonlit-mayhem", 125, 135},
     {"close-quartered", 51, 59},
@@ -99,13 +84,10 @@ static const SongLevels LEVELS[] = {
     {"primattica", 98, 108},
     {"crossfire", 51, 59},
     {"yngwtsf", 84, 92},
-    {"marsh-g", 61, 71},
-    {"marsh-h", 61, 71},
-    {"marsh-b", 61, 71},
 };
 /* The gain of song 6, of the Lightship, is the middle one of the others and is not measured. */
 static const SongGain GAINS[] = {{1, 0.35}, {2, 0.24}, {3, 0.45}, {4, 0.27}, {5, 0.46}, {6, 0.35}};
-const Score TUROK2_SCORE = {.bank = {0x1E0014, 0x480014, SAMPLES}, .start = SOUND_FILE, .songs = table_songs, .region = 0x5A,
+const Score TUROK2_SCORE = {.bank = {0x1E0014, 0x480014, SAMPLES}, .start = SOUND_FILE, .region = 0x5A,
                             .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
 
 static CueSounds find_cue(Pack *pack, int64_t number);
@@ -144,6 +126,6 @@ static const Handler HANDLERS[] = {
 };
 static const char *const SOURCES[] = {"9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"};
 
-const Converter turok2_converter = {.id = "turok2", .version = "10", .ending = "rompack", .sources = SOURCES,
+const Converter turok2_converter = {.id = "turok2", .version = "11", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS)};

@@ -21,9 +21,8 @@ void turok3_lights(Pack *pack, const Overlay *overlay)
     LevelFiles files = level_files(pack, overlay);
     const char *id = strrchr(files.base, '/') + 1;
     bool held = false;
-    for (size_t i = 0; i < ARENA_ROWS * MOST_ARCHIVES; i++) {
-        const ArenaRow *row = &TUROK3_ARENAS[i / MOST_ARCHIVES];
-        held = held || (!strcmp(row->id, id) && i % MOST_ARCHIVES < row->archive_count && row->archives[i % MOST_ARCHIVES] == number);
+    for (size_t i = 0; i < ARENA_ROWS; i++) {
+        held = held || (!strcmp(TUROK3_ARENAS[i].id, id) && TUROK3_ARENAS[i].archive == number);
     }
     NEED(held, "%s: the arena %s does not hold the archive %lld", overlay->file, id, (long long)number);
     Archive archive = turok3_archive(pack->source, (int)number);
@@ -33,13 +32,12 @@ void turok3_lights(Pack *pack, const Overlay *overlay)
     /* The light travels away from where it stands, and z turns over. */
     Vec travel = {{-s8(block, 16), -s8(block, 17), s8(block, 18)}};
     Json *rig = authentic_rig(byte_colour(block, 0), byte_colour(block, 8), travel);
-    double metres = archive_metres(&archive);
-    Json *above = fog_of(region, 0, be32(region, 8), NEAR, be_float(region, 16), metres), *clear = json_get(above, "color");
+    Json *above = fog_of(region, 0, be32(region, 8), NEAR, be_float(region, 16), TUROK3_METRES), *clear = json_get(above, "color");
     Json *air = JSON_NEW({"fog", above}, {"sampling", json_text("three-point")},
                          {"sky", JSON_NEW({"top", clear}, {"horizon", clear})});
     if (archive.pools.count) {
         Bytes wet = archive.regions.items[archive.pools.items[0].region];
-        json_set(air, "underwater", fog_of(wet, 4, be32(wet, 12), NEAR, be_float(wet, 24), metres));
+        json_set(air, "underwater", fog_of(wet, 4, be32(wet, 12), NEAR, be_float(wet, 24), TUROK3_METRES));
     }
     Json *sources = json_list();
     json_push(sources, overlay->row);

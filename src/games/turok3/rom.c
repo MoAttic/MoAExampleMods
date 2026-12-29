@@ -3,7 +3,7 @@
  * A level archive is a set of 15 parts. Part 3 holds the instances, part 5 a set of grid cells, part 9 the nav points and part 10 the nav
  * links. A cell holds five tables: the second one places scenery and the third one pickups. The others are not read. The triangles of
  * part 1 are region planes, some of them inside lift shafts, so the walked level comes from part 4 of the placed objects. They do say where
- * liquid stands. Part 8 is the name of the level, and that of a match starts with DM-. */
+ * liquid stands. */
 #include <math.h>
 
 #include "games/turok3/turok3.h"
@@ -15,8 +15,6 @@ enum {
     HIDDEN = 0x1000, /* the flag of an actor that the game leaves out when it lists what to draw. Level makers stretched crates and beams
                         into walls that a player can not see */
     VARIATION = 22,  /* the variation byte of an actor, one word further than in Turok 2 */
-    FLICKERS = -2,   /* a variation that flickers. Some story scenery has it, on pictures of 2 and 4 frames. A placement cannot show a
-                        flicker, so it runs through its pictures instead */
     TICKS = 15,      /* actor times are counted in fifteenths of a second */
     REGION = 136,    /* bytes of a region record */
     CLIMB = 0x10000000, /* the flag of a collision surface that a fighter climbs, the same bit as in Rage Wars */
@@ -96,9 +94,6 @@ Archive turok3_archive(const Source *source, int number)
                                          {"index", number})};
     BytesList walked = members(parts.items[1]), cells = members(parts.items[5]), instances = table_rows(parts.items[3], 40, true);
     BytesList points = table_rows(parts.items[9], 48, false), links = table_rows(parts.items[10], 6, false);
-    static const char mark[] = {'D', 'M', '-'};
-    Bytes name = plain(parts.items[8]);
-    out.match = name.size >= sizeof mark && !memcmp(name.data, mark, sizeof mark);
     out.regions = table_rows(member(&walked, 0), REGION, true);
     read_pools(&out, &walked);
     for (size_t i = 0; i < cells.count; i++) {
@@ -142,11 +137,7 @@ Actor actor_at(const Actors *actors, int number)
     return out;
 }
 
-int actor_variation(const Actors *actors, int number)
-{
-    Bytes record = member(&actors->records, (size_t)number);
-    return s8(record, VARIATION) == FLICKERS ? RUNS_THROUGH : n64_variation(record, VARIATION);
-}
+int actor_variation(const Actors *actors, int number) { return n64_variation(member(&actors->records, (size_t)number), VARIATION); }
 
 static Triangles read_solid(Bytes part, int object)
 {

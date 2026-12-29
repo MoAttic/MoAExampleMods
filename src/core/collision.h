@@ -24,8 +24,7 @@ typedef struct {
     size_t face_count;
 } Soup;
 
-[[nodiscard]] Bytes collision_write(const Soup *soup);
-/* The same for triangles that hold their own corners. Equal corners become one vertex. */
+/* The collision file of triangles that hold their own corners. Equal corners become one vertex. */
 [[nodiscard]] Bytes collision_write_triangles(const Triangles *triangles);
 [[nodiscard]] Soup collision_read(Bytes data);
 [[nodiscard]] Triangles soup_triangles(const Soup *soup);

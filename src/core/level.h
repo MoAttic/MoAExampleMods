@@ -34,8 +34,6 @@ typedef struct {
  * one. This proves the row and the placement. Each side may differ by slack and one part in 100, since the rows cut their
  * numbers. */
 [[nodiscard]] bool level_fits(const Matrix *matrix, const double bounds[static 6], double slack, const Batches *batches, double unit);
-/* Whether a placed mesh lies inside those bounds. A box may be wider than its mesh: that of a turned object, or of one that moves. */
-[[nodiscard]] bool level_holds(const Matrix *matrix, const double bounds[static 6], double slack, const Batches *batches, double unit);
 /* The batches with each vertex moved from the space of its node to the space of the object. */
 void level_pose(Batches *batches, const Place *pose, size_t joints);
 

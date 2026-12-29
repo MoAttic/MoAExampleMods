@@ -1,4 +1,4 @@
-/* Turok 3: the size of its arenas, their liquids and the walls that its fighters climb. */
+/* Turok 3: its arenas, their liquids and the walls that its fighters climb. */
 #include <math.h>
 
 #include "core/assets.h"
@@ -44,31 +44,17 @@ static double area_at(const Triangles *solid, const Json *surfaces, double water
     return out;
 }
 
-/* A level of the story grows until its hero is a fighter of Rage Wars, and a level of a match is made for that size already. */
-static void a_level_takes_the_size_of_its_fighter(void)
+static void every_arena_is_a_level_of_the_matches_with_a_name_of_its_own(void)
 {
-    enum { UNITS = 50 }; /* of the game in a metre */
-    const Archive story = {0}, match = {.match = true};
-    CHECK(fabs(114.688 * archive_metres(&story) * UNITS - 184.32) < 1e-9);
-    CHECK(fabs(184.32 * archive_metres(&match) * UNITS - 184.32) < 1e-9);
-    CHECK(18.22 * archive_metres(&story) * UNITS < 30.72); /* its stairs stay lower than a step */
-}
-
-static void every_arena_has_a_name_and_a_level_of_its_own(void)
-{
-    int matches = 0, story = 0;
+    CHECK(ARENA_ROWS == 25);
     for (size_t i = 0; i < ARENA_ROWS; i++) {
         const ArenaRow *row = &TUROK3_ARENAS[i];
-        CHECK(row->id && row->title && row->archive_count >= 1 && row->archive_count <= MOST_ARCHIVES && strlen(row->title) <= 32);
-        matches += row->archives[0] >= 100 && row->archives[0] <= 124 && row->archive_count == 1;
-        story += row->archives[0] < 70 && row->archive_count == 1;
-        CHECK(!row->cut || (row->cut->x[0] < row->cut->x[1] && row->cut->z[0] < row->cut->z[1]));
+        CHECK(row->id && row->title && strlen(row->title) <= 32 && row->archive >= 100 && row->archive <= 124);
         for (size_t k = 0; k < i; k++) {
             CHECK(strcmp(row->id, TUROK3_ARENAS[k].id) && strcmp(row->title, TUROK3_ARENAS[k].title));
-            CHECK(row->archives[0] != TUROK3_ARENAS[k].archives[0]);
+            CHECK(row->archive != TUROK3_ARENAS[k].archive);
         }
     }
-    CHECK(matches == 25 && story == 25);
 }
 
 static void every_arena_has_its_navmesh_its_light_and_its_tour(void)
@@ -77,9 +63,6 @@ static void every_arena_has_its_navmesh_its_light_and_its_tour(void)
                                            {"camera", ".json"}, {"audio", ".json"}};
     for (size_t i = 0; i < ARENA_ROWS * COUNT(forms); i++) {
         const ArenaRow *row = &TUROK3_ARENAS[i / COUNT(forms)];
-        if (row->archive_count == 1 && row->archives[0] < 100) {
-            continue; /* a level of the story gets its overlays with its chapter */
-        }
         const char *const *form = forms[i % COUNT(forms)];
         const char *path = text("overlays/turok3/%s/%s%s", form[0], row->id, form[1]);
         bool found = false;
@@ -188,52 +171,6 @@ static void an_arena_without_a_pool_stays_as_it_is(void)
     CHECK(solid.count == 2 && surfaces->count == 2 && solid.items[0].surface == SURFACE_GROUND);
 }
 
-/* A mesh of one metre in a box twice as wide lies inside it and does not fill it, and one that reaches past its box does neither. */
-static void a_stored_box_may_be_wider_than_its_mesh(void)
-{
-    Corner corners[2] = {{.position = {{-1, -1, -1}}}, {.position = {{1, 1, 1}}}};
-    Batch batch = {.corners = corners, .corner_count = 2};
-    Batches batches = {.items = &batch, .count = 1};
-    const Matrix matrix = level_placement((Vec){0}, (Vec){{1, 1, 1}}, (Quat){{0, 0, 0, 1}}, 1);
-    const double wide[6] = {-10, -10, -10, 10, 10, 10}, small[6] = {0, 0, 0, 0.5, 0.5, 0.5};
-    CHECK(level_holds(&matrix, wide, 3, &batches, 1) && !level_fits(&matrix, wide, 3, &batches, 1));
-    CHECK(!level_holds(&matrix, small, 0, &batches, 1) && !level_fits(&matrix, small, 0, &batches, 1));
-}
-
-/* A floor that reaches past the box ends at its side, and four walls look into the box. */
-static void a_cut_ends_the_ground_and_closes_it(void)
-{
-    Triangles solid = {0};
-    add_sheet(&solid, 0, 20, 0, 4, 0);
-    add_sheet(&solid, 30, 40, 0, 4, 0);
-    cut_close(&solid, &(Cut){{0, 10}, {0, 4}});
-    double floor = 0;
-    int walls = 0;
-    for (size_t i = 0; i < solid.count; i++) {
-        const Vec *corner = solid.items[i].corner;
-        Vec normal = triangle_normal(corner);
-        Vec middle = vec_scaled(vec_add(vec_add(corner[0], corner[1]), corner[2]), 1 / 3.0);
-        for (int k = 0; k < 3; k++) {
-            CHECK(corner[k].v[0] >= 0 && corner[k].v[0] <= 10);
-        }
-        if (normal.v[1] > 0) {
-            floor += vec_length(normal) / 2;
-        } else {
-            walls++;
-            CHECK(normal.v[0] * (5 - middle.v[0]) + normal.v[2] * (2 - middle.v[2]) > 0);
-        }
-    }
-    CHECK(fabs(floor - 40) < 1e-9 && walls == 8);
-}
-
-static void only_what_reaches_into_a_cut_is_in_the_arena(void)
-{
-    const Cut cut = {{0, 10}, {0, 4}};
-    CHECK(cut_reaches(&cut, (Vec){{-5, 0, 1}}, (Vec){{1, 0, 2}}));
-    CHECK(!cut_reaches(&cut, (Vec){{11, 0, 1}}, (Vec){{12, 0, 2}}));
-    CHECK(!cut_reaches(&cut, (Vec){{1, 0, 5}}, (Vec){{2, 0, 6}}));
-}
-
 /* A wall to climb at z 0 that looks to +z, from one height to another. */
 static void add_wall(Triangles *out, double low, double high)
 {
@@ -283,8 +220,7 @@ static void a_plain_ladder_is_found_once_and_a_wall_to_nowhere_never(void)
 TestList turok3_tests(void)
 {
     static const Test tests[] = {
-        {"a_level_takes_the_size_of_its_fighter", a_level_takes_the_size_of_its_fighter},
-        {"every_arena_has_a_name_and_a_level_of_its_own", every_arena_has_a_name_and_a_level_of_its_own},
+        {"every_arena_is_a_level_of_the_matches_with_a_name_of_its_own", every_arena_is_a_level_of_the_matches_with_a_name_of_its_own},
         {"every_arena_has_its_navmesh_its_light_and_its_tour", every_arena_has_its_navmesh_its_light_and_its_tour},
         {"only_floors_that_lie_in_a_pool_are_wet", only_floors_that_lie_in_a_pool_are_wet},
         {"a_liquid_stands_as_high_as_its_drawn_face", a_liquid_stands_as_high_as_its_drawn_face},
@@ -293,9 +229,6 @@ TestList turok3_tests(void)
         {"a_bridge_lowers_only_what_lies_under_it", a_bridge_lowers_only_what_lies_under_it},
         {"a_ramp_on_the_edge_becomes_a_floor", a_ramp_on_the_edge_becomes_a_floor},
         {"an_arena_without_a_pool_stays_as_it_is", an_arena_without_a_pool_stays_as_it_is},
-        {"a_stored_box_may_be_wider_than_its_mesh", a_stored_box_may_be_wider_than_its_mesh},
-        {"a_cut_ends_the_ground_and_closes_it", a_cut_ends_the_ground_and_closes_it},
-        {"only_what_reaches_into_a_cut_is_in_the_arena", only_what_reaches_into_a_cut_is_in_the_arena},
         {"a_wall_with_a_ramp_behind_it_is_a_ladder", a_wall_with_a_ramp_behind_it_is_a_ladder},
         {"a_wall_that_begins_under_the_floor_is_a_ladder", a_wall_that_begins_under_the_floor_is_a_ladder},
         {"a_plain_ladder_is_found_once_and_a_wall_to_nowhere_never", a_plain_ladder_is_found_once_and_a_wall_to_nowhere_never},

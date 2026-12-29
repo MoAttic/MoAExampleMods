@@ -4,7 +4,7 @@
 
 enum { HEAD = 16, POINT = 12, FACE = 12, SURFACE = 2 };
 
-Bytes collision_write(const Soup *soup)
+static Bytes collision_write(const Soup *soup)
 {
     Buffer out = {0};
     NEED(soup->face_count, "a level has no triangle to stand on");

@@ -11,7 +11,7 @@ static const char *const KNOWN[] = {
 static const char *const PACK_FILES[] = {
     "data/[a-z0-9_.-]+/(pack|extract-manifest|cue-table)\\.json",
     "data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|weapon)\\.json",
-    "levels/[a-z0-9_.-]+/[a-z0-9_.-]+/(level|spawns|waypoints|lights|light_profile|baked_light|atmosphere|sky|camera_tour)\\.json",
+    "levels/[a-z0-9_.-]+/[a-z0-9_.-]+/(level|spawns|waypoints|lights|light_profile|baked_light|atmosphere|camera_tour)\\.json",
 };
 
 const Json *schema_load(const char *name)

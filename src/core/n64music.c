@@ -473,7 +473,7 @@ void music_add(Pack *pack, const Layout *layout, const Score *score, Arenas *are
         ints_unique(&wanted[i]);
     }
     ints_unique(&all);
-    Songs songs = score->songs(pack->source, score->start);
+    Songs songs = table_songs(pack->source, score->start);
     Bank bank = bank_open(pack->source, score->bank);
     for (size_t i = 0; i < all.count; i++) {
         const Song *song = find_song(&songs, layout, all.items[i]);

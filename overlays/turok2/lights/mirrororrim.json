@@ -1,6 +1,5 @@
 {
  "region": 0,
- "sky": {"rise": 0.5, "slide": 0.5, "drift": [0.23, 0.46], "fade": [0.31, 1.23], "tile": 27.3},
  "dynamic": {
   "ambient": [0.367, 0.389, 0.408],
   "sun": {"color": [0.85, 0.95, 0.9], "intensity": 0.6, "direction": [0.45, -0.82, 0.36]},

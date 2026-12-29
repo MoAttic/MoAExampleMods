@@ -35,8 +35,7 @@ typedef struct {
 /* One data row for the music of a cartridge. */
 typedef struct {
     BankPlace bank;
-    size_t start; /* where the songs lie in the image, in the form that songs reads */
-    Songs (*songs)(const Source *source, size_t start);
+    size_t start; /* the sound data file that holds the songs */
     size_t region; /* the byte of a region row that names its song */
     const SongLevels *levels;
     size_t level_count;

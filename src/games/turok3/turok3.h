@@ -8,25 +8,17 @@
 #include "core/skin.h"
 
 extern const Layout TUROK3;
-/* Metres of a source unit. The game holds two sizes of a fighter, in the fields 0xF8 of its actor records. The fighters of its own matches,
- * actors 10 to 26, are 184.32 units tall, as those of Rage Wars are, so a level of a match keeps 0.02 m a unit. The hero of the story,
- * actor 0, is 114.688, so a level of the story grows by the two heights. Each door that took the hero then takes a fighter. */
-static const double MATCH_METRES = 0.02, STORY_METRES = 0.02 * 184.32 / 114.688;
+/* Metres of a source unit. The fighters of the matches, actors 10 to 26, are 184.32 units tall, as those of Rage Wars are, so a level of
+ * a match keeps 0.02 m a unit. */
+static const double TUROK3_METRES = 0.02;
 
-enum { MOST_ARCHIVES = 2, MOST_LIQUIDS = 2 };
-/* A box of the ground plan in level metres: its low and high x, then its low and high z. */
-typedef struct {
-    double x[2], z[2];
-} Cut;
 /* One data row for an arena. */
 typedef struct {
     const char *id, *title;
-    size_t archive_count;
-    int archives[MOST_ARCHIVES]; /* joined in their shared frame */
-    int liquids[MOST_LIQUIDS];   /* the objects that draw the faces of a liquid, which a fighter passes, and 0 ends them */
-    const Cut *cut;              /* the part of the level that is the arena, or NULL for all of it */
+    int archive;
+    int liquid; /* the object that draws the faces of a liquid, which a fighter passes, or 0 */
 } ArenaRow;
-enum { ARENA_ROWS = 51 };
+enum { ARENA_ROWS = 25 };
 extern const ArenaRow TUROK3_ARENAS[ARENA_ROWS];
 
 typedef struct {
@@ -66,12 +58,10 @@ typedef struct {
     size_t point_count, link_count;
     BytesList regions; /* one record of fog for each */
     Pools pools;
-    bool match; /* a level of a match, not of the story */
     Json *source;
 } Archive;
 
 [[nodiscard]] Archive turok3_archive(const Source *source, int number);
-[[nodiscard]] static inline double archive_metres(const Archive *archive) { return archive->match ? MATCH_METRES : STORY_METRES; }
 
 enum { ACTOR_PLATFORM = 2, ACTOR_PLAYER = 11 };
 /* The surfaces of an arena. Those of its liquids come after them. */
@@ -119,11 +109,6 @@ enum { WORLD_LIGHT_START = 0x00103F20, WORLD_LIGHT_END = 0x00103F38 };
 void ease_ramps(Triangles *solid);
 /* The foot and the head of each wall that a fighter climbs, for the bots. */
 [[nodiscard]] Json *climb_rows(const Triangles *solid);
-
-/* Whether the box from low to high reaches into a cut. */
-[[nodiscard]] bool cut_reaches(const Cut *cut, Vec low, Vec high);
-/* Cuts the solid at the sides of the box and closes each side with a wall. */
-void cut_close(Triangles *solid, const Cut *cut);
 
 void turok3_add_arenas(Pack *pack, Arenas *arenas);
 

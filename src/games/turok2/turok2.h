@@ -10,20 +10,9 @@
 
 extern const Layout TUROK2;
 /* Metres of a source unit. Every start of the game names a body with the radius 40.96 and the step 30.72, which are those of a Rage Wars
- * fighter, and the levels of the matches and of the story hold one size. So a unit is that of Rage Wars. An arena with corridors too low
+ * fighter. So a unit is that of Rage Wars. An arena with corridors too low
  * for that fighter is made larger by the size of its row. */
 static const double TUROK2_METRES = 0.02;
-
-/* A corner of the walked mesh that stands elsewhere in the arena than in the cartridge, by its number and a move in metres. */
-typedef struct {
-    int corner;
-    Vec by;
-} CornerMove;
-
-/* A square of ground that shuts the space under a stair, over four corners of the walked mesh at the height of the first one. */
-typedef struct {
-    int corner[4];
-} Cover;
 
 /* A thing that an arena gets beside its archive, named by an instance: ladders from the edge of its floor down, or a raft over it. */
 typedef struct {
@@ -40,19 +29,14 @@ enum { SET_CASTLE, SET_STEEL_MILL, SET_OAK_FORT, SET_CATACOMBS, SET_JAILHOUSE, S
 typedef struct {
     const char *id, *title;
     size_t archive;
-    int scene;        /* the number of its starts in the warp table, or 0 for a story level, which starts at its own player */
-    int set;          /* the picture that each texture with one for every set shows. A story level has no such texture */
+    int scene;        /* the number of its starts in the warp table */
+    int set;          /* the picture that each texture with one for every set shows */
     const char *name; /* that the archive gives itself */
-    const CornerMove *moves;
-    size_t move_count;
     const Extra *extras;
     size_t extra_count;
-    const Cover *covers;
-    size_t cover_count;
     double pit; /* metres that the floor of lava with no way out lies under the drawn lava, so that no bot takes it for a way down. A kill
                  * box of the seeds covers it. 0 for lava that one wades through */
     double size;      /* times the size of the cartridge, so 1 for a level that a fighter fits */
-    const int *start; /* the number of the pickup where a story level starts instead of at its own player, or NULL */
 } ArenaRow;
 [[nodiscard]] const ArenaRow *arena_row(const char *id);
 /* Metres of a source unit in an arena. */
@@ -79,11 +63,6 @@ typedef struct {
 } Things;
 
 typedef struct {
-    Skin skin;
-    double height, opacity; /* height is in source units over zero */
-} CloudLayer;
-
-typedef struct {
     int region, flags, corner[3], neighbour[3];
 } Walked;
 
@@ -96,10 +75,6 @@ typedef struct {
     Walked *triangles;
     size_t triangle_count;
     Things instances, scenery, pickups;
-    struct {
-        CloudLayer *items;
-        size_t count, room;
-    } clouds;
     Json *source;
 } Archive;
 
@@ -112,7 +87,7 @@ enum { SURFACE_GROUND, SURFACE_CLIMB, SURFACES };
 
 /* A place where a fighter enters a scene. */
 typedef struct {
-    int row; /* its number in the warp table, or of the instance or the pickup in a story level */
+    int row; /* its number in the warp table */
     Vec at;
     double yaw; /* radians, as an instance turns */
 } Start;
@@ -120,7 +95,7 @@ typedef struct {
 typedef struct {
     Start *items;
     size_t count, room;
-    Json *source; /* of the table, or NULL for a story level */
+    Json *source; /* of the table */
 } Starts;
 
 /* The starts of a scene of the warp table. All of them must lie in one level. */
@@ -152,15 +127,11 @@ typedef struct {
 /* The first variant of an object as it stands in the start of its first clip. An object may draw nothing. */
 [[nodiscard]] const ObjectModel *cart_model(Cart *cart, int object);
 
-/* The start of a story level at a pickup, on the ground under it. */
-[[nodiscard]] Starts ground_pickup_start(const Archive *archive, int number);
-/* The walked mesh in metres and its surfaces: all of it, or for a story level what is in reach of the starts. */
-[[nodiscard]] Triangles ground_walked(const Archive *archive, const Starts *starts, double pit, double metres, Json **surfaces);
-/* Adds the covers of an arena, which hold from above and from below. */
-void ground_add_covers(Triangles *solid, const Archive *archive, const ArenaRow *row);
-/* Adds the drawn walls and ceilings, and for a match the drawn floors that are no bed of water or lava. A face with holes in its picture
- * lets a shot through and stays out, and so do water and lava. The lava of a pit gives its floor instead. */
-void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, bool match, double pit);
+/* The walked mesh in metres and its surfaces. */
+[[nodiscard]] Triangles ground_walked(const Archive *archive, double pit, double metres, Json **surfaces);
+/* Adds the drawn walls and ceilings, and the drawn floors that are no bed of water or lava. A face with holes in its picture lets a
+ * shot through and stays out, and so do water and lava. The lava of a pit gives its floor instead. */
+void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, double pit);
 /* The faces of an object where it stands. */
 [[nodiscard]] Triangles lift_faces(const PlacedObject *placed);
 /* Adds the extras of an arena, drawn and solid. */

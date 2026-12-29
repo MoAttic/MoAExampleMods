@@ -1,8 +1,8 @@
 /* The cartridge tables of a Turok 2 level archive and of the objects, actors and textures that it names.
  *
  * A level archive is a set of 9 parts. Part 0 is the light block, part 1 the walked mesh with its region records, part 3 the instances,
- * part 5 the grid cells, part 6 the cloud layers and part 8 the name. A cell holds four tables: compact scenery, free scenery, pickups
- * and light effects, and the last one is not read. Every table lies in byte planes, except the clouds. The walked mesh is the ground
+ * part 5 the grid cells and part 8 the name. A cell holds four tables: compact scenery, free scenery, pickups
+ * and light effects, and the last one is not read. Every table lies in byte planes. The walked mesh is the ground
  * that the game moves on, as in Turok 1. The scenery has no collision of its own. */
 #include <math.h>
 
@@ -100,23 +100,6 @@ static void read_cell(Archive *out, Bytes cell)
     }
 }
 
-static void read_clouds(Archive *out, Bytes part)
-{
-    BytesList found = table_rows(part, 44, false);
-    for (size_t i = 0; i < found.count; i++) {
-        Bytes row = found.items[i];
-        bool again = be16(row, 0) == 0xFFFF;
-        for (size_t k = 0; k < i; k++) {
-            again = again || same_bytes(found.items[k], row);
-        }
-        if (!again) {
-            uint32_t dark = be32(row, 2) >> 8, light = be32(row, 5) >> 8;
-            PUSH(&out->clouds, (CloudLayer){{(int)be16(row, 0), true, {light << 8 | 255, dark << 8 | 255}}, be_float(row, 20),
-                                            u8(row, 40) / 255.0});
-        }
-    }
-}
-
 Archive turok2_archive(const Source *source, size_t number)
 {
     Spans bank = layout_bank(&TUROK2, source, "levels");
@@ -138,7 +121,6 @@ Archive turok2_archive(const Source *source, size_t number)
         PUSH(&out.instances, (Thing){.object = (int)be16(row, 28), .actor = (int)be16(row, 34), .at = floats_at(row, 4),
                                      .scale = floats_at(row, 16), .turn = yaw_quat(yaw), .yaw = yaw});
     }
-    read_clouds(&out, parts.items[6]);
     return out;
 }
 
