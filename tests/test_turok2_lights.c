@@ -139,8 +139,10 @@ static void a_box_shines_one_way_and_turns_with_its_row(void)
     CHECK(is_colour(&lights, (Vec){{10, 20, 30}}, (Vec){{0, 127, 0}}, 200, 200, 200)); /* it shines down */
     CHECK(is_colour(&lights, (Vec){{10, -75, 30}}, (Vec){{0, 127, 0}}, 100, 100, 100));
     CHECK(is_colour(&lights, (Vec){{10, 20, 30}}, (Vec){{-127, 0, 0}}, 5, 5, 5));
-    lights.items[0].turn = (Vec){{0, 0, M_PI / 2}};
+    lights.items[0].turn = (Vec){{M_PI / 2, 0, 1}};
     CHECK(is_colour(&lights, (Vec){{10, 20, 30}}, (Vec){{-127, 0, 0}}, 200, 200, 200)); /* along x now */
+    lights.items[0].turn = (Vec){{M_PI / 2, M_PI / 2, 0}};
+    CHECK(is_colour(&lights, (Vec){{10, 20, 30}}, (Vec){{0, 0, 127}}, 200, 200, 200)); /* against z */
     CHECK(is_colour(&lights, (Vec){{100, 20, 30}}, (Vec){{-127, 0, 0}}, 5, 5, 5));
 }
 

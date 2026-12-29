@@ -59,7 +59,7 @@ typedef struct {
     Bytes row;
     int shape;
     bool dark;           /* it takes its light away */
-    Vec at, size, turn;  /* its middle, half its sides, and radians about x, y and z */
+    Vec at, size, turn;  /* its middle, half its sides, and radians about x, y and z. A box stands straight and turns its light alone */
     Vec colour;          /* 255 is full, and it may be more */
     double edge, flat;   /* the part of the way in from its rim over which it fades, and the share that reaches a face turned away */
 } LightVolume;

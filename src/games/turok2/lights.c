@@ -72,8 +72,8 @@ static double strength(const LightVolume *volume, Vec at, Vec normal)
     if (out > 1) {
         return 0;
     }
-    if (volume->shape == LIGHT_BOX) {
-        way = turned(turned((Vec){{0, -1, 0}}, X, Y, volume->turn.v[Z]), Z, X, volume->turn.v[Y]);
+    if (volume->shape == LIGHT_BOX) { /* its first angle leans the light about z, and its third one is not used */
+        way = turned(turned((Vec){{0, -1, 0}}, X, Y, volume->turn.v[X]), Z, X, volume->turn.v[Y]);
     }
     double facing = fmax(0, -vec_dot(unit_vec(way), unit_vec(into(volume, normal))));
     double near = 1 - out < volume->edge ? (1 - out) / volume->edge : 1;
