@@ -36,21 +36,29 @@ static void add_sheet(Ground *out, double x0, double y0, double x1, double y1, u
 
 static void keep(const unsigned char *tile, size_t size, void *context) { put(context, tile, size); }
 
-/* Bakes the ground and gives the least and the greatest x of its floor of one area at a height. False when no floor is left. */
-static bool floor_between(const Ground *ground, int area, double height, double out[static 2])
+/* Bakes the ground. False when no floor is left. */
+static bool bake(const Ground *ground, NavMesh *out)
 {
     const RecastInput input = {.cell = CELL, .cell_height = 0.0512f, .height = 3.6864f, .climb = 0.6144f, .radius = RADIUS, .reach = REACH, .ledge = LEDGE,
                                .points = ground->points, .triangles = ground->triangles, .areas = ground->areas,
                                .point_count = ground->point_count, .triangle_count = ground->triangle_count};
     Buffer tile = {0};
-    out[0] = INFINITY;
-    out[1] = -INFINITY;
     const char *failed = recast_tile(&input, keep, &tile);
     if (failed) {
-        printf("floor at %g: Recast makes no %s\n", height, failed);
+        printf("Recast makes no %s\n", failed);
         return false;
     }
-    const NavMesh mesh = nav_read_tile(bytes_of(&tile));
+    *out = nav_read_tile(bytes_of(&tile));
+    return true;
+}
+
+/* Bakes the ground and gives the least and the greatest x of its floor of one area at a height. False when no floor is left. */
+static bool floor_between(const Ground *ground, int area, double height, double out[static 2])
+{
+    NavMesh mesh;
+    out[0] = INFINITY;
+    out[1] = -INFINITY;
+    if (!bake(ground, &mesh)) return false;
     for (size_t i = 0; i < mesh.poly_count; i++) {
         for (size_t k = 0; k < mesh.polys[i].count; k++) {
             const double *at = mesh.polys[i].verts[k].v;
@@ -137,6 +145,39 @@ static void a_swimmer_keeps_from_the_bank_of_deep_water(void)
     }
 }
 
+/* Whether a polygon of the baked floor lies on both sides of an x. */
+static bool floor_over(const Ground *ground, double x)
+{
+    NavMesh mesh;
+    if (!bake(ground, &mesh)) return false;
+    for (size_t i = 0; i < mesh.poly_count; i++) {
+        double low = INFINITY, high = -INFINITY;
+        for (size_t k = 0; k < mesh.polys[i].count; k++) {
+            low = fmin(low, mesh.polys[i].verts[k].v[0]);
+            high = fmax(high, mesh.polys[i].verts[k].v[0]);
+        }
+        if (low < x && high > x) return true;
+    }
+    return false;
+}
+
+/* A ramp goes up from x 0 through a door at x 10, where its floor is at height 5. A fighter is 3.69 high. Under a door of 4.0 his head meets the
+ * lintel while he still stands above it, and under one of 4.6 it does not. Through the same low door on level floor he goes. */
+static void a_head_meets_the_lintel_of_a_door_down_a_ramp(void)
+{
+    static const double before = 10.9; /* a body that stands there reaches into the door */
+    for (int high = 0; high < 2; high++) {
+        const double lintel = high ? 4.6 : 4.0;
+        Ground ramp = {0}, level = {0};
+        add_sheet(&ramp, 0, 0, 20, 10, NAV_WALK);
+        add_sheet(&ramp, 10, 5 + lintel, 10, 16, 0);
+        CHECK(floor_over(&ramp, before) == (high == 1));
+        add_sheet(&level, 0, 5, 20, 5, NAV_WALK);
+        add_sheet(&level, 10, 5 + lintel, 10, 16, 0);
+        CHECK(floor_over(&level, before));
+    }
+}
+
 int main(void)
 {
     static const Test tests[] = {
@@ -145,6 +186,7 @@ int main(void)
         {"a_step_is_no_wall", a_step_is_no_wall},
         {"a_catwalk_stays_and_a_slit_goes", a_catwalk_stays_and_a_slit_goes},
         {"a_swimmer_keeps_from_the_bank_of_deep_water", a_swimmer_keeps_from_the_bank_of_deep_water},
+        {"a_head_meets_the_lintel_of_a_door_down_a_ramp", a_head_meets_the_lintel_of_a_door_down_a_ramp},
     };
     for (volatile size_t i = 0; i < COUNT(tests); i++) {
         jmp_buf trap;

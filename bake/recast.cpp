@@ -158,6 +158,48 @@ void clear_of_walls(bool swimmers, const rcHeightfield &steep, const std::vector
     }
 }
 
+// Whether something hangs into the room of a body beside its middle: over the step he takes and under his head. What stands on the ground is a
+// wall, which clear_of_walls keeps him from, and ground that goes up no steeper than he walks is no hindrance.
+bool hangs_in(const rcSpan *column, int floor, int height, int climb, int rise)
+{
+    for (const rcSpan *span = column; span; span = span->next) {
+        const int low = static_cast<int>(span->smin), high = static_cast<int>(span->smax);
+        const bool ground = span->area != RC_NULL_AREA && high <= floor + climb + rise;
+        if (low > floor + climb && low < floor + height && !ground) return true;
+    }
+    return false;
+}
+
+// Takes the floor on which the head of a fighter meets a lintel or a slanted corner of a door. Recast measures the room over the middle of a
+// body alone. On a ramp that leads down through a door he is higher before the door than in it, and his head reaches the lintel first.
+void clear_of_lintels(const rcHeightfield &steep, rcCompactHeightfield &floor, int reach, int height, int climb)
+{
+    struct Offset {
+        int x, z, rise;
+    };
+    std::vector<Offset> body;
+    for (int z = -reach; z <= reach; ++z) {
+        for (int x = -reach; x <= reach; ++x) {
+            if (x * x + z * z >= reach * reach) continue;
+            body.push_back({x, z, static_cast<int>(std::ceil(std::sqrt(static_cast<float>(x * x + z * z)) * floor.cs / floor.ch))});
+        }
+    }
+    for (int z = 0; z < floor.height; ++z) {
+        for (int x = 0; x < floor.width; ++x) {
+            const rcCompactCell &cell = floor.cells[x + z * floor.width];
+            for (int i = static_cast<int>(cell.index), end = i + static_cast<int>(cell.count); i < end; ++i) {
+                if (floor.areas[i] == RC_NULL_AREA || floor.areas[i] == WATER) continue;
+                const bool hit = std::any_of(body.begin(), body.end(), [&](const Offset &o) {
+                    const int nx = x + o.x, nz = z + o.z;
+                    return nx >= 0 && nz >= 0 && nx < floor.width && nz < floor.height &&
+                           hangs_in(steep.spans[nx + nz * steep.width], floor.spans[i].y, height, climb, o.rise);
+                });
+                if (hit) floor.areas[i] = RC_NULL_AREA;
+            }
+        }
+    }
+}
+
 // The walkable polygons of the triangles, with their heights.
 Ground build_ground(const RecastInput &in)
 {
@@ -215,6 +257,7 @@ Ground build_ground(const RecastInput &in)
     need(rcErodeWalkableArea(&context, ledge, *compact), "erosion");
     clear_of_walls(false, *steep, whole, *compact, reach, radius, height, climb);
     clear_of_walls(true, *steep, whole, *compact, reach, radius, height, climb);
+    clear_of_lintels(*steep, *compact, reach, height, climb);
     need(rcBuildDistanceField(&context, *compact), "distance field");
     need(rcBuildRegions(&context, *compact, 0, 100, 400), "regions");
     Held<rcContourSet> contours(rcAllocContourSet());
