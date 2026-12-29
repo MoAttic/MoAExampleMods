@@ -1,6 +1,7 @@
 /* The files of a figure: the ragdoll names the joint of a body between two bones, and the rig stands straight. */
 #include <math.h>
 
+#include "core/catalog.h"
 #include "core/clip_patch.h"
 #include "core/files.h"
 #include "core/skin.h"
@@ -45,6 +46,7 @@ static Figure made_figure(void)
     return out;
 }
 
+/* A pack with the files of a figure and a listing that names it. */
 static Pack written(Figure *figure)
 {
     static Source source;
@@ -52,7 +54,8 @@ static Pack written(Figure *figure)
     Pack pack = pack_new("demo", &source, "demo", "1");
     Json *rows = json_list();
     json_push(rows, JSON_NEW({"overlay", json_text("overlays/demo/made")}));
-    (void)figure_write(&pack, figure, rows);
+    Fighter fighter = figure_write(&pack, figure, rows);
+    catalog_add(&pack, "rompack", "Demo", &fighter, 1, &(Arenas){0});
     return pack;
 }
 
@@ -148,17 +151,14 @@ static void a_figure_may_bring_its_own_stance(void)
 static Pack armed_pack(void)
 {
     static const char spec[] =
-        "{\"timing\":[],\"adjust\":[],\"hold\":{\"keep\":[],\"grip\":[-0.1,1.2,0.3],\"foregrip\":[0.05,1.2,0.5],\"bend\":[0,-1,0],"
-        "\"fingers\":[[0,0,1],[0,0,1]],\"blade\":0,\"carried\":\"hand\"},"
+        "{\"timing\":[],\"adjust\":[],\"hold\":{\"keep\":[],\"grip\":[0.08,-0.34,0.54],\"foregrip\":[0,0.03,0.44],\"bend\":[0.2,-1,-0.6],"
+        "\"fingers\":[[0.2,-0.1,1],[-1,0.2,0.4]],\"blade\":18,\"carried\":\"hand\"},"
         "\"clips\":[{\"name\":\"run\",\"over\":\"idle_breath\",\"frames\":1,\"plant\":[],\"joints\":{}}]}";
     Figure figure = made_figure();
     Pack pack = written(&figure);
-    Json *characters = json_list(), *rows = json_list();
-    json_push(characters, JSON_NEW({"id", json_text("made")}, {"moves", json_list()}));
-    json_push(rows, JSON_NEW({"overlay", json_text("overlays/demo/made")}));
-    pack_add(&pack, "data/demo/pack.json", json_write(JSON_NEW({"characters", characters}), false), rows);
     const char *clips = "data/demo/made/clips.bin";
-    Overlay overlay = {.file = "made", .to = clips, .base = clips, .data = bytes_text(spec), .row = json_text("made")};
+    Overlay overlay = {.file = "made", .to = clips, .base = clips, .data = bytes_text(spec),
+                       .row = JSON_NEW({"overlay", json_text("overlays/demo/hold")})};
     clip_patch_apply(&pack, &overlay);
     return pack;
 }
