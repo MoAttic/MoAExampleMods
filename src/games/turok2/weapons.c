@@ -8,8 +8,9 @@
  * The records 24 to 34 are the weapons of the matches of the game, with models of their own. Only the three that the story has no
  * counterpart for stand here: the crossbow, the assault rifle and the claw of the raptor.
  *
- * The catalog counts the weapons as the records do. It gives each row its first person model, its pickup and the time of a shot. A beam
- * hurts by the tick, which is no shot, so its row times it. */
+ * The catalog gives each row its first person model, its pickup and the time of a shot. It counts the weapons by the pointer table of the
+ * game, which is not the order of the records, so a record is found by its model. A beam hurts by the tick, which is no shot, so its
+ * row times it. */
 #include "core/later_weapon.h"
 #include "games/turok2/turok2.h"
 
@@ -35,7 +36,7 @@ static const WeaponBot CLOSE = {0, 4, 1, 0}, SHORT = {0, 25, 1, 0.3}, MIDDLE = {
                        BLAST = {8, 60, 1, 0.8};
 
 typedef struct {
-    int number; /* of the record and of the weapon in the catalog */
+    int number; /* of the weapon in the catalog */
     WeaponRow row;
 } NumberedRow;
 
@@ -168,29 +169,33 @@ static int number_at(Bytes record, size_t at)
     return out == 0xFFFF ? -1 : (int)out;
 }
 
-/* The record of a weapon. It must name the models that the catalog gives it. */
-static LaterRecord read_record(const Source *source, int number, int view, int pickup)
+/* The record of a first person model. It must name the pickup that the catalog gives the weapon. */
+static LaterRecord read_record(const Source *source, int view, int pickup)
 {
-    NEED((size_t)number < COUNT_OF_RECORDS, "the program has no weapon record %d", number);
-    size_t start = RECORDS - PROGRAM + (size_t)number * RECORD;
-    Bytes record = cut(source->data, start, start + RECORD);
-    NEED(number_at(record, 4) == view && number_at(record, 10) == pickup,
-         "the weapon record %d names other models than the catalog", number);
-    LaterRecord out = {.view = view, .icon = number_at(record, 6), .pickup = number_at(record, 10), .crosshair = number_at(record, 14),
-                       .effect = -1, .alt_effect = -1, .found = FOUND,
-                       .shift = {be_float(record, 44), be_float(record, 48), be_float(record, 52)}};
-    for (size_t k = 0; k < 2; k++) {
-        uint32_t at = be32(record, 32 + 4 * k);
-        if (!at) {
+    for (size_t i = 0; i < COUNT_OF_RECORDS; i++) {
+        size_t start = RECORDS - PROGRAM + i * RECORD;
+        Bytes record = cut(source->data, start, start + RECORD);
+        if (number_at(record, 4) != view) {
             continue;
         }
-        Bytes ammo = cut(source->data, at - PROGRAM, at - PROGRAM + 8);
-        out.alt_effect = out.effect;
-        out.capacity = be16s(ammo, 2);
-        out.effect = be16s(ammo, 4);
-        out.cost = 0; /* the stores differ from those of the game, so a row counts its own rounds */
+        NEED(number_at(record, 10) == pickup, "the weapon of the model %d has another pickup than the catalog gives", view);
+        LaterRecord out = {.view = view, .icon = number_at(record, 6), .pickup = number_at(record, 10), .crosshair = number_at(record, 14),
+                           .effect = -1, .alt_effect = -1, .found = FOUND,
+                           .shift = {be_float(record, 44), be_float(record, 48), be_float(record, 52)}};
+        for (size_t k = 0; k < 2; k++) {
+            uint32_t at = be32(record, 32 + 4 * k);
+            if (!at) {
+                continue;
+            }
+            Bytes ammo = cut(source->data, at - PROGRAM, at - PROGRAM + 8);
+            out.alt_effect = out.effect;
+            out.capacity = be16s(ammo, 2);
+            out.effect = be16s(ammo, 4);
+            out.cost = 0; /* the stores differ from those of the game, so a row counts its own rounds */
+        }
+        return out;
     }
-    return out;
+    fail("no weapon record names the model %d", view);
 }
 
 void turok2_weapons(Pack *pack, CueFinder find)
@@ -206,8 +211,7 @@ void turok2_weapons(Pack *pack, CueFinder find)
         WeaponRow *row = mem(1, sizeof *row);
         *row = turok2_weapon_row(&numbered->row, facts);
         const Json *pickup = json_get(facts, "pickup");
-        LaterRecord record =
-            read_record(pack->source, numbered->number, row->view, pickup->kind == JSON_NULL ? -1 : (int)pickup->whole);
+        LaterRecord record = read_record(pack->source, row->view, pickup->kind == JSON_NULL ? -1 : (int)pickup->whole);
         Weapon weapon = later_weapon(&arsenal, &record, row);
         PUSH(&entries, weapon_write(pack, &arsenal.pictures, &weapon, find));
     }
