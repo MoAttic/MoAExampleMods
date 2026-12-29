@@ -6,9 +6,10 @@
 #include "core/json.h"
 #include "core/navmesh.h"
 
-/* All lengths are metres, and the slope is in degrees. */
+/* All lengths are metres, and the slope is in degrees. The game stops the middle of a fighter at his reach from a wall and holds him up to
+ * that far past a ledge. The radius is his size against decks, and the navmesh keeps that far from ledges. */
 typedef struct {
-    double cell, cell_height, radius, height, climb, slope, jump, drop, swim_depth;
+    double cell, cell_height, radius, reach, height, climb, slope, jump, drop, swim_depth;
 } BakeSettings;
 
 typedef struct {

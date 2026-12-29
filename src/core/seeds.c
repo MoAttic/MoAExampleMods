@@ -142,7 +142,7 @@ static Placed *snapped(const Json *level, const NavMesh *mesh, const Soup *groun
         Vec at;
         out[i].seed = seed;
         out[i].poly = nav_snap(mesh, seed_place(level, seed), swims ? NAV_SWIM : 0, &at);
-        NEED(out[i].poly >= 0, "%s: no floor within 1 m sideways and 2 m below %s %lld", group, json_get_text(seed, "list"),
+        NEED(out[i].poly >= 0, "%s: no floor within 1.7 m sideways and 2 m below %s %lld", group, json_get_text(seed, "list"),
              (long long)json_get_int(seed, "number"));
         if (mesh->polys[out[i].poly].area == NAV_WALK) {
             put_on_ground(ground, &at);

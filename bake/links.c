@@ -9,8 +9,8 @@
 
 static const double SPACING = 4; /* metres between two links of one kind that join the same parts */
 static const double PIECE = 2;   /* metres of an open edge that hold one end of a link */
-static const double LIP = 1.1;   /* of the radius: a body whose middle is this far past an edge is not held by it */
-static const double SLIM = 0.8;  /* of the radius: the floor of the navmesh lies this near to a wall, by the size of its cells */
+static const double LIP = 1.1;   /* of the reach: a body whose middle is this far past an edge is not held by it */
+static const double SLIM = 0.8;  /* of the radius or the reach: the floor of the navmesh may lie this near, by the size of its cells */
 enum { MOST_CORNERS = 6 };
 
 typedef struct {
@@ -212,7 +212,7 @@ NavLink bake_lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangle
     for (size_t i = 0; i < 3 * lift->deck.count; i++) {
         reach = fmax(reach, sideways(lift->deck.items[i / 3].corner[i % 3], lift->stops[0]));
     }
-    reach += 2 * settings->radius;
+    reach += 2 * settings->reach;
     return (NavLink){lift_end(mesh, &column, lift->stops[0], reach, walls, settings),
                      lift_end(mesh, &column, lift->stops[1], reach, walls, settings), NAV_LIFT, !lift->ridden};
 }
@@ -349,14 +349,14 @@ static bool body_passes(const Triangles *solid, Vec from, Vec to, double low, do
  * edge and the shaft beside it both take his body, so no rail, no post, no ceiling and no floor stands in it. */
 static bool body_fits(const Triangles *solid, Vec high, Vec low, const BakeSettings *settings)
 {
-    const double knee = settings->climb + 0.05, radius = SLIM * settings->radius;
+    const double knee = settings->climb + 0.05, radius = SLIM * settings->reach;
     const Vec over = {{low.v[0], high.v[1], low.v[2]}};
     return body_passes(solid, high, over, knee, settings->height, radius) &&
            body_passes(solid, vec_add(low, (Vec){{0, knee, 0}}), vec_add(over, (Vec){{0, settings->height, 0}}), 0, 0, radius);
 }
 
-/* Moves the lower end of a link away from the ledge until the body falls clear of it. The floor of the navmesh begins one radius from the
- * cliff, and there the lip still holds a body at the height of the ledge. False when no floor of the navmesh lies far enough out. */
+/* Moves the lower end of a link away from the ledge until the body falls clear of it. The floor of the navmesh begins at the reach from
+ * the cliff, and there the lip still holds a body at the height of the ledge. False when no floor of the navmesh lies far enough out. */
 static bool clear_of_lip(const NavMesh *mesh, const Triangles *solid, Vec high, Vec *low, const BakeSettings *settings)
 {
     static const double STEP = 0.1; /* metres */
@@ -370,8 +370,8 @@ static bool clear_of_lip(const NavMesh *mesh, const Triangles *solid, Vec high, 
         const Vec at = vec_add(*low, vec_scaled(out, step * STEP));
         bool held = false;
         for (int side = 0; side < SIDES && !held; side++) {
-            const double angle = side * 2 * M_PI / SIDES, x = at.v[0] + LIP * settings->radius * cos(angle);
-            const double z = at.v[2] + LIP * settings->radius * sin(angle);
+            const double angle = side * 2 * M_PI / SIDES, x = at.v[0] + LIP * settings->reach * cos(angle);
+            const double z = at.v[2] + LIP * settings->reach * sin(angle);
             held = sight_blocked(solid, (Vec){{x, bottom, z}}, (Vec){{x, top, z}});
         }
         for (size_t i = 0; !held && i < mesh->poly_count; i++) {
@@ -401,7 +401,7 @@ NavLinks bake_links(const NavMesh *mesh, const Triangles *areas, const BakeSetti
 {
     const Triangles made = bake_walls(areas), *walls = &made, solid = solid_of(areas);
     const int *parts = parts_of(mesh);
-    double reach = 2 * settings->radius + 1;
+    double reach = settings->radius + settings->reach + 1;
     struct {
         Edge *items;
         size_t count, room;

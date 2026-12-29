@@ -7,7 +7,8 @@
 
 enum { HEADER = 136, TILE_HEAD = 100, POLY = 32, LINK = 36, DETOUR_VERSION = 7, CORNERS = 6 };
 static const uint32_t DETOUR_MAGIC = 0x444E4156; /* DNAV */
-static const double SIDE = 1, DOWN = 2, UP = 0.5; /* snap reach in metres. UP covers voxel rounding and warps that sit low */
+/* The snap reach in metres. SIDE leads out of a corner of two walls, and UP covers voxel rounding and warps that sit low. */
+static const double SIDE = 1.7, DOWN = 2, UP = 0.5;
 
 static Vec point_at(Bytes data, size_t at) { return (Vec){{le_float(data, at), le_float(data, at + 4), le_float(data, at + 8)}}; }
 static size_t padded(size_t size) { return (size + 3) & ~(size_t)3; }

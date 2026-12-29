@@ -87,11 +87,11 @@ typedef struct {
     Grid floors, walls, decks;
 } Arena;
 
-/* Whether the floor goes on at this height within one radius ahead, a crack that no body falls into. */
+/* Whether the floor goes on at this height within his reach ahead, a crack that no body falls into. */
 static bool bridged(const Arena *arena, double x, double y, double z, const double away[static 2])
 {
     double climb = arena->settings->climb;
-    for (int n = 1; n <= (int)(arena->settings->radius / STEP); n++) {
+    for (int n = 1; n <= (int)(arena->settings->reach / STEP); n++) {
         double px = x + n * STEP * away[0], pz = z + n * STEP * away[1];
         if (y - floor_under(&arena->floors, px, pz, y + climb) <= climb || y - floor_under(&arena->decks, px, pz, y + climb) <= climb) {
             return true;
@@ -105,8 +105,8 @@ typedef struct {
     size_t count, room;
 } Places;
 
-/* Adds where a fighter lands who falls off a floor at height y, from the first place past its edge on. A wall below pushes his body one
- * radius away, so what lies nearer to it catches nobody. A lift deck is no landing. */
+/* Adds where a fighter lands who falls off a floor at height y, from the first place past its edge on. A wall below pushes his body his
+ * reach away, so what lies nearer to it catches nobody. A lift deck is no landing. */
 static void fall_down(const Arena *arena, Vec at, const double away[static 2], int steps, Places *out)
 {
     const BakeSettings *s = arena->settings;
@@ -119,7 +119,7 @@ static void fall_down(const Arena *arena, Vec at, const double away[static 2], i
         }
         /* The floor below gives a little past its edge, so the first place may lie in the wall. The look starts a step before it. */
         Vec front = {{x + STEP * away[0], knee, z + STEP * away[1]}};
-        if (!wall_between(&arena->walls, front, (Vec){{x - s->radius * away[0], knee, z - s->radius * away[1]}})) {
+        if (!wall_between(&arena->walls, front, (Vec){{x - s->reach * away[0], knee, z - s->reach * away[1]}})) {
             if (ground != deck) {
                 PUSH(out, (Vec){{x, ground, z}});
             }
@@ -127,7 +127,7 @@ static void fall_down(const Arena *arena, Vec at, const double away[static 2], i
         }
         x += STEP * away[0];
         z += STEP * away[1];
-        if (wall_between(&arena->walls, (Vec){{x, over, z}}, (Vec){{x + s->radius * away[0], over, z + s->radius * away[1]}})) {
+        if (wall_between(&arena->walls, (Vec){{x, over, z}}, (Vec){{x + s->reach * away[0], over, z + s->reach * away[1]}})) {
             return;
         }
     }
@@ -138,13 +138,13 @@ static void step_off(const Arena *arena, Vec from, const double away[static 2], 
 {
     const BakeSettings *s = arena->settings;
     double x = from.v[0], y = from.v[1], z = from.v[2];
-    int steps = (int)((2 * s->radius + 0.6) / STEP);
+    int steps = (int)((s->radius + s->reach + 0.6) / STEP);
     for (int n = 0; n < steps; n++) {
         Vec last = {{x, y + s->climb + 0.1, z}};
         x += STEP * away[0];
         z += STEP * away[1];
-        /* The centre of a fighter stays one radius off a wall, so a narrower gap takes nobody. */
-        Vec body = {{x + s->radius * away[0], last.v[1], z + s->radius * away[1]}};
+        /* The centre of a fighter stays his reach off a wall, so a narrower gap takes nobody. */
+        Vec body = {{x + s->reach * away[0], last.v[1], z + s->reach * away[1]}};
         if (wall_between(&arena->walls, last, body)) {
             return;
         }
@@ -194,8 +194,8 @@ static Places landings(const Arena *arena, const uint8_t *marked)
     return out;
 }
 
-/* Whether the fighter walks from a landing to a polygon with a way back: over collision floor, past no wall, until that polygon is one
- * radius away. The navmesh keeps off every ledge, so a landing is often just beside it. */
+/* Whether the fighter walks from a landing to a polygon with a way back: over collision floor, past no wall, until that polygon is as near
+ * as his reach. The navmesh keeps off every wall and ledge, so a landing is often just beside it. */
 static bool returns(const Arena *arena, Vec place, const uint8_t *good)
 {
     enum { REACH = 30, SIDE = 2 * REACH + 1 }; /* steps */
@@ -216,7 +216,7 @@ static bool returns(const Arena *arena, Vec place, const uint8_t *good)
         const double *at = here.at.v;
         for (size_t i = 0; i < arena->mesh->poly_count; i++) {
             Vec near;
-            if (good[i] && nav_nearest(&arena->mesh->polys[i], here.at, &near) <= s->radius + STEP && fabs(near.v[1] - at[1]) <= s->climb + 2 * s->cell_height) {
+            if (good[i] && nav_nearest(&arena->mesh->polys[i], here.at, &near) <= s->reach + STEP && fabs(near.v[1] - at[1]) <= s->climb + 2 * s->cell_height) {
                 return true;
             }
         }

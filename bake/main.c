@@ -21,7 +21,8 @@ static BakeSettings read_settings(void)
 {
     const Json *values = nav_settings();
     BakeSettings out = {.cell = json_get_number(values, "cell"), .cell_height = json_get_number(values, "cell_height"),
-                        .radius = json_get_number(values, "radius"), .height = json_get_number(values, "height"),
+                        .radius = json_get_number(values, "radius"), .reach = json_get_number(values, "reach"),
+                        .height = json_get_number(values, "height"),
                         .climb = json_get_number(values, "climb"), .slope = json_get_number(values, "slope"),
                         .jump = json_get_number(values, "jump"), .drop = json_get_number(values, "drop")};
     out.swim_depth = rounded(0.9 * out.climb, 4);
@@ -56,7 +57,7 @@ static Bytes bake_tile(const Triangles *areas, const NavLinks *links, const Bake
         both[i] = links->items[i].both;
     }
     RecastInput input = {.cell = (float)s->cell, .cell_height = (float)s->cell_height, .height = (float)s->height,
-                         .climb = (float)s->climb, .radius = (float)s->radius, .points = points, .triangles = triangles,
+                         .climb = (float)s->climb, .radius = (float)s->radius, .reach = (float)s->reach, .points = points, .triangles = triangles,
                          .areas = kinds, .point_count = (int)soup.point_count, .triangle_count = (int)soup.face_count,
                          .link_ends = ends, .link_kinds = link_kinds, .link_both = both, .link_count = (int)links->count};
     Buffer out = {0};

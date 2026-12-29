@@ -97,7 +97,8 @@ static void a_tile_gives_its_floors_and_ways(void)
     Vec at;
     CHECK(nav_snap(&mesh, (Vec){{24, 1.5, 3}}, 0, &at) == 2 && at.v[1] == 0 && at.v[0] == 24);
     CHECK(nav_snap(&mesh, (Vec){{24, 2.5, 3}}, 0, &at) == -1 && nav_snap(&mesh, (Vec){{24, 0, 3}}, NAV_SWIM, &at) == -1);
-    CHECK(nav_snap(&mesh, (Vec){{-0.5, 0, 3}}, 0, &at) == 0 && at.v[0] == 0);
+    CHECK(nav_snap(&mesh, (Vec){{-1.6, 0, 3}}, 0, &at) == 0 && at.v[0] == 0);
+    CHECK(nav_snap(&mesh, (Vec){{-1.8, 0, 3}}, 0, &at) == -1);
     const uint8_t *steps = nav_steps(&mesh);
     uint8_t found[3] = {[1] = 1};
     nav_reach(steps, 3, found, false);

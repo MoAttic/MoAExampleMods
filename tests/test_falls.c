@@ -5,7 +5,7 @@
 #include "bake.h"
 #include "test.h"
 
-static const BakeSettings SETTINGS = {.radius = 0.8192, .height = 3.6864, .climb = 0.6144, .slope = 45, .jump = 2, .drop = 4.5};
+static const BakeSettings SETTINGS = {.radius = 0.8192, .reach = 1.1264, .height = 3.6864, .climb = 0.6144, .slope = 45, .jump = 2, .drop = 4.5};
 
 static void add_floor(Triangles *out, double x0, double x1, double y)
 {
@@ -126,7 +126,7 @@ static size_t drops_to(double x0, double x1)
 
 static void no_bot_drops_through_a_floor(void)
 {
-    CHECK(drops_to(0.8, 8) == 2); /* one at each end of the 6 metres of the ledge */
+    CHECK(drops_to(1.13, 8) == 2); /* one at each end of the 6 metres of the ledge */
     CHECK(drops_to(-8, -0.8) == 0);
 }
 
@@ -139,7 +139,7 @@ static NavLinks links_past(double floor, const Triangles *more)
     for (size_t i = 0; i < more->count; i++) {
         PUSH(&areas, more->items[i]);
     }
-    NavPoly polys[] = {made_poly(-8, -0.8, 10), made_poly(0.8, 8, floor)};
+    NavPoly polys[] = {made_poly(-8, -0.8, 10), made_poly(1.13, 8, floor)};
     BakeSettings settings = SETTINGS;
     settings.drop = 40;
     return bake_links(&(NavMesh){.polys = polys, .poly_count = COUNT(polys)}, &areas, &settings);
@@ -157,7 +157,7 @@ static void a_link_needs_room_for_the_whole_body(void)
         const NavLinks clear = links_past(floor, &none);
         CHECK(clear.count == 2);
         for (size_t i = 0; i < clear.count; i++) {
-            CHECK(clear.items[i].end.v[0] > 1.1 * SETTINGS.radius && clear.items[i].end.v[0] < 1.2); /* the lip at x 0 holds nobody */
+            CHECK(clear.items[i].end.v[0] > 1.1 * SETTINGS.reach && clear.items[i].end.v[0] < 1.4); /* the lip at x 0 holds nobody */
         }
         CHECK(links_past(floor, &step).count == 2);
         CHECK(links_past(floor, &rail).count == 0);

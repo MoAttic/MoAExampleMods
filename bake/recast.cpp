@@ -39,6 +39,78 @@ struct Ground {
     Held<rcPolyMeshDetail> detail{rcAllocPolyMeshDetail()};
 };
 
+// Whether a body on a floor meets level in a column beside it: something stands between his step and his head, or the ground goes up
+// steeper than he walks. The edge of a cliff has air there and nothing that rises.
+bool wall_in(const rcSpan *column, int floor, int height, int climb)
+{
+    for (const rcSpan *span = column; span; span = span->next) {
+        const int low = static_cast<int>(span->smin), high = static_cast<int>(span->smax);
+        if (low < floor + height && high > floor + climb) return true;
+        if (span->area == RC_NULL_AREA && high > floor + 1 && high <= floor + climb) return true;
+    }
+    return false;
+}
+
+// Takes the floor that lies nearer to a wall than the reach of a fighter, in cells. rcErodeWalkableArea knows one distance for walls and
+// ledges, but the game keeps a body further from a wall than he may stand from a ledge. steep holds the columns and whole the areas
+// before the ledges went.
+void clear_of_walls(const rcHeightfield &steep, const std::vector<unsigned char> &whole, rcCompactHeightfield &floor, int reach, int height, int climb)
+{
+    constexpr int STRAIGHT = 2, SLANTED = 3; // the measure of rcErodeWalkableArea
+    constexpr unsigned char WATER = 2;
+    struct Place {
+        int x, z, span;
+    };
+    std::vector<int> away(static_cast<size_t>(floor.spanCount), STRAIGHT * reach);
+    std::vector<std::vector<Place>> rings(static_cast<size_t>(STRAIGHT * reach));
+    const auto spread = [&](Place at, int distance) {
+        if (distance < away[at.span]) {
+            away[at.span] = distance;
+            rings[distance].push_back(at);
+        }
+    };
+    const auto beside = [&](Place at, int side, Place &out) {
+        const int next = rcGetCon(floor.spans[at.span], side);
+        if (next == RC_NOT_CONNECTED) return false;
+        out.x = at.x + rcGetDirOffsetX(side);
+        out.z = at.z + rcGetDirOffsetY(side);
+        out.span = static_cast<int>(floor.cells[out.x + out.z * floor.width].index) + next;
+        return true;
+    };
+    for (int z = 0; z < floor.height; ++z) {
+        for (int x = 0; x < floor.width; ++x) {
+            const rcCompactCell &cell = floor.cells[x + z * floor.width];
+            for (int i = static_cast<int>(cell.index), end = i + static_cast<int>(cell.count); i < end; ++i) {
+                for (int side = 0; side < 4; ++side) {
+                    if (rcGetCon(floor.spans[i], side) != RC_NOT_CONNECTED) continue;
+                    const int nx = x + rcGetDirOffsetX(side), nz = z + rcGetDirOffsetY(side);
+                    const bool inside = nx >= 0 && nz >= 0 && nx < floor.width && nz < floor.height;
+                    // A swimmer is under the surface, where a bank and a wall are alike.
+                    if (whole[i] == WATER || (inside && wall_in(steep.spans[nx + nz * steep.width], floor.spans[i].y, height, climb))) {
+                        spread({x, z, i}, 0);
+                    }
+                }
+            }
+        }
+    }
+    for (size_t distance = 0; distance < rings.size(); ++distance) {
+        // A step adds to later rings alone, so this one stays as it is.
+        for (const Place at : rings[distance]) {
+            if (away[at.span] != static_cast<int>(distance)) continue;
+            for (int side = 0; side < 4; ++side) {
+                Place next, corner;
+                if (!beside(at, side, next)) continue;
+                spread(next, static_cast<int>(distance) + STRAIGHT);
+                if (beside(next, (side + 1) & 3, corner)) spread(corner, static_cast<int>(distance) + SLANTED);
+                if (beside(next, (side + 3) & 3, corner)) spread(corner, static_cast<int>(distance) + SLANTED);
+            }
+        }
+    }
+    for (int i = 0; i < floor.spanCount; ++i) {
+        if (away[i] < STRAIGHT * reach) floor.areas[i] = RC_NULL_AREA;
+    }
+}
+
 // The walkable polygons of the triangles, with their heights.
 Ground build_ground(const RecastInput &in)
 {
@@ -51,6 +123,7 @@ Ground build_ground(const RecastInput &in)
     const int height = static_cast<int>(std::ceil(in.height / in.cell_height - 0.001f));
     const int climb = static_cast<int>(std::floor(in.climb / in.cell_height + 0.001f));
     const int radius = static_cast<int>(std::ceil(in.radius / in.cell - 0.001f));
+    const int reach = static_cast<int>(std::ceil(in.reach / in.cell - 0.001f));
     Held<rcHeightfield> solid(rcAllocHeightfield());
     need(rcCreateHeightfield(&context, *solid, width, depth, low, high, in.cell, in.cell_height), "heightfield");
     constexpr unsigned char FLAT = 39, RAMP = 40; // over the area of water
@@ -76,11 +149,23 @@ Ground build_ground(const RecastInput &in)
     }
     need(rcRasterizeTriangles(&context, in.points, in.point_count, corners.data(), kinds.data(), in.triangle_count, *solid, climb), "raster");
     rcFilterLowHangingWalkableObstacles(&context, climb, *solid);
+    Held<rcHeightfield> steep(rcAllocHeightfield());
+    need(rcCreateHeightfield(&context, *steep, width, depth, low, high, in.cell, in.cell_height), "copy of the heightfield");
+    for (int i = 0; i < width * depth; ++i) {
+        for (const rcSpan *span = solid->spans[i]; span; span = span->next) {
+            need(rcAddSpan(&context, *steep, i % width, i / width, static_cast<unsigned short>(span->smin),
+                           static_cast<unsigned short>(span->smax), static_cast<unsigned char>(span->area), 0),
+                 "copy of the heightfield");
+        }
+    }
     rcFilterLedgeSpans(&context, height, climb, *solid);
     rcFilterWalkableLowHeightSpans(&context, height, *solid);
     Held<rcCompactHeightfield> compact(rcAllocCompactHeightfield());
     need(rcBuildCompactHeightfield(&context, height, climb, *solid, *compact), "compact heightfield");
+    // The erosion takes every edge of the floor for a ledge, also the one that the walls leave, so it comes first.
+    const std::vector<unsigned char> whole(compact->areas, compact->areas + compact->spanCount);
     need(rcErodeWalkableArea(&context, radius, *compact), "erosion");
+    clear_of_walls(*steep, whole, *compact, reach, height, climb);
     need(rcBuildDistanceField(&context, *compact), "distance field");
     need(rcBuildRegions(&context, *compact, 0, 100, 400), "regions");
     Held<rcContourSet> contours(rcAllocContourSet());
@@ -100,7 +185,7 @@ Held<unsigned char> build_tile(const RecastInput &in, int &size)
 {
     const Ground ground = build_ground(in);
     const size_t count = static_cast<size_t>(in.link_count);
-    std::vector<float> reach(count, in.radius);
+    std::vector<float> around(count, in.reach);
     std::vector<unsigned char> ways(count);
     std::vector<unsigned short> flags(count);
     std::vector<unsigned int> ids(count);
@@ -123,7 +208,7 @@ Held<unsigned char> build_tile(const RecastInput &in, int &size)
     params.detailTris = ground.detail->tris;
     params.detailTriCount = ground.detail->ntris;
     params.offMeshConVerts = in.link_ends;
-    params.offMeshConRad = reach.data();
+    params.offMeshConRad = around.data();
     params.offMeshConDir = ways.data();
     params.offMeshConAreas = in.link_kinds;
     params.offMeshConFlags = flags.data();
