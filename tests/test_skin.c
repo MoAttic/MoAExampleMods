@@ -172,6 +172,18 @@ static void a_weapon_in_its_hands_leaves_a_figure_its_straight_stance(void)
     CHECK(vec_apart(at[11].at, (Vec){{0.1, 0.08, 0}}) < 1e-6 && vec_apart(at[14].at, (Vec){{-0.1, 0.08, 0}}) < 1e-6);
 }
 
+/* MonkeyWars refuses a fighter, a boss too, whose forearm leaves the plane that its elbow bends in as the rig stands. Its elbow
+ * takes a cosine of 0.8 and more between the upper arm and the forearm sideways of that plane. */
+static void a_weapon_in_its_hands_leaves_each_forearm_within_the_bend_of_its_elbow(void)
+{
+    Pack pack = armed_pack();
+    const Place *at = standing(&pack);
+    for (int upper = 3; upper <= 6; upper += 3) {
+        Vec above = vec_minus(at[upper + 1].at, at[upper].at), below = vec_minus(at[upper + 2].at, at[upper + 1].at);
+        CHECK(vec_dot(above, below) >= 0.8 * vec_length(above) * vec_length(below));
+    }
+}
+
 /* Each joint of the made figure has a vertex right on it, which has to stay there when the model is bound to the held pose. */
 static void a_weapon_in_its_hands_keeps_the_skin_on_its_bones(void)
 {
@@ -297,6 +309,8 @@ TestList skin_tests(void)
         {"bent_and_rolled_limbs_come_to_hang_straight", bent_and_rolled_limbs_come_to_hang_straight},
         {"a_figure_may_bring_its_own_stance", a_figure_may_bring_its_own_stance},
         {"a_weapon_in_its_hands_leaves_a_figure_its_straight_stance", a_weapon_in_its_hands_leaves_a_figure_its_straight_stance},
+        {"a_weapon_in_its_hands_leaves_each_forearm_within_the_bend_of_its_elbow",
+         a_weapon_in_its_hands_leaves_each_forearm_within_the_bend_of_its_elbow},
         {"a_weapon_in_its_hands_keeps_the_skin_on_its_bones", a_weapon_in_its_hands_keeps_the_skin_on_its_bones},
         {"a_figure_that_faces_the_back_is_turned_around", a_figure_that_faces_the_back_is_turned_around},
         {"a_clip_of_another_body_takes_the_bones_of_its_figure", a_clip_of_another_body_takes_the_bones_of_its_figure},
