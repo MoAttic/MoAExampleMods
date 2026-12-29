@@ -45,9 +45,7 @@ static void convert(Pack *pack)
     }
     catalog_add(pack, "rompack", TUROK3.title, fighters, FIGHTER_COUNT, &arenas);
     turok3_weapons(pack, find_cue);
-    if (MODINSTALLER_MAPS) {
-        turok3_pickups(pack, find_cue);
-    }
+    turok3_pickups(pack, find_cue);
 }
 
 /* A sound number is a key of the effect tables of the sound data file. Its layers name sounds of the one instrument of the second bank,
@@ -71,6 +69,6 @@ static const Handler HANDLERS[] = {
 };
 static const char *const SOURCES[] = {"26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"};
 
-const Converter turok3_converter = {.id = "turok3", .version = "22", .ending = "rompack", .sources = SOURCES,
+const Converter turok3_converter = {.id = "turok3", .version = "21", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS)};

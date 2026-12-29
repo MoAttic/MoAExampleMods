@@ -45,9 +45,9 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-A default build makes packs with fighters and weapons alone, with their sounds and clips: no arena, arena music, arena overlay or pickup look.
-The `gtasa` pack holds Carl Johnson and Big Smoke and nothing else. `-DMODINSTALLER_MAPS=ON` also makes the maps with their pickup looks.
-What the sections below say of arenas and pickups holds for such a build alone. `-DMODINSTALLER_VERSION=<version>` sets what `--version` prints.
+A default build makes packs with fighters, weapons and pickup looks, with their sounds and clips: no arena, arena music or arena overlay.
+The `gtasa` pack holds Carl Johnson and Big Smoke and nothing else. `-DMODINSTALLER_MAPS=ON` also makes the maps.
+What the sections below say of arenas holds for such a build alone. `-DMODINSTALLER_VERSION=<version>` sets what `--version` prints.
 
 `.github/workflows/release.yml` runs on GitHub alone, for a `v1.0.<patch>` tag or by hand. It builds Linux x86_64 and Windows x64 without
 maps and publishes them with `SHA256SUMS`. A push to `main` publishes nothing.

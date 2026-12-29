@@ -195,11 +195,10 @@ void pack_check_scope(const Pack *pack)
     if (MODINSTALLER_MAPS) {
         return;
     }
-    const char *pickups = text("data/%s/pickups.json", pack->id), *music = text("data/%s/music.bin", pack->id);
+    const char *music = text("data/%s/music.bin", pack->id);
     for (size_t i = 0; i < pack->count; i++) {
         const char *path = pack->items[i].path;
-        NEED(strncmp(path, "levels/", strlen("levels/")) && strncmp(path, "music/", strlen("music/")) && strcmp(path, pickups) &&
-                     strcmp(path, music),
+        NEED(strncmp(path, "levels/", strlen("levels/")) && strncmp(path, "music/", strlen("music/")) && strcmp(path, music),
              "%s belongs to a map, and this build makes none", path);
     }
     NEED(!json_get(pack_json(pack, text("data/%s/pack.json", pack->id)), "arenas")->count,

@@ -1,4 +1,4 @@
-/* What a pack of a default build holds: the fighters and weapons of the three Turok games, Carl Johnson and Big Smoke, and no map. */
+/* What a pack of a default build holds: the fighters and weapons of the three Turok games, Carl Johnson and Big Smoke, with the pickup looks of a pack and no map. */
 #include "core/pack.h"
 #include "games/games.h"
 #include "games/turok2/turok2.h"
@@ -79,9 +79,10 @@ static Pack made_pack(const Source *source, const char *arenas)
 
 static void a_default_build_refuses_every_file_of_a_map(void)
 {
-    static const char *const map[] = {"levels/demo/one/level.glb", "music/demo/a.mid", "data/demo/pickups.json", "data/demo/music.bin"};
+    static const char *const map[] = {"levels/demo/one/level.glb", "music/demo/a.mid", "data/demo/music.bin"};
     Source source = made_source();
     Pack fighters = made_pack(&source, "");
+    PUSH(&fighters, (PackFile){"data/demo/pickups.json", bytes_text("looks"), json_list()});
     pack_check_scope(&fighters);
     for (size_t i = 0; i < COUNT(map); i++) {
         Pack pack = made_pack(&source, "");
