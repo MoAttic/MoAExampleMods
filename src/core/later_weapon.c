@@ -426,9 +426,7 @@ Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const Weap
     }
     out.eye = (Vec){{-record->shift[0] * SHIFT * EYE, -record->shift[1] * SHIFT * EYE, record->shift[2] * SHIFT * EYE}};
     out.arms = (WeaponArms){row->hands, arsenal->arms, arsenal->arm_count};
-    if (row->held_object) {
-        out.held = later_still(arsenal, row->id, (size_t)row->held_object, LATER_METRES, out.sources);
-    } else if (!row->holds_view && has_object(arsenal, record->pickup)) {
+    if (!row->holds_view && has_object(arsenal, record->pickup)) {
         out.held = later_still(arsenal, row->id, later_object(arsenal, record->pickup), LATER_METRES, out.sources);
     }
     out.icon = later_hud_path(arsenal, record->icon);

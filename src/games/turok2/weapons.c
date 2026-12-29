@@ -105,7 +105,7 @@ static const NumberedRow ROWS_OF_THE_GAME[] = {
      .modes = {{.kind = "hitscan", .trigger = "spin", .damage = 9, .windup = 0.6, .pellets = 1, .range = 90,
                 .pitch = 0.3, .kick = 0.02}}}},
     {12, {.id = "sunfire_pod", .title = "Sunfire Pod", .pool = "bio", .group = "bio",
-     .length = 0.25, .turn = NO_TURN, .grip = {{0.5, 0.5, 0.5}}, .held_object = 1, .colour = {255, 240, 170}, .bot = BLAST,
+     .length = 0.25, .turn = NO_TURN, .grip = {{0.5, 0.5, 0.5}}, .colour = {255, 240, 170}, .bot = BLAST,
      .modes = {{.kind = "explosive", .trigger = "single", .damage = 20, .splash = 55, .splash_radius = 6, .range = 60, .cost = 6,
                 .flight_object = 1, .flight_size = 0.3}}}},
     {13, {.id = "cerebral_bore", .title = "Cerebral Bore", .pool = "cerebral", .group = "cerebral",

@@ -57,7 +57,6 @@ typedef struct {
     double length;          /* metres of the longest side of the held model */
     Quat turn;              /* that lays the barrel of the held model along +z */
     Vec grip;               /* the place of the palm as a share of the box around the held model */
-    int held_object;        /* the source object that is held where the pickup does not show the weapon, or 0 */
     bool holds_view;        /* the first person model is held, although there is a pickup */
     uint32_t hands;         /* the joints of the first person model that a held model made from it leaves out */
     uint8_t colour[3];      /* of its shots and of their light */
