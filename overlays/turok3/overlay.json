@@ -654,7 +654,7 @@
   },
   {
    "file": "nav/circle/seeds.json",
-   "sha256": "d86f32602825c581b557d6db175cb40bbaa42fa5e2bbc4e6369fd5699a0aa502",
+   "sha256": "a169ab5340c875aecf2eed797560899e4aaa3b0c96090de5e3e6d1a1dc91b2e5",
    "kind": "seeded",
    "to": "levels/turok3/circle/spawns.json",
    "base": {
@@ -1804,7 +1804,7 @@
   },
   {
    "file": "nav/watervator/seeds.json",
-   "sha256": "a3410721645665841d8dd6c9eaed7b9bda97ca295642bc8204dc81e9a9b44337",
+   "sha256": "1c907ec97eb78418ca7b3e503bf754fd4b218c305aa8f4ef160865f6cb3f1ae8",
    "kind": "seeded",
    "to": "levels/turok3/watervator/spawns.json",
    "base": {
