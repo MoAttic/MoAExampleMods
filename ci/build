@@ -1,10 +1,12 @@
 #!/bin/sh
 # The check that a send of this repository and the mainline runner run: the program and its tests with Clang 23, then the unit tests and the
-# content gate. They need no ROM and no disc. JOBS caps the cores.
+# content gate, once with maps and once without. They need no ROM and no disc. JOBS caps the cores.
 set -eu
 cd "$(dirname "$0")/.."
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
-CC=${CC:-clang-23} cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=RelWithDebInfo
-cmake --build "$build" --parallel "${JOBS:-$(getconf _NPROCESSORS_ONLN)}"
-ctest --test-dir "$build" --output-on-failure --no-tests=error
+for maps in ON OFF; do
+    CC=${CC:-clang-23} cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMODINSTALLER_MAPS="$maps"
+    cmake --build "$build" --parallel "${JOBS:-$(getconf _NPROCESSORS_ONLN)}"
+    ctest --test-dir "$build" --output-on-failure --no-tests=error
+done

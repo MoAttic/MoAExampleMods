@@ -9,6 +9,14 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 include(CTest)
 
+option(MODINSTALLER_MAPS "Make the arenas of a pack with their music, sounds and overlays" ON)
+set(MODINSTALLER_VERSION "" CACHE STRING "The version that --version prints, the project version when empty")
+if(MODINSTALLER_VERSION STREQUAL "")
+    set(installer_version "${PROJECT_VERSION}")
+else()
+    set(installer_version "${MODINSTALLER_VERSION}")
+endif()
+
 # Shimmy at one pinned commit brings the payload reader and the paths of an install. FETCHCONTENT_SOURCE_DIR_SHIMMY names a local
 # checkout for an offline build.
 include(FetchContent)
@@ -40,7 +48,7 @@ file(GLOB core_sources CONFIGURE_DEPENDS src/core/*.c src/disc/*.c src/ps2/*.c)
 file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS src/games/*.c)
 add_library(modinstaller STATIC ${core_sources} ${game_sources} src/install/install.c "${assets_c}")
 target_include_directories(modinstaller PUBLIC src)
-target_compile_definitions(modinstaller PUBLIC _GNU_SOURCE)
+target_compile_definitions(modinstaller PUBLIC _GNU_SOURCE MODINSTALLER_MAPS=$<BOOL:${MODINSTALLER_MAPS}>)
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
 target_link_libraries(modinstaller PUBLIC shimmy Threads::Threads)
@@ -57,7 +65,7 @@ modinstaller_options(modinstaller)
 
 add_executable(monkeywars-modinstaller src/install/main.c)
 target_link_libraries(monkeywars-modinstaller PRIVATE modinstaller)
-target_compile_definitions(monkeywars-modinstaller PRIVATE INSTALLER_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(monkeywars-modinstaller PRIVATE INSTALLER_VERSION="${installer_version}")
 modinstaller_options(monkeywars-modinstaller)
 
 # Refuses game content in this repository.

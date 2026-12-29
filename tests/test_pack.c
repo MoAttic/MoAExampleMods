@@ -246,6 +246,27 @@ static void the_program_holds_every_overlay_that_its_packs_list(void)
     REFUSED("no game offers", (void)converter_find("quake"));
 }
 
+/* The clips and the sounds of each fighter stay in every build. All else belongs to an arena. */
+static void a_build_lays_the_overlays_of_the_arenas_only_with_maps(void)
+{
+    for (size_t i = 0; i < COUNT(CONVERTERS); i++) {
+        const char *id = CONVERTERS[i]->id, *clips = text("overlays/%s/anims/", id), *audio = text("overlays/%s/audio/", id);
+        size_t figures = 0;
+        for (size_t k = 0; k < assets()->count; k++) {
+            const char *name = assets()->items[k].name;
+            figures += !strncmp(name, clips, strlen(clips));
+            figures += !strncmp(name, audio, strlen(audio)) &&
+                       !strcmp(json_get_text(json_get(asset_json(name), "owner"), "kind"), "character");
+        }
+        size_t all = json_get(asset_json(text("overlays/%s/overlay.json", id)), "files")->count;
+        const Json *laid = pack_overlays(id);
+        CHECK(figures && laid->count == (MODINSTALLER_MAPS ? all : figures));
+        for (size_t k = 0; !MODINSTALLER_MAPS && k < laid->count; k++) {
+            CHECK(!strncmp(json_get_text(laid->items[k], "to"), "data/", 5));
+        }
+    }
+}
+
 static void a_foreign_source_is_refused(void)
 {
     char folder[] = "/tmp/modinstaller-test-XXXXXX";
@@ -317,6 +338,7 @@ TestList pack_tests(void)
         {"a_listing_names_each_entry_once_and_only_what_the_pack_holds", a_listing_names_each_entry_once_and_only_what_the_pack_holds},
         {"a_catalog_names_every_cue_of_its_owner", a_catalog_names_every_cue_of_its_owner},
         {"the_program_holds_every_overlay_that_its_packs_list", the_program_holds_every_overlay_that_its_packs_list},
+        {"a_build_lays_the_overlays_of_the_arenas_only_with_maps", a_build_lays_the_overlays_of_the_arenas_only_with_maps},
         {"a_foreign_source_is_refused", a_foreign_source_is_refused},
         {"a_pack_of_a_cartridge_or_disc_is_a_rompack", a_pack_of_a_cartridge_or_disc_is_a_rompack},
         {"a_folder_with_the_other_ending_is_refused", a_folder_with_the_other_ending_is_refused},

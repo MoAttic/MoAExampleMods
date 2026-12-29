@@ -131,11 +131,36 @@ static const Json *read_index(const char *id, size_t *found)
     return files;
 }
 
-void pack_apply_overlays(Pack *pack, const Handler *handlers, size_t count)
+/* An overlay of an arena writes into a level, or it is the sound catalog of one. */
+static bool of_a_map(const char *id, const Json *entry)
+{
+    if (!strncmp(json_get_text(entry, "to"), "levels/", strlen("levels/"))) {
+        return true;
+    }
+    if (strcmp(json_get_text(entry, "kind"), "cues")) {
+        return false;
+    }
+    const Json *catalog = asset_json(text("overlays/%s/%s", id, json_get_text(entry, "file")));
+    return !strcmp(json_get_text(json_get(catalog, "owner"), "kind"), "level");
+}
+
+Json *pack_overlays(const char *id)
 {
     size_t held;
-    const Json *files = read_index(pack->id, &held);
-    NEED(files->count == held, "the overlays of %s list a file that is not there", pack->id);
+    const Json *files = read_index(id, &held);
+    NEED(files->count == held, "the overlays of %s list a file that is not there", id);
+    Json *out = json_list();
+    for (size_t i = 0; i < files->count; i++) {
+        if (MODINSTALLER_MAPS || !of_a_map(id, files->items[i])) {
+            json_push(out, files->items[i]);
+        }
+    }
+    return out;
+}
+
+void pack_apply_overlays(Pack *pack, const Handler *handlers, size_t count)
+{
+    const Json *files = pack_overlays(pack->id);
     for (size_t i = 0; i < files->count; i++) {
         const Json *entry = files->items[i], *base = json_get(entry, "base");
         const char *file = json_get_text(entry, "file"), *kind = json_get_text(entry, "kind");

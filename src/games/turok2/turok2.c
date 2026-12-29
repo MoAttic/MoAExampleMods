@@ -1,4 +1,4 @@
-/* The pack of the second game: its arenas and its fighters. */
+/* The pack of the second game: its fighters and, in a build with maps, its arenas. */
 #include "games/turok2/turok2.h"
 
 #include "core/clip_patch.h"
@@ -97,12 +97,14 @@ static void convert(Pack *pack)
     Cart cart = cart_open(pack);
     Fighters fighters = turok2_characters(pack, &cart);
     Arenas arenas = {0};
-    const Json *catalog = turok2_catalog(pack->source->sha256);
-    for (size_t i = 0; i < COUNT(ARENAS); i++) {
-        turok2_catalog_arena(catalog, ARENAS[i].archive);
-        turok2_add_arena(pack, &cart, &ARENAS[i], &arenas);
+    if (MODINSTALLER_MAPS) {
+        const Json *catalog = turok2_catalog(pack->source->sha256);
+        for (size_t i = 0; i < COUNT(ARENAS); i++) {
+            turok2_catalog_arena(catalog, ARENAS[i].archive);
+            turok2_add_arena(pack, &cart, &ARENAS[i], &arenas);
+        }
+        music_add(pack, &TUROK2, &TUROK2_SCORE, &arenas);
     }
-    music_add(pack, &TUROK2, &TUROK2_SCORE, &arenas);
     catalog_add(pack, "rompack", TUROK2.title, fighters.items, fighters.count, &arenas);
     turok2_weapons(pack, find_cue);
 }

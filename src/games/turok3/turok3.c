@@ -1,4 +1,4 @@
-/* The pack of the third game: its fighters and its arenas. */
+/* The pack of the third game: its fighters and, in a build with maps, its arenas. */
 #include "games/turok3/turok3.h"
 
 #include "core/clip_patch.h"
@@ -33,14 +33,16 @@ static void convert(Pack *pack)
 {
     const Fighter *fighters = turok3_characters(pack);
     Arenas arenas = {0};
-    turok3_add_arenas(pack, &arenas);
-    SongLevels levels[ARENA_ROWS];
-    for (size_t i = 0; i < ARENA_ROWS; i++) {
-        levels[i] = (SongLevels){TUROK3_ARENAS[i].id, CHAPTER_FIRST, CHAPTER_LAST};
+    if (MODINSTALLER_MAPS) {
+        turok3_add_arenas(pack, &arenas);
+        SongLevels levels[ARENA_ROWS];
+        for (size_t i = 0; i < ARENA_ROWS; i++) {
+            levels[i] = (SongLevels){TUROK3_ARENAS[i].id, CHAPTER_FIRST, CHAPTER_LAST};
+        }
+        const Score score = {.bank = {0x1E0034, 0x800014, SAMPLES}, .start = SOUND_FILE, .region = 0x62,
+                             .levels = levels, .level_count = COUNT(levels), .gains = GAINS, .gain_count = COUNT(GAINS)};
+        music_add(pack, &TUROK3, &score, &arenas);
     }
-    const Score score = {.bank = {0x1E0034, 0x800014, SAMPLES}, .start = SOUND_FILE, .region = 0x62,
-                         .levels = levels, .level_count = COUNT(levels), .gains = GAINS, .gain_count = COUNT(GAINS)};
-    music_add(pack, &TUROK3, &score, &arenas);
     catalog_add(pack, "rompack", TUROK3.title, fighters, FIGHTER_COUNT, &arenas);
     turok3_weapons(pack, find_cue);
 }

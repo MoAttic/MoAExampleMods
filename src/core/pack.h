@@ -48,6 +48,8 @@ typedef struct {
     void (*apply)(Pack *pack, const Overlay *overlay);
 } Handler;
 
+/* The lines of overlay.json that this build lays. A build without maps leaves out each overlay of an arena. */
+[[nodiscard]] Json *pack_overlays(const char *id);
 /* Lays the overlays of a folder on the converted files. An overlay made for another base is refused. */
 void pack_apply_overlays(Pack *pack, const Handler *handlers, size_t count);
 /* Writes the manifest. It names no time, host, user or folder, so equal input gives an equal pack. */

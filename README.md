@@ -43,6 +43,12 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
+`-DMODINSTALLER_MAPS=OFF` makes packs with fighters, weapons and their sounds and clips, and no arena, arena music or arena overlay.
+It is `ON` when left out. `-DMODINSTALLER_VERSION=<version>` sets what `--version` prints.
+
+`.github/workflows/release.yml` runs on GitHub alone, for a `v1.0.<patch>` tag or by hand. It builds Linux x86_64 and Windows x64 without
+maps and publishes them with `SHA256SUMS`. A push to `main` publishes nothing.
+
 `-DMODINSTALLER_BAKE=ON` adds `lightbake` and `navbake`. The tests build all their input in code.
 
 ## New light for the Rage Wars levels
