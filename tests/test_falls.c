@@ -94,12 +94,25 @@ static void a_shaft_that_takes_no_body_is_no_fall(void)
     check(&areas, &ledge, 1);
 }
 
+static void no_bot_drops_into_a_kill_box(void)
+{
+    NavLink rows[] = {{{{-1, 10, 4}}, {{2, 0, 4}}, NAV_DROP, false},   /* into the pit */
+                      {{{-1, 10, 4}}, {{-4, 0, 4}}, NAV_DROP, false},  /* down on the other side */
+                      {{{-1, 10, 4}}, {{2, 0.5, 4}}, NAV_JUMP, true}}; /* no drop, so the check of the falls judges it */
+    Json *kill = json_list();
+    CHECK(bake_safe_links(&(NavLinks){rows, COUNT(rows), COUNT(rows)}, kill, &SETTINGS).count == 3);
+    json_push(kill, JSON_NEW({"low", json_floats((double[]){0, -1, 0}, 3)}, {"high", json_floats((double[]){9, 1.5, 8}, 3)}));
+    NavLinks safe = bake_safe_links(&(NavLinks){rows, COUNT(rows), COUNT(rows)}, kill, &SETTINGS);
+    CHECK(safe.count == 2 && safe.items[0].end.v[0] == -4 && safe.items[1].kind == NAV_JUMP);
+}
+
 TestList falls_tests(void)
 {
     static const Test tests[] = {
         {"a_floor_under_a_cliff_with_no_way_back_is_refused", a_floor_under_a_cliff_with_no_way_back_is_refused},
         {"a_slot_between_a_cliff_and_a_pier_catches_nobody", a_slot_between_a_cliff_and_a_pier_catches_nobody},
         {"a_place_in_the_face_of_the_cliff_is_no_landing", a_place_in_the_face_of_the_cliff_is_no_landing},
+        {"no_bot_drops_into_a_kill_box", no_bot_drops_into_a_kill_box},
         {"a_shaft_that_takes_no_body_is_no_fall", a_shaft_that_takes_no_body_is_no_fall},
     };
     return (TestList){tests, COUNT(tests)};

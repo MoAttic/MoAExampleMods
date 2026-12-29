@@ -277,6 +277,48 @@ static bool touches(const KillBox *box, Vec at, const BakeSettings *s)
     return overlaps(box, outline, 4, at.v[1], at.v[1] + s->height);
 }
 
+static KillBox *read_boxes(const Json *kill)
+{
+    KillBox *out = mem(kill->count, sizeof *out);
+    for (size_t i = 0; i < kill->count; i++) {
+        json_numbers(json_get(kill->items[i], "low"), out[i].low, 3);
+        json_numbers(json_get(kill->items[i], "high"), out[i].high, 3);
+    }
+    return out;
+}
+
+/* Whether a box touches a fighter on the way of a link. A drop goes out over the edge, then down. */
+static bool on_way(const KillBox *box, const NavLink *link, const BakeSettings *s)
+{
+    Vec turn = link->kind == NAV_DROP ? (Vec){{link->end.v[0], link->start.v[1], link->end.v[2]}} : link->end;
+    const Vec way[] = {link->start, turn, link->end};
+    for (int leg = 0; leg < 2; leg++) {
+        int steps = (int)(vec_apart(way[leg], way[leg + 1]) / STEP) + 1;
+        for (int n = 0; n <= steps; n++) {
+            if (touches(box, vec_add(way[leg], vec_scaled(vec_minus(way[leg + 1], way[leg]), (double)n / steps)), s)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+NavLinks bake_safe_links(const NavLinks *links, const Json *kill, const BakeSettings *settings)
+{
+    const KillBox *boxes = read_boxes(kill);
+    NavLinks out = {0};
+    for (size_t i = 0; i < links->count; i++) {
+        bool deadly = false;
+        for (size_t k = 0; links->items[i].kind == NAV_DROP && k < kill->count; k++) {
+            deadly = deadly || on_way(&boxes[k], &links->items[i], settings);
+        }
+        if (!deadly) {
+            PUSH(&out, links->items[i]);
+        }
+    }
+    return out;
+}
+
 /* A box may touch no polygon with a way back, no start, item or waypoint, no way of a lift deck and no path of a link that leaves a normal
  * polygon. */
 static void check_box(const Arena *arena, const KillBox *box, const uint8_t *normal, const Json *const rows[static 3],
@@ -318,17 +360,8 @@ static void check_box(const Arena *arena, const KillBox *box, const uint8_t *nor
         if (link->kind == NAV_LIFT || poly < 0 || !normal[poly]) {
             continue;
         }
-        /* a drop goes out over the edge, then down */
-        Vec turn = link->kind == NAV_DROP ? (Vec){{link->end.v[0], link->start.v[1], link->end.v[2]}} : link->end;
-        const Vec way[] = {link->start, turn, link->end};
-        for (int leg = 0; leg < 2; leg++) {
-            int steps = (int)(vec_apart(way[leg], way[leg + 1]) / STEP) + 1;
-            for (int n = 0; n <= steps; n++) {
-                Vec on = vec_add(way[leg], vec_scaled(vec_minus(way[leg + 1], way[leg]), (double)n / steps));
-                NEED(!touches(box, on, s), "a kill box touches the link of kind %d from %g, %g, %g", link->kind, link->start.v[0],
-                     link->start.v[1], link->start.v[2]);
-            }
-        }
+        NEED(!on_way(box, link, s), "a kill box touches the link of kind %d from %g, %g, %g", link->kind, link->start.v[0],
+             link->start.v[1], link->start.v[2]);
     }
 }
 
@@ -373,11 +406,9 @@ size_t bake_check_falls(const NavMesh *mesh, const Triangles *areas, const BakeL
     for (size_t i = 0; i < mesh->poly_count; i++) {
         normal[i] = good[i] && there[i];
     }
-    KillBox *boxes = mem(kill->count, sizeof *boxes);
+    const KillBox *boxes = read_boxes(kill);
     const Json *const rows[] = {starts, json_get(spawns, "items"), json_get(waypoints, "points")};
     for (size_t i = 0; i < kill->count; i++) {
-        json_numbers(json_get(kill->items[i], "low"), boxes[i].low, 3);
-        json_numbers(json_get(kill->items[i], "high"), boxes[i].high, 3);
         check_box(&arena, &boxes[i], normal, rows, lifts, lift_count);
     }
     Places all = landings(&arena, there);

@@ -35,6 +35,8 @@ typedef struct {
  * at the height of that stop. */
 [[nodiscard]] NavLink bake_lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings);
 
+/* The links without the drops whose way touches a kill box: a bot would jump to its death. */
+[[nodiscard]] NavLinks bake_safe_links(const NavLinks *links, const Json *kill, const BakeSettings *settings);
 /* Refuses an arena with a place that a fighter falls to and never leaves, unless a kill box covers it, or with a kill box that touches a
  * normal place. areas is the whole collision with its areas. Answers how many landings lie in kill boxes. */
 [[nodiscard]] size_t bake_check_falls(const NavMesh *mesh, const Triangles *areas, const BakeLift *lifts, size_t lift_count,

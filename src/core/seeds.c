@@ -74,7 +74,7 @@ static Json *rounded_place(const double at[static 3])
 }
 
 /* For each kill seed the box over the piece of collision floor under it, from 1 m below to 1.5 m above. */
-static Json *kill_boxes(const Json *level, const Soup *soup, const Json *seeds)
+Json *seeds_kill_boxes(const Json *level, const Soup *soup, const Json *seeds)
 {
     double slope = json_get_number(asset_json("schemas/nav-settings.json"), "slope");
     uint8_t *floors = mem(soup->face_count, 1);
@@ -184,7 +184,7 @@ SeededLevel seeds_place(const Json *level, const NavMesh *mesh, const Soup *coll
     const uint8_t *steps = nav_steps(mesh);
     check_starts(starts, start_seeds->count, steps, mesh->poly_count);
     nav_check_swim(mesh, steps);
-    Json *kill = kill_boxes(level, collision, json_get(seeds, "kill"));
+    Json *kill = seeds_kill_boxes(level, collision, json_get(seeds, "kill"));
     check_outside(kill, starts, start_seeds->count);
     check_outside(kill, items, item_seeds->count);
     double low[3] = {INFINITY, INFINITY, INFINITY}, high[3] = {-INFINITY, -INFINITY, -INFINITY};
