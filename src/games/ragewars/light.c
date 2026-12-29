@@ -53,7 +53,7 @@ static Ints levels(void)
 static double seconds(void)
 {
     struct timespec now;
-    NEED(timespec_get(&now, TIME_UTC) == TIME_UTC, "the clock cannot be read");
+    NEED(!clock_gettime(CLOCK_MONOTONIC, &now), "the clock cannot be read");
     return (double)now.tv_sec + (double)now.tv_nsec / 1e9;
 }
 

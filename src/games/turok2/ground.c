@@ -211,8 +211,9 @@ static void add_ledges(Triangles *solid, const Layers *layers)
             a.v[1] = b.v[1] = height - WADES;
             Vec c = vec_add(b, out), d = vec_add(a, out);
             PUSH(solid, (Triangle){.corner = {foot_a, a, b}, .surface = SURFACE_CLIMB});
-            PUSH(solid, (Triangle){.corner = {foot_a, b, foot_b}, .surface = SURFACE_CLIMB});
-            NEED(vec_dot(triangle_normal(solid->items[solid->count - 1].corner), out) > 0, "a ladder goes on down to its ledge turned away");
+            Triangle lower = {.corner = {foot_a, b, foot_b}, .surface = SURFACE_CLIMB};
+            NEED(vec_dot(triangle_normal(lower.corner), out) > 0, "a ladder goes on down to its ledge turned away");
+            PUSH(solid, lower);
             PUSH(solid, (Triangle){.corner = {a, d, b}});
             PUSH(solid, (Triangle){.corner = {b, d, c}});
             NEED(faces_up(solid->items[solid->count - 1].corner) && faces_up(solid->items[solid->count - 2].corner),

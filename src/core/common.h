@@ -8,8 +8,15 @@
 #include <stdint.h>
 #include <string.h>
 
+/* MinGW reads the printf form as that of the old Microsoft runtime, which lacks %zu. _GNU_SOURCE gives its stdio the C forms. */
+#ifdef __MINGW32__
+#define PRINTF_FORM gnu_printf
+#else
+#define PRINTF_FORM printf
+#endif
+
 /* Ends the work with a message: it jumps to fail_trap, which every entry point sets. */
-[[noreturn, gnu::format(printf, 1, 2)]] void fail(const char *format, ...);
+[[noreturn, gnu::format(PRINTF_FORM, 1, 2)]] void fail(const char *format, ...);
 
 /* Each thread has its own. */
 extern thread_local jmp_buf *fail_trap;
@@ -29,7 +36,7 @@ void mem_free_all(void);
 
 
 /* A text made as printf does. */
-[[nodiscard, gnu::format(printf, 1, 2)]] const char *text(const char *format, ...);
+[[nodiscard, gnu::format(PRINTF_FORM, 1, 2)]] const char *text(const char *format, ...);
 
 typedef struct {
     const uint8_t *data;

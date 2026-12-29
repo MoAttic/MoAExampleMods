@@ -93,9 +93,9 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -eu
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMODINSTALLER_MAPS=OFF -DMODINSTALLER_VERSION="$VERSION"
-          cmake --build build --parallel "$(nproc)"
-          ctest --test-dir build --output-on-failure --no-tests=error
+          CC=gcc ci/build
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DMODINSTALLER_MAPS=OFF -DMODINSTALLER_VERSION="$VERSION"
+          cmake --build build --parallel "$(nproc)" --target monkeywars-modinstaller
           [ "$(build/monkeywars-modinstaller --version)" = "MonkeyWars mod installer $VERSION" ]
           mkdir dist
           tar -czf "dist/MonkeyWarsModInstaller-$VERSION-linux-x86_64.tar.gz" -C build monkeywars-modinstaller

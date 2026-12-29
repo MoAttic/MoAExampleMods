@@ -287,7 +287,8 @@ static void read_folder(Disc *disc, const char *folder, uint32_t sector, uint32_
             continue;
         }
         char *path = mem(strlen(folder) + name_size + 2, 1);
-        size_t start = (size_t)(stpcpy(path, folder) - path);
+        size_t start = strlen(folder);
+        memcpy(path, folder, start);
         memcpy(path + start, record.data + 33, name_size);
         path[start + strcspn(path + start, ";")] = '\0';
         size_t end = strlen(path);
