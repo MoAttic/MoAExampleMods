@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 include(CTest)
 
-option(MODINSTALLER_MAPS "Make the arenas of a pack with their music, sounds and overlays" ON)
+option(MODINSTALLER_MAPS "Make the arenas of a pack with their music, sounds, overlays and pickup looks" OFF)
 set(MODINSTALLER_VERSION "" CACHE STRING "The version that --version prints, the project version when empty")
 if(MODINSTALLER_VERSION STREQUAL "")
     set(installer_version "${PROJECT_VERSION}")

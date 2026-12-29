@@ -52,6 +52,8 @@ typedef struct {
 [[nodiscard]] Json *pack_overlays(const char *id);
 /* Lays the overlays of a folder on the converted files. An overlay made for another base is refused. */
 void pack_apply_overlays(Pack *pack, const Handler *handlers, size_t count);
+/* A build without maps refuses a pack that holds anything of one: a level, its music, a pickup look or an arena of the listing. */
+void pack_check_scope(const Pack *pack);
 /* Writes the manifest. It names no time, host, user or folder, so equal input gives an equal pack. */
 void pack_finish(Pack *pack);
 /* The finished pack as a stored ZIP file, the one form that the game reads. */

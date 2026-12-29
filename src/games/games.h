@@ -8,6 +8,11 @@
 
 extern const Converter turok1_converter, turok2_converter, turok3_converter, gtasa_converter;
 
+/* The id of a fighter of the first game in menu order, or NULL past the last one. */
+[[nodiscard]] const char *turok1_fighter_at(size_t index);
+/* The fighters of the third source. */
+enum { GTASA_FIGHTERS = 2 };
+extern const char *const GTASA_FIGHTER_IDS[GTASA_FIGHTERS];
 /* The row of a weapon of a game in menu order, or NULL past the last one. */
 [[nodiscard]] const WeaponRow *turok1_weapon_at(size_t index);
 [[nodiscard]] const WeaponRow *turok2_weapon_at(size_t index);

@@ -45,8 +45,9 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-`-DMODINSTALLER_MAPS=OFF` makes packs with fighters, weapons, pickups and their sounds and clips, and no arena, arena music or arena overlay.
-It is `ON` when left out. `-DMODINSTALLER_VERSION=<version>` sets what `--version` prints.
+A default build makes packs with fighters and weapons alone, with their sounds and clips: no arena, arena music, arena overlay or pickup look.
+The `gtasa` pack holds Carl Johnson and Big Smoke and nothing else. `-DMODINSTALLER_MAPS=ON` also makes the maps with their pickup looks.
+What the sections below say of arenas and pickups holds for such a build alone. `-DMODINSTALLER_VERSION=<version>` sets what `--version` prints.
 
 `.github/workflows/release.yml` runs on GitHub alone, for a `v1.0.<patch>` tag or by hand. It builds Linux x86_64 and Windows x64 without
 maps and publishes them with `SHA256SUMS`. A push to `main` publishes nothing.
@@ -69,7 +70,7 @@ picture. `src/core/light_tiles.h` describes the form.
 ## A new navmesh
 
 A navmesh belongs to one `collision.bin`, and the installer refuses one of other ground. After a change of the ground, write the converted
-files alone, bake each arena that changed into its overlay, and list the new digests:
+files alone, bake each arena that changed into its overlay, and list the new digests. Build with `-DMODINSTALLER_MAPS=ON`:
 
 ```sh
 groundpack make <pack> <your ROM> <pack file>

@@ -27,6 +27,8 @@ static const struct {
               {"sneaker", "sneakerbincblk", nullptr},
               {"hands", "hands", nullptr}};
 
+const char *const GTASA_FIGHTER_IDS[GTASA_FIGHTERS] = {"cj", "big_smoke"};
+
 /* The bay of character select for each fighter, read on the portrait that its clip overlay makes. */
 static const Preview PLAYER_VIEW = {.yaw = -4, .zoom = 1.12, .right = 0.04, .up = -0.044};
 static const Preview SMOKE_VIEW = {.yaw = -4, .zoom = 0.96, .right = -0.025, .up = -0.044};
@@ -89,7 +91,7 @@ static Fighter add_player(Pack *pack)
         }
         textures[i] = figure_texture((int)i, picture);
     }
-    Figure figure = gtasa_figure("cj", "Carl Johnson", parts, numbers, COUNT(OUTFIT), textures, clips, COUNT(CLIPS));
+    Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[0], "Carl Johnson", parts, numbers, COUNT(OUTFIT), textures, clips, COUNT(CLIPS));
     Fighter out = figure_write(pack, &figure, reader.rows);
     out.preview = &PLAYER_VIEW;
     return out;
@@ -102,7 +104,7 @@ static Fighter add_smoke(Pack *pack)
     const int number = COUNT(OUTFIT);
     SkinnedMesh mesh = mesh_read(reader_entry(&reader, MODELS, "smoke.dff"), nullptr);
     FigureTexture texture = figure_texture(number, read_texture(&reader, MODELS, "smoke"));
-    Figure figure = gtasa_figure("big_smoke", "Big Smoke", &mesh, &number, 1, &texture, clips, COUNT(CLIPS));
+    Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[1], "Big Smoke", &mesh, &number, 1, &texture, clips, COUNT(CLIPS));
     Fighter out = figure_write(pack, &figure, reader.rows);
     out.preview = &SMOKE_VIEW;
     return out;

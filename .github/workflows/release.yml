@@ -94,7 +94,7 @@ jobs:
         run: |
           set -eu
           CC=gcc ci/build
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DMODINSTALLER_MAPS=OFF -DMODINSTALLER_VERSION="$VERSION"
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DMODINSTALLER_VERSION="$VERSION"
           cmake --build build --parallel "$(nproc)" --target monkeywars-modinstaller
           [ "$(build/monkeywars-modinstaller --version)" = "MonkeyWars mod installer $VERSION" ]
           mkdir dist
@@ -124,7 +124,7 @@ jobs:
           set -eu
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Windows \
             -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_EXE_LINKER_FLAGS=-static -DBUILD_TESTING=OFF \
-            -DMODINSTALLER_MAPS=OFF -DMODINSTALLER_VERSION="$VERSION"
+            -DMODINSTALLER_VERSION="$VERSION"
           cmake --build build --parallel "$(nproc)" --target monkeywars-modinstaller
           mkdir dist
           cd build

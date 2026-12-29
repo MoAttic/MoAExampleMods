@@ -190,6 +190,22 @@ void pack_apply_overlays(Pack *pack, const Handler *handlers, size_t count)
     }
 }
 
+void pack_check_scope(const Pack *pack)
+{
+    if (MODINSTALLER_MAPS) {
+        return;
+    }
+    const char *pickups = text("data/%s/pickups.json", pack->id), *music = text("data/%s/music.bin", pack->id);
+    for (size_t i = 0; i < pack->count; i++) {
+        const char *path = pack->items[i].path;
+        NEED(strncmp(path, "levels/", strlen("levels/")) && strncmp(path, "music/", strlen("music/")) && strcmp(path, pickups) &&
+                     strcmp(path, music),
+             "%s belongs to a map, and this build makes none", path);
+    }
+    NEED(!json_get(pack_json(pack, text("data/%s/pack.json", pack->id)), "arenas")->count,
+         "the pack %s lists an arena, and this build makes none", pack->id);
+}
+
 static int by_path(const void *a, const void *b)
 {
     const PackFile *x = a, *y = b;
@@ -271,6 +287,7 @@ Bytes pack_build(const Converter *converter, const char *source_path)
     Pack pack = converted(converter, &source);
     pack_apply_overlays(&pack, converter->handlers, converter->handler_count);
     catalog_check(&pack);
+    pack_check_scope(&pack);
     pack_finish(&pack);
     return pack_archive(&pack);
 }
