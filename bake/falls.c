@@ -105,12 +105,39 @@ typedef struct {
     size_t count, room;
 } Places;
 
-/* Steps off an edge from a place on it. Adds where a fighter lands. A lift deck is no landing. */
+/* Adds where a fighter lands who falls off a floor at height y, from the first place past its edge on. A wall below pushes his body one
+ * radius away, so what lies nearer to it catches nobody. A lift deck is no landing. */
+static void fall_down(const Arena *arena, Vec at, const double away[static 2], int steps, Places *out)
+{
+    const BakeSettings *s = arena->settings;
+    double x = at.v[0], y = at.v[1], z = at.v[2], over = y + s->climb + 0.1;
+    for (int n = 0; n < steps; n++) {
+        double floor = floor_under(&arena->floors, x, z, y + s->climb), deck = floor_under(&arena->decks, x, z, y + s->climb);
+        double ground = fmax(floor, deck), knee = ground + s->climb + 0.1;
+        if (ground == NOWHERE || y - ground <= s->climb) {
+            return;
+        }
+        if (!wall_between(&arena->walls, (Vec){{x, knee, z}}, (Vec){{x - s->radius * away[0], knee, z - s->radius * away[1]}})) {
+            if (ground != deck) {
+                PUSH(out, (Vec){{x, ground, z}});
+            }
+            return;
+        }
+        x += STEP * away[0];
+        z += STEP * away[1];
+        if (wall_between(&arena->walls, (Vec){{x, over, z}}, (Vec){{x + s->radius * away[0], over, z + s->radius * away[1]}})) {
+            return;
+        }
+    }
+}
+
+/* Steps off an edge from a place on it. Adds where a fighter lands. */
 static void step_off(const Arena *arena, Vec from, const double away[static 2], Places *out)
 {
     const BakeSettings *s = arena->settings;
     double x = from.v[0], y = from.v[1], z = from.v[2];
-    for (int n = 0; n < (int)((2 * s->radius + 0.6) / STEP); n++) {
+    int steps = (int)((2 * s->radius + 0.6) / STEP);
+    for (int n = 0; n < steps; n++) {
         Vec last = {{x, y + s->climb + 0.1, z}};
         x += STEP * away[0];
         z += STEP * away[1];
@@ -127,9 +154,7 @@ static void step_off(const Arena *arena, Vec from, const double away[static 2], 
         if (y - ground <= s->climb) {
             y = ground;
         } else if (!bridged(arena, x, y, z, away)) {
-            if (ground != deck) {
-                PUSH(out, (Vec){{x, ground, z}});
-            }
+            fall_down(arena, (Vec){{x, y, z}}, away, steps, out);
             return;
         }
     }

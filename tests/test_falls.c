@@ -1,0 +1,90 @@
+/* Where a fighter falls and never comes back, on ground made in code. A ledge at height 10 ends at x 0 and its cliff goes down from there.
+ * Places are metres. */
+#include "bake.h"
+#include "test.h"
+
+static const BakeSettings SETTINGS = {.radius = 0.8192, .height = 3.6864, .climb = 0.6144, .slope = 45, .jump = 2, .drop = 4.5};
+
+static void add_floor(Triangles *out, double x0, double x1, double y)
+{
+    const Vec c[] = {{{x0, y, 0}}, {{x0, y, 8}}, {{x1, y, 8}}, {{x1, y, 0}}};
+    PUSH(out, (Triangle){{c[0], c[1], c[2]}, NAV_WALK});
+    PUSH(out, (Triangle){{c[0], c[2], c[3]}, NAV_WALK});
+}
+
+static void add_wall(Triangles *out, double x, double low, double high)
+{
+    const Vec c[] = {{{x, low, -1}}, {{x, low, 9}}, {{x, high, 9}}, {{x, high, -1}}};
+    PUSH(out, (Triangle){{c[0], c[1], c[2]}, 0});
+    PUSH(out, (Triangle){{c[0], c[2], c[3]}, 0});
+}
+
+static NavPoly made_poly(double x0, double x1, double y)
+{
+    return (NavPoly){.verts = {{{x0, y, 1}}, {{x0, y, 7}}, {{x1, y, 7}}, {{x1, y, 1}}}, .neighbours = {-1, -1, -1, -1}, .count = 4,
+                     .area = NAV_WALK};
+}
+
+/* Checks the arena with a start on each of its polygons, so each has a way back. */
+static void check(const Triangles *areas, NavPoly *polys, size_t count)
+{
+    Json *starts = json_list();
+    for (size_t i = 0; i < count; i++) {
+        const double *a = polys[i].verts[0].v, *b = polys[i].verts[2].v;
+        double middle[] = {(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2};
+        json_push(starts, JSON_NEW({"position", json_floats(middle, 3)}));
+    }
+    const Json *spawns = JSON_NEW({"starts", starts}, {"items", json_list()}, {"kill", json_list()});
+    const Json *waypoints = JSON_NEW({"points", json_list()});
+    NavMesh mesh = {.polys = polys, .poly_count = count};
+    CHECK(bake_check_falls(&mesh, areas, nullptr, 0, spawns, waypoints, &SETTINGS) == 0);
+}
+
+static void a_floor_under_a_cliff_with_no_way_back_is_refused(void)
+{
+    Triangles areas = {0};
+    NavPoly ledge = made_poly(-8, -0.8, 10);
+    add_floor(&areas, -9, 0, 10);
+    add_wall(&areas, 0, 0, 10);
+    add_floor(&areas, 0, 9, 0);
+    REFUSED("a fighter can fall to", check(&areas, &ledge, 1));
+}
+
+static void a_slot_between_a_cliff_and_a_pier_catches_nobody(void)
+{
+    for (int wide = 0; wide < 2; wide++) {
+        double pier = wide ? 2.5 : 0.7;
+        Triangles areas = {0};
+        NavPoly polys[] = {made_poly(-8, -0.8, 10), made_poly(pier + 0.8, 8, 4)};
+        add_floor(&areas, -9, 0, 10);
+        add_wall(&areas, 0, 0, 10);
+        add_floor(&areas, 0, 9, 0); /* goes on under the pier */
+        add_floor(&areas, pier, 9, 4);
+        if (wide) {
+            REFUSED("a fighter can fall to", check(&areas, polys, COUNT(polys)));
+        } else {
+            check(&areas, polys, COUNT(polys));
+        }
+    }
+}
+
+static void a_shaft_that_takes_no_body_is_no_fall(void)
+{
+    Triangles areas = {0};
+    NavPoly ledge = made_poly(-8, -0.8, 10);
+    add_floor(&areas, -9, 0, 10);
+    add_wall(&areas, 0, 0, 10);
+    add_wall(&areas, 1.2, 0, 14);
+    add_floor(&areas, 0, 1.2, 0);
+    check(&areas, &ledge, 1);
+}
+
+TestList falls_tests(void)
+{
+    static const Test tests[] = {
+        {"a_floor_under_a_cliff_with_no_way_back_is_refused", a_floor_under_a_cliff_with_no_way_back_is_refused},
+        {"a_slot_between_a_cliff_and_a_pier_catches_nobody", a_slot_between_a_cliff_and_a_pier_catches_nobody},
+        {"a_shaft_that_takes_no_body_is_no_fall", a_shaft_that_takes_no_body_is_no_fall},
+    };
+    return (TestList){tests, COUNT(tests)};
+}

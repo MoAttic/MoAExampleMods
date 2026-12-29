@@ -58,6 +58,7 @@ typedef struct {
 [[nodiscard]] TestList water_tests(void);
 [[nodiscard]] TestList reach_tests(void);
 [[nodiscard]] TestList relist_tests(void);
+[[nodiscard]] TestList falls_tests(void);
 [[nodiscard]] TestList weapon_tests(void);
 [[nodiscard]] TestList skin_tests(void);
 
