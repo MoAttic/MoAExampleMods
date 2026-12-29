@@ -31,7 +31,6 @@
   {"list": "instances", "number": 16, "kind": "weapon", "seconds": 30}
  ],
  "points": [
-  {"list": "nav", "number": 1, "kind": "roam"},
   {"list": "nav", "number": 2, "kind": "roam"},
   {"list": "nav", "number": 4, "kind": "roam"},
   {"list": "nav", "number": 9, "kind": "roam"},
@@ -66,7 +65,6 @@
   {"list": "nav", "number": 84, "kind": "roam"},
   {"list": "nav", "number": 85, "kind": "roam"},
   {"list": "nav", "number": 86, "kind": "roam"},
-  {"list": "nav", "number": 87, "kind": "roam"},
   {"list": "nav", "number": 90, "kind": "roam"},
   {"list": "nav", "number": 92, "kind": "roam"}
  ]
