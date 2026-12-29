@@ -3,8 +3,8 @@
 #include <math.h>
 
 #include "core/catalog.h"
+#include "core/figure_read.h"
 #include "core/files.h"
-#include "core/hold.h"
 #include "core/number.h"
 #include "core/schema.h"
 #include "core/skin.h"
@@ -214,21 +214,6 @@ static Poses in_stride(const Bones *bones, const Poses *frames)
     return out;
 }
 
-static Poses read_frames(Bytes body, const Json *row, size_t joints)
-{
-    size_t start = (size_t)json_get_int(row, "offset"), count = (size_t)json_get_int(row, "frames");
-    Poses out = {0};
-    for (size_t f = 0; f < count; f++) {
-        Place *pose = mem(joints, sizeof *pose);
-        for (size_t k = 0; k < 7 * joints; k++) {
-            double value = le_float(body, start + 4 * (7 * joints * f + k));
-            *(k % 7 < 3 ? &pose[k / 7].at.v[k % 7] : &pose[k / 7].turn.v[k % 7 - 3]) = value;
-        }
-        PUSH(&out, pose);
-    }
-    return out;
-}
-
 static void put_frames(Buffer *out, const Poses *frames, size_t joints)
 {
     for (size_t i = 0; i < frames->count * joints; i++) {
@@ -344,25 +329,6 @@ static Bytes moved_model(Bytes data, const Bones *bones, const Place *old, const
     return glb_file(document, bytes_of(&blob));
 }
 
-/* The joints with the pose that the model is bound in. The rig does not hold that pose: it holds how the figure stands straight. */
-static Bones read_bones(const Json *rig, Bytes model)
-{
-    Bytes held;
-    const Json *joints = json_get(rig, "joints"), *nodes = json_get(glb_parts(model, &held), "nodes");
-    NEED(nodes->count > joints->count, "a model has %zu nodes for the %zu joints of its rig and a mesh", nodes->count, joints->count);
-    const char **names = mem(joints->count, sizeof *names);
-    int *parents = mem(joints->count, sizeof *parents);
-    Place *rest = mem(joints->count, sizeof *rest);
-    for (size_t i = 0; i < joints->count; i++) {
-        names[i] = json_get_text(joints->items[i], "name");
-        parents[i] = (int)json_get_int(joints->items[i], "parent");
-        NEED(!strcmp(json_get_text(nodes->items[i], "name"), names[i]), "node %zu of a model is not the joint %s of its rig", i, names[i]);
-        json_numbers(json_get(nodes->items[i], "translation"), rest[i].at.v, 3);
-        json_numbers(json_get(nodes->items[i], "rotation"), rest[i].turn.v, 4);
-    }
-    return (Bones){names, parents, joints->count, rest};
-}
-
 static bool flag(const Json *object, const char *key)
 {
     const Json *found = json_find(object, key);
@@ -421,7 +387,7 @@ static Clips read_clips(const Json *listing, Bytes body, size_t joints)
     const Json *rows = json_get(listing, "clips");
     Clips out = {0};
     for (size_t i = 0; i < rows->count; i++) {
-        PUSH(&out, (Clip){json_get_text(rows->items[i], "name"), rows->items[i], read_frames(body, rows->items[i], joints)});
+        PUSH(&out, (Clip){json_get_text(rows->items[i], "name"), rows->items[i], figure_frames(body, rows->items[i], joints)});
     }
     return out;
 }
@@ -462,7 +428,7 @@ void clip_patch_apply(Pack *pack, const Overlay *overlay)
     const char *model = text("models/%s.glb", strchr(base, '/') + 1);
     const char *rig_path = text("%s/rig.json", base), *list_path = text("%s/clips.json", base);
     Json *rig = pack_json(pack, rig_path), *listing = pack_json(pack, list_path);
-    Bones bones = read_bones(rig, pack_bytes(pack, model));
+    Bones bones = figure_bones(rig, pack_bytes(pack, model));
     Bytes body = pack_bytes(pack, overlay->to);
     Clips clips = read_clips(listing, body, bones.count);
     const Json *keep = json_get(hold_spec, "keep");
@@ -470,7 +436,9 @@ void clip_patch_apply(Pack *pack, const Overlay *overlay)
         NEED(clip_find(&clips, keep->items[i]->text), "%s: the hold keeps %s, which the figure lacks", overlay->file,
              keep->items[i]->text);
     }
-    Hold hold = hold_read(hold_spec, &bones, pack_bytes(pack, model));
+    const Clip *shown = clip_find(&clips, "idle_breath");
+    NEED(shown && shown->frames.count, "%s: the hold needs idle_breath", overlay->file);
+    Hold hold = hold_read(hold_spec, &bones, pack_bytes(pack, model), shown->frames.items[0]);
     retime(spec, &bones, &clips, overlay->file);
     Clips moved = adjusted(spec, &bones, &clips, overlay->file);
     for (size_t i = 0; i < clips.count; i++) {

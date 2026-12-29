@@ -11,7 +11,7 @@
   },
   {
    "file": "anims/turok.json",
-   "sha256": "813c7390f2dfda35d1bb760d6483a4e5414d843ae58735f6c065b8665416e2fd",
+   "sha256": "e54c0f8404e4ffe208d1ff497cfa108aaa37447189aa90b505b8dae8611a1f1f",
    "kind": "clip-patch",
    "to": "data/turok2/turok/clips.bin",
    "base": {"path": "data/turok2/turok/clips.bin", "sha256": "aa99cda09c618f5af51a29e9ffc126c73a42d10a88fbfd33fad889d8fe2059bc"}
@@ -28,7 +28,7 @@
   },
   {
    "file": "anims/adon.json",
-   "sha256": "813c7390f2dfda35d1bb760d6483a4e5414d843ae58735f6c065b8665416e2fd",
+   "sha256": "e54c0f8404e4ffe208d1ff497cfa108aaa37447189aa90b505b8dae8611a1f1f",
    "kind": "clip-patch",
    "to": "data/turok2/adon/clips.bin",
    "base": {
@@ -48,7 +48,7 @@
   },
   {
    "file": "anims/gant.json",
-   "sha256": "813c7390f2dfda35d1bb760d6483a4e5414d843ae58735f6c065b8665416e2fd",
+   "sha256": "e54c0f8404e4ffe208d1ff497cfa108aaa37447189aa90b505b8dae8611a1f1f",
    "kind": "clip-patch",
    "to": "data/turok2/gant/clips.bin",
    "base": {
@@ -68,7 +68,7 @@
   },
   {
    "file": "anims/flesh_eater.json",
-   "sha256": "813c7390f2dfda35d1bb760d6483a4e5414d843ae58735f6c065b8665416e2fd",
+   "sha256": "e54c0f8404e4ffe208d1ff497cfa108aaa37447189aa90b505b8dae8611a1f1f",
    "kind": "clip-patch",
    "to": "data/turok2/flesh_eater/clips.bin",
    "base": {
@@ -88,7 +88,7 @@
   },
   {
    "file": "anims/purr_lin.json",
-   "sha256": "7f951a8ebc359d70ae66c415888dbaee76227dc0c90b7963872348c686a4828b",
+   "sha256": "e54c0f8404e4ffe208d1ff497cfa108aaa37447189aa90b505b8dae8611a1f1f",
    "kind": "clip-patch",
    "to": "data/turok2/purr_lin/clips.bin",
    "base": {
@@ -108,7 +108,7 @@
   },
   {
    "file": "anims/end_trail.json",
-   "sha256": "4f35aea451f49eeb4e76791850607a7413a814004739ee078e47ce97df80d7eb",
+   "sha256": "e54c0f8404e4ffe208d1ff497cfa108aaa37447189aa90b505b8dae8611a1f1f",
    "kind": "clip-patch",
    "to": "data/turok2/end_trail/clips.bin",
    "base": {
@@ -128,7 +128,7 @@
   },
   {
    "file": "anims/fireborn.json",
-   "sha256": "4f35aea451f49eeb4e76791850607a7413a814004739ee078e47ce97df80d7eb",
+   "sha256": "e54c0f8404e4ffe208d1ff497cfa108aaa37447189aa90b505b8dae8611a1f1f",
    "kind": "clip-patch",
    "to": "data/turok2/fireborn/clips.bin",
    "base": {
@@ -148,7 +148,7 @@
   },
   {
    "file": "anims/iggy.json",
-   "sha256": "813c7390f2dfda35d1bb760d6483a4e5414d843ae58735f6c065b8665416e2fd",
+   "sha256": "e54c0f8404e4ffe208d1ff497cfa108aaa37447189aa90b505b8dae8611a1f1f",
    "kind": "clip-patch",
    "to": "data/turok2/iggy/clips.bin",
    "base": {
@@ -168,7 +168,7 @@
   },
   {
    "file": "anims/campaigner.json",
-   "sha256": "813c7390f2dfda35d1bb760d6483a4e5414d843ae58735f6c065b8665416e2fd",
+   "sha256": "e54c0f8404e4ffe208d1ff497cfa108aaa37447189aa90b505b8dae8611a1f1f",
    "kind": "clip-patch",
    "to": "data/turok2/campaigner/clips.bin",
    "base": {
@@ -188,7 +188,7 @@
   },
   {
    "file": "anims/telset.json",
-   "sha256": "813c7390f2dfda35d1bb760d6483a4e5414d843ae58735f6c065b8665416e2fd",
+   "sha256": "e54c0f8404e4ffe208d1ff497cfa108aaa37447189aa90b505b8dae8611a1f1f",
    "kind": "clip-patch",
    "to": "data/turok2/telset/clips.bin",
    "base": {

@@ -99,6 +99,21 @@ stays whole. None of the fighters so far is a machine, for those in armour are a
 
 The check of a pack reads each sheet back against the skin once the overlays lie on it, by the rules of the game.
 
+## The import audit
+
+Every pack is audited as it is made, and one that no longer looks like its game is refused. `src/core/audit.h` states the measures, which are
+the same for all games, and each `src/games/<game>/<game>.c` holds the `AuditRules` of its game: how far an arm may fold against the pose of
+the cartridge, where an elbow points, and how a pickup turns and sounds. A new game brings its rules there and no code.
+
+```sh
+groundpack audit <pack> <your ROM or disc> <report.json>
+```
+
+writes the measures of each fighter beside those of its source, also for a pack that the audit refuses.
+
+A fighter carries a weapon with the arms of its own idle clip where its game draws it armed. Only the fighters of Turok 1 and San Andreas have
+authored arms, for no hand of theirs points a weapon ahead. `src/core/hold.h` explains the hold.
+
 ## The weapons
 
 A pack holds every weapon that a player of its cartridge carries: 15 of Turok 1, 26 of Turok 2 and 25 of Turok 3. The head of each

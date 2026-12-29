@@ -59,6 +59,9 @@ void pack_finish(Pack *pack);
 /* The finished pack as a stored ZIP file, the one form that the game reads. */
 [[nodiscard]] Bytes pack_archive(const Pack *pack);
 
+/* What a pack is held to, see core/audit.h. */
+typedef struct AuditRules AuditRules;
+
 /* What a game offers for one pack id. */
 typedef struct {
     const char *id, *version;
@@ -69,11 +72,14 @@ typedef struct {
     void (*convert)(Pack *pack);
     const Handler *handlers;
     size_t handler_count;
+    const AuditRules *audit;
 } Converter;
 
-/* The finished archive of one pack from the file of its source. */
+/* The finished archive of one pack from the file of its source. A pack that fails the import audit is refused. */
 [[nodiscard]] Bytes pack_build(const Converter *converter, const char *source_path);
 /* The converted files alone, for the bakes of the author. No overlay lies on them, so no game takes this pack. */
 [[nodiscard]] Bytes pack_ground(const Converter *converter, const char *source_path);
+/* The measures of the import audit as a document. It refuses nothing, so a pack that fails can be read. */
+[[nodiscard]] Json *pack_audit(const Converter *converter, const char *source_path);
 
 #endif

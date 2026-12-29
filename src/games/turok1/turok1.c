@@ -1,6 +1,7 @@
 /* The pack of the first game: its fighters, its weapons and its pickups. The game has no matches, so the pack holds no arena. */
 #include "games/turok1/turok1.h"
 
+#include "core/audit.h"
 #include "core/clip_patch.h"
 #include "core/n64audio.h"
 #include "core/number.h"
@@ -57,6 +58,10 @@ static const Handler HANDLERS[] = {
 };
 static const char *const SOURCES[] = {"0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"};
 
-const Converter turok1_converter = {.id = "turok1", .version = "16", .ending = "rompack", .sources = SOURCES,
+/* Its fighters let their fists hang or hold a staff or a rifle across the body, so their elbows say nothing of a weapon that points ahead.
+ * All pickups turn, and none has a sound as it comes back. */
+static const AuditRules AUDIT = {.reach = 0.7, .story = {PICKUP_SPIN, false}, .match = {PICKUP_SPIN, false}};
+
+const Converter turok1_converter = {.id = "turok1", .version = "17", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
-                                    .handler_count = COUNT(HANDLERS)};
+                                    .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

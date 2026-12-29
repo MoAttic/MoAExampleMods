@@ -1,6 +1,7 @@
 /* The pack of the second game: its fighters and, in a build with maps, its arenas. */
 #include "games/turok2/turok2.h"
 
+#include "core/audit.h"
 #include "core/clip_patch.h"
 #include "core/light_level.h"
 #include "core/light_rig.h"
@@ -131,6 +132,9 @@ static const Handler HANDLERS[] = {
 };
 static const char *const SOURCES[] = {"9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"};
 
-const Converter turok2_converter = {.id = "turok2", .version = "18", .ending = "rompack", .sources = SOURCES,
+/* Its fighters idle armed. All pickups turn, and each has a sound as it comes back. */
+static const AuditRules AUDIT = {.reach = 0.8, .elbow = 30, .story = {PICKUP_SPIN, true}, .match = {PICKUP_SPIN, true}};
+
+const Converter turok2_converter = {.id = "turok2", .version = "19", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
-                                    .handler_count = COUNT(HANDLERS)};
+                                    .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

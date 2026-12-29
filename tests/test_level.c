@@ -373,7 +373,7 @@ static void a_held_weapon_stays_on_the_line_of_fire(void)
         rest[i] = (Place){{{at[i][0], at[i][1], at[i][2]}}, NO_TURN};
     }
     Bones bones = {NAMES, PARENTS, 7, rest};
-    Hold hold = {.grip = {{0, -0.3, 0.5}}, .foregrip = {{0.2, 0, 0.3}}, .bend = {{0.2, -1, -0.6}}, .fingers = {{{0, 0, 1}}, {{-1, 0, 0.4}}},
+    Hold hold = {.grip = {{0, -0.3, 0.5}}, .foregrip = {{0.2, 0, 0.3}}, .bends = {{{-0.2, -1, -0.6}}, {{0.2, -1, -0.6}}}, .fingers = {{{0, 0, 1}}, {{-1, 0, 0.4}}},
                  .palms = {{{0, -0.08, 0}}, {{0, -0.08, 0}}}};
     Place turned[7];
     memcpy(turned, rest, sizeof rest);

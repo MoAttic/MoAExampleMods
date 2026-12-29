@@ -6,6 +6,8 @@
 
 static const double HAND = 0.08; /* metres of a forearm mesh, from its far end, that are the hand */
 static const double SWAY = 12 * (M_PI / 180); /* the most that a clip turns the chest away from the line of fire */
+static const double RISE = 0.03;     /* arm lengths that the left palm lies over the right one on a barrel */
+static const double STRAIGHT = 0.97; /* the share of its length that an arm stretches to for a barrel, so the elbow keeps a bend */
 
 /* The joints of one arm, from the shoulder to the wrist. */
 typedef struct {
@@ -137,17 +139,81 @@ static Vec palm_of(const Skinned *skin, const Bones *bones, const Arm *arm, bool
     return quat_rotate(quat_inverse(bind[carrier].turn), vec_minus(middle, bind[carrier].at));
 }
 
-Hold hold_read(const Json *spec, const Bones *bones, Bytes model)
+static double arm_length(const Place *now, const Arm *arm)
 {
-    Hold out = {.blade = json_get_number(spec, "blade"), .on_forearm = !strcmp(json_get_text(spec, "carried"), "forearm")};
-    json_numbers(json_get(spec, "grip"), out.grip.v, 3);
-    json_numbers(json_get(spec, "foregrip"), out.foregrip.v, 3);
-    json_numbers(json_get(spec, "bend"), out.bend.v, 3);
+    return vec_apart(now[arm->joint[0]].at, now[arm->joint[1]].at) + vec_apart(now[arm->joint[1]].at, now[arm->joint[2]].at);
+}
+
+/* The palm of a side in a pose. */
+static Vec palm_at(const Hold *hold, const Bones *bones, const Place *pose, int side)
+{
+    Arm arm = arm_of(bones, side);
+    Place carrier = world(bones, pose)[arm.joint[hold->on_forearm ? 1 : 2]];
+    return vec_add(carrier.at, quat_rotate(carrier.turn, hold->palms[side]));
+}
+
+/* How far a joint has turned about the up axis from its rest, read from its left, which a lean does not tip. */
+static double yaw_of(const Bones *bones, const Place *pose, int joint)
+{
+    Quat lean = quat_multiply(world(bones, pose)[joint].turn, quat_inverse(world(bones, bones->rest)[joint].turn));
+    Vec level = quat_rotate(lean, (Vec){{1, 0, 0}});
+    return atan2(-level.v[2], level.v[0]);
+}
+
+static int chest_of(const Bones *bones)
+{
+    int chest = text_index(bones->names, bones->count, "chest");
+    NEED(chest >= 0, "a figure without a chest joint cannot hold a weapon");
+    return chest;
+}
+
+/* The arms as the idle clip of the source carries them. */
+static void arms_of_source(Hold *hold, const Bones *bones, const Place *idle)
+{
+    const Place *now = world(bones, idle);
+    Arm right = arm_of(bones, RIGHT);
+    double length = arm_length(now, &right);
+    Vec palms[] = {palm_at(hold, bones, idle, RIGHT), palm_at(hold, bones, idle, LEFT)};
+    hold->grip = vec_scaled(vec_minus(palms[RIGHT], now[right.joint[0]].at), 1 / length);
+    double ahead = (palms[LEFT].v[2] - palms[RIGHT].v[2]) / length;
+    NEED(hold->free_left || ahead > 0, "the idle clip holds the left hand behind the right one, so it carries no weapon");
+    hold->foregrip = (Vec){{0, RISE, ahead}};
+    for (int side = RIGHT; side <= LEFT; side++) {
+        Arm arm = arm_of(bones, side);
+        Vec along = direction(vec_minus(palms[side], now[arm.joint[0]].at));
+        Vec elbow = vec_minus(now[arm.joint[1]].at, now[arm.joint[0]].at);
+        hold->bends[side] = direction(vec_minus(elbow, vec_scaled(along, vec_dot(elbow, along))));
+    }
+    hold->stand = hold->centre = yaw_of(bones, idle, chest_of(bones));
+}
+
+static void arms_of_author(Hold *hold, const Json *arms)
+{
+    json_numbers(json_get(arms, "grip"), hold->grip.v, 3);
+    json_numbers(json_get(arms, "foregrip"), hold->foregrip.v, 3);
+    for (int side = RIGHT; side <= LEFT; side++) {
+        json_numbers(json_get(arms, "bends")->items[side], hold->bends[side].v, 3);
+    }
+    hold->stand = -json_get_number(arms, "blade") * (M_PI / 180);
+}
+
+Hold hold_read(const Json *spec, const Bones *bones, Bytes model, const Place *idle)
+{
+    Hold out = {.on_forearm = !strcmp(json_get_text(spec, "carried"), "forearm"),
+                .free_left = !strcmp(json_get_text(spec, "left"), "free")};
     Skinned skin = model_vertices(model);
     for (int side = RIGHT; side <= LEFT; side++) {
         Arm arm = arm_of(bones, side);
         json_numbers(json_get(spec, "fingers")->items[side], out.fingers[side].v, 3);
         out.palms[side] = palm_of(&skin, bones, &arm, out.on_forearm);
+    }
+    bool authored = !strcmp(json_get_text(spec, "arms"), "authored");
+    const Json *arms = json_find(spec, "authored");
+    NEED(authored == (arms != nullptr), "a hold has the member authored with authored arms and only then");
+    if (authored) {
+        arms_of_author(&out, arms);
+    } else {
+        arms_of_source(&out, bones, idle);
     }
     return out;
 }
@@ -170,26 +236,39 @@ Vec hold_seat(const Hold *hold, const Bones *bones, const Place *pose)
     return quat_rotate(quat_inverse(hand.turn), vec_minus(arm_end(bones, pose, &arm, &hold->palms[RIGHT]), hand.at));
 }
 
-/* How far a joint has turned about the up axis from its rest, read from its left, which a lean does not tip. */
-static double yaw_of(const Bones *bones, const Place *pose, int joint)
-{
-    Quat lean = quat_multiply(world(bones, pose)[joint].turn, quat_inverse(world(bones, bones->rest)[joint].turn));
-    Vec level = quat_rotate(lean, (Vec){{1, 0, 0}});
-    return atan2(-level.v[2], level.v[0]);
-}
-
-/* The chest sways about a stance in which the support shoulder leads. The head stays on the line it looked along. */
+/* The chest sways about the stance of the hold. The head stays on the line it looked along. */
 static void turn_chest(const Hold *hold, const Bones *bones, Place *pose)
 {
-    int chest = text_index(bones->names, bones->count, "chest"), head = text_index(bones->names, bones->count, "head");
-    NEED(chest >= 0, "a figure without a chest joint cannot hold a weapon");
+    int chest = chest_of(bones), head = text_index(bones->names, bones->count, "head");
     Quat looked = head >= 0 ? world(bones, pose)[head].turn : NO_TURN;
     double yaw = yaw_of(bones, pose, chest);
-    double half = (SWAY * tanh(yaw / SWAY) - yaw - hold->blade * (M_PI / 180)) / 2;
+    double half = (SWAY * tanh((yaw - hold->centre) / SWAY) + hold->stand - yaw) / 2;
     face(bones, pose, chest, quat_multiply((Quat){{0, sin(half), 0, cos(half)}}, world(bones, pose)[chest].turn));
     if (head >= 0) {
         face(bones, pose, head, looked);
     }
+}
+
+/* How far a target slides back along the barrel, as a share of the way to the grip, until the arm reaches it. */
+static double slide(Vec top, Vec target, Vec barrel, double reach)
+{
+    Vec off = vec_minus(target, top);
+    double square = vec_dot(barrel, barrel), along = vec_dot(off, barrel), over = vec_dot(off, off) - reach * reach;
+    if (over <= 0 || square <= 0) {
+        return 0;
+    }
+    return fmax(0, fmin(1, (along - sqrt(fmax(along * along - square * over, 0))) / square));
+}
+
+/* The place of the left hand joint, or of the palm on a forearm, on the barrel. */
+static Vec on_barrel(const Hold *hold, const Bones *bones, const Place *pose, Vec target, double length)
+{
+    Arm arm = arm_of(bones, LEFT);
+    const Place *now = world(bones, pose);
+    Vec elbow = now[arm.joint[1]].at, end = arm_end(bones, pose, &arm, hold->on_forearm ? &hold->palms[LEFT] : nullptr);
+    double reach = STRAIGHT * (vec_apart(now[arm.joint[0]].at, elbow) + vec_apart(elbow, end));
+    Vec barrel = vec_scaled(hold->foregrip, length);
+    return vec_minus(target, vec_scaled(barrel, slide(now[arm.joint[0]].at, target, barrel, reach)));
 }
 
 Place *hold_pose(const Hold *hold, const Bones *bones, const Place *pose)
@@ -199,21 +278,22 @@ Place *hold_pose(const Hold *hold, const Bones *bones, const Place *pose)
     turn_chest(hold, bones, out);
     Arm arms[] = {arm_of(bones, RIGHT), arm_of(bones, LEFT)};
     const Place *now = world(bones, out);
-    const int *trigger = arms[RIGHT].joint;
-    double length = vec_apart(now[trigger[0]].at, now[trigger[1]].at) + vec_apart(now[trigger[1]].at, now[trigger[2]].at);
-    Vec sockets[2] = {vec_add(now[trigger[0]].at, vec_scaled(hold->grip, length))};
-    sockets[LEFT] = vec_add(sockets[RIGHT], vec_scaled(hold->foregrip, length));
-    Vec poles[2] = {{{-hold->bend.v[0], hold->bend.v[1], hold->bend.v[2]}}, hold->bend};
+    double length = arm_length(now, &arms[RIGHT]);
+    Vec sockets[2] = {vec_add(now[arms[RIGHT].joint[0]].at, vec_scaled(hold->grip, length))};
+    sockets[LEFT] = hold->free_left ? palm_at(hold, bones, pose, LEFT) : vec_add(sockets[RIGHT], vec_scaled(hold->foregrip, length));
     for (int side = RIGHT; side <= LEFT; side++) {
         const Arm *arm = &arms[side];
-        Quat facing = facing_of(hold, bones, arm, side);
+        bool freed = side == LEFT && hold->free_left;
+        Quat facing = freed ? world(bones, pose)[arm->joint[2]].turn : facing_of(hold, bones, arm, side);
         if (!hold->on_forearm) {
             Vec wrist = vec_minus(sockets[side], quat_rotate(facing, hold->palms[side]));
-            reach(bones, out, arm, wrist, poles[side], nullptr);
+            wrist = side == LEFT && !freed ? on_barrel(hold, bones, out, wrist, length) : wrist;
+            reach(bones, out, arm, wrist, hold->bends[side], nullptr);
             face(bones, out, arm->joint[2], facing);
             continue;
         }
-        reach(bones, out, arm, sockets[side], poles[side], &hold->palms[side]);
+        Vec palm = side == LEFT && !freed ? on_barrel(hold, bones, out, sockets[side], length) : sockets[side];
+        reach(bones, out, arm, palm, hold->bends[side], &hold->palms[side]);
         if (side == RIGHT) {
             face(bones, out, arm->joint[2], facing);
         } else {

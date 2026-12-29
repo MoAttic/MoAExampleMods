@@ -10,8 +10,7 @@
   {"clip": "pain", "trim": [0, 12], "speed": 0.5455, "close": 0},
   {"clip": "death", "trim": [0, 20], "speed": 0.5, "close": 0}
  ],
- "hold": {"keep": ["death"], "grip": [0.2, -0.5, 0.6], "foregrip": [0.0, 0.03, 0.44], "bend": [0.2, -1.0, -0.6],
-  "carried": "hand", "fingers": [[0.2, -0.1, 1], [-1, 0.2, 0.4]], "blade": 0},
+ "hold": {"keep": ["death"], "carried": "hand", "left": "free", "fingers": [[0.2, -0.1, 1], [-1, 0.2, 0.4]], "arms": "source"},
  "clips": [
   {"name": "run_back", "over": "run", "frames": 25, "backward": true, "plant": [], "joints": {}},
   {"name": "shoot", "over": "idle_breath", "frames": 13, "still": true, "plant": [], "joints": {

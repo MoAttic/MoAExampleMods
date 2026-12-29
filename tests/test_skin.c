@@ -1,6 +1,7 @@
 /* The files of a figure: the ragdoll names the joint of a body between two bones, and the rig stands straight. */
 #include <math.h>
 
+#include "core/audit.h"
 #include "core/catalog.h"
 #include "core/clip_patch.h"
 #include "core/files.h"
@@ -148,20 +149,125 @@ static void a_figure_may_bring_its_own_stance(void)
     CHECK(vec_apart(at[5].at, (Vec){{0.76, 1.5, 0}}) < 1e-6 && vec_apart(at[8].at, (Vec){{-0.18, 0.92, 0}}) < 1e-6);
 }
 
-/* A pack with the figure as every real one gets it: with an overlay that puts a weapon into its hands. */
-static Pack armed_pack(void)
+static const char AUTHORED[] = "\"arms\":\"authored\",\"authored\":{\"grip\":[0.08,-0.34,0.54],\"foregrip\":[0,0.03,0.44],"
+                               "\"bends\":[[-0.2,-1,-0.6],[0.2,-1,-0.6]],\"blade\":18}";
+
+/* Puts a weapon into the hands of the figure, with the arms that a hold names. */
+static void arm_pack(Pack *pack, const char *arms)
 {
-    static const char spec[] =
-        "{\"schema\":\"modinstaller.clip-patch/1\",\"timing\":[],\"adjust\":[],\"hold\":{\"keep\":[],\"grip\":[0.08,-0.34,0.54],\"foregrip\":[0,0.03,0.44],\"bend\":[0.2,-1,-0.6],"
-        "\"fingers\":[[0.2,-0.1,1],[-1,0.2,0.4]],\"blade\":18,\"carried\":\"hand\"},"
-        "\"clips\":[{\"name\":\"run\",\"over\":\"idle_breath\",\"frames\":1,\"plant\":[],\"joints\":{}}]}";
-    Figure figure = made_figure();
-    Pack pack = written(&figure);
+    const char *spec = text("{\"schema\":\"modinstaller.clip-patch/1\",\"timing\":[],\"adjust\":[],\"hold\":{\"keep\":[],\"carried\":\"hand\","
+                            "\"left\":\"barrel\",\"fingers\":[[0.2,-0.1,1],[-1,0.2,0.4]],%s},\"clips\":[{\"name\":\"run\","
+                            "\"over\":\"idle_breath\",\"frames\":1,\"plant\":[],\"joints\":{}}]}",
+                            arms);
     const char *clips = "data/demo/made/clips.bin";
     Overlay overlay = {.file = "made", .to = clips, .base = clips, .data = bytes_text(spec),
                        .row = JSON_NEW({"overlay", json_text("overlays/demo/hold")})};
-    clip_patch_apply(&pack, &overlay);
+    clip_patch_apply(pack, &overlay);
+}
+
+/* A pack with the figure as every real one gets it: with an overlay that puts a weapon into its hands. */
+static Pack armed_pack(void)
+{
+    Figure figure = made_figure();
+    Pack pack = written(&figure);
+    arm_pack(&pack, AUTHORED);
     return pack;
+}
+
+/* The made figure as its game would draw it armed: the left arm reaches far ahead. */
+static Pack ready_pack(void)
+{
+    Figure figure = made_figure();
+    Place *idle = figure.clips[0].frames.items[0];
+    idle[3].turn = (Quat){{-sin(0.45), 0, 0, cos(0.45)}};
+    idle[4].turn = (Quat){{-sin(0.25), 0, 0, cos(0.25)}};
+    return written(&figure);
+}
+
+static const AuditRules RULES = {.reach = 0.8, .elbow = 30, .story = {75, true}, .match = {75, true}};
+
+static void a_hold_with_the_arms_of_the_source_keeps_them(void)
+{
+    Pack pack = ready_pack();
+    const AuditFigures source = audit_figures(&pack);
+    arm_pack(&pack, "\"arms\":\"source\"");
+    const AuditFigures held = audit_figures(&pack);
+    CHECK(source.count == 1 && held.count == 1 && held.items[0].clip_count == 2);
+    for (int side = 0; side < 2; side++) {
+        CHECK(held.items[0].reach[side] > 0.85 * source.items[0].reach[side]);
+        CHECK(vec_dot(held.items[0].elbows[side], source.items[0].elbows[side]) > 0.9);
+    }
+    audit_check(&pack, &source, &RULES);
+    CHECK(json_get(audit_report(&pack, &source), "fighters")->count == 1);
+}
+
+/* The defect that made arms look tiny: right bones, folded until the hand lies beside the elbow. */
+static void a_hold_that_folds_an_arm_is_refused(void)
+{
+    Pack pack = ready_pack();
+    const AuditFigures source = audit_figures(&pack);
+    arm_pack(&pack, "\"arms\":\"authored\",\"authored\":{\"grip\":[0,-0.2,0.2],\"foregrip\":[0.6,0.03,0.05],"
+                    "\"bends\":[[-0.2,-1,-0.6],[0.2,-1,-0.6]],\"blade\":0}");
+    REFUSED("folds the", audit_check(&pack, &source, &(AuditRules){.reach = 0.8}));
+}
+
+static void an_arm_of_another_length_or_clip_is_refused(void)
+{
+    Pack pack = ready_pack();
+    AuditFigures source = audit_figures(&pack);
+    audit_check(&pack, &source, &RULES);
+    source.items[0].bones[1][1] *= 1.05;
+    REFUSED("the left forearm has 0.952 of the length", audit_check(&pack, &source, &RULES));
+    source.items[0].bones[1][1] /= 1.05;
+    source.items[0].elbows[0] = vec_scaled(source.items[0].elbows[0], -1);
+    REFUSED("the right elbow points 180 degrees away", audit_check(&pack, &source, &RULES));
+    source.items[0].elbows[0] = vec_scaled(source.items[0].elbows[0], -1);
+    source.items[0].clips[0].source++;
+    REFUSED("idle_breath plays the clip", audit_check(&pack, &source, &RULES));
+}
+
+static void authored_arms_stand_with_their_numbers_alone(void)
+{
+    Pack pack = ready_pack();
+    REFUSED("only then", arm_pack(&pack, "\"arms\":\"authored\""));
+    REFUSED("only then", arm_pack(&pack, text("\"arms\":\"source\",%s", strstr(AUTHORED, "\"authored\":{"))));
+}
+
+/* A pack with one pickup of each kind that a game may have. */
+static Pack found_pack(double spin, const char *missing, const char *id)
+{
+    static Source source;
+    source = made_source();
+    Pack pack = pack_new("demo", &source, "demo", "1");
+    Json *rows = json_list();
+    json_push(rows, JSON_NEW({"overlay", json_text("overlays/demo/made")}));
+    const char *pickups = text("{\"schema\":\"motech.pickup/1\",\"pack\":\"demo\",\"pickups\":[{\"id\":\"%s\",\"role\":\"weapon\",\"base\":{"
+                               "\"model\":\"models/demo/bow.glb\",\"animation\":{\"spin\":%g,\"bob_height\":0,\"bob_seconds\":0,\"scale\":1,"
+                               "\"pulse\":0,\"pulse_seconds\":0}}}]}",
+                               id, spin);
+    const char *cues = text("{\"schema\":\"motech.cues/1\",\"pack\":\"demo\",\"cues\":[],\"owners\":[{\"owner\":{\"kind\":\"pickup\","
+                            "\"id\":\"%s\"},\"missing\":[%s]}]}",
+                            id, missing);
+    pack_add(&pack, "data/demo/pickups.json", bytes_text(pickups), rows);
+    pack_add(&pack, "data/demo/cues.json", bytes_text(cues), json_copy(rows));
+    return pack;
+}
+
+static void a_pickup_turns_and_sounds_as_in_its_game(void)
+{
+    const AuditFigures none = {0};
+    static const AuditRules still = {.story = {0, false}, .match = {75, true}, .turning = "life_force"};
+    Pack good = found_pack(75, "", "weapon_bow"), stiff = found_pack(0, "", "weapon_bow");
+    Pack mute = found_pack(75, "\"pickup\"", "weapon_bow"), gone = found_pack(75, "\"respawn\"", "weapon_bow");
+    audit_check(&good, &none, &RULES);
+    REFUSED("does not turn or sound", audit_check(&stiff, &none, &RULES));
+    REFUSED("does not turn or sound", audit_check(&mute, &none, &RULES));
+    REFUSED("does not turn or sound", audit_check(&gone, &none, &RULES));
+    Pack story = found_pack(0, "\"respawn\"", "weapon_bow"), force = found_pack(75, "\"respawn\"", "life_force_1");
+    audit_check(&story, &none, &still);
+    audit_check(&force, &none, &still);
+    audit_check(&good, &none, &still); /* of a match alone */
+    REFUSED("does not turn or sound", audit_check(&gone, &none, &still));
 }
 
 static void a_weapon_in_its_hands_leaves_a_figure_its_straight_stance(void)
@@ -317,6 +423,11 @@ TestList skin_tests(void)
         {"a_clip_that_moves_a_joint_along_its_parent_is_refused", a_clip_that_moves_a_joint_along_its_parent_is_refused},
         {"both_arms_of_a_figure_are_as_long", both_arms_of_a_figure_are_as_long},
         {"a_stray_pivot_is_no_end_of_a_bone", a_stray_pivot_is_no_end_of_a_bone},
+        {"a_hold_with_the_arms_of_the_source_keeps_them", a_hold_with_the_arms_of_the_source_keeps_them},
+        {"a_hold_that_folds_an_arm_is_refused", a_hold_that_folds_an_arm_is_refused},
+        {"an_arm_of_another_length_or_clip_is_refused", an_arm_of_another_length_or_clip_is_refused},
+        {"authored_arms_stand_with_their_numbers_alone", authored_arms_stand_with_their_numbers_alone},
+        {"a_pickup_turns_and_sounds_as_in_its_game", a_pickup_turns_and_sounds_as_in_its_game},
     };
     return (TestList){tests, COUNT(tests)};
 }

@@ -3,6 +3,7 @@
 #include <stdlib.h>
 
 #include "core/assets.h"
+#include "core/audit.h"
 #include "core/catalog.h"
 #include "core/schema.h"
 #include "core/sha256.h"
@@ -284,9 +285,20 @@ Bytes pack_build(const Converter *converter, const char *source_path)
 {
     Source source = converter->read(source_path);
     Pack pack = converted(converter, &source);
+    const AuditFigures figures = audit_figures(&pack);
     pack_apply_overlays(&pack, converter->handlers, converter->handler_count);
     catalog_check(&pack);
     pack_check_scope(&pack);
+    audit_check(&pack, &figures, converter->audit);
     pack_finish(&pack);
     return pack_archive(&pack);
+}
+
+Json *pack_audit(const Converter *converter, const char *source_path)
+{
+    Source source = converter->read(source_path);
+    Pack pack = converted(converter, &source);
+    const AuditFigures figures = audit_figures(&pack);
+    pack_apply_overlays(&pack, converter->handlers, converter->handler_count);
+    return audit_report(&pack, &figures);
 }

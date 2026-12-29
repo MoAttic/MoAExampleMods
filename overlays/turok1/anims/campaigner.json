@@ -7,7 +7,8 @@
  {"clip": "pain", "trim": [0, 14], "speed": 0.8, "close": 10},
  {"clip": "death", "trim": [232, 277], "speed": 0.8, "close": 0}
 ],
- "hold": {"keep": ["death"], "grip": [0.08, -0.34, 0.54], "foregrip": [0.0, 0.03, 0.44], "bend": [0.2, -1.0, -0.6], "carried": "hand", "fingers": [[0.2, -0.1, 1], [-1, 0.2, 0.4]], "blade": 18},
+ "hold": {"keep": ["death"], "carried": "hand", "left": "barrel", "fingers": [[0.2, -0.1, 1], [-1, 0.2, 0.4]], "arms": "authored",
+  "authored": {"grip": [0.2, -0.65, 0.6], "foregrip": [0, 0.03, 0.65], "bends": [[-0.7, -0.4, -0.6], [0.8, -0.5, -0.3]], "blade": 5}},
  "clips": [
  {"name": "run_back", "over": "run", "frames": 18, "backward": true, "plant": [], "joints": {}},
  {"name": "strafe_left", "over": "idle_breath", "frames": 16, "plant": ["foot_l", "foot_r"], "joints": {

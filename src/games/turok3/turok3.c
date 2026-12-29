@@ -1,6 +1,7 @@
 /* The pack of the third game: its fighters, weapons and pickups and, in a build with maps, its arenas. */
 #include "games/turok3/turok3.h"
 
+#include "core/audit.h"
 #include "core/clip_patch.h"
 #include "core/light_level.h"
 #include "core/light_rig.h"
@@ -69,6 +70,9 @@ static const Handler HANDLERS[] = {
 };
 static const char *const SOURCES[] = {"26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"};
 
-const Converter turok3_converter = {.id = "turok3", .version = "21", .ending = "rompack", .sources = SOURCES,
+/* Its fighters idle armed. In the story the life force alone turns. A match turns all but the flags and gives them a sound as they come back. */
+static const AuditRules AUDIT = {.reach = 0.8, .elbow = 30, .story = {0, false}, .match = {PICKUP_SPIN, true}, .turning = "life_force"};
+
+const Converter turok3_converter = {.id = "turok3", .version = "22", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
-                                    .handler_count = COUNT(HANDLERS)};
+                                    .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

@@ -6,11 +6,15 @@
   "trim": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0}},
   "close": {"type": "integer", "minimum": 0, "maximum": 240}}}},
  "hold": {"type": "object", "additionalProperties": false,
-  "required": ["keep", "grip", "foregrip", "bend", "fingers", "blade", "carried"], "properties": {
-  "keep": {"type": "array", "items": {"$ref": "clip"}}, "blade": {"type": "number"},
+  "required": ["keep", "carried", "left", "fingers", "arms"], "properties": {
+  "keep": {"type": "array", "items": {"$ref": "clip"}},
   "carried": {"type": "string", "enum": ["hand", "forearm"]},
+  "left": {"type": "string", "enum": ["barrel", "free"]},
   "fingers": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "vec3"}},
-  "grip": {"$ref": "vec3"}, "foregrip": {"$ref": "vec3"}, "bend": {"$ref": "vec3"}}},
+  "arms": {"type": "string", "enum": ["source", "authored"]},
+  "authored": {"type": "object", "additionalProperties": false, "required": ["grip", "foregrip", "bends", "blade"], "properties": {
+   "grip": {"$ref": "vec3"}, "foregrip": {"$ref": "vec3"}, "blade": {"type": "number"},
+   "bends": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "vec3"}}}}}},
  "clips": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false,
   "required": ["name", "over", "frames", "plant", "joints"], "properties": {
   "name": {"$ref": "clip"}, "over": {"$ref": "clip"}, "frames": {"type": "integer", "minimum": 1},

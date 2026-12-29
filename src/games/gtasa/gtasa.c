@@ -1,6 +1,7 @@
 /* The pack of the third source: the player character and Big Smoke. */
 #include "games/gtasa/gtasa.h"
 
+#include "core/audit.h"
 #include "core/clip_patch.h"
 #include "games/games.h"
 
@@ -133,6 +134,9 @@ static void apply_cues(Pack *pack, const Overlay *overlay) { cues_apply(pack, ov
 static const Handler HANDLERS[] = {{"cues", nullptr, apply_cues}, {"clip-patch", nullptr, clip_patch_apply}};
 static const char *const SOURCES[] = {"3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"};
 
-const Converter gtasa_converter = {.id = "gtasa", .version = "10", .ending = "rompack", .sources = SOURCES,
+/* Its fighters idle armed. The pack has no pickup. */
+static const AuditRules AUDIT = {.reach = 0.8, .elbow = 45};
+
+const Converter gtasa_converter = {.id = "gtasa", .version = "11", .ending = "rompack", .sources = SOURCES,
                                    .source_count = COUNT(SOURCES), .read = read_source, .convert = convert, .handlers = HANDLERS,
-                                   .handler_count = COUNT(HANDLERS)};
+                                   .handler_count = COUNT(HANDLERS), .audit = &AUDIT};
