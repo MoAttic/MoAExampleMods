@@ -188,7 +188,7 @@ NavLink bake_lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangle
         }
         NEED(best < INFINITY, "a lift has no floor beside its deck at the stop %g, %g, %g", stop.v[0], stop.v[1], stop.v[2]);
     }
-    return (NavLink){ends[0], ends[1], NAV_LIFT, true};
+    return (NavLink){ends[0], ends[1], NAV_LIFT, !lift->ridden};
 }
 
 /* For each polygon the number of its part, joined over shared edges. */

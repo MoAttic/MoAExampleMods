@@ -206,6 +206,20 @@ static void nobody_waits_under_a_lift(void)
     CHECK(shuts(&column, 2, 0, 4) && shuts(&column, 7, 0, 4) && shuts(&column, 14.7, 0, 4) && !shuts(&column, 15, 0, 4));
 }
 
+static void a_lift_that_waits_for_a_rider_goes_one_way(void)
+{
+    Triangles deck = {0}, walls = {0};
+    add_floor(&deck, 0, 4, 0.2);
+    NavPoly polys[] = {made_poly(5, 8, 0), made_poly(-8, -1, 9)};
+    const NavMesh mesh = {.polys = polys, .poly_count = COUNT(polys)};
+    for (int ridden = 0; ridden < 2; ridden++) {
+        const BakeLift lift = {.stops = {{{2, 0.2, 4}}, {{2, 9, 4}}}, .deck = deck, .ridden = ridden};
+        const NavLink link = bake_lift_link(&mesh, &lift, &walls, &SETTINGS);
+        CHECK(link.kind == NAV_LIFT && link.both == !ridden);
+        CHECK(link.start.v[0] == 5 && link.start.v[1] == 0 && link.end.v[0] == -1 && link.end.v[1] == 9);
+    }
+}
+
 TestList falls_tests(void)
 {
     static const Test tests[] = {
@@ -217,6 +231,7 @@ TestList falls_tests(void)
         {"a_link_needs_room_for_the_whole_body", a_link_needs_room_for_the_whole_body},
         {"a_long_ledge_has_links_beside_a_post", a_long_ledge_has_links_beside_a_post},
         {"nobody_waits_under_a_lift", nobody_waits_under_a_lift},
+        {"a_lift_that_waits_for_a_rider_goes_one_way", a_lift_that_waits_for_a_rider_goes_one_way},
         {"a_shaft_that_takes_no_body_is_no_fall", a_shaft_that_takes_no_body_is_no_fall},
     };
     return (TestList){tests, COUNT(tests)};

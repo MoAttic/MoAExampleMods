@@ -127,6 +127,7 @@ static BakeLift *read_lifts(const ZipFiles *pack, const Json *level, size_t *cou
         out[i].deck = soup_triangles(&deck);
         json_numbers(stops->items[0], out[i].stops[0].v, 3);
         json_numbers(stops->items[1], out[i].stops[1].v, 3);
+        out[i].ridden = !strcmp(json_get(rows->items[i], "leaves")->items[0]->text, "ridden");
     }
     return out;
 }

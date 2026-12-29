@@ -17,10 +17,12 @@ typedef struct {
     size_t count, room;
 } NavLinks;
 
-/* A lift of the level: its two stops, and its deck where it rests. */
+/* A lift of the level: its two stops, and its deck where it rests, which is the first. One that is ridden leaves that stop only under a
+ * rider. */
 typedef struct {
     Vec stops[2];
     Triangles deck;
+    bool ridden;
 } BakeLift;
 
 /* Each triangle with its area as its surface: 0 wall, 1 walk, 2 swim. Every wet triangle gets the water surface over its part below the
@@ -36,7 +38,8 @@ typedef struct {
  * the deck comes down on. A fighter who waited there would stand under the deck. */
 [[nodiscard]] RecastColumn bake_lift_column(const BakeLift *lift, const BakeSettings *settings);
 /* The link of a lift. A stop is the middle of the deck, which is no floor of the navmesh, so each end is the nearest floor beside the deck
- * at the height of that stop. */
+ * at the height of that stop. It starts at the place of rest. A ridden lift never comes to who waits at its other stop, so its link goes
+ * one way. */
 [[nodiscard]] NavLink bake_lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings);
 
 /* The links without the drops whose way touches a kill box: a bot would jump to its death. */
