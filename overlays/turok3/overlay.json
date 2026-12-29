@@ -709,7 +709,7 @@
    "to": "levels/turok3/humper/spawns.json",
    "base": {
     "path": "levels/turok3/humper/level.json",
-    "sha256": "d41a63b1d43f4e24d540fc8a20745e23c18909bc5aee02ce3d3a3fb252d04bb9"
+    "sha256": "f2b5c727917c4f1bd5f96d8ccc2e431f4031a5ac27a98dfff9243dc0275fa5ff"
    }
   },
   {
@@ -1059,7 +1059,7 @@
    "to": "levels/turok3/springboard/spawns.json",
    "base": {
     "path": "levels/turok3/springboard/level.json",
-    "sha256": "8aa250c20b94b1a67330f7120c2a5888eb5935681e2a8e4035793f8b4bf55132"
+    "sha256": "54a2c53de773c62936cc0fa2f17e19dc528d852e5b2fc997d4a9315acd5980a2"
    }
   },
   {
@@ -1309,7 +1309,7 @@
    "to": "levels/turok3/walls/spawns.json",
    "base": {
     "path": "levels/turok3/walls/level.json",
-    "sha256": "fcbf4381ba396e578d880bd3fa7cef384c2790e45a12f0ea3de609c0880ade5e"
+    "sha256": "b1e023b8eab94b71c442dd04b6eb4c20217d674c3f28d2146f45644117774fc5"
    }
   },
   {
@@ -1409,7 +1409,7 @@
    "to": "levels/turok3/who/spawns.json",
    "base": {
     "path": "levels/turok3/who/level.json",
-    "sha256": "2d717672995b60f932810790f8042fd4383f9f579687d5e1e21bc47c013fcb3d"
+    "sha256": "c292c91836f2f6cbf97ef37d521411b837ffa216774657891c740d3a15fb84c2"
    }
   },
   {
@@ -1509,7 +1509,7 @@
    "to": "levels/turok3/jump/spawns.json",
    "base": {
     "path": "levels/turok3/jump/level.json",
-    "sha256": "52bc09bfd4a9ac91649afde7efb34520bbdb374ddba9292dc6b229f0fcdbebd8"
+    "sha256": "4107f9cc727171cf975102fd3fffdd5abc908b4f0a6c6aeba0c79eaf7b27f65a"
    }
   },
   {
