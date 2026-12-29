@@ -29,8 +29,8 @@ typedef struct {
 /* The triangles of one area, or with 0 the walls. */
 [[nodiscard]] Triangles bake_walls(const Triangles *areas);
 /* Shore links between open edges of water and floor, jumps and drops between separate floors, and dives between separate water surfaces,
- * of different height or parted by something that hangs down to the water. */
-[[nodiscard]] NavLinks bake_links(const NavMesh *mesh, const Triangles *walls, const BakeSettings *settings);
+ * of different height or parted by something that hangs down to the water. A drop crosses no floor and no wall on its way down. */
+[[nodiscard]] NavLinks bake_links(const NavMesh *mesh, const Triangles *areas, const BakeSettings *settings);
 /* The link of a lift. A stop is the middle of the deck, which is no floor of the navmesh, so each end is the nearest floor beside the deck
  * at the height of that stop. */
 [[nodiscard]] NavLink bake_lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings);

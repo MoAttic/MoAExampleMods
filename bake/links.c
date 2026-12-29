@@ -251,8 +251,16 @@ static int link_kind(const Edge *a, const Edge *b, bool a_is_high, Vec start, Ve
     return rise <= settings->jump ? NAV_JUMP : NAV_DROP;
 }
 
-NavLinks bake_links(const NavMesh *mesh, const Triangles *walls, const BakeSettings *settings)
+/* Whether nothing lies between the end of a drop and the height that it starts from. The way over the edge is looked at apart. */
+static bool falls_free(const Triangles *areas, Vec start, Vec end)
 {
+    static const double OVER = 0.5; /* metres over both floors */
+    return !sight_blocked(areas, (Vec){{end.v[0], start.v[1] + OVER, end.v[2]}}, (Vec){{end.v[0], end.v[1] + OVER, end.v[2]}});
+}
+
+NavLinks bake_links(const NavMesh *mesh, const Triangles *areas, const BakeSettings *settings)
+{
+    const Triangles made = bake_walls(areas), *walls = &made;
     const int *parts = parts_of(mesh);
     double reach = 2 * settings->radius + 1;
     struct {
@@ -305,7 +313,8 @@ NavLinks bake_links(const NavMesh *mesh, const Triangles *walls, const BakeSetti
         }
         double top = link->start.v[1] + 0.5;
         Vec over_start = {{link->start.v[0], top, link->start.v[2]}}, over_end = {{link->end.v[0], top, link->end.v[2]}};
-        if (near || (link->kind != NAV_DIVE && sight_blocked(walls, over_start, over_end))) { /* a dive is checked already */
+        if (near || (link->kind != NAV_DIVE && sight_blocked(walls, over_start, over_end)) || /* a dive is checked already */
+            (link->kind == NAV_DROP && !falls_free(areas, link->start, link->end))) {
             continue;
         }
         PUSH(&kept, *link);

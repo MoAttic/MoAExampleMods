@@ -98,7 +98,7 @@ endif()
 
 if(BUILD_TESTING)
     file(GLOB test_sources CONFIGURE_DEPENDS tests/*.c)
-    add_executable(modinstaller_tests ${test_sources} tools/clean_gate.c bake/falls.c)
+    add_executable(modinstaller_tests ${test_sources} tools/clean_gate.c bake/falls.c bake/links.c)
     target_include_directories(modinstaller_tests PRIVATE tests tools bake)
     target_link_libraries(modinstaller_tests PRIVATE modinstaller)
     modinstaller_options(modinstaller_tests)

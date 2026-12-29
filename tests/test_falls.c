@@ -106,6 +106,28 @@ static void no_bot_drops_into_a_kill_box(void)
     CHECK(safe.count == 2 && safe.items[0].end.v[0] == -4 && safe.items[1].kind == NAV_JUMP);
 }
 
+/* A ledge at height 10 that ends at x 0, over a floor at height 0 that a bot walks from one x to another. */
+static size_t drops_to(double x0, double x1)
+{
+    Triangles areas = {0};
+    add_floor(&areas, -9, 0, 10);
+    add_floor(&areas, -9, 9, 0);
+    NavPoly polys[] = {made_poly(-8, -0.8, 10), made_poly(x0, x1, 0)};
+    BakeSettings settings = SETTINGS;
+    settings.drop = 40;
+    NavLinks links = bake_links(&(NavMesh){.polys = polys, .poly_count = COUNT(polys)}, &areas, &settings);
+    for (size_t i = 0; i < links.count; i++) {
+        CHECK(links.items[i].kind == NAV_DROP && !links.items[i].both && links.items[i].end.v[0] > 0);
+    }
+    return links.count;
+}
+
+static void no_bot_drops_through_a_floor(void)
+{
+    CHECK(drops_to(0.8, 8) == 1);
+    CHECK(drops_to(-8, -0.8) == 0);
+}
+
 TestList falls_tests(void)
 {
     static const Test tests[] = {
@@ -113,6 +135,7 @@ TestList falls_tests(void)
         {"a_slot_between_a_cliff_and_a_pier_catches_nobody", a_slot_between_a_cliff_and_a_pier_catches_nobody},
         {"a_place_in_the_face_of_the_cliff_is_no_landing", a_place_in_the_face_of_the_cliff_is_no_landing},
         {"no_bot_drops_into_a_kill_box", no_bot_drops_into_a_kill_box},
+        {"no_bot_drops_through_a_floor", no_bot_drops_through_a_floor},
         {"a_shaft_that_takes_no_body_is_no_fall", a_shaft_that_takes_no_body_is_no_fall},
     };
     return (TestList){tests, COUNT(tests)};

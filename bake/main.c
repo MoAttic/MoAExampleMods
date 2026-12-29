@@ -161,7 +161,7 @@ static Bytes bake(const ZipFiles *pack, const char *arena, const Json *seeds)
     Triangles areas = bake_areas(&soup, island, surfaces, &settings), all = bake_areas(&soup, nullptr, surfaces, &settings);
     Triangles walls = bake_walls(&areas);
     NavMesh plain = nav_read_tile(bake_tile(&areas, &(NavLinks){0}, &settings));
-    NavLinks found = bake_links(&plain, &walls, &settings);
+    NavLinks found = bake_links(&plain, &areas, &settings);
     NavLinks links = bake_safe_links(&found, seeds_kill_boxes(level, &soup, json_get(seeds, "kill")), &settings);
     size_t lift_count;
     const BakeLift *lifts = read_lifts(pack, level, &lift_count);
