@@ -7,6 +7,7 @@
 #include "core/ladder.h"
 #include "core/level.h"
 #include "core/navmesh.h"
+#include "core/schema.h"
 #include "core/seeds.h"
 #include "core/sight.h"
 #include "test.h"
@@ -186,13 +187,13 @@ static const char *seed_rows(int count, double apart)
     return out;
 }
 
-static SeededLevel place_seeds_on(const NavMesh *mesh, const char *starts, const char *pads)
+static SeededLevel place_capture_on(const NavMesh *mesh, const char *starts, const char *pads, const char *capture)
 {
     const Json *level = json_read(bytes_text(text("{\"starts\": [{\"position\": [1, 0.2, 1], \"yaw\": 1.5}], \"pickups\": [], \"instances\": []%s}", pads)),
                                   "level");
     const char *seeds = text("{\"schema\": \"modinstaller.nav-seeds/1\", \"kill\": [], \"starts\": [%s], \"items\": [{\"list\": \"starts\", "
-                             "\"number\": 0, \"kind\": \"weapon\", \"seconds\": 30}], \"points\": []}",
-                             starts);
+                             "\"number\": 0, \"kind\": \"weapon\", \"seconds\": 30}], \"points\": []%s}",
+                             starts, capture);
     /* the ground lies 0.25 m over the polygons, which are coarse */
     const Vec corner[] = {{{-1, 0.25, -1}}, {{-1, 0.25, 11}}, {{31, 0.25, -1}}, {{31, 0.25, 11}}};
     Triangles ground = {0};
@@ -202,7 +203,41 @@ static SeededLevel place_seeds_on(const NavMesh *mesh, const char *starts, const
     return seeds_place(level, mesh, &soup, seeds_read(bytes_text(seeds)));
 }
 
+static SeededLevel place_seeds_on(const NavMesh *mesh, const char *starts, const char *pads)
+{
+    return place_capture_on(mesh, starts, pads, "");
+}
+
 static SeededLevel place_seeds(const NavMesh *mesh, const char *starts) { return place_seeds_on(mesh, starts, ""); }
+
+/* A flag or a base that stands dx and dz metres from the first start of the level. */
+static const char *capture_seed(double dx, double dz)
+{
+    return text("{\"list\": \"starts\", \"number\": 0, \"move\": [%g, 0, %g]}", dx, dz);
+}
+
+static void a_flag_and_its_bases_stand_on_the_floor(void)
+{
+    const int areas[] = {NAV_WALK};
+    NavMesh mesh = nav_read_tile(made_tile(areas, 1, nullptr, 0));
+    mesh.polys[0].verts[0].v[0] = mesh.polys[0].verts[3].v[0] = 30;
+    const char *both = text(", \"flag\": %s, \"bases\": [%s, %s]", capture_seed(10, 4), capture_seed(2, 2), capture_seed(18, 2));
+    const Json *spawns = place_capture_on(&mesh, seed_rows(10, 5), "", both).spawns;
+    CHECK(json_get(spawns, "bases")->count == 2);
+    double at[3];
+    json_numbers(json_get(json_get(spawns, "flag"), "position"), at, 3);
+    CHECK(at[0] == 11 && at[1] == 0.25 && at[2] == 5);
+    schema_check(spawns, schema_load("motech.spawns/1"), "spawns");
+    CHECK(!json_find(place_seeds(&mesh, seed_rows(10, 5)).spawns, "flag"));
+    const char *lone_flag = text(", \"flag\": %s", capture_seed(10, 4));
+    REFUSED("a flag needs bases", (void)place_capture_on(&mesh, seed_rows(10, 5), "", lone_flag));
+    const char *lone_base = text(", \"bases\": [%s]", capture_seed(10, 4));
+    REFUSED("a flag needs bases", (void)place_capture_on(&mesh, seed_rows(10, 5), "", lone_base));
+    const char *near = text(", \"flag\": %s, \"bases\": [%s]", capture_seed(10, 4), capture_seed(12, 4));
+    REFUSED("would score at once", (void)place_capture_on(&mesh, seed_rows(10, 5), "", near));
+    static const char pad[] = ", \"teleporters\": [{\"low\": [10, -0.5, 4], \"high\": [12, 1.5, 6]}]";
+    REFUSED("lies in a teleporter", (void)place_capture_on(&mesh, seed_rows(10, 5), pad, both));
+}
 
 static void nothing_to_go_to_lies_on_a_pad(void)
 {
@@ -363,6 +398,7 @@ TestList level_tests(void)
         {"a_ladder_is_a_way_of_the_navmesh", a_ladder_is_a_way_of_the_navmesh},
         {"seeds_become_starts_on_the_floor", seeds_become_starts_on_the_floor},
         {"nothing_to_go_to_lies_on_a_pad", nothing_to_go_to_lies_on_a_pad},
+        {"a_flag_and_its_bases_stand_on_the_floor", a_flag_and_its_bases_stand_on_the_floor},
         {"a_placed_object_turns_z_over", a_placed_object_turns_z_over},
         {"a_wall_names_its_picture_and_water_runs_through_all", a_wall_names_its_picture_and_water_runs_through_all},
         {"an_arena_holds_the_pictures_of_its_own_set_alone", an_arena_holds_the_pictures_of_its_own_set_alone},

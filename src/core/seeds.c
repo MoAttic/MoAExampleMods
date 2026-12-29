@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "core/assets.h"
+#include "core/catalog.h"
 #include "core/ladder.h"
 #include "core/light_rig.h"
 #include "core/number.h"
@@ -11,6 +12,7 @@
 
 enum { FEWEST_STARTS = 8 };
 static const double APART = 4;   /* metres between two starts */
+static const double SCORES = 2.46; /* metres round a base in which the game counts a carried flag */
 static const double REACH = 0.7; /* metres that a polygon may miss the ground by */
 
 const Json *nav_settings(void)
@@ -179,7 +181,24 @@ static void check_outside(const Json *boxes, const char *what, const Placed *row
         json_numbers(json_get(boxes->items[i / count], "low"), low, 3);
         json_numbers(json_get(boxes->items[i / count], "high"), high, 3);
         NEED(at[0] < low[0] || at[0] > high[0] || at[1] < low[1] || at[1] > high[1] || at[2] < low[2] || at[2] > high[2],
-             "a start, item or point lies in a %s at %g, %g, %g", what, at[0], at[1], at[2]);
+             "a start, item, point, flag or base lies in a %s at %g, %g, %g", what, at[0], at[1], at[2]);
+    }
+}
+
+/* The flag and the bases of Capture the Flag. A carrier walks from a start to the flag and on to a base, and whoever falls
+ * there starts again, so each has a way from the first start and back. */
+static void check_capture(const Placed *flag, const Placed *bases, size_t base_count, const Placed *start, const uint8_t *steps,
+                          size_t polys)
+{
+    uint8_t *out = mem(polys, 1), *back = mem(polys, 1);
+    out[start->poly] = back[start->poly] = 1;
+    nav_reach(steps, polys, out, false);
+    nav_reach(steps, polys, back, true);
+    NEED(out[flag->poly] && back[flag->poly], "the flag has no way from the starts or back to them");
+    for (size_t i = 0; i < base_count; i++) {
+        NEED(out[bases[i].poly] && back[bases[i].poly], "the base %zu has no way from the starts or back to them", i);
+        double apart[] = {flag->at[0] - bases[i].at[0], flag->at[1] - bases[i].at[1], flag->at[2] - bases[i].at[2]};
+        NEED(length_of(apart, 3) > SCORES, "the flag stands within %g m of the base %zu and would score at once", SCORES, i);
     }
 }
 
@@ -190,8 +209,20 @@ SeededLevel seeds_place(const Json *level, const NavMesh *mesh, const Soup *coll
     const Placed *starts = snapped(level, mesh, collision, start_seeds, "starts");
     const Placed *items = snapped(level, mesh, collision, item_seeds, "items");
     const Placed *points = snapped(level, mesh, collision, point_seeds, "points");
+    const Json *flag_seed = json_find(seeds, "flag"), *base_seeds = json_find(seeds, "bases");
+    NEED(!flag_seed == !base_seeds, "a flag needs bases and bases need a flag");
+    const Placed *flag = nullptr, *bases = nullptr;
+    if (flag_seed) {
+        Json *one = json_list();
+        json_push(one, (Json *)flag_seed);
+        flag = snapped(level, mesh, collision, one, "flag");
+        bases = snapped(level, mesh, collision, base_seeds, "bases");
+    }
     const uint8_t *steps = nav_steps(mesh);
     check_starts(starts, start_seeds->count, steps, mesh->poly_count);
+    if (flag) {
+        check_capture(flag, bases, base_seeds->count, &starts[0], steps, mesh->poly_count);
+    }
     nav_check_swim(mesh, steps);
     Json *kill = seeds_kill_boxes(level, collision, json_get(seeds, "kill"));
     check_outside(kill, "kill box", starts, start_seeds->count);
@@ -203,6 +234,14 @@ SeededLevel seeds_place(const Json *level, const NavMesh *mesh, const Soup *coll
         check_outside(boxes, pads[i][1], starts, start_seeds->count);
         check_outside(boxes, pads[i][1], items, item_seeds->count);
         check_outside(boxes, pads[i][1], points, point_seeds->count);
+        if (flag) {
+            check_outside(boxes, pads[i][1], flag, 1);
+            check_outside(boxes, pads[i][1], bases, base_seeds->count);
+        }
+    }
+    if (flag) {
+        check_outside(kill, "kill box", flag, 1);
+        check_outside(kill, "kill box", bases, base_seeds->count);
     }
     double low[3] = {INFINITY, INFINITY, INFINITY}, high[3] = {-INFINITY, -INFINITY, -INFINITY};
     for (size_t i = 0; i < mesh->poly_count; i++) {
@@ -236,9 +275,18 @@ SeededLevel seeds_place(const Json *level, const NavMesh *mesh, const Soup *coll
     }
     high[1] = rounded(high[1] + 10, 4);
     Json *bounds = JSON_NEW({"low", json_floats(low, 3)}, {"high", json_floats(high, 3)});
+    Json *spawns = JSON_NEW({"schema", json_text("motech.spawns/1")}, {"bounds", bounds}, {"starts", start_rows},
+                            {"items", item_rows}, {"kill", kill});
+    if (flag) {
+        Json *base_rows = json_list();
+        for (size_t i = 0; i < base_seeds->count; i++) {
+            json_push(base_rows, JSON_NEW({"position", json_floats(bases[i].at, 3)}));
+        }
+        json_set(spawns, "flag", JSON_NEW({"position", json_floats(flag->at, 3)}));
+        json_set(spawns, "bases", base_rows);
+    }
     return (SeededLevel){
-        .spawns = JSON_NEW({"schema", json_text("motech.spawns/1")}, {"bounds", bounds}, {"starts", start_rows},
-                           {"items", item_rows}, {"kill", kill}),
+        .spawns = spawns,
         .waypoints = JSON_NEW({"schema", json_text("motech.waypoints/1")}, {"points", way}),
     };
 }
@@ -287,4 +335,7 @@ void seeds_apply(Pack *pack, const Overlay *overlay)
     }
     pack_add(pack, overlay->to, json_write(made.spawns, false), sources);
     pack_add(pack, text("%s/waypoints.json", files.base), json_write(made.waypoints, false), sources);
+    if (json_find(made.spawns, "flag")) {
+        catalog_offer_flag(pack, level);
+    }
 }

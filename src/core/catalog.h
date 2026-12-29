@@ -80,6 +80,8 @@ void catalog_add(Pack *pack, const char *kind, const char *title, const Fighter 
 void catalog_add_weapons(Pack *pack, const WeaponEntries *weapons);
 /* Writes the names of clips.json into the entry of a fighter, for an overlay that adds clips after the listing. */
 void catalog_refresh_moves(Pack *pack, const char *fighter);
+/* Adds the mode flag to the arena of a level.json, for an overlay that places its flag and bases after the listing. */
+void catalog_offer_flag(Pack *pack, const char *level);
 /* The rules of pack.json and of the gib sheets that no schema can say. Call it on a pack whose overlays are applied. */
 void catalog_check(const Pack *pack);
 

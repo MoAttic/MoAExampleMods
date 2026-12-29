@@ -140,6 +140,21 @@ void catalog_refresh_moves(Pack *pack, const char *fighter)
     fail("%s names no fighter %s", path, fighter);
 }
 
+void catalog_offer_flag(Pack *pack, const char *level)
+{
+    static const char *const modes[] = {"frag", "flag"};
+    const char *path = listing_path(pack);
+    Json *listing = pack_json(pack, path), *arenas = json_get(listing, "arenas");
+    for (size_t i = 0; i < arenas->count; i++) {
+        if (!strcmp(json_get_text(arenas->items[i], "level"), level)) {
+            json_set(arenas->items[i], "modes", json_texts(modes, COUNT(modes)));
+            pack_find(pack, path)->data = json_write(listing, false);
+            return;
+        }
+    }
+    fail("%s names no arena of %s", path, level);
+}
+
 static void check_unique(const Json *entries, const char *key, const char *name)
 {
     for (size_t i = 0; i < entries->count; i++) {

@@ -177,6 +177,12 @@ static void a_listing_names_each_entry_once_and_only_what_the_pack_holds(void)
     catalog_check(&pack);
     const Json *arenas = json_get(pack_json(&pack, "data/demo/pack.json"), "arenas");
     CHECK(arenas->count == 2 && json_get_int(arenas->items[1], "order") == 1 && !json_find(arenas->items[0], "music"));
+    catalog_offer_flag(&pack, "levels/demo/one/level.bin");
+    arenas = json_get(pack_json(&pack, "data/demo/pack.json"), "arenas");
+    const Json *modes = json_get(arenas->items[0], "modes");
+    CHECK(modes->count == 2 && !strcmp(modes->items[1]->text, "flag") && json_get(arenas->items[1], "modes")->count == 1);
+    catalog_check(&pack);
+    REFUSED("names no arena", catalog_offer_flag(&pack, "levels/demo/two/level.bin"));
     pack = listed_pack(&source, "one");
     REFUSED("share one id", catalog_check(&pack));
     pack = listed_pack(&source, "two");

@@ -26,6 +26,11 @@
   {"list": "instances", "number": 12, "kind": "weapon", "seconds": 30},
   {"list": "instances", "number": 13, "kind": "weapon", "seconds": 30}
  ],
+ "flag": {"list": "instances", "number": 14},
+ "bases": [
+  {"list": "instances", "number": 3},
+  {"list": "instances", "number": 4}
+ ],
  "points": [
   {"list": "nav", "number": 1, "kind": "roam"},
   {"list": "nav", "number": 2, "kind": "roam"},

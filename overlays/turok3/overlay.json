@@ -654,7 +654,7 @@
   },
   {
    "file": "nav/circle/seeds.json",
-   "sha256": "a169ab5340c875aecf2eed797560899e4aaa3b0c96090de5e3e6d1a1dc91b2e5",
+   "sha256": "7a47122b3e3474152828cf6352a0b95204137d513bbaaf31160cc5d626d1c354",
    "kind": "seeded",
    "to": "levels/turok3/circle/spawns.json",
    "base": {
@@ -754,7 +754,7 @@
   },
   {
    "file": "nav/over-under/seeds.json",
-   "sha256": "89457886d3f137f18833988b771bc71954f3b7ddb80a587bcf7c1a80cb254cff",
+   "sha256": "5a6b3b6ec974ede4dbd41435a0db1175bb1b9373c02bfe85a8bcab7816c09518",
    "kind": "seeded",
    "to": "levels/turok3/over-under/spawns.json",
    "base": {
@@ -804,7 +804,7 @@
   },
   {
    "file": "nav/spasm/seeds.json",
-   "sha256": "52931594a541b72e1abd082ca406b6b9c95e4ccfdca982ab04fbeeb0cd885e8c",
+   "sha256": "b0f14ff255ac0801d914cc70e71d93d41a512610e608a4eee9421489c1656320",
    "kind": "seeded",
    "to": "levels/turok3/spasm/spawns.json",
    "base": {
@@ -854,7 +854,7 @@
   },
   {
    "file": "nav/icu/seeds.json",
-   "sha256": "77a7e6f28bb93c9aa946b9e4602e755bd65d122f4c4833405a8ff0799d6bf45e",
+   "sha256": "304bcafdcc26a7e4c3c2652bdc69eec60f75289d4e9d2c0d34760f4aabe3328a",
    "kind": "seeded",
    "to": "levels/turok3/icu/spawns.json",
    "base": {
@@ -904,7 +904,7 @@
   },
   {
    "file": "nav/ladders/seeds.json",
-   "sha256": "c8e7803e63ab4b3cf5c348b7a54bb897e4bb7ba866ba57b2368d374d27135ca6",
+   "sha256": "8567f56e7eaf2177ac79ed49520646fda66cb6110e329734224b247731d9c44a",
    "kind": "seeded",
    "to": "levels/turok3/ladders/spawns.json",
    "base": {
@@ -954,7 +954,7 @@
   },
   {
    "file": "nav/overlook/seeds.json",
-   "sha256": "b912d08bbad46e2ff6495302f2e7536d1386dd1de5341f89a678aa477a55e67f",
+   "sha256": "7cf8e8caf4f57777e20bc1a1add9e966e47b13b063397b3ae02a774fbbdbecc1",
    "kind": "seeded",
    "to": "levels/turok3/overlook/spawns.json",
    "base": {
@@ -1004,7 +1004,7 @@
   },
   {
    "file": "nav/where/seeds.json",
-   "sha256": "dfbb7ea5ded9d2ac11e6bd5386b86e5ec61c62596be7ba22c05cdeb1dd08fe9a",
+   "sha256": "f33bffae43833733d0f2ad12b4c8b221a1e0ee8101a80d0429d4347adf5d6843",
    "kind": "seeded",
    "to": "levels/turok3/where/spawns.json",
    "base": {
@@ -1104,7 +1104,7 @@
   },
   {
    "file": "nav/giblet/seeds.json",
-   "sha256": "c8895dfb2a414af334159b12f6db6fcfc1eea119f876434add5400bd598ac24b",
+   "sha256": "2889bfe604803ffe0c3049fab07a2fffb0c98b863a5e1b644484a6ef6208e864",
    "kind": "seeded",
    "to": "levels/turok3/giblet/spawns.json",
    "base": {
@@ -1204,7 +1204,7 @@
   },
   {
    "file": "nav/keep/seeds.json",
-   "sha256": "b9aafe69909ddb58e9e623d5f32d938c591adf89c223a447a7e4670dec1c00ac",
+   "sha256": "ecd499a2daf0752ece71883791fe8da94d7e19529cfc69cdd8bf7a856604aefc",
    "kind": "seeded",
    "to": "levels/turok3/keep/spawns.json",
    "base": {
@@ -1254,7 +1254,7 @@
   },
   {
    "file": "nav/altar/seeds.json",
-   "sha256": "89383a8000f0cbee7a5f0b1036d45c38fbb4af506a8b8563e9eacb11f59aca85",
+   "sha256": "8133a6cb6aa97a1440d0cdcb34899d446336dd685bc91cb0d717f03042c3bfdb",
    "kind": "seeded",
    "to": "levels/turok3/altar/spawns.json",
    "base": {
@@ -1354,7 +1354,7 @@
   },
   {
    "file": "nav/baron/seeds.json",
-   "sha256": "b3e830b01695316e5d3b13cd176cbf47fb596b476324007e83018d7d03f1e48e",
+   "sha256": "c2a562f3d550f3b3033fd7fbf9e129ecaddb6ac42ee07938a085b9c8872daf82",
    "kind": "seeded",
    "to": "levels/turok3/baron/spawns.json",
    "base": {
@@ -1404,7 +1404,7 @@
   },
   {
    "file": "nav/who/seeds.json",
-   "sha256": "a73bd92bc9a57545bdeb7e8a11be0a0b757a569cd92cd97299c5871fbddebe77",
+   "sha256": "805ded5f0ec528373bd50f983ca7cfdcaaa546787691f9898b92de02de76e282",
    "kind": "seeded",
    "to": "levels/turok3/who/spawns.json",
    "base": {
@@ -1454,7 +1454,7 @@
   },
   {
    "file": "nav/shipping/seeds.json",
-   "sha256": "f442a215224b28b3eb206b18c6b36d449557334089fbc6e4a2f9478daa2bae0f",
+   "sha256": "ae728fbbc35d086c72a6dd6a5e7a29cd239fe02618f44fb28cc03bee14b2e869",
    "kind": "seeded",
    "to": "levels/turok3/shipping/spawns.json",
    "base": {
@@ -1504,7 +1504,7 @@
   },
   {
    "file": "nav/jump/seeds.json",
-   "sha256": "8b9271985d63c32a28dd451174a1e0f2c48b7544c0f7efa85242b8bb027e8fb5",
+   "sha256": "b626b5ac7f1f41c44727c96ec4dae962029d46df7fd23bc77e27b218a1822e22",
    "kind": "seeded",
    "to": "levels/turok3/jump/spawns.json",
    "base": {
@@ -1604,7 +1604,7 @@
   },
   {
    "file": "nav/rim/seeds.json",
-   "sha256": "fd0383d9a1964f109d1963fadf7d29de20ea47237fd05f13dc5ce0b612572efe",
+   "sha256": "a6ad6df248b40cdcc3c59b2f795545e3e9c812b44e08ac8d15c1df80b904c713",
    "kind": "seeded",
    "to": "levels/turok3/rim/spawns.json",
    "base": {
@@ -1654,7 +1654,7 @@
   },
   {
    "file": "nav/pool/seeds.json",
-   "sha256": "ee7bdfa4c7368e7a9b8b2c32235c4feb6900c573705642b86f0944a60b04a82f",
+   "sha256": "7bd0af82cc2cc3d2944f1970c8777e4eda82d2d18aabd92e8bf9fd9cc08c9e20",
    "kind": "seeded",
    "to": "levels/turok3/pool/spawns.json",
    "base": {
@@ -1754,7 +1754,7 @@
   },
   {
    "file": "nav/tier-drop/seeds.json",
-   "sha256": "6696e2c171692e6e7acb93d2d66f1a3ea87c2fb5421021e6758fc07fd04bf0bd",
+   "sha256": "70e94f13f642984beb0374659e3519f37f341da9881e5fc00733ae10506bbbcb",
    "kind": "seeded",
    "to": "levels/turok3/tier-drop/spawns.json",
    "base": {
@@ -1804,7 +1804,7 @@
   },
   {
    "file": "nav/watervator/seeds.json",
-   "sha256": "1c907ec97eb78418ca7b3e503bf754fd4b218c305aa8f4ef160865f6cb3f1ae8",
+   "sha256": "06460e6f6ac6553b5d53dba21f4f92c7282097da7f9a67f89a1aa410f0768982",
    "kind": "seeded",
    "to": "levels/turok3/watervator/spawns.json",
    "base": {
