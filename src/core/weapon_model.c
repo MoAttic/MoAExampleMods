@@ -309,7 +309,11 @@ static Json *primitive_of(Model *model, const WeaponMesh *mesh, const Place *bin
         json_set(attributes, "WEIGHTS_0", glb_add(&model->glb, &weights, "VEC4", FORM_F32, GL_VERTICES));
     }
     Json *faces = glb_add(&model->glb, &indices, "SCALAR", FORM_U16, GL_INDICES);
-    return JSON_NEW({"attributes", attributes}, {"indices", faces}, {"material", json_int(material)});
+    Json *out = JSON_NEW({"attributes", attributes}, {"indices", faces}, {"material", json_int(material)});
+    if (mesh->joint_count) { /* the game hangs a part of a skinned model on the joint named here */
+        json_set(out, "extras", JSON_NEW({"bone", json_int(batch->corners[0].joint)}));
+    }
+    return out;
 }
 
 static Json *one_of(Json *value)

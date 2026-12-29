@@ -58,8 +58,20 @@ static Json *trail_json(const uint8_t colour[static 3], double width, double sec
     return JSON_NEW({"color", json_floats(rgba, 4)}, {"width", json_tidy(width)}, {"seconds", json_tidy(seconds)});
 }
 
-/* The clips as one MTCL file. The game asks for a reload and an empty clip of every weapon. No weapon of these cartridges reloads, so a clip
- * that is missing here shows the keys of idle, and no key is written twice. */
+/* A clip that every weapon names, although no weapon of these cartridges reloads. One without it shows the keys of idle. */
+static bool stands_in(const char *clip) { return !strcmp(clip, "reload") || !strcmp(clip, "empty"); }
+
+/* The clips that a weapon names. Two of them may show the same keys, and the head of the file counts both. */
+static size_t named_clips(const Weapon *weapon)
+{
+    size_t out = 0;
+    for (size_t n = 0; n < COUNT(CLIPS); n++) {
+        out += stands_in(CLIPS[n]) || weapon_clip(&weapon->clips, CLIPS[n]);
+    }
+    return out;
+}
+
+/* The clips as one MTCL file. A clip that is missing here shows the keys of idle, and no key is written twice. */
 static Json *clips_json(const Weapon *weapon, const char *tracks, Buffer *out)
 {
     size_t joints = weapon->view.joint_count, offsets[COUNT(CLIPS)] = {0};
@@ -67,14 +79,13 @@ static Json *clips_json(const Weapon *weapon, const char *tracks, Buffer *out)
     put_text(out, "MTCL");
     put_le32(out, 1);
     put_le32(out, (uint32_t)joints);
-    put_le32(out, (uint32_t)weapon->clips.count);
+    put_le32(out, (uint32_t)named_clips(weapon));
     for (size_t n = 0; n < COUNT(CLIPS); n++) {
         const WeaponClip *clip = weapon_clip(&weapon->clips, CLIPS[n]);
         size_t held = n;
         if (!clip) {
-            bool stands_in = !strcmp(CLIPS[n], "reload") || !strcmp(CLIPS[n], "empty");
-            NEED(n >= NEEDED_CLIPS || stands_in, "%s has no clip %s", weapon->row->id, CLIPS[n]);
-            if (!stands_in) {
+            NEED(n >= NEEDED_CLIPS || stands_in(CLIPS[n]), "%s has no clip %s", weapon->row->id, CLIPS[n]);
+            if (!stands_in(CLIPS[n])) {
                 continue;
             }
             held = 0;
@@ -277,7 +288,8 @@ static void check_clips(const Pack *pack, const Json *weapon, const char *id)
 {
     const Json *clips = json_get(weapon, "clips_1p"), *list = json_get(clips, "clips");
     Bytes keys = pack_bytes(pack, json_get_text(clips, "tracks"));
-    size_t frame = json_get(json_get(weapon, "rig_1p"), "joints")->count * 7 * sizeof(float);
+    size_t joints = json_get(json_get(weapon, "rig_1p"), "joints")->count, frame = joints * 7 * sizeof(float);
+    NEED(le32(keys, 8) == joints && le32(keys, 12) == list->count, "weapon %s: its tracks are not those of its joints and clips", id);
     for (size_t n = 0; n < NEEDED_CLIPS; n++) {
         size_t found = 0;
         for (size_t i = 0; i < list->count; i++) {

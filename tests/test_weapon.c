@@ -136,6 +136,33 @@ static void a_missing_reload_shows_the_keys_of_idle(void)
     CHECK(json_get_int(raise, "offset") == 16 + 2 * 2 * 28 && !json_get(raise, "loop")->truth && !clip_named(weapon, "charge"));
     Bytes keys = pack_bytes(&pack, "data/demo/launcher/clips.bin");
     CHECK(keys.size == 16 + (2 + 3 + 4 + 5 + 6) * 2 * 28 && le32(keys, 8) == 2);
+    CHECK(le32(keys, 12) == 7 && json_get(json_get(weapon, "clips_1p"), "clips")->count == 7); /* two of them show the keys of idle */
+    catalog_check(&pack);
+    uint8_t *head = mem(keys.size, 1);
+    memcpy(head, keys.data, keys.size);
+    head[12] = 5; /* the clips that have keys of their own */
+    pack_find(&pack, "data/demo/launcher/clips.bin")->data = (Bytes){head, keys.size};
+    REFUSED("not those of its joints and clips", catalog_check(&pack));
+}
+
+/* The parts of the first mesh of a model of the pack. */
+static const Json *parts_of(const Pack *pack, const char *path)
+{
+    Bytes model = pack_bytes(pack, path);
+    const Json *document = json_read(cut(model, 20, 20 + le32(model, 12)), path);
+    return json_get(json_get(document, "meshes")->items[0], "primitives");
+}
+
+/* The game refuses a skinned model with a part that names no joint, and a still one has none to name. */
+static void each_part_of_the_view_names_its_joint(void)
+{
+    Source source = made_source();
+    Pack pack = made_pack(&source);
+    const Json *view = parts_of(&pack, "models/demo/launcher_1p.glb"), *held = parts_of(&pack, "models/demo/launcher.glb");
+    CHECK(view->count == 2 && held->count == 1 && !json_find(held->items[0], "extras"));
+    for (size_t i = 0; i < view->count; i++) {
+        CHECK(json_get_int(json_get(view->items[i], "extras"), "bone") == (int64_t)i);
+    }
 }
 
 static void a_cue_without_a_sound_is_missing(void)
@@ -363,6 +390,7 @@ TestList weapon_tests(void)
     static const Test tests[] = {
         {"a_weapon_goes_into_the_pack_with_all_its_files", a_weapon_goes_into_the_pack_with_all_its_files},
         {"a_missing_reload_shows_the_keys_of_idle", a_missing_reload_shows_the_keys_of_idle},
+        {"each_part_of_the_view_names_its_joint", each_part_of_the_view_names_its_joint},
         {"a_cue_without_a_sound_is_missing", a_cue_without_a_sound_is_missing},
         {"the_barrel_and_the_grip_stand_where_the_contract_wants_them", the_barrel_and_the_grip_stand_where_the_contract_wants_them},
         {"a_broken_weapon_is_refused", a_broken_weapon_is_refused},
