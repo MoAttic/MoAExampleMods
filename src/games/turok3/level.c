@@ -68,7 +68,9 @@ const ArenaRow TUROK3_ARENAS[ARENA_ROWS] = {
     {"ore", "Ore Transport", 1, {60}, {2145, 2144}, nullptr},
     {"drilling", "Drilling Sector", 1, {59}, {0}, nullptr},
 };
-static const double FITTING = 0.9; /* of the scenery rows, at least this share fills its stored bounds, else the rows are misread */
+/* Of the scenery rows, at least these shares lie inside their stored bounds and fill them, else the rows are misread. A turned object of
+ * the story and one with an effect around it store a box wider than the mesh. */
+static const double HELD = 0.9, FILLING = 0.6;
 static const double STEP = 0.6144; /* metres that the game steps up or down */
 static const double BESIDE = 1;    /* metres outside the footprint of a lift where its floors are looked for */
 
@@ -319,13 +321,14 @@ static bool stands_inside(const Cut *cut, const SolidModel *model, const Matrix 
 
 static void add_scenery(JoinedArena *arena)
 {
-    size_t fitting = 0;
+    size_t held = 0, filling = 0;
     double size;
     for (size_t i = 0; i < arena->scenery.count; i++) {
         const Thing *thing = &arena->scenery.items[i];
         const SolidModel *model = model_of(arena, thing->object);
         Matrix matrix = level_placement(thing->at, thing->scale, thing->turn, arena->metres);
-        fitting += level_fits(&matrix, thing->bounds, 3, &model->model.batches, arena->metres);
+        held += level_holds(&matrix, thing->bounds, 3, &model->model.batches, arena->metres);
+        filling += level_fits(&matrix, thing->bounds, 3, &model->model.batches, arena->metres);
         if (!stands_inside(arena->row->cut, model, &matrix)) {
             continue;
         }
@@ -347,8 +350,9 @@ static void add_scenery(JoinedArena *arena)
             }
         }
     }
-    NEED((double)fitting >= FITTING * (double)arena->scenery.count, "only %zu of %zu scenery rows fill their bounds", fitting,
-         arena->scenery.count);
+    size_t rows = arena->scenery.count;
+    NEED((double)held >= HELD * (double)rows && (double)filling >= FILLING * (double)rows,
+         "of %zu scenery rows only %zu lie inside their bounds and %zu fill them", rows, held, filling);
 }
 
 static void add_platform(JoinedArena *arena, size_t number, const Actor *actor)

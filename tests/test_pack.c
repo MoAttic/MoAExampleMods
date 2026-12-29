@@ -37,13 +37,14 @@ static void only_paths_that_the_game_reads_go_into_a_pack(void)
     REFUSED("exists", pack_share(&pack, "textures/demo/0001.png", bytes_text("y"), json_list()));
 }
 
-/* An actor that nobody draws may flicker, which no placement can show. */
+/* An actor may flicker, which no placement can show, so it runs through its pictures. Any other number under that is refused. */
 static void an_actor_of_turok_3_says_which_picture_shows(void)
 {
-    Bytes records[] = {made_actor(48, 22, 4), made_actor(48, 22, RUNS_THROUGH), made_actor(48, 22, -2)};
+    Bytes records[] = {made_actor(48, 22, 4), made_actor(48, 22, RUNS_THROUGH), made_actor(48, 22, -2), made_actor(48, 22, -3)};
     Actors actors = {.records = {records, COUNT(records)}};
     CHECK(actor_variation(&actors, 0) == 4 && actor_variation(&actors, 1) == RUNS_THROUGH && !actor_at(&actors, 2).hidden);
-    REFUSED("names the picture -2", (void)actor_variation(&actors, 2));
+    CHECK(actor_variation(&actors, 2) == RUNS_THROUGH);
+    REFUSED("names the picture -3", (void)actor_variation(&actors, 3));
 }
 
 /* A program of the third game that holds its table of fighters alone. */

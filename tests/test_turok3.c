@@ -188,6 +188,18 @@ static void an_arena_without_a_pool_stays_as_it_is(void)
     CHECK(solid.count == 2 && surfaces->count == 2 && solid.items[0].surface == SURFACE_GROUND);
 }
 
+/* A mesh of one metre in a box twice as wide lies inside it and does not fill it, and one that reaches past its box does neither. */
+static void a_stored_box_may_be_wider_than_its_mesh(void)
+{
+    Corner corners[2] = {{.position = {{-1, -1, -1}}}, {.position = {{1, 1, 1}}}};
+    Batch batch = {.corners = corners, .corner_count = 2};
+    Batches batches = {.items = &batch, .count = 1};
+    const Matrix matrix = level_placement((Vec){0}, (Vec){{1, 1, 1}}, (Quat){{0, 0, 0, 1}}, 1);
+    const double wide[6] = {-10, -10, -10, 10, 10, 10}, small[6] = {0, 0, 0, 0.5, 0.5, 0.5};
+    CHECK(level_holds(&matrix, wide, 3, &batches, 1) && !level_fits(&matrix, wide, 3, &batches, 1));
+    CHECK(!level_holds(&matrix, small, 0, &batches, 1) && !level_fits(&matrix, small, 0, &batches, 1));
+}
+
 /* A floor that reaches past the box ends at its side, and four walls look into the box. */
 static void a_cut_ends_the_ground_and_closes_it(void)
 {
@@ -281,6 +293,7 @@ TestList turok3_tests(void)
         {"a_bridge_lowers_only_what_lies_under_it", a_bridge_lowers_only_what_lies_under_it},
         {"a_ramp_on_the_edge_becomes_a_floor", a_ramp_on_the_edge_becomes_a_floor},
         {"an_arena_without_a_pool_stays_as_it_is", an_arena_without_a_pool_stays_as_it_is},
+        {"a_stored_box_may_be_wider_than_its_mesh", a_stored_box_may_be_wider_than_its_mesh},
         {"a_cut_ends_the_ground_and_closes_it", a_cut_ends_the_ground_and_closes_it},
         {"only_what_reaches_into_a_cut_is_in_the_arena", only_what_reaches_into_a_cut_is_in_the_arena},
         {"a_wall_with_a_ramp_behind_it_is_a_ladder", a_wall_with_a_ramp_behind_it_is_a_ladder},

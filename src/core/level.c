@@ -46,9 +46,12 @@ Matrix level_placement(Vec at, Vec scale, Quat turn, double unit)
     return out;
 }
 
-bool level_fits(const Matrix *matrix, const double bounds[static 6], double slack, const Batches *batches, double unit)
+/* The box of a placed mesh around its position, in source units. */
+static void placed_box(double found[static 6], const Matrix *matrix, const Batches *batches, double unit)
 {
-    double found[6] = {INFINITY, INFINITY, INFINITY, -INFINITY, -INFINITY, -INFINITY};
+    for (int k = 0; k < 6; k++) {
+        found[k] = k < 3 ? INFINITY : -INFINITY;
+    }
     for (size_t b = 0; b < batches->count; b++) {
         for (size_t i = 0; i < batches->items[b].corner_count; i++) {
             Vec at = matrix_apply(matrix, batches->items[b].corners[i].position);
@@ -59,9 +62,27 @@ bool level_fits(const Matrix *matrix, const double bounds[static 6], double slac
             }
         }
     }
+}
+
+bool level_fits(const Matrix *matrix, const double bounds[static 6], double slack, const Batches *batches, double unit)
+{
+    double found[6];
+    placed_box(found, matrix, batches, unit);
     bool out = batches->count > 0;
     for (int k = 0; k < 6; k++) {
         out = out && fabs(found[k] - bounds[k]) <= fabs(bounds[k]) / 100 + slack;
+    }
+    return out;
+}
+
+bool level_holds(const Matrix *matrix, const double bounds[static 6], double slack, const Batches *batches, double unit)
+{
+    double found[6];
+    placed_box(found, matrix, batches, unit);
+    bool out = batches->count > 0;
+    for (int k = 0; k < 6; k++) {
+        double past = k < 3 ? bounds[k] - found[k] : found[k] - bounds[k];
+        out = out && past <= fabs(bounds[k]) / 100 + slack;
     }
     return out;
 }
@@ -120,8 +141,13 @@ bool level_picture_add(LevelPictures *pictures, const Batch *batch)
         for (size_t i = 0; batch->blend && i < pixels; i++) {
             texture.frames[f][4 * i + 3] = 255;
         }
+        Bytes picture = png_write(texture.width, texture.height, texture.frames[f]);
+        const PackFile *taken = pack_find(pictures->pack, out.paths[f]);
+        if (taken && !same_bytes(taken->data, picture)) { /* one level draws this texture blended and another does not */
+            out.paths[f] = text("textures/%s/%04d%s%s_%s.png", pictures->pack->id, number, tints, frame, batch->blend ? "solid" : "clear");
+        }
         /* a character of the pack may hold the texture already */
-        pack_share(pictures->pack, out.paths[f], png_write(texture.width, texture.height, texture.frames[f]), sources);
+        pack_share(pictures->pack, out.paths[f], picture, sources);
     }
     PUSH(&pictures->list, out);
     return out.drawn;

@@ -15,6 +15,8 @@ enum {
     HIDDEN = 0x1000, /* the flag of an actor that the game leaves out when it lists what to draw. Level makers stretched crates and beams
                         into walls that a player can not see */
     VARIATION = 22,  /* the variation byte of an actor, one word further than in Turok 2 */
+    FLICKERS = -2,   /* a variation that flickers. Some story scenery has it, on pictures of 2 and 4 frames. A placement cannot show a
+                        flicker, so it runs through its pictures instead */
     TICKS = 15,      /* actor times are counted in fifteenths of a second */
     REGION = 136,    /* bytes of a region record */
     CLIMB = 0x10000000, /* the flag of a collision surface that a fighter climbs, the same bit as in Rage Wars */
@@ -140,7 +142,11 @@ Actor actor_at(const Actors *actors, int number)
     return out;
 }
 
-int actor_variation(const Actors *actors, int number) { return n64_variation(member(&actors->records, (size_t)number), VARIATION); }
+int actor_variation(const Actors *actors, int number)
+{
+    Bytes record = member(&actors->records, (size_t)number);
+    return s8(record, VARIATION) == FLICKERS ? RUNS_THROUGH : n64_variation(record, VARIATION);
+}
 
 static Triangles read_solid(Bytes part, int object)
 {
