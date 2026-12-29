@@ -207,7 +207,8 @@ ZipFiles light_level_bake(const LightLevel *level, LightReport *report)
     return out;
 }
 
-/* What the authentic rig of a level gives to each corner, as stored values: its ambient colour and its directional lights. */
+/* What the authentic rig of a level gives to each corner, as stored values: its ambient colour and its directional lights, times the paint
+ * of the corner. */
 static OldLight *rig_light(const Scene *scene, const Json *rig)
 {
     OldLight *out = mem(scene->faces.count, sizeof *out);
@@ -226,7 +227,7 @@ static OldLight *rig_light(const Scene *scene, const Json *rig)
             light = vec_add(light, vec_scaled(colour, fmax(0, facing) * json_get_number(row, "intensity")));
         }
         for (int k = 0; k < 3; k++) {
-            out[i / 3].corner[i % 3].v[k] = fmin(1, light.v[k]);
+            out[i / 3].corner[i % 3].v[k] = fmin(1, fmin(1, light.v[k]) * scene->faces.items[i / 3].paint[i % 3].v[k]);
         }
     }
     return out;

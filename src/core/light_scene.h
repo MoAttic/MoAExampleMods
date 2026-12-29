@@ -14,9 +14,9 @@ typedef struct {
     Picture picture;     /* of a cutout */
 } Material;
 
-/* One triangle of one piece. */
+/* One triangle of one piece. paint is the colour of each corner, by which the light of the old game is multiplied. */
 typedef struct {
-    Vec corner[3], normal[3];
+    Vec corner[3], normal[3], paint[3];
     double uv[3][2];
     int material, piece;
     bool moving;

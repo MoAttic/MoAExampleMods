@@ -55,6 +55,7 @@ typedef struct {
 [[nodiscard]] TestList turok1_tests(void);
 [[nodiscard]] TestList turok2_character_tests(void);
 [[nodiscard]] TestList turok2_tests(void);
+[[nodiscard]] TestList turok2_lights_tests(void);
 [[nodiscard]] TestList turok2_catalog_tests(void);
 [[nodiscard]] TestList turok3_tests(void);
 [[nodiscard]] TestList relist_tests(void);

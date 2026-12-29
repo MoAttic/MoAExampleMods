@@ -80,7 +80,10 @@ static void add_part(Scene *scene, const Json *document, Bytes blob, const Json 
     Doubles normal = glb_numbers(document, blob, json_get_int(attributes, "NORMAL"), nullptr);
     Doubles uv = glb_numbers(document, blob, json_get_int(attributes, "TEXCOORD_0"), nullptr);
     Doubles corners = glb_numbers(document, blob, json_get_int(part, "indices"), nullptr);
+    const Json *painted = json_find(attributes, "COLOR_0");
+    Doubles paint = painted ? glb_numbers(document, blob, painted->whole, nullptr) : (Doubles){0};
     int64_t material = json_get_int(part, "material");
+    NEED(!painted || paint.count == at.count, "a vertex of the level lacks its paint");
     NEED(at.count == normal.count && at.count / 3 == uv.count / 2, "a vertex of the level lacks its normal or its texture coordinate");
     NEED(corners.count % 3 == 0 && material >= 0 && (size_t)material < scene->material_count, "a part of the level names no material");
     for (size_t i = 0; i < corners.count; i += 3) {
@@ -90,6 +93,10 @@ static void add_part(Scene *scene, const Json *document, Bytes blob, const Json 
             NEED(vertex < at.count / 3, "a triangle of the level names no vertex");
             face.corner[k] = row_apply(m, at.items + 3 * vertex, 1);
             face.normal[k] = unit_vec(row_apply(cofactors, normal.items + 3 * vertex, 0));
+            face.paint[k] = (Vec){{1, 1, 1}};
+            if (painted) {
+                memcpy(face.paint[k].v, paint.items + 3 * vertex, sizeof face.paint[k].v);
+            }
             memcpy(face.uv[k], uv.items + 2 * vertex, sizeof face.uv[k]);
         }
         PUSH(&scene->faces, face);

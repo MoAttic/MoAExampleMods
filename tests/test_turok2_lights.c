@@ -1,0 +1,263 @@
+/* The light volumes of Turok 2 arenas, made in code: their table, the colour that they give a corner, and the paint in the level file. */
+#include <math.h>
+
+#include "core/files.h"
+#include "core/light_scene.h"
+#include "games/turok2/turok2.h"
+#include "test.h"
+
+enum { VOLUME = 72, SCENERY = 28 };
+
+/* The bytes of a row for a whole number of steps. */
+static void put_steps(uint8_t *at, double steps)
+{
+    uint32_t word = (uint32_t)(int32_t)steps;
+    for (int i = 0; i < 4; i++) {
+        at[i] = (uint8_t)(word >> (24 - 8 * i));
+    }
+}
+
+/* A volume as the test names it. */
+typedef struct {
+    int shape;
+    bool dark;
+    Vec at, size, turn, colour;
+    double edge, flat;
+} Made;
+
+static uint8_t *row_of(const Made *made)
+{
+    static const double length = 2.384185791015625e-05, angle = 9.313225746154785e-09, share = 9.313225746154785e-10;
+    uint8_t *row = mem(VOLUME, 1);
+    for (int k = 0; k < 3; k++) {
+        put_steps(row + 4 * k, round(made->at.v[k] / length));
+        put_steps(row + 0x0C + 4 * k, round(made->turn.v[k] / angle));
+        put_steps(row + 0x18 + 4 * k, round(made->size.v[k] / length));
+        /* The game cuts a colour to a whole number, so a step too few would make 199 of 200. */
+        put_steps(row + 0x3C + 4 * k, ceil(made->colour.v[k] / 2.3748725652694702e-06));
+    }
+    put_steps(row + 0x24, round(made->edge / share));
+    put_steps(row + 0x28, round(made->flat / share));
+    row[0x2F] = (uint8_t)made->shape;
+    row[0x37] = made->dark;
+    return row;
+}
+
+static LightVolume volume_of(Made made) { return turok2_light_volume((Bytes){row_of(&made), VOLUME}); }
+
+/* A table with one plane for each byte of its rows, or the marker of one without a row. */
+static Bytes planes_of(uint8_t *const *rows, size_t count, size_t stride)
+{
+    Buffer out = {0};
+    if (!count) {
+        put_zeros(&out, 8);
+        return bytes_of(&out);
+    }
+    put_be32(&out, (uint32_t)stride);
+    put_be32(&out, (uint32_t)count);
+    for (size_t i = 0; i < stride * count; i++) {
+        put_u8(&out, rows[i % count][i / count]);
+    }
+    return bytes_of(&out);
+}
+
+static Bytes cell_of(uint8_t *const *volumes, size_t count)
+{
+    uint8_t *scenery[] = {mem(SCENERY, 1)};
+    Bytes none = planes_of(nullptr, 0, 0);
+    return SET(planes_of(scenery, 1, SCENERY), none, none, planes_of(volumes, count, VOLUME));
+}
+
+static const Made BALL = {.shape = LIGHT_BALL, .at = {{100, 200, 300}}, .size = {{100, 100, 100}}, .colour = {{200, 100, 50}}, .edge = 0.9999};
+
+static bool is_colour(const LightVolumes *lights, Vec at, Vec normal, double red, double green, double blue)
+{
+    Vec found = lights_colour(lights, at, normal);
+    return found.v[0] == red && found.v[1] == green && found.v[2] == blue;
+}
+
+static void the_fourth_table_of_a_cell_holds_its_light(void)
+{
+    Made made = {.shape = LIGHT_CONE, .dark = true, .at = {{-1600, 518, 36}}, .size = {{718, 100, 50}}, .turn = {{0.5, -0.25, 3}},
+                 .colour = {{538, 739, 764}}, .edge = 0.596, .flat = 0.298};
+    uint8_t *rows[] = {row_of(&made), row_of(&BALL)};
+    Archive level = {0};
+    turok2_cell(&level, cell_of(rows, COUNT(rows)));
+    CHECK(level.lights.count == 2 && level.scenery.count == 1 && level.scenery.items[0].lights->count == 2);
+    const LightVolume *read = &level.lights.items[0];
+    CHECK(read->shape == LIGHT_CONE && read->dark && fabs(read->edge - 0.596) < 1e-6 && fabs(read->flat - 0.298) < 1e-6);
+    CHECK(vec_apart(read->at, made.at) < 1e-3 && vec_apart(read->size, made.size) < 1e-3 && vec_apart(read->turn, made.turn) < 1e-6);
+    CHECK(vec_apart(read->colour, made.colour) < 1e-3 && level.lights.items[1].shape == LIGHT_BALL && !level.lights.items[1].dark);
+}
+
+static void a_volume_of_two_cells_counts_once_and_a_cell_lights_its_own_scenery(void)
+{
+    Made other = BALL;
+    other.colour.v[2]++;
+    uint8_t *first[] = {row_of(&BALL)}, *second[] = {row_of(&other), row_of(&BALL)};
+    Archive level = {0};
+    turok2_cell(&level, cell_of(first, 1));
+    turok2_cell(&level, cell_of(second, 2));
+    turok2_cell(&level, cell_of(nullptr, 0));
+    CHECK(level.lights.count == 2 && level.scenery.count == 3);
+    CHECK(level.scenery.items[0].lights->count == 1 && level.scenery.items[1].lights->count == 2 && !level.scenery.items[2].lights->count);
+}
+
+static void a_volume_of_an_unknown_kind_is_refused(void)
+{
+    uint8_t *row = row_of(&BALL);
+    row[0x2F] = LIGHT_SHAPES;
+    REFUSED("unknown shape 3", (void)turok2_light_volume((Bytes){row, VOLUME}));
+    row = row_of(&BALL);
+    row[0x3B] = 1;
+    REFUSED("flickers", (void)turok2_light_volume((Bytes){row, VOLUME}));
+    row = row_of(&BALL);
+    memset(row + 0x18, 0, 4);
+    REFUSED("has no size", (void)turok2_light_volume((Bytes){row, VOLUME}));
+}
+
+static void a_ball_falls_off_with_the_root_of_the_way(void)
+{
+    LightVolumes lights = {0};
+    PUSH(&lights, volume_of(BALL));
+    /* Half way out the root is 0.7071, so 0.2929 is left. */
+    CHECK(is_colour(&lights, (Vec){{150, 200, 300}}, (Vec){{-127, 0, 0}}, 58, 29, 14));
+    CHECK(is_colour(&lights, (Vec){{150, 200, 300}}, (Vec){{127, 0, 0}}, 5, 5, 5)); /* it looks away */
+    CHECK(is_colour(&lights, (Vec){{150, 200, 300}}, (Vec){0}, 5, 5, 5));
+    CHECK(is_colour(&lights, (Vec){{190, 290, 300}}, (Vec){{-127, -127, 0}}, 5, 5, 5)); /* in a corner of the box and out of the ball */
+    lights.items[0].flat = 1;
+    CHECK(is_colour(&lights, (Vec){{150, 200, 300}}, (Vec){{127, 0, 0}}, 58, 29, 14));
+    lights.items[0].edge = 0.25; /* only the last quarter of the way fades */
+    CHECK(is_colour(&lights, (Vec){{150, 200, 300}}, (Vec){{127, 0, 0}}, 200, 100, 50));
+}
+
+static void a_box_shines_one_way_and_turns_with_its_row(void)
+{
+    Made made = {.shape = LIGHT_BOX, .size = {{100, 100, 100}}, .colour = {{200, 200, 200}}, .edge = 0.5};
+    LightVolumes lights = {0};
+    PUSH(&lights, volume_of(made));
+    CHECK(is_colour(&lights, (Vec){{10, 20, 30}}, (Vec){{0, 127, 0}}, 200, 200, 200)); /* it shines down */
+    CHECK(is_colour(&lights, (Vec){{10, -75, 30}}, (Vec){{0, 127, 0}}, 100, 100, 100));
+    CHECK(is_colour(&lights, (Vec){{10, 20, 30}}, (Vec){{-127, 0, 0}}, 5, 5, 5));
+    lights.items[0].turn = (Vec){{0, 0, M_PI / 2}};
+    CHECK(is_colour(&lights, (Vec){{10, 20, 30}}, (Vec){{-127, 0, 0}}, 200, 200, 200)); /* along x now */
+    CHECK(is_colour(&lights, (Vec){{100, 20, 30}}, (Vec){{-127, 0, 0}}, 5, 5, 5));
+}
+
+static void a_cone_shines_along_its_axis(void)
+{
+    Made made = {.shape = LIGHT_CONE, .size = {{100, 100, 100}}, .colour = {{200, 200, 200}}, .edge = 0.9999, .flat = 1};
+    LightVolumes lights = {0};
+    PUSH(&lights, volume_of(made));
+    CHECK(is_colour(&lights, (Vec){{80, 0, 0}}, (Vec){0}, 200, 200, 200));
+    CHECK(is_colour(&lights, (Vec){{80, 50, 0}}, (Vec){0}, 75, 75, 75));
+    CHECK(is_colour(&lights, (Vec){{-80, 0, 0}}, (Vec){0}, 5, 5, 5) && is_colour(&lights, (Vec){{40, 50, 0}}, (Vec){0}, 5, 5, 5));
+    lights.items[0].turn = (Vec){{0, 0, M_PI / 2}};
+    CHECK(is_colour(&lights, (Vec){{0, 80, 0}}, (Vec){0}, 200, 200, 200) && is_colour(&lights, (Vec){{80, 0, 0}}, (Vec){0}, 5, 5, 5));
+}
+
+static void volumes_add_up_and_a_dark_one_takes_away(void)
+{
+    Made bright = {.shape = LIGHT_BALL, .size = {{100, 100, 100}}, .colour = {{538, 200, 100}}, .flat = 1}, dark = bright;
+    dark.dark = true;
+    dark.colour = (Vec){{300, 50, 300}};
+    LightVolumes lights = {0};
+    PUSH(&lights, volume_of(bright));
+    CHECK(is_colour(&lights, (Vec){{1, 2, 3}}, (Vec){0}, 255, 200, 100));
+    PUSH(&lights, volume_of(dark));
+    Vec found = lights_colour(&lights, (Vec){{1, 2, 3}}, (Vec){0});
+    /* The sum is cut after the last volume and not before. */
+    CHECK(fabs(found.v[0] - 238) <= 1 && fabs(found.v[1] - 150) <= 1 && found.v[2] == 5);
+}
+
+/* A level whose rig has the ambient light 51 and a white light from above, with one ball at a corner of the made object. */
+static Archive made_level(void)
+{
+    static const uint8_t light[24] = {[10] = 255, 255, 255, 51, 51, 51, [18] = 127};
+    Made ball = {.shape = LIGHT_BALL, .size = {{100, 100, 100}}, .colour = {{200, 100, 50}}, .flat = 1, .edge = 0.01};
+    Archive level = {.name = "made", .light = {light, sizeof light}};
+    PUSH(&level.lights, volume_of(ball));
+    return level;
+}
+
+/* A triangle of 10 units on the ground, z up as an object is, some units along x. */
+static PlacedObject made_placed(double x)
+{
+    static const Vec places[] = {{{0, 0, 0}}, {{0, 10, 0}}, {{10, 0, 0}}};
+    Batch batch = {.skin = {.texture = NO_TEXTURE}, .colour = {255, 255, 255, 255}, .corners = mem(3, sizeof(Corner)), .corner_count = 3};
+    for (size_t i = 0; i < 3; i++) {
+        batch.corners[i] = (Corner){.position = places[i], .normal = {{0, 0, 127}}};
+    }
+    PUSH(&batch.faces, (Face){{0, 1, 2}});
+    PlacedObject out = {.object = 7, .matrix = level_placement((Vec){{x, 0, 0}}, (Vec){{1, 1, 1}}, NO_TURN, TUROK2_METRES)};
+    PUSH(&out.batches, batch);
+    return out;
+}
+
+static void the_paint_shows_the_light_of_the_volumes_under_the_rig(void)
+{
+    Archive level = made_level();
+    PlacedObject lit = made_placed(1);
+    lights_paint(&lit, &level, &(Thing){0}, TUROK2_METRES);
+    const Vec *paint = lit.batches.items[0].paint;
+    /* The rig gives a floor all it has, which is cut to 1. */
+    CHECK(fabs(paint[0].v[0] * 255 - 200) <= 1 && fabs(paint[0].v[1] * 255 - 100) <= 1 && fabs(paint[0].v[2] * 255 - 50) <= 1);
+    PlacedObject wall = made_placed(1);
+    wall.batches.items[0].corners[0].normal = (Vec){{127, 0, 0}};
+    lights_paint(&wall, &level, &(Thing){0}, TUROK2_METRES);
+    /* A wall has the ambient light alone, a fifth, so its paint is five times as strong. */
+    CHECK(fabs(wall.batches.items[0].paint[0].v[0] * 51 - 200) <= 1 && wall.batches.items[0].paint[0].v[0] > 1);
+    PlacedObject away = made_placed(1);
+    lights_paint(&away, &level, &(Thing){.lights = &(LightVolumes){0}}, TUROK2_METRES); /* a cell without a volume */
+    CHECK(fabs(away.batches.items[0].paint[0].v[0] * 255 - 5) < 0.01);
+    level.lights.count = 0;
+    REFUSED("holds no light volume", lights_paint(&away, &level, &(Thing){0}, TUROK2_METRES));
+}
+
+static void placements_of_one_object_share_all_but_their_paint(void)
+{
+    Archive level = made_level();
+    LevelPictures pictures = {0};
+    PlacedObjects placed = {0};
+    static const double along[] = {1, 500};
+    for (size_t i = 0; i < COUNT(along); i++) {
+        PUSH(&placed, made_placed(along[i]));
+        lights_paint(&placed.items[i], &level, &(Thing){0}, TUROK2_METRES);
+    }
+    Source source = made_source();
+    Pack pack = pack_new("demo", &source, "demo", "1");
+    Json *row = JSON_NEW({"overlay", json_text("made")});
+    pack_add_from(&pack, "levels/demo/walk/level.glb", level_glb(&placed, &pictures), row);
+    Bytes blob;
+    const Json *document = glb_parts(pack_bytes(&pack, "levels/demo/walk/level.glb"), &blob), *meshes = json_get(document, "meshes");
+    CHECK(meshes->count == 2 && json_get(document, "materials")->count == 1);
+    const Json *one = json_get(json_get(meshes->items[0], "primitives")->items[0], "attributes");
+    const Json *two = json_get(json_get(meshes->items[1], "primitives")->items[0], "attributes");
+    CHECK(json_get_int(one, "POSITION") == json_get_int(two, "POSITION") && json_get_int(one, "COLOR_0") != json_get_int(two, "COLOR_0"));
+    Scene scene = scene_read(&pack, "levels/demo/walk/level.glb", JSON_NEW({"name", json_text("walk")}));
+    CHECK(scene.faces.count == 2);
+    CHECK(fabs(scene.faces.items[0].paint[0].v[0] * 255 - 200) <= 1 && fabs(scene.faces.items[1].paint[0].v[0] * 255 - 5) < 0.01);
+    /* Without paint they share the mesh too. */
+    for (size_t i = 0; i < placed.count; i++) {
+        placed.items[i].batches.items[0].paint = nullptr;
+    }
+    document = glb_parts(level_glb(&placed, &pictures), &blob);
+    meshes = json_get(document, "meshes");
+    CHECK(meshes->count == 1 && !json_find(json_get(json_get(meshes->items[0], "primitives")->items[0], "attributes"), "COLOR_0"));
+}
+
+TestList turok2_lights_tests(void)
+{
+    static const Test tests[] = {
+        {"the_fourth_table_of_a_cell_holds_its_light", the_fourth_table_of_a_cell_holds_its_light},
+        {"a_volume_of_two_cells_counts_once_and_a_cell_lights_its_own_scenery", a_volume_of_two_cells_counts_once_and_a_cell_lights_its_own_scenery},
+        {"a_volume_of_an_unknown_kind_is_refused", a_volume_of_an_unknown_kind_is_refused},
+        {"a_ball_falls_off_with_the_root_of_the_way", a_ball_falls_off_with_the_root_of_the_way},
+        {"a_box_shines_one_way_and_turns_with_its_row", a_box_shines_one_way_and_turns_with_its_row},
+        {"a_cone_shines_along_its_axis", a_cone_shines_along_its_axis},
+        {"volumes_add_up_and_a_dark_one_takes_away", volumes_add_up_and_a_dark_one_takes_away},
+        {"the_paint_shows_the_light_of_the_volumes_under_the_rig", the_paint_shows_the_light_of_the_volumes_under_the_rig},
+        {"placements_of_one_object_share_all_but_their_paint", placements_of_one_object_share_all_but_their_paint},
+    };
+    return (TestList){tests, COUNT(tests)};
+}

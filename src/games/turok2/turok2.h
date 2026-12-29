@@ -50,6 +50,25 @@ typedef struct {
 /* The songs of the cartridge and the gain of each. */
 extern const Score TUROK2_SCORE;
 
+/* The shapes of a light volume. A ball falls off from its middle, a box shines one way and falls off to its nearest side, and a cone shines
+ * along its first axis. */
+enum { LIGHT_BALL, LIGHT_BOX, LIGHT_CONE, LIGHT_SHAPES };
+
+/* A row of the light volumes of a cell, in source units. */
+typedef struct {
+    Bytes row;
+    int shape;
+    bool dark;           /* it takes its light away */
+    Vec at, size, turn;  /* its middle, half its sides, and radians about x, y and z */
+    Vec colour;          /* 255 is full, and it may be more */
+    double edge, flat;   /* the part of the way in from its rim over which it fades, and the share that reaches a face turned away */
+} LightVolume;
+
+typedef struct {
+    LightVolume *items;
+    size_t count, room;
+} LightVolumes;
+
 typedef struct {
     int object, actor;
     Vec at, scale;
@@ -57,6 +76,7 @@ typedef struct {
     int yaw;          /* of an instance: half turns over 32767 */
     double radius;    /* of a pickup */
     double bounds[6]; /* of scenery: the low and high corner around the position */
+    const LightVolumes *lights; /* of scenery: those of its cell, which alone light it. NULL takes those of the level */
 } Thing;
 
 typedef struct {
@@ -77,10 +97,15 @@ typedef struct {
     Walked *triangles;
     size_t triangle_count;
     Things instances, scenery, pickups;
+    LightVolumes lights; /* of all cells, each once */
     Json *source;
 } Archive;
 
 [[nodiscard]] Archive turok2_archive(const Source *source, size_t number);
+/* Adds the tables of a cell. The cartridge names a light volume in each cell that it reaches. */
+void turok2_cell(Archive *out, Bytes cell);
+/* A row of 72 bytes of the fourth table of a cell. */
+[[nodiscard]] LightVolume turok2_light_volume(Bytes row);
 
 enum { ACTOR_PLATFORM = 2, ACTOR_DOOR = 6, ACTOR_PROP = 10, ACTOR_PLAYER = 11, OPEN_EDGE = 0xFFFF };
 enum { WALKED_WET = 1, WALKED_WALL = 8, WALKED_LADDER = 16 }; /* flags of a walked triangle */
@@ -152,8 +177,8 @@ void ground_sink(Triangles *solid, Json *surfaces);
 [[nodiscard]] bool ground_leads_on(const PlacedObject *door, const Triangles *floors);
 
 void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arenas);
-/* An object where it stands, with the batches that can be drawn. */
-[[nodiscard]] PlacedObject placed_of(Cart *cart, const Thing *thing, double metres);
+/* An object where it stands, with the batches that can be drawn and the light of the cartridge on them. */
+[[nodiscard]] PlacedObject placed_of(Cart *cart, const Archive *archive, const Thing *thing, double metres);
 
 /* The catalog of the cartridge with a digest. Any other schema or cartridge is refused. */
 [[nodiscard]] const Json *turok2_catalog(const char *sha256);
@@ -195,5 +220,10 @@ void turok2_face_out(Figure *figure);
 void turok2_weapons(Pack *pack, CueFinder find);
 void turok2_pickups(Pack *pack, CueFinder find);
 void turok2_lights(Pack *pack, const Overlay *overlay);
+/* The colour that the light volumes give a corner, 0 to 255 as the cartridge stores it. All in source units. */
+[[nodiscard]] Vec lights_colour(const LightVolumes *lights, Vec at, Vec normal);
+/* Gives each corner of an object the paint that makes the authentic rig show the colour of the light volumes. The rig alone lights the
+ * fighters. */
+void lights_paint(PlacedObject *placed, const Archive *archive, const Thing *thing, double metres);
 
 #endif

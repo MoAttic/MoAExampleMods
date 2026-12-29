@@ -2,7 +2,7 @@
  *
  * A level archive is a set of 9 parts. Part 0 is the light block, part 1 the walked mesh with its region records, part 3 the instances,
  * part 5 the grid cells and part 8 the name. A cell holds four tables: compact scenery, free scenery, pickups
- * and light effects, and the last one is not read. Every table lies in byte planes. The walked mesh is the ground
+ * and light volumes. Every table lies in byte planes. The walked mesh is the ground
  * that the game moves on, as in Turok 1. The scenery has no collision of its own. */
 #include <math.h>
 
@@ -10,7 +10,10 @@
 
 enum { PLATFORM = 120, TICKS = 15 }; /* bytes of a platform actor, whose times are fifteenths of a second */
 enum { PARTS = 9, ACTORS_START = 0x0171BB84, ACTORS_END = 0x0171F88C, NEGATIVE_X = 16, NEGATIVE_Z = 32, VARIATION = 18 };
+enum { KEEPS_COLOUR = 0x80 }; /* a flag of a vertex */
 static const double FIXED = 0.029296875; /* source units for one step of a vertex of the walked mesh */
+static const double LENGTH = 2.384185791015625e-05, ANGLE = 9.313225746154785e-09; /* source units and radians of a step of a light volume */
+static const double SHARE = 9.313225746154785e-10, COLOUR = 2.3748725652694702e-06; /* the same for its shares and its colour */
 static const double GRID = 51.2;         /* source units between two places of compact scenery: tiles of 921.6 stand 18 apart */
 
 /* The rows of one table. An empty one is an 8 byte marker. */
@@ -77,7 +80,37 @@ static void read_walked(Archive *out, Bytes part, size_t number)
     }
 }
 
-static void read_cell(Archive *out, Bytes cell)
+static Vec steps_at(Bytes row, size_t at, double step)
+{
+    return (Vec){{be32s(row, at) * step, be32s(row, at + 4) * step, be32s(row, at + 8) * step}};
+}
+
+LightVolume turok2_light_volume(Bytes row)
+{
+    LightVolume out = {.row = row, .shape = (int)u8(row, 0x2F), .dark = u8(row, 0x37), .at = steps_at(row, 0, LENGTH),
+                       .size = steps_at(row, 0x18, LENGTH), .turn = steps_at(row, 0x0C, ANGLE), .edge = be32s(row, 0x24) * SHARE,
+                       .flat = be32s(row, 0x28) * SHARE};
+    NEED(out.shape < LIGHT_SHAPES, "a light volume has the unknown shape %d", out.shape);
+    NEED(!u8(row, 0x3B), "a light volume flickers, which no arena of the matches does");
+    for (size_t k = 0; k < 3; k++) {
+        NEED(out.size.v[k] > 0, "a light volume has no size");
+        out.colour.v[k] = be32(row, 0x3C + 4 * k) * COLOUR;
+    }
+    return out;
+}
+
+/* Adds a volume to those of the level, unless another cell named it before. */
+static void add_once(LightVolumes *all, LightVolume volume)
+{
+    for (size_t i = 0; i < all->count; i++) {
+        if (!memcmp(all->items[i].row.data, volume.row.data, volume.row.size)) {
+            return;
+        }
+    }
+    PUSH(all, volume);
+}
+
+void turok2_cell(Archive *out, Bytes cell)
 {
     if (plain(cell).size == 8) {
         return;
@@ -85,12 +118,21 @@ static void read_cell(Archive *out, Bytes cell)
     BytesList parts = members(cell);
     NEED(parts.count == 4, "a cell of the level holds %zu tables", parts.count);
     BytesList small = table_rows(parts.items[0], 28, true), large = table_rows(parts.items[1], 52, true),
-              items = table_rows(parts.items[2], 32, true);
+              items = table_rows(parts.items[2], 32, true), volumes = table_rows(parts.items[3], 72, true);
+    LightVolumes *lights = mem(1, sizeof *lights);
+    for (size_t i = 0; i < volumes.count; i++) {
+        PUSH(lights, turok2_light_volume(volumes.items[i]));
+        add_once(&out->lights, lights->items[i]);
+    }
+    size_t first = out->scenery.count;
     for (size_t i = 0; i < small.count; i++) {
         PUSH(&out->scenery, compact(small.items[i]));
     }
     for (size_t i = 0; i < large.count; i++) {
         PUSH(&out->scenery, placed_free(large.items[i]));
+    }
+    for (size_t i = first; i < out->scenery.count; i++) {
+        out->scenery.items[i].lights = lights;
     }
     for (size_t i = 0; i < items.count; i++) {
         Bytes row = items.items[i];
@@ -112,7 +154,7 @@ Archive turok2_archive(const Source *source, size_t number)
     read_walked(&out, parts.items[1], number);
     BytesList cells = members(parts.items[5]), instances = table_rows(parts.items[3], 40, true);
     for (size_t i = 0; i < cells.count; i++) {
-        read_cell(&out, cells.items[i]);
+        turok2_cell(&out, cells.items[i]);
     }
     for (size_t i = 0; i < instances.count; i++) {
         Bytes row = instances.items[i];
@@ -214,6 +256,12 @@ const ObjectModel *cart_model(Cart *cart, int object)
     BytesList blocks = members(member(&geometry, 0));
     if (!blocks.count || plain(blocks.items[0]).size == 8) {
         return out;
+    }
+    /* The game would add the colours of part 1 to the light, and would keep the stored colour of a marked vertex. */
+    NEED(plain(member(&geometry, 1)).size <= 8, "object %d holds colours of its own", object);
+    BytesList stored = table(plain(blocks.items[0]), 16, true, 0);
+    for (size_t i = 0; i < stored.count; i++) {
+        NEED(!(u8(stored.items[i], 7) & KEEPS_COLOUR), "object %d holds a vertex that takes no light", object);
     }
     N64Vertices block = n64_vertices(plain(blocks.items[0]), true);
     BytesList variants = members(member(&geometry, 2)), commands = members(member(&variants, 0));

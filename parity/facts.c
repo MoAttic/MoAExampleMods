@@ -70,6 +70,15 @@ static int by_place(const void *left, const void *right)
     return order;
 }
 
+/* The light of a corner times its paint, as the game multiplies them. */
+static Vec painted(Vec light, Vec paint)
+{
+    for (int k = 0; k < 3; k++) {
+        light.v[k] = fmin(FULL, light.v[k] * paint.v[k]);
+    }
+    return light;
+}
+
 /* The mean color of each scenery object over its places. The corners of one piece at one place count as one, for a cartridge splits its
  * corners in another way. */
 static void add_light(Json *facts, const Pack *pack, const char *geometry, const Json *level, const Json *rig)
@@ -85,7 +94,8 @@ static void add_light(Json *facts, const Pack *pack, const char *geometry, const
             continue;
         }
         const char *name = json_get_text(meshes->items[json_get_int(nodes->items[face->piece], "mesh")], "name");
-        PUSH(&lits, (Lit){number_after(name, "object"), face->piece, face->corner[i % 3], facts_lit(unit_vec(face->normal[i % 3]), rig)});
+        Vec color = painted(facts_lit(unit_vec(face->normal[i % 3]), rig), face->paint[i % 3]);
+        PUSH(&lits, (Lit){number_after(name, "object"), face->piece, face->corner[i % 3], color});
     }
     NEED(lits.count, "the arena has no scenery");
     qsort(lits.items, lits.count, sizeof *lits.items, by_place);

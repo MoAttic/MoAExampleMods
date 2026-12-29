@@ -153,9 +153,7 @@ Json *lift_leaves(uint32_t word)
     return out;
 }
 
-/* The stored normals. A vertex that stores none takes the normal of its first face with an area. A vertex whose faces all have no area
- * draws nothing, so no light ever reads its normal, and it gets the up axis of its object. */
-static Doubles unit_normals(const Batch *batch)
+Doubles level_normals(const Batch *batch)
 {
     Vec *facing = mem(batch->corner_count, sizeof *facing);
     for (size_t i = 0; i < batch->corner_count; i++) {
@@ -190,7 +188,7 @@ typedef struct {
         const Batch **items;
         size_t count, room;
     } keys;
-    Ints objects; /* in the order of the meshes */
+    Ints objects; /* of each mesh */
 } Model;
 
 static int64_t material_of(Model *model, const Batch *batch)
@@ -230,12 +228,30 @@ static int64_t material_of(Model *model, const Batch *batch)
     return (int64_t)model->materials->count - 1;
 }
 
+static Json *paint_of(Model *model, const Batch *batch)
+{
+    Doubles paint = {0};
+    for (size_t i = 0; i < 3 * batch->corner_count; i++) {
+        PUSH(&paint, batch->paint[i / 3].v[i % 3]);
+    }
+    return glb_add(&model->glb, &paint, "VEC3", FORM_F32, GL_VERTICES);
+}
+
+/* A primitive of the same object with the paint of another placement. */
+static Json *repainted(Model *model, const Json *held, const Batch *batch)
+{
+    Json *out = json_copy(held), *attributes = json_copy(json_get(held, "attributes"));
+    json_set(attributes, "COLOR_0", paint_of(model, batch));
+    json_set(out, "attributes", attributes);
+    return out;
+}
+
 static Json *primitive_of(Model *model, const Batch *batch)
 {
     int64_t material = material_of(model, batch);
     const LevelPicture *picture = level_picture(model->pictures, batch);
     double width = picture ? (double)picture->width : 1, height = picture ? (double)picture->height : 1;
-    Doubles positions = {0}, uvs = {0}, indices = {0}, normals = unit_normals(batch);
+    Doubles positions = {0}, uvs = {0}, indices = {0}, normals = level_normals(batch);
     for (size_t i = 0; i < batch->corner_count; i++) {
         for (int k = 0; k < 3; k++) {
             PUSH(&positions, batch->corners[i].position.v[k]);
@@ -250,6 +266,9 @@ static Json *primitive_of(Model *model, const Batch *batch)
     json_set(attributes, "POSITION", glb_add(&model->glb, &positions, "VEC3", FORM_F32, GL_VERTICES));
     json_set(attributes, "NORMAL", glb_add(&model->glb, &normals, "VEC3", FORM_F32, GL_VERTICES));
     json_set(attributes, "TEXCOORD_0", glb_add(&model->glb, &uvs, "VEC2", FORM_F32, GL_VERTICES));
+    if (batch->paint) {
+        json_set(attributes, "COLOR_0", paint_of(model, batch));
+    }
     Json *faces = glb_add(&model->glb, &indices, "SCALAR", FORM_U32, GL_INDICES);
     return JSON_NEW({"attributes", attributes}, {"indices", faces}, {"material", json_int(material)});
 }
@@ -257,12 +276,17 @@ static Json *primitive_of(Model *model, const Batch *batch)
 static int64_t mesh_of(Model *model, const PlacedObject *item)
 {
     int held = ints_index(&model->objects, item->object);
-    if (held >= 0) {
+    bool painted = item->batches.count && item->batches.items[0].paint;
+    if (held >= 0 && !painted) {
         return held;
     }
+    const Json *like = held >= 0 ? json_get(model->meshes->items[held], "primitives") : nullptr;
+    NEED(!like || like->count == item->batches.count, "two placements of the object %d draw different parts", item->object);
     Json *primitives = json_list();
     for (size_t i = 0; i < item->batches.count; i++) {
-        json_push(primitives, primitive_of(model, &item->batches.items[i]));
+        const Batch *batch = &item->batches.items[i];
+        NEED(painted == (batch->paint != nullptr), "a part of the object %d has no paint", item->object);
+        json_push(primitives, like ? repainted(model, like->items[i], batch) : primitive_of(model, batch));
     }
     json_push(model->meshes, JSON_NEW({"name", json_text(text("object%04d", item->object))}, {"primitives", primitives}));
     PUSH(&model->objects, item->object);

@@ -26,7 +26,7 @@ static void check_rows(const Archive *archive, Cart *cart, const char *id, doubl
     NEED((double)fitting >= FITTING * (double)drawing, "%s: only %zu of %zu scenery rows fill their bounds", id, fitting, drawing);
 }
 
-PlacedObject placed_of(Cart *cart, const Thing *thing, double metres)
+PlacedObject placed_of(Cart *cart, const Archive *archive, const Thing *thing, double metres)
 {
     PlacedObject out = {.object = thing->object, .variation = cart_variation(cart, thing->actor), .matrix = matrix_of(thing, metres)};
     const Batches *batches = &cart_model(cart, thing->object)->batches;
@@ -35,6 +35,7 @@ PlacedObject placed_of(Cart *cart, const Thing *thing, double metres)
             PUSH(&out.batches, batches->items[i]);
         }
     }
+    lights_paint(&out, archive, thing, metres);
     return out;
 }
 
@@ -49,7 +50,7 @@ static PlacedObjects stand(const Archive *archive, Cart *cart, double metres, co
         if (kind != ACTOR_PROP && (kind != ACTOR_DOOR || !cart_model(cart, thing->object)->batches.count)) {
             continue;
         }
-        PlacedObject placed = placed_of(cart, thing, metres);
+        PlacedObject placed = placed_of(cart, archive, thing, metres);
         if (placed.batches.count && (kind != ACTOR_DOOR || !ground_leads_on(&placed, floors))) {
             PUSH(&out, placed);
         }

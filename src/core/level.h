@@ -81,7 +81,12 @@ typedef struct {
  * "empty". A word with any other bit is refused. */
 [[nodiscard]] Json *lift_leaves(uint32_t word);
 
-/* One mesh for each source object and one node for each placement, still nodes under clusters. A material lists its pictures and the time
+/* The normal of each corner as the file holds it, three numbers of length 1. A vertex that stores none takes the normal of its first face
+ * with an area. A vertex whose faces all have no area draws nothing, so no light ever reads its normal, and it gets the up axis of its
+ * object. */
+[[nodiscard]] Doubles level_normals(const Batch *batch);
+/* One mesh for each source object, and one for each placement whose corners have paint, which stands in COLOR_0. The meshes of one object
+ * share all but the paint. One node for each placement, still nodes under clusters. A material lists its pictures and the time
  * of each, and a node says which one it shows. */
 [[nodiscard]] Bytes level_glb(const PlacedObjects *placed, const LevelPictures *pictures);
 

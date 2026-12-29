@@ -135,6 +135,6 @@ static const char *const SOURCES[] = {"9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1b
 /* Its fighters idle armed. All pickups turn, and each has a sound as it comes back. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 30, .story = {PICKUP_SPIN, true}, .match = {PICKUP_SPIN, true}};
 
-const Converter turok2_converter = {.id = "turok2", .version = "19", .ending = "rompack", .sources = SOURCES,
+const Converter turok2_converter = {.id = "turok2", .version = "20", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

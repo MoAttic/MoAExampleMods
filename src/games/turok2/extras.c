@@ -39,8 +39,8 @@ static void add_square(Triangles *solid, const Vec corner[static 4], int surface
 }
 
 /* One flight from the edge of the floor at a place down to the next floor. Answers the place at its foot. */
-static Vec add_flight(Cart *cart, const ArenaRow *row, PlacedObjects *placed, Triangles *solid, const Triangles *floors, Vec from,
-                      const Extra *extra)
+static Vec add_flight(Cart *cart, const ArenaRow *row, const Archive *archive, PlacedObjects *placed, Triangles *solid,
+                      const Triangles *floors, Vec from, const Extra *extra)
 {
     double metres = arena_metres(row);
     static const double ways[4][2] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
@@ -68,18 +68,18 @@ static Vec add_flight(Cart *cart, const ArenaRow *row, PlacedObjects *placed, Tr
     for (double height = top; height > base + STEP; height -= SEGMENT * metres) {
         Thing ladder = {.object = OBJECT_LADDER, .actor = ACTOR_SCENERY, .scale = {{0.5, 0.5, 0.5}}, .turn = yaw_quat(yaws[extra->way]),
                         .at = {{x / metres, height / metres - SEGMENT, -z / metres}}};
-        PUSH(placed, placed_of(cart, &ladder, metres));
+        PUSH(placed, placed_of(cart, archive, &ladder, metres));
     }
     return foot;
 }
 
 /* A still platform on the water over a placement. */
-static void add_raft(Cart *cart, const ArenaRow *row, PlacedObjects *placed, Triangles *solid, Vec at, double water)
+static void add_raft(Cart *cart, const ArenaRow *row, const Archive *archive, PlacedObjects *placed, Triangles *solid, Vec at, double water)
 {
     double metres = arena_metres(row);
     Thing raft = {.object = OBJECT_RAFT, .actor = ACTOR_SCENERY, .scale = {{0.5, 0.5, 0.5}}, .turn = NO_TURN,
                   .at = {{at.v[0] / metres, (water + FREEBOARD * row->size) / metres, -at.v[2] / metres}}};
-    PlacedObject object = placed_of(cart, &raft, metres);
+    PlacedObject object = placed_of(cart, archive, &raft, metres);
     Triangles faces = lift_faces(&object);
     for (size_t i = 0; i < faces.count; i++) {
         PUSH(solid, faces.items[i]);
@@ -96,7 +96,7 @@ void extras_add(Cart *cart, const ArenaRow *row, const Archive *archive, const J
         Vec at = level_metres(archive->instances.items[extra->instance].at, arena_metres(row));
         if (extra->flights) {
             for (int flight = 0; flight < extra->flights; flight++) {
-                at = add_flight(cart, row, placed, solid, &floors, at, extra);
+                at = add_flight(cart, row, archive, placed, solid, &floors, at, extra);
             }
         } else {
             double water = -INFINITY;
@@ -104,7 +104,7 @@ void extras_add(Cart *cart, const ArenaRow *row, const Archive *archive, const J
                 water = fmax(water, json_get_number(surfaces->items[k], "water_y"));
             }
             NEED(water > -INFINITY, "%s has no water for a raft", row->id);
-            add_raft(cart, row, placed, solid, at, water);
+            add_raft(cart, row, archive, placed, solid, at, water);
         }
     }
 }

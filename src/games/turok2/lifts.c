@@ -105,7 +105,7 @@ Json *lifts_add(Pack *pack, Cart *cart, const char *base, const Archive *archive
             continue;
         }
         Platform platform = cart_platform(cart, thing->actor);
-        PlacedObject object = placed_of(cart, thing, metres);
+        PlacedObject object = placed_of(cart, archive, thing, metres);
         Triangles faces = lift_faces(&object);
         Box box = box_of(&faces);
         if (!faces.count || box.low[0] == box.high[0] || box.low[2] == box.high[2]) {

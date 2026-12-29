@@ -45,6 +45,7 @@ typedef struct {
     Tint tint;
 } Skin;
 
+/* paint is the colour of each corner, by which the light of the level is multiplied. 1 leaves it as it is, and more than 1 is brighter. */
 typedef struct {
     Skin skin;
     uint8_t colour[4];
@@ -53,6 +54,7 @@ typedef struct {
     bool blend;        /* the chip mixes it with what stands behind it */
     Corner *corners;
     size_t corner_count;
+    const Vec *paint; /* or NULL */
     Faces faces;
 } Batch;
 
