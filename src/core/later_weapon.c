@@ -32,7 +32,8 @@ LaterArsenal later_arsenal(Pack *pack, const Layout *layout, bool meshes)
                         .numbers = rows(slot_bytes(source, &root, NUMBERS), 2),
                         .hud_numbers = rows(slot_bytes(source, &root, HUD_NUMBERS), 4),
                         .effects = members(slot_bytes(source, &root, EFFECTS)),
-                        .pictures = {.pack = pack, .bank = spans(source->data, span_at(&root, PICTURES, "bank").start), .slot = PICTURES}};
+                        .pictures = {.pack = pack, .bank = spans(source->data, span_at(&root, PICTURES, "bank").start), .slot = PICTURES,
+                                     .blends = true}};
     NEED(out.numbers.count == out.objects.count && out.hud_numbers.count == out.huds.count && out.effects.count == 3,
          "the numbers of the objects, HUD pictures or effects do not match their banks");
     for (size_t i = 0; i < out.effects.count; i++) {

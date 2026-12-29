@@ -229,11 +229,15 @@ static int64_t place_in(Json *list, Json *value)
     return (int64_t)list->count - 1;
 }
 
+/* A solid part shows from both sides. The far side of a clear shell must not cover what stands in it. */
+static bool shows_both(const Batch *batch) { return !batch->blend || batch->double_sided; }
+
 static int64_t material_of(Model *model, const Batch *batch)
 {
     for (size_t i = 0; i < model->key_count; i++) {
         const Batch *key = model->keys[i];
-        if (same_skin(key->skin, batch->skin) && key->mirror == batch->mirror && !memcmp(key->colour, batch->colour, 4)) {
+        if (same_skin(key->skin, batch->skin) && key->mirror == batch->mirror && key->blend == batch->blend &&
+            shows_both(key) == shows_both(batch) && !memcmp(key->colour, batch->colour, 4)) {
             return (int64_t)i;
         }
     }
@@ -246,7 +250,11 @@ static int64_t material_of(Model *model, const Batch *batch)
     }
     Json *shade = JSON_NEW({"metallicFactor", json_int(0)}, {"roughnessFactor", json_int(1)});
     Json *extras = JSON_NEW({"prim", prim}, {"env", env});
-    Json *material = JSON_NEW({"pbrMetallicRoughness", shade}, {"doubleSided", json_bool(true)}, {"extras", extras});
+    Json *material = JSON_NEW({"pbrMetallicRoughness", shade}, {"doubleSided", json_bool(shows_both(batch))},
+                              {"extras", extras});
+    if (batch->blend) {
+        json_set(material, "alphaMode", json_text("BLEND"));
+    }
     if (picture) {
         Json *sampler = JSON_NEW({"wrapS", json_int(batch->mirror ? 33648 : 10497)}, {"wrapT", json_int(10497)},
                                  {"magFilter", json_int(9729)});

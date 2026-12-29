@@ -229,26 +229,6 @@ static void the_looks_of_a_match_are_those_of_the_cartridge(void)
     }
 }
 
-/* A face of a model with y up: the reader takes it as z up, and then it stands with its front to the same side. */
-static void a_pickup_of_the_first_game_stands_up(void)
-{
-    Source source = made_source();
-    Pack pack = pack_new("demo", &source, "demo", "1");
-    LevelPictures pictures = {.pack = &pack};
-    Corner corners[] = {{.position = {{0, 0, 3}}, .normal = {{0, 0, 1}}}, {.position = {{1, 0, 3}}, .normal = {{0, 0, 1}}},
-                        {.position = {{0, 2, 3}}, .normal = {{0, 0, 1}}}};
-    Batch batch = {.skin = {.texture = NO_TEXTURE}, .colour = {9, 9, 9, 255}, .corners = corners, .corner_count = 3};
-    Batches batches = {0};
-    PUSH(&batch.faces, (Face){{0, 1, 2}});
-    PUSH(&batches, batch);
-    WeaponMesh mesh = weapon_mesh("face", &batches, nullptr, nullptr, 0, nullptr, 1, &pictures);
-    turok1_stand(&mesh);
-    const Batch *stood = &mesh.batches.items[0];
-    const int *face = stood->faces.items[0].corner;
-    CHECK(stood->corners[2].position.v[1] == 2 && stood->corners[2].position.v[2] == -3 && stood->corners[1].position.v[0] == 1);
-    CHECK(stood->corners[0].normal.v[2] == -1 && face[0] == 0 && face[1] == 2 && face[2] == 1);
-}
-
 static void the_third_game_turns_its_items_in_a_match_alone(void)
 {
     CHECK(turok3_turns(1705, false) && turok3_turns(1705, true));
@@ -267,7 +247,6 @@ TestList pickup_tests(void)
         {"an_item_is_found_in_its_table_with_its_sounds", an_item_is_found_in_its_table_with_its_sounds},
         {"each_game_dresses_what_an_arena_places", each_game_dresses_what_an_arena_places},
         {"the_looks_of_a_match_are_those_of_the_cartridge", the_looks_of_a_match_are_those_of_the_cartridge},
-        {"a_pickup_of_the_first_game_stands_up", a_pickup_of_the_first_game_stands_up},
         {"the_third_game_turns_its_items_in_a_match_alone", the_third_game_turns_its_items_in_a_match_alone},
     };
     return (TestList){tests, COUNT(tests)};

@@ -37,10 +37,8 @@ typedef struct {
 [[nodiscard]] Turok1Arsenal turok1_arsenal(Pack *pack);
 /* The first object with a number. */
 [[nodiscard]] size_t turok1_object(const Turok1Arsenal *arsenal, int number);
-/* A still mesh of an object that lies in the world, with a unit of it in metres. */
+/* A still mesh of an object that lies in the world, with a unit of it in metres. Such an object is y up. */
 [[nodiscard]] WeaponMesh turok1_still(Turok1Arsenal *arsenal, const char *name, int number, double metres, Json *sources);
-/* Stands a still mesh up that was read as z up although its model is y up, as each pickup is. */
-void turok1_stand(WeaponMesh *still);
 void turok1_weapons(Pack *pack, CueFinder find);
 void turok1_pickups(Pack *pack, CueFinder find);
 

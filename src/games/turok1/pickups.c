@@ -2,7 +2,8 @@
  *
  * The program numbers them 400 to 456, and the number is that of the model. The code at 0x80091664 takes one, and it holds what each gives
  * and which sound it plays, so a row here names the sound. The code at 0x8001F9D4 draws each of them with one turn that they all share. It
- * does not swap the y and z of the model as the later games do, so these models are y up. No sound is played when one comes back. The cartridge has no matches and no HUD picture of a pickup.
+ * does not swap the y and z of the model as the later games do, so these models are y up. No sound is played when one comes back. The
+ * cartridge has no matches and no HUD picture of a pickup.
  *
  * Left out are the numbers 401, 435 and 448, which have no model, and 440 to 446 and 449, the keys of its levels. */
 #include "games/games.h"
@@ -71,24 +72,6 @@ static const Row ROWS_OF_THE_GAME[] = {
     ITEM("chronoscepter_part_8", "key", 456, BULLETS),
 };
 
-/* A model with y up from one that was read as z up. The source world is left handed, so its z turns over and a face turns round. */
-void turok1_stand(WeaponMesh *still)
-{
-    for (size_t i = 0; i < still->batches.count; i++) {
-        Batch *batch = &still->batches.items[i];
-        for (size_t k = 0; k < batch->corner_count; k++) {
-            Corner *corner = &batch->corners[k];
-            corner->position = (Vec){{corner->position.v[0], -corner->position.v[2], -corner->position.v[1]}};
-            corner->normal = (Vec){{corner->normal.v[0], -corner->normal.v[2], -corner->normal.v[1]}};
-        }
-        for (size_t k = 0; k < batch->faces.count; k++) {
-            int *corners = batch->faces.items[k].corner, last = corners[2];
-            corners[2] = corners[1];
-            corners[1] = last;
-        }
-    }
-}
-
 const PickupRow *turok1_pickup_at(size_t index) { return index < COUNT(ROWS_OF_THE_GAME) ? &ROWS_OF_THE_GAME[index].row : nullptr; }
 
 void turok1_pickups(Pack *pack, CueFinder find)
@@ -102,7 +85,6 @@ void turok1_pickups(Pack *pack, CueFinder find)
         size_t object = turok1_object(&arsenal, number);
         Json *own = json_list();
         WeaponMesh mesh = turok1_still(&arsenal, text("pickup_%04zu", object), number, TUROK1_METRES * PICKUP_SCALE, own);
-        turok1_stand(&mesh);
         PickupLook look = {.model = pickup_model(pack, &arsenal.pictures, &mesh, object, own), .spin = PICKUP_SPIN, .taken = row->taken};
         json_push_once(sources, own->items[0]);
         PUSH(&pickups, (Pickup){row->row.id, row->row.role, {look}});

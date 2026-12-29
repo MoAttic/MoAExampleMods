@@ -43,6 +43,7 @@ typedef struct {
     size_t count, width, height;
     unsigned ticks;
     bool cutout, drawn;
+    bool blend; /* the picture of a blended batch, with its own clearness */
 } LevelPicture;
 
 /* The textures that the levels of a pack share. Each is written once. */
@@ -52,14 +53,15 @@ typedef struct {
     int64_t slot;
     /* A texture with this many pictures holds one for each set of the cartridge, and only that of the chosen set is read. 0 for none. */
     size_t sets, set;
+    bool blends; /* the models of these pictures blend, as those of weapons and pickups do and those of levels do not */
     struct {
         LevelPicture *items;
         size_t count, room;
     } list;
 } LevelPictures;
 
-/* Whether a batch can be drawn, with its texture in the pack. A pack has no blending. A blended picture that fades out is a glow or a
- * stain and is left out, and any other one, such as water, is drawn solid. */
+/* Whether a batch can be drawn, with its texture in the pack. A level has no blending. There a blended picture that fades out is a glow
+ * or a stain and is left out, and any other one, such as water, is drawn solid. Where models blend, every batch is drawn. */
 [[nodiscard]] bool level_picture_add(LevelPictures *pictures, const Batch *batch);
 [[nodiscard]] const LevelPicture *level_picture(const LevelPictures *pictures, const Batch *batch);
 

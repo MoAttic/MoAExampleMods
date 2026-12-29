@@ -1,7 +1,7 @@
 /* The meshes of a weapon as glTF files, and a picture of one.
  *
  * A mesh is in metres, y up and right handed, and its barrel points along +z. A first person mesh keeps its joints and is skinned. A held
- * mesh is still: its pose is baked into its corners and it has no joint. */
+ * mesh is still: its pose is baked into its corners and it has no joint. A batch that the chip blends stays blended. */
 #ifndef CORE_WEAPON_MODEL_H
 #define CORE_WEAPON_MODEL_H
 
@@ -18,7 +18,7 @@ typedef struct {
 
 /* A place of a source with z up that looks along -y, as a place of a mesh. */
 [[nodiscard]] Place weapon_place(Place place, double metres);
-/* A mesh from batches, joints and a rest pose of such a source. The source stays as it is. A batch that a pack cannot draw is left out. */
+/* A mesh from batches, joints and a rest pose of such a source. The source stays as it is. */
 [[nodiscard]] WeaponMesh weapon_mesh(const char *name, const Batches *batches, const char *const *joints, const int *parents,
                                      size_t joint_count, const Place *rest, double metres, LevelPictures *pictures);
 /* What a view model shows beside the weapon. Clear light without a picture, as the beam of a sight, never belongs to a weapon. */

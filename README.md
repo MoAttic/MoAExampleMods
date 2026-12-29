@@ -107,6 +107,9 @@ A pack holds every weapon that a player of its cartridge carries: 15 of Turok 1,
 every pack, since MonkeyWars refuses a pack that says something else of it. A shared pool needs two weapons in each pack that lists it.
 The Flame Thrower burns too many rounds for the store of the explosives, so it draws on energy.
 
+A part of a weapon or a pickup that the chip blends is a glTF material with the alpha mode `BLEND`, such as the glowing cracks of the
+Sunfire Pod. A level has no blending.
+
 ## The pickups
 
 `data/<pack>/pickups.json` says how each pickup looks, moves and sounds, and never what it gives. The head of each

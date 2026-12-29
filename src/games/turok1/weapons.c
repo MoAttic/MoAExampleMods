@@ -23,6 +23,10 @@ static const double EYE = 1 / 240.0; /* metres of a unit of a first person model
 #define FLAME {255, 130, 40}
 #define STEEL {200, 210, 220}
 
+/* Turns that lay a held model along +z. The other pickup models lie so on their own. */
+#define FROM_THE_RIGHT {{0, 0.7071068, 0, 0.7071068}} /* its barrel points to the right of the holder */
+#define BACKWARD {{0, 1, 0, 0}}                       /* its barrel points at the holder */
+
 static const Vec GRIP = {{0.5, 0.35, 0.25}}, HANDLE = {{0.5, 0.5, 0.15}};
 static const WeaponBot CLOSE = {0, 4, 1, 0}, SHORT = {0, 25, 1, 0.3}, MIDDLE = {3, 60, 1.2, 0.5}, LONG = {8, 120, 1.2, 0.6},
                        BLAST = {8, 60, 1, 0.8};
@@ -58,7 +62,7 @@ static const Row ROWS_OF_THE_GAME[] = {
      .fire = SECOND_SHOT, .charge = SHOT, .effects = {1, 194}, .sounds = {13, 13}, .wind = 12, .found = 386},
     {.row = {.view = 103, .id = "pistol", .title = "Pistol", .pool = "bullets", .group = "bullets",
              .start = 50, .pickup = 50, .length = 0.34,
-             .turn = NO_TURN, .grip = GRIP, .colour = BRASS, .bot = MIDDLE,
+             .turn = FROM_THE_RIGHT, .grip = GRIP, .colour = BRASS, .bot = MIDDLE,
              .modes = {{.kind = "hitscan", .trigger = "auto", .factor = 1.3, .interval = 0.36, .range = 120, .pitch = 0.8, .kick = 0.02}}},
      .pickup = 409, .fire = SHOT, .effects = {2}, .sounds = {16}, .found = 386},
     {.row = {.view = 104, .id = "assault_rifle", .title = "Assault Rifle", .pool = "bullets", .group = "bullets",
@@ -68,7 +72,7 @@ static const Row ROWS_OF_THE_GAME[] = {
      .pickup = 410, .fire = SHOT, .effects = {2}, .sounds = {17}, .found = 386},
     {.row = {.view = 105, .id = "pulse_rifle", .title = "Pulse Rifle", .pool = "energy", .group = "energy",
              .start = 40, .pickup = 40,
-             .length = 0.95, .turn = NO_TURN, .grip = GRIP, .colour = PLASMA, .bot = MIDDLE,
+             .length = 0.95, .turn = BACKWARD, .grip = GRIP, .colour = PLASMA, .bot = MIDDLE,
              .modes = {{.kind = "projectile", .trigger = "auto", .interval = 0.16, .range = 140, .flight_size = 0.5, .pitch = 0.4,
                         .kick = 0.015}}},
      .pickup = 415, .fire = HELD_SHOT, .effects = {120}, .sounds = {19}, .found = 388},
@@ -141,7 +145,7 @@ Turok1Arsenal turok1_arsenal(Pack *pack)
                          .numbers = rows(cut(source->data, numbers.start, numbers.end), 2),
                          .effects = members(cut(source->data, effects.start, effects.end)),
                          .pictures = {.pack = pack, .bank = layout_bank(&TUROK1, source, "pictures"),
-                                      .slot = (int64_t)layout_slot(&TUROK1, "pictures")}};
+                                      .slot = (int64_t)layout_slot(&TUROK1, "pictures"), .blends = true}};
     NEED(out.numbers.count == out.objects.count && out.effects.count == 3, "the numbers of the objects or the effects do not fit");
     return out;
 }
@@ -210,6 +214,24 @@ static void add_clip(Weapon *weapon, const Raw *raw, const char *name, int motio
     PUSH(&weapon->clips, (WeaponClip){name, frames, RATE});
 }
 
+/* A model with y up from one that was read as z up. The source world is left handed, so its z turns over and a face turns round. */
+static void stand_up(WeaponMesh *still)
+{
+    for (size_t i = 0; i < still->batches.count; i++) {
+        Batch *batch = &still->batches.items[i];
+        for (size_t k = 0; k < batch->corner_count; k++) {
+            Corner *corner = &batch->corners[k];
+            corner->position = (Vec){{corner->position.v[0], -corner->position.v[2], -corner->position.v[1]}};
+            corner->normal = (Vec){{corner->normal.v[0], -corner->normal.v[2], -corner->normal.v[1]}};
+        }
+        for (size_t k = 0; k < batch->faces.count; k++) {
+            int *corners = batch->faces.items[k].corner, last = corners[2];
+            corners[2] = corners[1];
+            corners[1] = last;
+        }
+    }
+}
+
 /* The one node of such an object has no clip. */
 WeaponMesh turok1_still(Turok1Arsenal *arsenal, const char *name, int number, double metres, Json *sources)
 {
@@ -219,7 +241,9 @@ WeaponMesh turok1_still(Turok1Arsenal *arsenal, const char *name, int number, do
         still[i].turn = NO_TURN;
     }
     WeaponMesh posed = weapon_mesh(name, &raw.batches, raw.joints, raw.parents, raw.nodes.count, still, metres, &arsenal->pictures);
-    return weapon_still(&posed, nullptr);
+    WeaponMesh out = weapon_still(&posed, nullptr);
+    stand_up(&out);
+    return out;
 }
 
 /* The rows of an effect that fly and hurt flesh. hits gets the sounds of a hit, each once. A row without a speed is a flash, but the rows of

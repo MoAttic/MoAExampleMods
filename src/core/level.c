@@ -79,10 +79,12 @@ void level_pose(Batches *batches, const Place *pose, size_t joints)
     }
 }
 
+static bool blends(const LevelPictures *pictures, const Batch *batch) { return pictures->blends && batch->blend; }
+
 const LevelPicture *level_picture(const LevelPictures *pictures, const Batch *batch)
 {
     for (size_t i = 0; i < pictures->list.count; i++) {
-        if (same_skin(pictures->list.items[i].skin, batch->skin)) {
+        if (same_skin(pictures->list.items[i].skin, batch->skin) && pictures->list.items[i].blend == blends(pictures, batch)) {
             return &pictures->list.items[i];
         }
     }
@@ -91,8 +93,9 @@ const LevelPicture *level_picture(const LevelPictures *pictures, const Batch *ba
 
 bool level_picture_add(LevelPictures *pictures, const Batch *batch)
 {
+    bool blend = blends(pictures, batch), flat = batch->blend && !blend;
     if (batch->skin.texture == NO_TEXTURE) {
-        return !batch->blend;
+        return !flat;
     }
     const LevelPicture *held = level_picture(pictures, batch);
     if (held) {
@@ -111,12 +114,12 @@ bool level_picture_add(LevelPictures *pictures, const Batch *batch)
         texture.count = 1;
     }
     LevelPicture out = {.skin = batch->skin, .count = texture.count, .width = texture.width, .height = texture.height,
-                        .ticks = texture.ticks};
+                        .ticks = texture.ticks, .blend = blend};
     size_t pixels = texture.width * texture.height;
     for (size_t f = 0; f < texture.count; f++) {
         out.cutout = out.cutout || has_holes(texture.frames[f], pixels);
     }
-    out.drawn = !batch->blend || !out.cutout;
+    out.drawn = !flat || !out.cutout;
     out.cutout = out.cutout && !batch->blend;
     out.paths = mem(texture.count, sizeof *out.paths);
     const char *tints = batch->skin.tinted ? text("_%08x_%08x", batch->skin.tint.light, batch->skin.tint.dark) : "";
@@ -124,8 +127,8 @@ bool level_picture_add(LevelPictures *pictures, const Batch *batch)
     json_push(sources, SOURCE_SPAN(source, span.start, span.end, {"slot", pictures->slot}, {"index", number}));
     for (size_t f = 0; out.drawn && f < texture.count; f++) {
         const char *frame = numbered ? text("_%02zu", first + f) : "";
-        out.paths[f] = text("textures/%s/%04d%s%s.png", pictures->pack->id, number, tints, frame);
-        for (size_t i = 0; batch->blend && i < pixels; i++) {
+        out.paths[f] = text("textures/%s/%04d%s%s%s.png", pictures->pack->id, number, tints, frame, blend ? "_blend" : "");
+        for (size_t i = 0; flat && i < pixels; i++) {
             texture.frames[f][4 * i + 3] = 255;
         }
         /* a character of the pack may hold the texture already */

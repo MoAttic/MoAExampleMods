@@ -2,10 +2,12 @@
 #include <math.h>
 
 #include "core/ammo_pool.h"
+#include "core/collision.h"
 #include "core/files.h"
 #include "core/later_weapon.h"
 #include "core/schema.h"
 #include "games/games.h"
+#include "games/turok1/turok1.h"
 #include "test.h"
 
 static Json *made_row(void) { return JSON_NEW({"index", json_int(1)}); }
@@ -230,6 +232,106 @@ static void the_barrel_and_the_grip_stand_where_the_contract_wants_them(void)
     CHECK(weapon_flight_length(&mode) == 1);
 }
 
+/* An object of the cartridge with one node, which holds one plain face: the muzzle, the breech and the sight of a gun. It is y up and its
+ * barrel points along -z. */
+static Bytes made_gun(void)
+{
+    static const int corners[][3] = {{0, 0, -30}, {0, 0, 0}, {0, 8, 0}};
+    enum { ROW = 16, POINTS = COUNT(corners) };
+    static const uint8_t none[8] = {0}, words[] = {0, 0, 0, 2, 0, 0, 0, 1, 0, 1 << 5 | 2};
+    static const uint8_t head[24] = {[0] = 0xFF, [1] = 0xFF, [2] = 0xFF, [3] = 0xFF, [8] = 9, [11] = 255};
+    uint8_t *points = mem(8 + ROW * POINTS, 1); /* one plane for each byte of a row */
+    points[3] = ROW;
+    points[7] = POINTS;
+    for (size_t i = 0; i < POINTS; i++) {
+        for (size_t k = 0; k < 3; k++) {
+            points[8 + 2 * k * POINTS + i] = (uint8_t)(corners[i][k] >> 8);
+            points[8 + (2 * k + 1) * POINTS + i] = (uint8_t)corners[i][k];
+        }
+        points[8 + 12 * POINTS + i] = 127; /* the normal faces +x */
+    }
+    Bytes nothing = {none, sizeof none};
+    Bytes batch = SET({head, sizeof head}, {words, sizeof words}, {points, 8 + ROW * POINTS});
+    return SET(nothing, SET(nothing, SET(SET(nothing, nothing, SET(SET(batch))))), nothing);
+}
+
+/* The hand and the ground both show such an object, so it stands up as it is read. */
+static void an_object_of_the_world_stands_up(void)
+{
+    static const uint8_t number[] = {409 >> 8, 409 & 255};
+    Source source = made_source();
+    source.data = SET(made_gun());
+    Pack pack = pack_new("demo", &source, "demo", "1");
+    Bytes numbers[] = {{number, sizeof number}};
+    Turok1Arsenal arsenal = {.pack = &pack, .objects = spans(source.data, 0), .numbers = {numbers, 1}, .pictures = {.pack = &pack}};
+    WeaponMesh gun = turok1_still(&arsenal, "gun", 409, 0.1, json_list());
+    CHECK(gun.batches.count == 1 && gun.batches.items[0].corner_count == 3 && !gun.joint_count);
+    WeaponTip muzzle = weapon_tip(&gun, nullptr);
+    Vec low, high;
+    weapon_box(&gun, &low, &high);
+    CHECK(fabs(muzzle.at.v[2] - 3) < 1e-9 && fabs(muzzle.at.v[1]) < 1e-9);
+    CHECK(fabs(low.v[2]) < 1e-9 && fabs(low.v[1]) < 1e-9 && fabs(high.v[1] - 0.8) < 1e-9);
+    const Batch *face = &gun.batches.items[0];
+    Vec around[3];
+    for (int k = 0; k < 3; k++) {
+        around[k] = face->corners[face->faces.items[0].corner[k]].position;
+    }
+    CHECK(vec_dot(triangle_normal(around), face->corners[0].normal) > 0);
+}
+
+/* Where the barrel of the pickup model of each weapon points before its turn. The turn lays it along +z with its top up. */
+static void each_held_weapon_points_ahead(void)
+{
+    static const struct {
+        const char *id;
+        Vec barrel;
+    } others[] = {{"pistol", {{-1, 0, 0}}}, {"pulse_rifle", {{0, 0, -1}}}};
+    const WeaponRow *row;
+    for (size_t i = 0; (row = turok1_weapon_at(i)); i++) {
+        Vec barrel = {{0, 0, 1}};
+        for (size_t k = 0; k < COUNT(others); k++) {
+            barrel = strcmp(row->id, others[k].id) ? barrel : others[k].barrel;
+        }
+        Vec ahead = quat_rotate(row->turn, barrel), top = quat_rotate(row->turn, (Vec){{0, 1, 0}});
+        CHECK(fabs(ahead.v[2] - 1) < 1e-6 && fabs(top.v[1] - 1) < 1e-6);
+    }
+}
+
+/* A black core in a clear shell of the same grey picture, as a pod of the second game has it. A level has no blending and
+ * drops the shell. */
+static void a_clear_shell_is_blended_over_its_core(void)
+{
+    static const uint8_t head[] = {3, 2, 1, 1}, picks[] = {0x01, 0x10}, greys[] = {0x00, 0x00, 0xFF, 0x80};
+    Source source = made_source();
+    source.data = SET(SET({head, sizeof head}, SET({picks, sizeof picks}), SET({greys, sizeof greys})));
+    Pack pack = pack_new("demo", &source, "demo", "1");
+    LevelPictures pictures = {.pack = &pack, .bank = spans(source.data, 0), .blends = true};
+    Batches batches = {0};
+    for (int i = 0; i < 3; i++) {
+        Batch batch = made_quad(0, 0, 1, i);
+        batch.skin = (Skin){.tinted = true, .tint = {0xFF8040FF, 0xFF804000}};
+        batch.blend = i > 0;
+        batch.double_sided = i > 1;
+        PUSH(&batches, batch);
+    }
+    WeaponMesh pod = weapon_mesh("pod", &batches, nullptr, nullptr, 0, nullptr, 1, &pictures);
+    CHECK(pod.batches.count == 3);
+    LevelPictures level = {.pack = &pack, .bank = pictures.bank};
+    CHECK(!level_picture_add(&level, &batches.items[1]));
+    Bytes blob;
+    const Json *materials = json_get(glb_parts(weapon_model(&pod, &pictures), &blob), "materials");
+    static const char *const modes[] = {"MASK", "BLEND", "BLEND"};
+    static const bool both[] = {true, false, true};
+    CHECK(materials->count == COUNT(modes));
+    for (size_t i = 0; i < materials->count; i++) {
+        CHECK(!strcmp(json_get_text(materials->items[i], "alphaMode"), modes[i]));
+        CHECK(json_get(materials->items[i], "doubleSided")->truth == both[i]);
+    }
+    const Json *shown = json_get(json_get(materials->items[1], "extras"), "variations");
+    Picture shell = png_read(pack_bytes(&pack, shown->items[0]->text));
+    CHECK(shown->count == 1 && shell.rgba[3] == 0 && shell.rgba[7] == 0x80 && shell.rgba[4] == 255 && shell.rgba[5] == 0x80);
+}
+
 static void replace(Pack *pack, const char *path, const char *old, const char *new)
 {
     Bytes data = pack_bytes(pack, path);
@@ -440,6 +542,9 @@ TestList weapon_tests(void)
         {"each_part_of_the_view_names_its_joint", each_part_of_the_view_names_its_joint},
         {"a_cue_without_a_sound_is_missing", a_cue_without_a_sound_is_missing},
         {"the_barrel_and_the_grip_stand_where_the_contract_wants_them", the_barrel_and_the_grip_stand_where_the_contract_wants_them},
+        {"an_object_of_the_world_stands_up", an_object_of_the_world_stands_up},
+        {"each_held_weapon_points_ahead", each_held_weapon_points_ahead},
+        {"a_clear_shell_is_blended_over_its_core", a_clear_shell_is_blended_over_its_core},
         {"a_broken_weapon_is_refused", a_broken_weapon_is_refused},
         {"a_weapon_of_another_form_is_refused", a_weapon_of_another_form_is_refused},
         {"a_shared_pool_needs_two_weapons", a_shared_pool_needs_two_weapons},
