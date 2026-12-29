@@ -7,6 +7,7 @@
  * The geometry holds two sets for each body: the mesh, then its batches. A mesh is a vertex block in plain rows and, as its fifth part, one
  * node row of 112 bytes for each node, with the parent in byte 100. */
 #include "core/later.h"
+#include "core/limbs.h"
 #include "games/turok3/turok3.h"
 
 enum {
@@ -227,6 +228,7 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
                      .upper_count = build->joints - build->chest, .lower = build->names + 1, .lower_count = build->chest - 1,
                      .stray = build->stray, .twin = build->twin, .shoulder = build->shoulder, .bodies = human_bodies(row->masses),
                      .body_count = BODY_COUNT, .faces_back = build->faces_back};
+    limbs_check_arms(&figure);
     stand_in_place(figure.clips, figure.clip_count);
     figure.textures = skin_textures(cast, &figure.batches, (size_t)skin, &figure.texture_count, rows);
     Fighter out = figure_write(cast->pack, &figure, rows);

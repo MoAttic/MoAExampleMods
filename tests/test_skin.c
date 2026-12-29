@@ -4,6 +4,7 @@
 #include "core/catalog.h"
 #include "core/clip_patch.h"
 #include "core/files.h"
+#include "core/limbs.h"
 #include "core/skin.h"
 #include "core/stance.h"
 #include "test.h"
@@ -212,6 +213,82 @@ static void a_figure_that_faces_the_back_is_turned_around(void)
     CHECK(vec_apart(front, (Vec){{0, 0, -1}}) < 1e-6);
 }
 
+/* The made figure with a second clip, a fall in which each joint has other turns than in idle. */
+static Figure falling_figure(void)
+{
+    Figure figure = made_figure();
+    FigureClip *clips = mem(2, sizeof *clips);
+    clips[0] = figure.clips[0];
+    clips[1] = (FigureClip){.name = "death"};
+    for (int f = 0; f < 3; f++) {
+        Place *pose = mem(JOINTS, sizeof *pose);
+        memcpy(pose, clips[0].frames.items[0], JOINTS * sizeof *pose);
+        pose[0].at.v[2] = 100 - 40 * f;
+        pose[4].turn = (Quat){{sin(0.2 * f), 0, 0, cos(0.2 * f)}};
+        PUSH(&clips[1].frames, pose);
+    }
+    figure.clips = clips;
+    figure.clip_count = 2;
+    return figure;
+}
+
+/* A fall made on a body with half the left upper arm and half the way up to the chest, as one of the first game is. */
+static void a_clip_of_another_body_takes_the_bones_of_its_figure(void)
+{
+    Figure figure = falling_figure();
+    Poses *fall = &figure.clips[1].frames;
+    for (size_t f = 0; f < fall->count; f++) {
+        fall->items[f][4].at = vec_scaled(WAYS[4], 0.57);
+        fall->items[f][1].at = vec_scaled(WAYS[1], 0.48);
+    }
+    REFUSED("forearm_l has 0.570 of its length in death", limbs_check_arms(&figure));
+    limbs_keep_bones("death", fall, figure.clips[0].frames.items[0], PARENTS, JOINTS);
+    limbs_check_arms(&figure);
+    for (size_t f = 0; f < fall->count; f++) {
+        for (int j = 1; j < JOINTS; j++) {
+            CHECK(vec_apart(fall->items[f][j].at, WAYS[j]) < 1e-9);
+        }
+        CHECK(fall->items[f][0].at.v[2] == 100 - 40 * (double)f); /* the body still falls */
+        CHECK(fabs(fall->items[f][4].turn.v[0] - sin(0.2 * (double)f)) < 1e-9);
+    }
+}
+
+static void a_clip_that_moves_a_joint_along_its_parent_is_refused(void)
+{
+    Figure figure = falling_figure();
+    figure.clips[1].frames.items[2][8].at.v[2] -= 1;
+    REFUSED("the clip death moves the joint 8", limbs_keep_bones("death", &figure.clips[1].frames, figure.clips[0].frames.items[0], PARENTS, JOINTS));
+}
+
+static void both_arms_of_a_figure_are_as_long(void)
+{
+    static const int ends[] = {4, 5, 7, 8};
+    for (size_t e = 0; e < COUNT(ends); e++) {
+        Figure figure = falling_figure();
+        limbs_check_arms(&figure);
+        for (size_t i = 0; i < figure.clip_count; i++) {
+            for (size_t f = 0; f < figure.clips[i].frames.count; f++) {
+                Place *place = &figure.clips[i].frames.items[f][ends[e]];
+                place->at = vec_scaled(place->at, 0.8);
+            }
+        }
+        REFUSED("of the right side", limbs_check_arms(&figure));
+    }
+}
+
+static void a_stray_pivot_is_no_end_of_a_bone(void)
+{
+    Figure figure = falling_figure();
+    for (size_t i = 0; i < figure.clip_count; i++) {
+        for (size_t f = 0; f < figure.clips[i].frames.count; f++) {
+            figure.clips[i].frames.items[f][8].at.v[2] = -3;
+        }
+    }
+    REFUSED("of the right side", limbs_check_arms(&figure));
+    figure.stray = "hand_r";
+    limbs_check_arms(&figure);
+}
+
 TestList skin_tests(void)
 {
     static const Test tests[] = {
@@ -222,6 +299,10 @@ TestList skin_tests(void)
         {"a_weapon_in_its_hands_leaves_a_figure_its_straight_stance", a_weapon_in_its_hands_leaves_a_figure_its_straight_stance},
         {"a_weapon_in_its_hands_keeps_the_skin_on_its_bones", a_weapon_in_its_hands_keeps_the_skin_on_its_bones},
         {"a_figure_that_faces_the_back_is_turned_around", a_figure_that_faces_the_back_is_turned_around},
+        {"a_clip_of_another_body_takes_the_bones_of_its_figure", a_clip_of_another_body_takes_the_bones_of_its_figure},
+        {"a_clip_that_moves_a_joint_along_its_parent_is_refused", a_clip_that_moves_a_joint_along_its_parent_is_refused},
+        {"both_arms_of_a_figure_are_as_long", both_arms_of_a_figure_are_as_long},
+        {"a_stray_pivot_is_no_end_of_a_bone", a_stray_pivot_is_no_end_of_a_bone},
     };
     return (TestList){tests, COUNT(tests)};
 }

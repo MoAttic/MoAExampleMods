@@ -4,14 +4,19 @@
  * yaw of each frame, the track numbers of each node, the rest places, the position sets, the rotation sets, the transitions and the
  * events. A set is one delta coded stream.
  *
+ * The rest places of a clip are the bones of the body that it was made on. The clips of the soldier come from three bodies, and the bones
+ * of one are half as long as his in the left upper arm. The clips of Turok come from two. A fighter keeps the bones of his idle clip.
+ *
  * A figure holds its own weapon in the meshes of its hands and arms. The pack leaves those batches out, so the weapon of the match
  * stands alone in the hand. */
+#include "core/limbs.h"
 #include "core/skin.h"
 #include "core/stance.h"
 #include "games/turok1/turok1.h"
 
 /* The clips of a fighter, in the order of the numbers of a role. The object has no clip for the other names. */
 static const char *const CLIP_ROWS[] = {"portrait", "idle_breath", "run", "jump", "pain", "death"};
+enum { IDLE = 1 };
 
 static const char *const TUROK_JOINTS[] = {
     "pelvis",      "thigh_l",   "shin_l",      "foot_l",      "toe_l",       "thigh_r",     "shin_r",      "foot_r",
@@ -302,8 +307,10 @@ static Fighter read_fighter(Pack *pack, const Role *role)
     }
     FigureClip clips[COUNT(CLIP_ROWS)];
     const Place *stance = nullptr;
+    Poses idle = turok1_clip(member(&moves, (size_t)role->clips[IDLE]));
     for (size_t i = 0; i < COUNT(CLIP_ROWS); i++) {
         clips[i] = (FigureClip){CLIP_ROWS[i], role->clips[i], turok1_clip(member(&moves, (size_t)role->clips[i]))};
+        limbs_keep_bones(clips[i].name, &clips[i].frames, idle.items[0], parents, role->joint_count);
         if (!strcmp(clips[i].name, "run") || (role->jump_travels && !strcmp(clips[i].name, "jump"))) {
             keep_in_place(&clips[i].frames, parents, role->joint_count);
         }
@@ -321,6 +328,7 @@ static Fighter read_fighter(Pack *pack, const Role *role)
                      .upper = role->joints + role->chest, .upper_count = role->joint_count - role->chest, .lower = role->joints + 1,
                      .lower_count = role->chest - 1, .bodies = human_bodies(&masses), .body_count = BODY_COUNT,
                      .stance = stance};
+    limbs_check_arms(&figure);
     return figure_write(pack, &figure, rows);
 }
 

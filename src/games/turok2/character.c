@@ -7,6 +7,7 @@
  * The geometry holds a vertex block for each variant in byte planes, a set of batches for each variant and one node row of 112 bytes for
  * each node, with the parent in byte 100. A vertex is local to the node that a batch command selects. */
 #include "core/later.h"
+#include "core/limbs.h"
 #include "games/turok2/turok2.h"
 
 enum { OBJECT = 83, JOINTS = 24, FIRST_ACTOR = 29, PLAYER_AT = 13, VARIANT_AT = 14, PICTURE_AT = 18 };
@@ -184,6 +185,7 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
                      .head = "head", .chest = "chest", .upper = NAMES + 10, .upper_count = JOINTS - 10, .lower = NAMES + 2,
                      .lower_count = 8, .stray = "hand_r", .twin = "hand_l", .bodies = human_bodies(row->masses),
                      .body_count = BODY_COUNT};
+    limbs_check_arms(&figure);
     turok2_fold_ends(&figure);
     turok2_face_out(&figure);
     FigureTexture *textures = later_textures(source, &cart->pictures.bank, &figure.batches, &figure.texture_count, rows);
