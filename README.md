@@ -36,6 +36,7 @@ The pack goes to `packs/<id>/` in the user folder, as `<id>.rompack`. The instal
   named after its schema, but for `pickups.json` with its `motech.pickup/1`. One that no schema covers is refused.
 - `bake/`: the light bake and the navmesh bake of the author. The navmesh bake alone needs C++, for Recast.
 - `tools/`: the content gate, which the tests run.
+- `parity/`: the cases of `cakeunbake parity`, one file each, and `packfacts`, the program that says what a pack holds.
 
 ## Build
 
@@ -53,6 +54,19 @@ What the sections below say of arenas holds for such a build alone. `-DMODINSTAL
 maps and publishes them with `SHA256SUMS`. A push to `main` publishes nothing.
 
 `-DMODINSTALLER_BAKE=ON` adds `lightbake` and `navbake`. The tests build all their input in code.
+
+## Check a pack against the cartridge
+
+[`cakeunbake parity`](https://github.com/MoAttic/CakeUnbake/blob/main/docs/PortParity.md) holds a pack to the decomp and to the cartridge
+in an emulator. `parity/turok2-teleportastic.toml` compares the lifts, starts, textures and light of one arena in about three minutes. It
+needs CakeUnbake with its N64 plugin and a pack of a build with `-DMODINSTALLER_MAPS=ON`.
+
+```sh
+cakeunbake parity parity/turok2-teleportastic.toml --out <empty folder> --input rom=<ROM> --input decomp=<checkout of Turok2Decomp> \
+    --input core=<mupen64plus_next_libretro.so> --input packfacts=build/packfacts --input pack=<rompack>
+```
+
+The exit code is 0 only when every fact matches. The report holds pictures of the game, so it stays out of this repository.
 
 ## New light for the Rage Wars levels
 

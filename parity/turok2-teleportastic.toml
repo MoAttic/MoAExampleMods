@@ -1,0 +1,141 @@
+# The case of `cakeunbake parity` for the Turok 2 arena Teleportastic. See README.md.
+schema = "cakeunbake.case/1"
+name = "turok2-teleportastic"
+title = "Turok 2 Teleportastic: lifts, starts, textures and light"
+
+[inputs]
+rom = "the cartridge NT2X revision 0"
+decomp = "a checkout of MoAttic/Turok2Decomp"
+core = "the libretro core mupen64plus_next"
+packfacts = "the program packfacts of a build of this repository"
+pack = "a pack of a build with -DMODINSTALLER_MAPS=ON"
+
+[[rules]]
+prefix = "lift.travel."
+unit = "metres along x, y and z"
+tolerance = 0.02
+
+# The cartridge moves a platform once a game frame, three pictures of 20 ms.
+[[rules]]
+prefix = "lift.seconds."
+unit = "seconds of one way"
+tolerance = 0.07
+
+# The cartridge takes two game frames more at each stop than the actor names. The pack holds the number of the actor.
+[[rules]]
+prefix = "lift.rest."
+unit = "seconds before it leaves its first and its second stop"
+tolerance = 0.13
+
+[[rules]]
+prefix = "lift.leaves."
+unit = "what makes it leave its first and its second stop"
+tolerance = 0
+roles = ["reference", "port"]
+waiver = "the decomp names no bit of platform_flags"
+
+[[rules]]
+prefix = "start."
+unit = "metres, then the yaw in radians"
+tolerance = 0.001
+roles = ["source", "port"]
+waiver = "the program picks one start of a match by chance"
+
+[[rules]]
+prefix = "texture."
+unit = "color of 0 to 255"
+tolerance = 0
+
+[[rules]]
+prefix = "light."
+unit = "mean vertex color of a scenery object, red, green and blue of 0 to 255"
+tolerance = 8
+roles = ["reference", "port"]
+waiver = "the decomp has no source of the colors that the program gives the scenery"
+
+# What both witnesses of the cartridge need: where a table of the decomp names bytes, and where a row holds what.
+[shared]
+program = "rom"
+tables = "decomp"
+
+[shared.space]
+metres = 0.02
+axes = [1, 1, -1]
+
+[shared.level]
+spans = "versions/eu/levels.tsv"
+number = 140
+movers = [474]
+cells = [5]
+placed = { path = [3], stride = 40, place = 4, object = 28 }
+scenery = [{ table = 0, stride = 28, object = 8 }, { table = 1, stride = 52, object = 40 }]
+
+[shared.objects]
+spans = "versions/eu/objects.tsv"
+vertices = [1, 0, 0]
+batches = [1, 2, 0]
+
+# A texture of the matches holds one picture for each of the 9 sets. Picture 1 is STEEL MILL of the menu.
+[shared.pictures]
+spans = "versions/eu/textures.tsv"
+format = 0
+width = 2
+height = 3
+bits = { 0 = 8, 1 = 4, 3 = 4 }
+sets = 9
+picture = 1
+
+[shared.starts]
+spans = "versions/eu/cart.tsv"
+number = 8
+scene = 9005
+stride = 20
+
+[witness.source]
+use = "n64-archive"
+evidence = ["versions/eu/mod_catalog.json", "versions/eu/textures.tsv", "versions/eu/objects.tsv", "versions/eu/levels.tsv"]
+
+[witness.source.lifts]
+catalog = "versions/eu/mod_catalog.json"
+list = "arenas"
+key = "level"
+number = 140
+path = ["arena", "platforms"]
+instance = "instance"
+rise = "vertical_distance"
+slide = "horizontal_distance"
+angle = "horizontal_direction"
+time = "move_time"
+rests = ["go_delay_time", "return_delay_time"]
+a_second = 15
+
+[witness.reference]
+use = "n64-emulator"
+core = "core"
+pictures_a_second = 50
+# To the main menu, MULTI, BLOOD LUST, up to TEXTURE SET and one right, up to LEVEL and five right, down to START GAME.
+enter = """
+501 START*6 600 START*6 60 START*6 60 START*6 60 START*6 120 START*6 120
+DOWN*4 20 START*6 60 START*6 60
+UP*4 12 UP*4 12 UP*4 12 UP*4 12 UP*4 12 RIGHT*4 12
+UP*4 12 RIGHT*4 12 RIGHT*4 12 RIGHT*4 12 RIGHT*4 12 RIGHT*4 12
+DOWN*4 12 DOWN*4 12 DOWN*4 12 DOWN*4 12 DOWN*4 12 DOWN*4 12
+"""
+load = "START*6 260"
+
+[witness.reference.options]
+mupen64plus-rdp-plugin = "angrylion"
+mupen64plus-rsp-plugin = "cxd4"
+
+[witness.reference.movers]
+place_again = 0x84
+watch = 900
+
+[witness.reference.player]
+above = 0x500000
+reach = 120
+settle = 12
+
+[witness.port]
+use = "program"
+run = ["{packfacts}", "{pack}", "levels/turok2/teleportastic"]

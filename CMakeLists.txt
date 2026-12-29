@@ -73,6 +73,11 @@ add_executable(clean_gate tools/clean_gate.c tools/clean_gate_main.c)
 target_link_libraries(clean_gate PRIVATE modinstaller)
 modinstaller_options(clean_gate)
 
+# The port witness of cakeunbake parity.
+add_executable(packfacts parity/main.c parity/facts.c)
+target_link_libraries(packfacts PRIVATE modinstaller)
+modinstaller_options(packfacts)
+
 # The bakes of the author. The navmesh bake alone needs C++, for Recast.
 add_executable(groundpack bake/ground.c)
 target_link_libraries(groundpack PRIVATE modinstaller)
@@ -106,8 +111,8 @@ endif()
 
 if(BUILD_TESTING)
     file(GLOB test_sources CONFIGURE_DEPENDS tests/*.c)
-    add_executable(modinstaller_tests ${test_sources} tools/clean_gate.c bake/falls.c bake/links.c)
-    target_include_directories(modinstaller_tests PRIVATE tests tools bake)
+    add_executable(modinstaller_tests ${test_sources} parity/facts.c tools/clean_gate.c bake/falls.c bake/links.c)
+    target_include_directories(modinstaller_tests PRIVATE tests tools bake parity)
     target_link_libraries(modinstaller_tests PRIVATE modinstaller)
     modinstaller_options(modinstaller_tests)
     # GCC warns in the tests about locals around the setjmp of a refusal and reads a pushed triangle as too small.
