@@ -6,7 +6,10 @@
  *
  * Record 19 is the gun of the animal that the player rides. It has no raise, no lower, no picture and no pickup, so it is no weapon to carry.
  * The records 24 to 34 are the weapons of the matches of the game, with models of their own. Only the three that the story has no
- * counterpart for stand here: the crossbow, the assault rifle and the claw of the raptor. */
+ * counterpart for stand here: the crossbow, the assault rifle and the claw of the raptor.
+ *
+ * The catalog counts the weapons as the records do. It gives each row its first person model, its pickup and the time of a shot. A beam
+ * hurts by the tick, which is no shot, so its row times it. */
 #include "core/later_weapon.h"
 #include "games/turok2/turok2.h"
 
@@ -31,112 +34,133 @@ static const Vec GRIP = {{0.5, 0.35, 0.25}};
 static const WeaponBot CLOSE = {0, 4, 1, 0}, SHORT = {0, 25, 1, 0.3}, MIDDLE = {3, 60, 1.2, 0.5}, LONG = {8, 120, 1.2, 0.6},
                        BLAST = {8, 60, 1, 0.8};
 
+typedef struct {
+    int number; /* of the record and of the weapon in the catalog */
+    WeaponRow row;
+} NumberedRow;
+
 /* A fighter of the story takes more hits than one of a match with 100 points, so most rounds hurt more here: the factor. */
-static const WeaponRow ROWS_OF_THE_GAME[] = {
-    {.view = 1201, .id = "talon", .title = "Talon", .slot = "special", .ammo = "none", .length = 0.5,
+static const NumberedRow ROWS_OF_THE_GAME[] = {
+    {0, {.id = "talon", .title = "Talon", .slot = "special", .ammo = "none", .length = 0.5,
      .turn = NO_TURN, .grip = {{0.5, 0.4, 0.2}},
      .colour = STEEL, .bot = CLOSE,
-     .modes = {{.kind = "melee", .trigger = "auto", .damage = 30, .interval = 0.6, .range = 4, .kick = 0.02}}},
-    {.view = 1202, .id = "war_blade", .title = "War Blade", .slot = "special", .ammo = "none", .length = 1.1, .turn = NO_TURN,
+     .modes = {{.kind = "melee", .trigger = "auto", .damage = 30, .range = 4, .kick = 0.02}}}},
+    {1, {.id = "war_blade", .title = "War Blade", .slot = "special", .ammo = "none", .length = 1.1, .turn = NO_TURN,
      .grip = {{0.5, 0.4, 0.2}}, .colour = STEEL, .bot = CLOSE,
-     .modes = {{.kind = "melee", .trigger = "auto", .damage = 50, .interval = 0.85, .range = 4.5, .kick = 0.03}}},
-    {.view = 1204, .id = "bow", .title = "Bow", .slot = "main", .ammo = "energy", .start = 20, .pickup = 20, .length = 1.2,
+     .modes = {{.kind = "melee", .trigger = "auto", .damage = 50, .range = 4.5, .kick = 0.03}}}},
+    {2, {.id = "bow", .title = "Bow", .slot = "main", .ammo = "energy", .start = 20, .pickup = 20, .length = 1.2,
      .turn = LEANING, .grip = {{0.5, 0.5, 0.5}}, .colour = STEEL, .bot = LONG,
      .modes = {{.kind = "projectile", .trigger = "charge", .factor = 3.5, .windup = 0.6, .range = 150, .flight_object = 9,
-                .flight_size = 0.9}}},
-    {.view = 1203, .id = "tek_bow", .title = "Tek Bow", .slot = "main", .ammo = "energy", .start = 20, .pickup = 20, .length = 1.2,
+                .flight_size = 0.9}}}},
+    {3, {.id = "tek_bow", .title = "Tek Bow", .slot = "main", .ammo = "energy", .start = 20, .pickup = 20, .length = 1.2,
      .turn = SLANTED_BACK, .grip = {{0.5, 0.5, 0.4}}, .colour = FLAME, .bot = LONG,
      .modes = {{.kind = "projectile", .trigger = "charge", .factor = 3.5, .windup = 0.6, .range = 150, .flight_object = 9,
                 .flight_size = 0.9},
                {.kind = "explosive", .trigger = "charge", .damage = 30, .windup = 0.6, .splash = 60, .splash_radius = 5, .range = 150,
-                .cost = 4, .flight_object = 9, .flight_size = 0.9}}},
-    {.view = 1205, .id = "pistol", .title = "Pistol", .slot = "main", .ammo = "bullets", .start = 50, .pickup = 50, .length = 0.34,
+                .cost = 4, .flight_object = 9, .flight_size = 0.9}}}},
+    {4, {.id = "pistol", .title = "Pistol", .slot = "main", .ammo = "bullets", .start = 50, .pickup = 50, .length = 0.34,
      .turn = NO_TURN, .grip = {{0.5, 0.35, 0.15}}, .colour = BRASS, .bot = MIDDLE,
-     .modes = {{.kind = "hitscan", .trigger = "auto", .factor = 3, .spread = 0.5, .range = 120, .pitch = 0.8, .kick = 0.02}}},
-    {.view = 1206, .id = "mag_60", .title = "Mag 60", .slot = "main", .ammo = "bullets", .start = 50, .pickup = 50, .length = 0.36,
+     .modes = {{.kind = "hitscan", .trigger = "auto", .factor = 3, .spread = 0.5, .range = 120, .pitch = 0.8, .kick = 0.02}}}},
+    {5, {.id = "mag_60", .title = "Mag 60", .slot = "main", .ammo = "bullets", .start = 50, .pickup = 50, .length = 0.36,
      .turn = NO_TURN, .grip = {{0.5, 0.25, 0.12}}, .colour = BRASS, .bot = MIDDLE,
-     .modes = {{.kind = "hitscan", .trigger = "auto", .factor = 1.6, .range = 120, .pitch = 1.2, .kick = 0.03}}},
-    {.view = 1207, .id = "tranquilizer", .title = "Tranquilizer Gun", .slot = "special", .ammo = "energy", .start = 15, .pickup = 15,
+     .modes = {{.kind = "hitscan", .trigger = "auto", .factor = 1.6, .range = 120, .pitch = 1.2, .kick = 0.03}}}},
+    {6, {.id = "tranquilizer", .title = "Tranquilizer Gun", .slot = "special", .ammo = "energy", .start = 15, .pickup = 15,
      .length = 0.6, .turn = NO_TURN, .grip = {{0.5, 0.35, 0.38}}, .colour = TOXIN, .bot = MIDDLE,
      .modes = {{.kind = "projectile", .trigger = "single", .damage = 35, .speed = 120, .range = 120, .cost = 2, .flight_size = 0.3,
-                .kick = 0.01}}},
-    {.view = 1208, .id = "charge_dart_rifle", .title = "Charge Dart Rifle", .slot = "special", .ammo = "energy", .start = 30,
+                .kick = 0.01}}}},
+    {7, {.id = "charge_dart_rifle", .title = "Charge Dart Rifle", .slot = "special", .ammo = "energy", .start = 30,
      .pickup = 30, .length = 0.9, .turn = NO_TURN, .grip = {{0.5, 0.2, 0.35}}, .colour = PLASMA, .bot = MIDDLE,
      .modes = {{.kind = "projectile", .trigger = "charge", .damage = 65, .windup = 0.9, .speed = 140, .life = 2, .range = 120, .cost = 3,
-                .flight_size = 0.4, .kick = 0.02}}},
-    {.view = 1209, .id = "shotgun", .title = "Shotgun", .slot = "main", .ammo = "bullets", .start = 20, .pickup = 25, .length = 0.95,
+                .flight_size = 0.4, .kick = 0.02}}}},
+    {8, {.id = "shotgun", .title = "Shotgun", .slot = "main", .ammo = "bullets", .start = 20, .pickup = 25, .length = 0.95,
      .turn = NO_TURN, .grip = {{0.5, 0.3, 0.42}}, .colour = BRASS, .bot = SHORT,
      .modes = {{.kind = "hitscan", .trigger = "auto", .factor = 2.4, .range = 60, .pitch = 2.5, .kick = 0.06},
                {.kind = "hitscan", .trigger = "auto", .factor = 1.5, .splash = 30, .splash_radius = 3, .range = 80, .cost = 4,
-                .pitch = 3, .kick = 0.07}}},
-    {.view = 1210, .id = "shredder", .title = "Shredder", .slot = "main", .ammo = "bullets", .start = 20, .pickup = 25, .length = 0.95,
+                .pitch = 3, .kick = 0.07}}}},
+    {9, {.id = "shredder", .title = "Shredder", .slot = "main", .ammo = "bullets", .start = 20, .pickup = 25, .length = 0.95,
      .turn = NO_TURN, .grip = {{0.5, 0.25, 0.15}}, .colour = BRASS, .bot = SHORT,
      .modes = {{.kind = "hitscan", .trigger = "auto", .damage = 11, .pellets = 6, .spread = 4, .range = 70, .cost = 2, .pitch = 2.5,
                 .kick = 0.06},
                {.kind = "hitscan", .trigger = "auto", .damage = 25, .splash = 45, .splash_radius = 4, .range = 80, .cost = 5, .pitch = 3,
-                .kick = 0.07}}},
-    {.view = 1211, .id = "plasma_rifle", .title = "Plasma Rifle", .slot = "main", .ammo = "energy", .start = 40, .pickup = 40,
+                .kick = 0.07}}}},
+    {10, {.id = "plasma_rifle", .title = "Plasma Rifle", .slot = "main", .ammo = "energy", .start = 40, .pickup = 40,
      .length = 1.1, .turn = NO_TURN, .grip = {{0.5, 0.25, 0.62}}, .colour = PLASMA, .bot = LONG,
      .modes = {{.kind = "projectile", .trigger = "auto", .factor = 1.6, .speed = 180, .life = 2, .range = 150, .cost = 2,
-                .flight_size = 0.7, .pitch = 1, .kick = 0.03}}},
-    {.view = 1212, .id = "firestorm_cannon", .title = "Firestorm Cannon", .slot = "special", .ammo = "energy", .start = 50, .pickup = 50,
+                .flight_size = 0.7, .pitch = 1, .kick = 0.03}}}},
+    {11, {.id = "firestorm_cannon", .title = "Firestorm Cannon", .slot = "special", .ammo = "energy", .start = 50, .pickup = 50,
      .length = 0.9, .turn = NO_TURN, .grip = GRIP, .colour = FLAME, .bot = MIDDLE,
-     .modes = {{.kind = "hitscan", .trigger = "spin", .damage = 9, .interval = 0.07, .windup = 0.6, .pellets = 1, .range = 90,
-                .pitch = 0.3, .kick = 0.02}}},
-    {.view = 1213, .id = "sunfire_pod", .title = "Sunfire Pod", .slot = "heavy", .ammo = "explosives", .start = 5, .pickup = 5,
+     .modes = {{.kind = "hitscan", .trigger = "spin", .damage = 9, .windup = 0.6, .pellets = 1, .range = 90,
+                .pitch = 0.3, .kick = 0.02}}}},
+    {12, {.id = "sunfire_pod", .title = "Sunfire Pod", .slot = "heavy", .ammo = "explosives", .start = 5, .pickup = 5,
      .length = 0.25, .turn = NO_TURN, .grip = {{0.5, 0.5, 0.5}}, .held_object = 1, .colour = {255, 240, 170}, .bot = BLAST,
      .modes = {{.kind = "explosive", .trigger = "single", .damage = 20, .splash = 55, .splash_radius = 6, .range = 60, .flight_object = 1,
-                .flight_size = 0.3}}},
-    {.view = 1215, .id = "cerebral_bore", .title = "Cerebral Bore", .slot = "power", .ammo = "own", .start = 2, .pickup = 2,
+                .flight_size = 0.3}}}},
+    {13, {.id = "cerebral_bore", .title = "Cerebral Bore", .slot = "power", .ammo = "own", .start = 2, .pickup = 2,
      .length = 0.85, .turn = NO_TURN, .grip = {{0.5, 0.1, 0.3}}, .colour = {190, 120, 255}, .bot = LONG,
-     .modes = {{.kind = "homing", .trigger = "single", .damage = 100, .interval = 1.6, .speed = 18, .life = 8, .turn_rate = 200,
-                .range = 120, .head = 2, .flight_object = 19, .flight_size = 0.35, .kick = 0.02}}},
-    {.view = 1216, .id = "pfm_layer", .title = "P.F.M. Layer", .slot = "heavy", .ammo = "explosives", .start = 5, .pickup = 5,
+     .modes = {{.kind = "homing", .trigger = "single", .damage = 100, .speed = 18, .life = 8, .turn_rate = 200,
+                .range = 120, .head = 2, .flight_object = 19, .flight_size = 0.35, .kick = 0.02}}}},
+    {14, {.id = "pfm_layer", .title = "P.F.M. Layer", .slot = "heavy", .ammo = "explosives", .start = 5, .pickup = 5,
      .length = 0.8, .turn = NO_TURN, .grip = GRIP, .colour = FLAME, .bot = {0, 20, 0.5, 0},
      .modes = {{.kind = "explosive", .trigger = "single", .damage = 40, .splash = 90, .splash_radius = 6, .speed = 12, .gravity = 30,
-                .life = 25, .range = 20, .flight_object = 33, .flight_size = 0.5}}},
-    {.view = 1217, .id = "grenade_launcher", .title = "Grenade Launcher", .slot = "heavy", .ammo = "explosives", .start = 5, .pickup = 5,
+                .life = 25, .range = 20, .flight_object = 33, .flight_size = 0.5}}}},
+    {15, {.id = "grenade_launcher", .title = "Grenade Launcher", .slot = "heavy", .ammo = "explosives", .start = 5, .pickup = 5,
      .length = 0.85, .turn = NO_TURN, .grip = {{0.5, 0.3, 0.3}}, .colour = FLAME, .bot = BLAST,
-     .modes = {{.kind = "explosive", .trigger = "single", .splash = 75, .splash_radius = 7, .interval = 0.9, .range = 80, .bounces = 4,
-                .flight_object = FIRST_OBJECT, .flight_size = 0.35, .pitch = 1.5, .kick = 0.05}}},
-    {.view = 1218, .id = "scorpion_launcher", .title = "Scorpion Launcher", .slot = "heavy", .ammo = "explosives", .start = 5,
+     .modes = {{.kind = "explosive", .trigger = "single", .splash = 75, .splash_radius = 7, .range = 80, .bounces = 4,
+                .flight_object = FIRST_OBJECT, .flight_size = 0.35, .pitch = 1.5, .kick = 0.05}}}},
+    {16, {.id = "scorpion_launcher", .title = "Scorpion Launcher", .slot = "heavy", .ammo = "explosives", .start = 5,
      .pickup = 5, .length = 1.1, .turn = NO_TURN, .grip = {{0.5, 0.15, 0.15}}, .colour = FLAME, .bot = BLAST,
      .modes = {{.kind = "homing", .trigger = "auto", .factor = 0.8, .splash = 50, .splash_radius = 6, .speed = 55, .turn_rate = 60,
-                .range = 150, .flight_object = 12, .flight_size = 0.8, .pitch = 1.5, .kick = 0.05}}},
-    {.view = 1300, .id = "harpoon_gun", .title = "Harpoon Gun", .slot = "special", .ammo = "energy", .start = 12, .pickup = 12,
+                .range = 150, .flight_object = 12, .flight_size = 0.8, .pitch = 1.5, .kick = 0.05}}}},
+    {17, {.id = "harpoon_gun", .title = "Harpoon Gun", .slot = "special", .ammo = "energy", .start = 12, .pickup = 12,
      .length = 0.9, .turn = BACKWARD, .grip = {{0.5, 0.25, 0.12}}, .colour = STEEL, .bot = LONG,
      .modes = {{.kind = "projectile", .trigger = "single", .factor = 2, .life = 4, .pellets = 1, .range = 150, .cost = 3,
-                .flight_object = 14, .flight_size = 1, .kick = 0.03}}},
-    {.view = 1301, .id = "torpedo_launcher", .title = "Torpedo Launcher", .slot = "heavy", .ammo = "explosives", .start = 3, .pickup = 3,
+                .flight_object = 14, .flight_size = 1, .kick = 0.03}}}},
+    {18, {.id = "torpedo_launcher", .title = "Torpedo Launcher", .slot = "heavy", .ammo = "explosives", .start = 3, .pickup = 3,
      .length = 1.1, .turn = NO_TURN, .grip = GRIP, .colour = FLAME, .bot = BLAST,
      .modes = {{.kind = "homing", .trigger = "single", .damage = 50, .splash = 80, .splash_radius = 7, .speed = 40, .life = 6,
-                .turn_rate = 90, .range = 150, .flight_object = 11, .flight_size = 0.9, .kick = 0.05}}},
-    {.view = 1510, .id = "flame_thrower", .title = "Flame Thrower", .slot = "special", .ammo = "energy", .start = 50, .pickup = 50,
+                .turn_rate = 90, .range = 150, .flight_object = 11, .flight_size = 0.9, .kick = 0.05}}}},
+    {20, {.id = "flame_thrower", .title = "Flame Thrower", .slot = "special", .ammo = "energy", .start = 50, .pickup = 50,
      .length = 0.95, .turn = NO_TURN, .grip = GRIP, .colour = FLAME, .bot = {0, 14, 1.2, 0.2},
-     .modes = {{.kind = "beam", .trigger = "auto", .factor = 1.2, .interval = 0.08, .range = 16, .kick = 0.01}}},
-    {.view = 1511, .id = "razor_wind", .title = "Razor Wind", .slot = "special", .ammo = "none", .length = 0.6, .turn = NO_TURN,
+     .modes = {{.kind = "beam", .trigger = "auto", .factor = 1.2, .interval = 0.08, .range = 16, .kick = 0.01}}}},
+    {21, {.id = "razor_wind", .title = "Razor Wind", .slot = "special", .ammo = "none", .length = 0.6, .turn = NO_TURN,
      .grip = {{0.5, 0.5, 0.1}}, .colour = STEEL, .bot = MIDDLE,
-     .modes = {{.kind = "projectile", .trigger = "single", .damage = 55, .interval = 1.2, .speed = 45, .life = 1.5, .range = 70,
-                .bounces = 3, .flight_object = 20, .flight_size = 0.6}}},
-    {.view = 1512, .id = "nuke", .title = "Nuke", .slot = "power", .ammo = "own", .start = 1, .pickup = 1, .length = 1.2,
+     .modes = {{.kind = "projectile", .trigger = "single", .damage = 55, .speed = 45, .life = 1.5, .range = 70,
+                .bounces = 3, .flight_object = 20, .flight_size = 0.6}}}},
+    {22, {.id = "nuke", .title = "Nuke", .slot = "power", .ammo = "own", .start = 1, .pickup = 1, .length = 1.2,
      .turn = NO_TURN, .grip = GRIP, .colour = {255, 250, 200}, .bot = {20, 120, 1, 0.5},
      .modes = {{.kind = "explosive", .trigger = "charge", .damage = 100, .interval = 2.5, .windup = 1.5, .splash = 200,
-                .splash_radius = 16, .speed = 60, .gravity = 0, .life = 4, .range = 200, .flight_size = 1.2, .pitch = 4, .kick = 0.1}}},
-    {.view = 1513, .id = "flare_gun", .title = "Flare Gun", .slot = "special", .ammo = "none", .length = 0.34, .turn = NO_TURN,
+                .splash_radius = 16, .speed = 60, .gravity = 0, .life = 4, .range = 200, .flight_size = 1.2, .pitch = 4, .kick = 0.1}}}},
+    {23, {.id = "flare_gun", .title = "Flare Gun", .slot = "special", .ammo = "none", .length = 0.34, .turn = NO_TURN,
      .grip = {{0.5, 0.35, 0.15}}, .colour = {255, 90, 60}, .bot = {3, 40, 0.3, 0.5},
-     .modes = {{.kind = "projectile", .trigger = "single", .damage = 12, .interval = 1, .speed = 50, .gravity = 12, .life = 4, .range = 80,
-                .flight_size = 0.25, .kick = 0.02}}},
-    {.view = 1514, .id = "crossbow", .title = "Crossbow", .slot = "main", .ammo = "energy", .start = 20, .pickup = 20, .length = 0.9,
+     .modes = {{.kind = "projectile", .trigger = "single", .damage = 12, .speed = 50, .gravity = 12, .life = 4, .range = 80,
+                .flight_size = 0.25, .kick = 0.02}}}},
+    {24, {.id = "crossbow", .title = "Crossbow", .slot = "main", .ammo = "energy", .start = 20, .pickup = 20, .length = 0.9,
      .turn = NO_TURN, .grip = {{0.5, 0.3, 0.3}}, .colour = STEEL, .bot = LONG,
      .modes = {{.kind = "projectile", .trigger = "single", .damage = 45, .speed = 110, .life = 3, .range = 150, .cost = 2,
-                .flight_object = 9, .flight_size = 0.7, .kick = 0.02}}},
-    {.view = 1517, .id = "assault_rifle", .title = "Assault Rifle", .slot = "main", .ammo = "bullets", .start = 50, .pickup = 50,
+                .flight_object = 9, .flight_size = 0.7, .kick = 0.02}}}},
+    {26, {.id = "assault_rifle", .title = "Assault Rifle", .slot = "main", .ammo = "bullets", .start = 50, .pickup = 50,
      .length = 0.95, .turn = NO_TURN, .grip = {{0.5, 0.25, 0.3}}, .holds_view = true, .colour = BRASS, .bot = MIDDLE,
-     .modes = {{.kind = "hitscan", .trigger = "auto", .factor = 2, .range = 120, .pitch = 0.7, .kick = 0.02}}},
-    {.view = 1524, .id = "raptor_claw", .title = "Raptor Claw", .slot = "special", .ammo = "none", .length = 0.5, .turn = NO_TURN,
+     .modes = {{.kind = "hitscan", .trigger = "auto", .factor = 2, .range = 120, .pitch = 0.7, .kick = 0.02}}}},
+    {34, {.id = "raptor_claw", .title = "Raptor Claw", .slot = "special", .ammo = "none", .length = 0.5, .turn = NO_TURN,
      .grip = {{0.5, 0.6, 0.3}}, .hands = 1U << 5 | 1U << 6, .colour = STEEL, .bot = CLOSE,
-     .modes = {{.kind = "melee", .trigger = "auto", .damage = 40, .interval = 0.7, .range = 4.5, .kick = 0.03}}},
+     .modes = {{.kind = "melee", .trigger = "auto", .damage = 40, .range = 4.5, .kick = 0.03}}}},
 };
+
+WeaponRow turok2_weapon_row(const WeaponRow *tuned, const Json *facts)
+{
+    WeaponRow out = *tuned;
+    out.view = (int)json_get_int(facts, "first_person");
+    const Json *seconds = json_get(facts, "shot_seconds");
+    if (seconds->kind != JSON_NULL && strcmp(out.modes[0].kind, "beam")) {
+        NEED(!out.modes[0].interval, "%s: the catalog times the shot, so no row does", out.id);
+        out.modes[0].interval = json_number(seconds);
+    }
+    for (size_t i = 0; i < COUNT(out.modes) && out.modes[i].kind; i++) {
+        NEED(!out.modes[i].factor || json_get(facts, "damage")->kind != JSON_NULL,
+             "%s: a factor on a damage that is not decoded", out.id);
+    }
+    return out;
+}
 
 static int number_at(Bytes record, size_t at)
 {
@@ -144,32 +168,29 @@ static int number_at(Bytes record, size_t at)
     return out == 0xFFFF ? -1 : (int)out;
 }
 
-/* The record of a first person model. */
-static LaterRecord read_record(const Source *source, int view)
+/* The record of a weapon. It must name the models that the catalog gives it. */
+static LaterRecord read_record(const Source *source, int number, int view, int pickup)
 {
-    for (size_t i = 0; i < COUNT_OF_RECORDS; i++) {
-        size_t start = RECORDS - PROGRAM + i * RECORD;
-        Bytes record = cut(source->data, start, start + RECORD);
-        if (number_at(record, 4) != view) {
+    NEED(number >= 0 && number < COUNT_OF_RECORDS, "the program has no weapon record %d", number);
+    size_t start = RECORDS - PROGRAM + (size_t)number * RECORD;
+    Bytes record = cut(source->data, start, start + RECORD);
+    NEED(number_at(record, 4) == view && number_at(record, 10) == pickup,
+         "the weapon record %d names other models than the catalog", number);
+    LaterRecord out = {.view = view, .icon = number_at(record, 6), .pickup = number_at(record, 10), .crosshair = number_at(record, 14),
+                       .effect = -1, .alt_effect = -1, .found = FOUND,
+                       .shift = {be_float(record, 44), be_float(record, 48), be_float(record, 52)}};
+    for (size_t k = 0; k < 2; k++) {
+        uint32_t at = be32(record, 32 + 4 * k);
+        if (!at) {
             continue;
         }
-        LaterRecord out = {.view = view, .icon = number_at(record, 6), .pickup = number_at(record, 10), .crosshair = number_at(record, 14),
-                           .effect = -1, .alt_effect = -1, .found = FOUND,
-                           .shift = {be_float(record, 44), be_float(record, 48), be_float(record, 52)}};
-        for (size_t k = 0; k < 2; k++) {
-            uint32_t at = be32(record, 32 + 4 * k);
-            if (!at) {
-                continue;
-            }
-            Bytes ammo = cut(source->data, at - PROGRAM, at - PROGRAM + 8);
-            out.alt_effect = out.effect;
-            out.capacity = be16s(ammo, 2);
-            out.effect = be16s(ammo, 4);
-            out.cost = 0; /* the stores differ from those of the game, so a row counts its own rounds */
-        }
-        return out;
+        Bytes ammo = cut(source->data, at - PROGRAM, at - PROGRAM + 8);
+        out.alt_effect = out.effect;
+        out.capacity = be16s(ammo, 2);
+        out.effect = be16s(ammo, 4);
+        out.cost = 0; /* the stores differ from those of the game, so a row counts its own rounds */
     }
-    fail("no weapon record names the model %d", view);
+    return out;
 }
 
 void turok2_weapons(Pack *pack, CueFinder find)
@@ -178,9 +199,16 @@ void turok2_weapons(Pack *pack, CueFinder find)
     arsenal.arms = ARMS;
     arsenal.arm_count = COUNT(ARMS);
     WeaponEntries entries = {0};
+    const Json *weapons = json_get(turok2_catalog(pack->source->sha256), "weapons");
     for (size_t i = 0; i < COUNT(ROWS_OF_THE_GAME); i++) {
-        LaterRecord record = read_record(pack->source, ROWS_OF_THE_GAME[i].view);
-        Weapon weapon = later_weapon(&arsenal, &record, &ROWS_OF_THE_GAME[i]);
+        const NumberedRow *numbered = &ROWS_OF_THE_GAME[i];
+        const Json *facts = weapons->items[numbered->number];
+        WeaponRow *row = mem(1, sizeof *row);
+        *row = turok2_weapon_row(&numbered->row, facts);
+        const Json *pickup = json_get(facts, "pickup");
+        LaterRecord record =
+            read_record(pack->source, numbered->number, row->view, pickup->kind == JSON_NULL ? -1 : (int)pickup->whole);
+        Weapon weapon = later_weapon(&arsenal, &record, row);
         PUSH(&entries, weapon_write(pack, &arsenal.pictures, &weapon, find));
     }
     catalog_add_weapons(pack, &entries);

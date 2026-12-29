@@ -114,7 +114,7 @@ static void every_fighter_of_the_select_screen_has_its_overlays(void)
         }
         CHECK(cues == 1 && clips == 1);
         for (size_t k = 0; k < i; k++) {
-            CHECK(strcmp(roster[i].id, roster[k].id) != 0 && strcmp(roster[i].title, roster[k].title) != 0);
+            CHECK(strcmp(roster[i].id, roster[k].id) != 0);
         }
     }
 }

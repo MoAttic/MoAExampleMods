@@ -35,18 +35,18 @@ static const Preview PURR_LIN_VIEW = {.yaw = 14, .zoom = 1.5, .right = 0, .up = 
 static const Preview END_TRAIL_VIEW = {.yaw = 8, .zoom = 1.1, .right = 0, .up = 0};
 static const Preview FIREBORN_VIEW = {.yaw = 8, .zoom = 1.1, .right = 0, .up = 0};
 
-/* In the order of the players. The titles are those of the select screen. */
+/* In the order of the players. The catalog names each. */
 static const FighterRow ROSTER[] = {
-    {"turok", "Turok", &MAN, nullptr},
-    {"adon", "Adon", &WOMAN, nullptr},
-    {"gant", "Gant", &BRUTE, nullptr},
-    {"flesh_eater", "Flesh Eater", &BRUTE, &FLESH_EATER_VIEW},
-    {"purr_lin", "Purr Lin", &BRUTE, &PURR_LIN_VIEW},
-    {"end_trail", "End Trail", &BRUTE, &END_TRAIL_VIEW},
-    {"fireborn", "Fireborn", &BRUTE, &FIREBORN_VIEW},
-    {"iggy", "Iggy", &MAN, nullptr},
-    {"campaigner", "Campaigner", &MAN, nullptr},
-    {"telset", "Telset", &MAN, nullptr},
+    {"turok", &MAN, nullptr},
+    {"adon", &WOMAN, nullptr},
+    {"gant", &BRUTE, nullptr},
+    {"flesh_eater", &BRUTE, &FLESH_EATER_VIEW},
+    {"purr_lin", &BRUTE, &PURR_LIN_VIEW},
+    {"end_trail", &BRUTE, &END_TRAIL_VIEW},
+    {"fireborn", &BRUTE, &FIREBORN_VIEW},
+    {"iggy", &MAN, nullptr},
+    {"campaigner", &MAN, nullptr},
+    {"telset", &MAN, nullptr},
 };
 
 const FighterRow *turok2_roster(size_t *count)
@@ -164,6 +164,9 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
     const Source *source = pack->source;
     const FighterRow *row = &ROSTER[player];
     const PlayerLook look = turok2_player(member(&cart->actors, FIRST_ACTOR + player), player);
+    const Json *facts = json_get(turok2_catalog(source->sha256), "characters")->items[player];
+    NEED(json_get_int(facts, "actor") == (int64_t)(FIRST_ACTOR + player) && json_get_int(facts, "variant") == (int64_t)look.variant,
+         "the catalog gives %s another actor or variant than the cartridge", row->id);
     Span span = span_at(&cart->objects, OBJECT, "object");
     Json *rows = json_list();
     json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", 0}, {"index", OBJECT}));
@@ -179,7 +182,7 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
         unsigned parent = u8(plain(member(&node, 1)), 100);
         parents[i] = parent == 0xFF ? -1 : (int)parent;
     }
-    Figure figure = {.id = row->id, .title = row->title, .metres = 1 / 128.0, .joints = NAMES, .parents = parents,
+    Figure figure = {.id = row->id, .title = json_get_text(facts, "name"), .metres = 1 / 128.0, .joints = NAMES, .parents = parents,
                      .joint_count = JOINTS, .batches = n64_batches(&block, &commands, TUROK2.flag_word, TUROK2.colour_word, nullptr),
                      .clips = later_clips(member(&parts, 2), CLIPS, COUNT(CLIPS)), .clip_count = COUNT(CLIPS), .hand = "hand_r",
                      .head = "head", .chest = "chest", .upper = NAMES + 10, .upper_count = JOINTS - 10, .lower = NAMES + 2,

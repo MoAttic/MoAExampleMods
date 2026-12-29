@@ -1,0 +1,44 @@
+{"type": "object", "additionalProperties": false,
+ "description": "The facts of the decomp catalog of the second game that a pack is made from, without any coordinate.",
+ "required": ["schema", "rom_sha256", "joint_damage_scales", "shared_lines", "characters", "weapons", "bosses", "arenas", "undecoded"],
+ "properties": {
+ "schema": {"const": "turok2.mod_catalog/4"},
+ "rom_sha256": {"type": "string", "pattern": "[0-9a-f]{64,64}"},
+ "joint_damage_scales": {"type": "array", "minItems": 24, "maxItems": 24, "items": {"type": "number", "minimum": 0}},
+ "shared_lines": {"type": "object", "additionalProperties": false,
+  "required": ["story_pain", "tagged_attack", "tagged_death", "tagged_movement", "tagged_pain"], "properties": {
+  "story_pain": {"type": "integer", "minimum": 1}, "tagged_attack": {"type": "integer", "minimum": 1},
+  "tagged_death": {"type": "integer", "minimum": 1}, "tagged_movement": {"type": "integer", "minimum": 1},
+  "tagged_pain": {"type": "integer", "minimum": 1}}},
+ "characters": {"type": "array", "minItems": 10, "maxItems": 10, "items": {"type": "object", "additionalProperties": false,
+  "required": ["character_number", "name", "actor", "variant", "select_line", "movement_line"], "properties": {
+  "character_number": {"type": "integer", "minimum": 0}, "name": {"type": "string", "pattern": ".{1,32}"},
+  "actor": {"type": "integer", "minimum": 0}, "variant": {"type": "integer", "minimum": 0},
+  "select_line": {"description": "null for a fighter with no line"}, "movement_line": {"type": "integer", "minimum": 1}}}},
+ "weapons": {"type": "array", "minItems": 35, "maxItems": 35, "items": {"type": "object", "additionalProperties": false,
+  "required": ["number", "name", "first_person", "pickup", "shot_seconds", "damage"], "properties": {
+  "number": {"type": "integer", "minimum": 0}, "name": {"type": "string", "pattern": ".{1,32}"},
+  "first_person": {"type": "integer", "minimum": 1}, "pickup": {"description": "null for a weapon with no pickup"},
+  "shot_seconds": {"description": "null for a weapon that is drawn first"},
+  "damage": {"description": "the strongest event, null where the cartridge code does the damage and it is not decoded"}}}},
+ "bosses": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "object", "additionalProperties": false,
+  "required": ["name", "level", "phases", "weak_points"], "properties": {
+  "name": {"type": "string", "pattern": ".{1,32}"}, "level": {"type": "integer", "minimum": 1},
+  "phases": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false,
+   "required": ["phase", "health", "parts", "minions"], "properties": {
+   "phase": {"type": "integer", "minimum": 1}, "health": {"description": "null for a phase of minions"},
+   "parts": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["object", "part"],
+    "properties": {"object": {"type": "integer"}, "part": {"type": "integer"}}}},
+   "minions": {"description": "null for a phase of the boss alone"}}}},
+  "weak_points": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false,
+   "required": ["object", "part", "health", "joints", "phases", "placements"], "properties": {
+   "object": {"type": "integer"}, "part": {"type": "integer"}, "health": {"type": "number", "minimum": 1},
+   "joints": {"description": "null for a part that is an object of its own"},
+   "phases": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}},
+   "placements": {"type": "integer", "minimum": 1}}}}}}},
+ "arenas": {"type": "array", "minItems": 105, "maxItems": 105, "items": {"type": "object", "additionalProperties": false,
+  "required": ["level", "name", "group", "nav_paths"], "properties": {
+  "level": {"type": "integer", "minimum": 0}, "name": {"type": "string"}, "group": {"type": "string"},
+  "nav_paths": {"type": "integer", "minimum": 0}}}},
+ "undecoded": {"type": "array", "items": {"type": "string"}}
+}}

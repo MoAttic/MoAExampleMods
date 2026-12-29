@@ -7,6 +7,7 @@
 #include "core/level.h"
 #include "core/n64music.h"
 #include "core/skin.h"
+#include "core/weapon.h"
 
 extern const Layout TUROK2;
 /* Metres of a source unit. Every start of the game names a body with the radius 40.96 and the step 30.72, which are those of a Rage Wars
@@ -151,9 +152,15 @@ void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arena
 /* An object where it stands, with the batches that can be drawn. */
 [[nodiscard]] PlacedObject placed_of(Cart *cart, const Thing *thing, double metres);
 
+/* The catalog of the cartridge with a digest. Any other schema or cartridge is refused. */
+[[nodiscard]] const Json *turok2_catalog(const char *sha256);
+void turok2_catalog_check(const Json *catalog, const char *sha256);
+/* Refuses an arena that the catalog does not name as one of a match, or that holds a path. */
+void turok2_catalog_arena(const Json *catalog, size_t archive);
+
 /* One fighter of the select screen. */
 typedef struct {
-    const char *id, *title;
+    const char *id;
     const Masses *masses;
     const Preview *preview; /* NULL leaves the crop of the game as it is */
 } FighterRow;
@@ -180,6 +187,8 @@ void turok2_fold_ends(Figure *figure);
 void turok2_face_out(Figure *figure);
 [[nodiscard]] Fighters turok2_characters(Pack *pack, const Cart *cart);
 
+/* A tuned row with the model and the time of a shot that the catalog gives its weapon. */
+[[nodiscard]] WeaponRow turok2_weapon_row(const WeaponRow *tuned, const Json *facts);
 void turok2_weapons(Pack *pack, CueFinder find);
 void turok2_lights(Pack *pack, const Overlay *overlay);
 

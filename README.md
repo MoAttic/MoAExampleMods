@@ -25,6 +25,8 @@ The pack goes to `packs/<id>/` in the user folder, as `<id>.rompack`. The instal
 - `src/core/`: readers, writers, the pack with its manifest, and overlay apply. It names no game.
 - `src/disc/`, `src/ps2/`: disc images with their codecs, and the forms of the console.
 - `src/games/<game>/`: one converter each, which uses no other game.
+- `catalogs/`: the facts of a decomp catalog that a converter reads. It holds no coordinate. `turok2.json` is an extract of
+  `turok2.mod_catalog/4` of MoAttic/Turok2Decomp, and no other schema is read.
 - `src/games/ragewars/`: no converter. It reads the pack of the game and bakes the light of its levels.
 - `profiles/ragewars/`: the light profile of each level: its lamps, how fine the bake is and how it shall look.
 - `overlays/<pack>/`: `overlay.json` lists each overlay with its digest and the digest of its base. A seeded overlay names
@@ -97,6 +99,16 @@ has more room over it than his 184.32 units.
   has no bots, and the bake refuses an arena with a place that they never leave.
 - **Teleporters** are not converted. Two arenas have a pair each.
 - **Music**: a match names no song, so each arena plays that of a level of the story.
+
+## The catalog of Turok 2
+
+The names of the fighters, the models of the weapons and the time of a shot come from the catalog. The bosses with their phases and weak
+points, the joint damage scales and the shared voice lines stand in it, and no pack field holds them.
+
+- No fighter has its own pain or death line. All share the pain line of the story, and no fighter has a death cue.
+- None of the 19 match arenas holds a path.
+- Seven weapons have no decoded damage: the tranquilizer gun, both charge dart rifles, the story cerebral bore, razor wind, the nuke and
+  the flare. The code of the cartridge does it. Their damage in a pack is tuned by hand, like that of every other row without a factor.
 
 ## The arenas of Turok 3
 
