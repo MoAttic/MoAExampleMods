@@ -65,9 +65,9 @@ typedef struct {
     size_t count, room;
 } Arenas;
 
-/* A weapon entry of pack.json. path is its weapon.json. */
+/* A weapon entry of pack.json. path is its weapon.json and pool its ammo_pool. */
 typedef struct {
-    const char *id, *title, *path;
+    const char *id, *title, *path, *pool;
 } WeaponEntry;
 
 typedef struct {
@@ -76,7 +76,7 @@ typedef struct {
 } WeaponEntries;
 
 void catalog_add(Pack *pack, const char *kind, const char *title, const Fighter *fighters, size_t count, const Arenas *arenas);
-/* Puts the weapons into the listing that catalog_add wrote, in menu order. */
+/* Puts the weapons, in menu order, and the ammunition pools that they name into the listing that catalog_add wrote. */
 void catalog_add_weapons(Pack *pack, const WeaponEntries *weapons);
 /* Writes the names of clips.json into the entry of a fighter, for an overlay that adds clips after the listing. */
 void catalog_refresh_moves(Pack *pack, const char *fighter);

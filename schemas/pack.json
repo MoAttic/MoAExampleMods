@@ -1,4 +1,4 @@
-{"type": "object", "additionalProperties": false, "required": ["schema", "id", "kind", "title", "characters", "arenas", "weapons"], "properties": {
+{"type": "object", "additionalProperties": false, "required": ["schema", "id", "kind", "title", "characters", "arenas", "weapons", "ammo_pools"], "properties": {
  "schema": {"const": "motech.pack/2"}, "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,64}"},
  "kind": {"type": "string", "enum": ["rompack", "modpak"]},
  "characters": {"type": "array", "items": {"type": "object", "additionalProperties": false,
@@ -21,6 +21,13 @@
   "required": ["id", "title", "order", "weapon"], "properties": {
   "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,32}"}, "order": {"$ref": "order"},
   "weapon": {"type": "string", "pattern": "data/[a-z0-9_-]+/[a-z0-9_-]+/weapon\\.json"}}}},
+ "ammo_pools": {"type": "array", "description": "The rounds that several weapons share, beside the stores of the game.", "items": {"type": "object", "additionalProperties": false,
+  "required": ["id", "title", "max", "start", "pickup_amount", "kind"], "properties": {
+  "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,32}"},
+  "max": {"type": "integer", "minimum": 1, "maximum": 9999}, "start": {"type": "integer", "minimum": 0, "maximum": 9999},
+  "pickup_amount": {"type": "integer", "minimum": 1, "maximum": 9999},
+  "kind": {"type": "string", "enum": ["shared", "power_pickup"], "description": "A shared pool needs two weapons and a fallback_pool."},
+  "fallback_pool": {"type": "string", "enum": ["bullets", "energy", "explosives"], "description": "Ammunition of this store fills the pool too."}}}},
  "unlocks": {"type": "array", "minItems": 1,
   "description": "A pack without this field is open. Each step opens entries of this pack, and an entry that no step names is open.",
   "items": {"type": "object", "additionalProperties": false, "required": ["id", "title", "needs", "opens"], "properties": {

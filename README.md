@@ -96,6 +96,15 @@ stays whole. None of the fighters so far is a machine, for those in armour are a
 
 The check of a pack reads each sheet back against the skin once the overlays lie on it, by the rules of the game.
 
+## The weapons
+
+A pack holds every weapon that a player of its cartridge carries: 15 of Turok 1, 26 of Turok 2 and 25 of Turok 3. The head of each
+`src/games/<game>/weapons.c` names the records that are left out and why. The bow of Turok 1 and its Tek Bow show one model.
+
+`src/core/ammo_pool.c` holds the ammunition pools that the weapons share beside the stores of the game. A pool has the same values in
+every pack, since MonkeyWars refuses a pack that says something else of it. A shared pool needs two weapons in each pack that lists it.
+The Flame Thrower burns too many rounds for the store of the explosives, so it draws on energy.
+
 ## The size of a level
 
 A fighter of Rage Wars is 184.32 units tall, and a unit is 0.02 m. The fighters of the matches of Turok 2 and Turok 3 have the same size,

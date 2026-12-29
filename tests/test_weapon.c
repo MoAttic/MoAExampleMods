@@ -1,8 +1,10 @@
 /* The weapon export: a weapon made in code goes through the writer, and each broken document is refused. */
 #include <math.h>
 
+#include "core/ammo_pool.h"
 #include "core/files.h"
 #include "core/later_weapon.h"
+#include "games/games.h"
 #include "test.h"
 
 static Json *made_row(void) { return JSON_NEW({"index", json_int(1)}); }
@@ -46,7 +48,7 @@ static CueSounds one_sound(Pack *pack, int64_t number)
 }
 
 static const WeaponRow LAUNCHER = {
-    .view = 1, .id = "launcher", .title = "Launcher", .slot = "heavy", .ammo = "own", .start = 2, .pickup = 3, .length = 0.8,
+    .view = 1, .id = "launcher", .title = "Launcher", .pool = "super", .group = "super", .archetype = "projectile", .length = 0.8,
     .turn = {{0, 0, 0, 1}}, .grip = {{0.5, 0.5, 0.25}}, .hands = 1, .colour = {255, 128, 0}, .bot = {1, 50, 1, 0.5},
     .modes = {{.kind = "explosive", .trigger = "single", .factor = 2, .splash = 40, .splash_radius = 5, .range = 100, .flight_size = 0.5},
               {.kind = "hitscan", .trigger = "auto", .damage = 7, .interval = 0.1, .range = 90, .cost = 2}}};
@@ -54,7 +56,7 @@ static const WeaponRow LAUNCHER = {
 static Weapon made_weapon(const WeaponRow *row, LevelPictures *pictures)
 {
     static const char *const clips[] = {"idle", "raise", "lower", "fire", "alt_fire"};
-    Weapon out = {.row = row, .view = made_view(pictures), .capacity = 9, .arms = {.joints = row->hands}, .eye = {{-0.2, -0.3, 0.4}},
+    Weapon out = {.row = row, .view = made_view(pictures), .arms = {.joints = row->hands}, .eye = {{-0.2, -0.3, 0.4}},
                   .sources = json_list()};
     json_push(out.sources, made_row());
     for (size_t i = 0; i < COUNT(clips); i++) {
@@ -73,8 +75,8 @@ static Weapon made_weapon(const WeaponRow *row, LevelPictures *pictures)
     return out;
 }
 
-/* A pack that lists one launcher. */
-static Pack made_pack(const Source *source)
+/* A pack that lists one weapon with the first of its cues. */
+static Pack made_pack_of(const Source *source, const WeaponRow *row, size_t cues)
 {
     Pack pack = pack_new("demo", source, "demo", "1");
     LevelPictures pictures = {.pack = &pack};
@@ -82,12 +84,16 @@ static Pack made_pack(const Source *source)
     Arenas arenas = {0};
     PUSH(&arenas, (Arena){.id = "one", .title = "One", .level = "levels/demo/one/level.bin"});
     catalog_add(&pack, "rompack", "Demo", nullptr, 0, &arenas);
-    Weapon weapon = made_weapon(&LAUNCHER, &pictures);
+    Weapon weapon = made_weapon(row, &pictures);
+    weapon.cues.count = cues;
     WeaponEntries entries = {0};
     PUSH(&entries, weapon_write(&pack, &pictures, &weapon, one_sound));
     catalog_add_weapons(&pack, &entries);
     return pack;
 }
+
+/* A pack that lists one launcher. */
+static Pack made_pack(const Source *source) { return made_pack_of(source, &LAUNCHER, 3); }
 
 static const Json *clip_named(const Json *weapon, const char *name)
 {
@@ -107,9 +113,11 @@ static void a_weapon_goes_into_the_pack_with_all_its_files(void)
     catalog_check(&pack);
     const Json *entry = json_get(pack_json(&pack, "data/demo/pack.json"), "weapons")->items[0];
     CHECK(entry->count == 4 && !strcmp(json_get_text(entry, "weapon"), "data/demo/launcher/weapon.json"));
+    const Json *pools = json_get(pack_json(&pack, "data/demo/pack.json"), "ammo_pools");
+    CHECK(pools->count == 1 && !strcmp(json_get_text(pools->items[0], "id"), "super") && json_get_int(pools->items[0], "max") == 3);
     const Json *weapon = pack_json(&pack, "data/demo/launcher/weapon.json"), *ammo = json_get(weapon, "ammo");
     CHECK(json_number(json_get(json_get(weapon, "rig_1p"), "position")->items[1]) == -0.3);
-    CHECK(json_get_int(ammo, "capacity") == 9 && json_get_int(ammo, "magazine") == 0);
+    CHECK(ammo->count == 2 && json_get_int(ammo, "magazine") == 0);
     const Json *mode = json_get(weapon, "modes")->items[0], *second = json_get(weapon, "modes")->items[1];
     CHECK(json_get_number(mode, "damage") == 50 && json_get_number(mode, "interval") == 0.5 && json_get_int(mode, "cost") == 1);
     CHECK(json_get_number(json_get(mode, "projectile"), "speed") == 40);
@@ -140,7 +148,7 @@ static void a_cue_without_a_sound_is_missing(void)
     LevelPictures pictures = {.pack = &pack};
     Weapon weapon = made_weapon(&LAUNCHER, &pictures);
     CueWishes wishes = {0};
-    PUSH(&wishes, (CueWish){"footstep", 1});
+    PUSH(&wishes, (CueWish){.cue = "footstep", .number = 1});
     REFUSED("no weapon has", cues_add(&pack, JSON_NEW({"kind", json_text("weapon")}, {"id", json_text("other")}), &wishes, one_sound,
                                       weapon.sources));
 }
@@ -192,8 +200,15 @@ static void a_broken_weapon_is_refused(void)
     } breaks[] = {
         {"\"trigger\": \"single\"", "\"trigger\": \"charge\"", "windup does not fit"},
         {"\"kind\": \"explosive\"", "\"kind\": \"hitscan\"", "does not fit its projectile"},
-        {"\"kind\": \"explosive\"", "\"kind\": \"homing\"", "only a homing shot turns"},
-        {"\"class\": \"own\"", "\"class\": \"bullets\"", "does not fit its capacity"},
+        {"\"kind\": \"explosive\"", "\"kind\": \"homing\"", "only a homing shot and a boomerang turn"},
+        {"\"ammo_pool\": \"super\"", "\"ammo_pool\": \"bullets\"", "its rounds do not fit"},
+        {"\"ammo_pool\": \"super\"", "\"ammo_pool\": \"arrows\"", "no ammo pool arrows"},
+        {"\"slot_group\": \"super\"", "\"slot_group\": \"arrows\"", "no group arrows"},
+        {"\"slot_group\": \"super\"", "\"slot_group\": \"melee\"", "group melee does not fit"},
+        {"\"slot_group\": \"super\"", "\"slot_group\": \"energy\"", "puts a power weapon into a loadout"},
+        {"\"cost\": 2", "\"cost\": 4", "costs more than super holds"},
+        {"\"archetype\": \"projectile\"", "\"archetype\": \"beam\"", "does not fit the archetype beam"},
+        {"\"suppressed\": false", "\"suppressed\": true", "only a hitscan weapon is suppressed"},
         {"\"id\": \"launcher\"", "\"id\": \"other\"", "holds the weapon other"},
         {"models/demo/launcher.glb", "models/demo/absent.glb", "does not hold"},
         {"\"name\": \"reload\"", "\"name\": \"charge\"", "0 clips reload"},
@@ -204,6 +219,114 @@ static void a_broken_weapon_is_refused(void)
         replace(&pack, path, breaks[i].old, breaks[i].new);
         REFUSED(breaks[i].why, catalog_check(&pack));
     }
+}
+
+/* One listing row of a made pool. */
+static Json *made_pool(const char *id, const char *kind, const char *fallback)
+{
+    Json *out = JSON_NEW({"id", json_text(id)}, {"title", json_text("Made")}, {"max", json_int(9)}, {"start", json_int(1)},
+                         {"pickup_amount", json_int(1)}, {"kind", json_text(kind)});
+    if (fallback) {
+        json_set(out, "fallback_pool", json_text(fallback));
+    }
+    return out;
+}
+
+static void check_one_pool(Json *pool, const char *const *used, size_t count)
+{
+    Json *pools = json_list();
+    json_push(pools, pool);
+    ammo_pools_check(pools, used, count);
+}
+
+static void a_shared_pool_needs_two_weapons(void)
+{
+    static const char *const used[] = {"cells", "none", "cells"};
+    check_one_pool(made_pool("cells", "shared", "energy"), used, 3);
+    check_one_pool(made_pool("cells", "power_pickup", nullptr), used, 1);
+    REFUSED("too few", check_one_pool(made_pool("cells", "shared", "energy"), used, 2));
+    REFUSED("too few", check_one_pool(made_pool("cells", "power_pickup", nullptr), used + 1, 1));
+    REFUSED("does not fit its kind", check_one_pool(made_pool("cells", "shared", nullptr), used, 3));
+    REFUSED("does not fit its kind", check_one_pool(made_pool("cells", "power_pickup", "energy"), used, 3));
+    REFUSED("keeps the word", check_one_pool(made_pool("melee", "shared", "energy"), used, 3));
+    REFUSED("keeps the word", check_one_pool(made_pool("bullets", "shared", "energy"), used, 3));
+}
+
+typedef const WeaponRow *(*WeaponAt)(size_t index);
+static const WeaponAt GAMES[] = {turok1_weapon_at, turok2_weapon_at, turok3_weapon_at};
+
+/* Every weapon that a player of the three games carries is there, on a known pool, and each pool of a pack has enough weapons. */
+static void the_weapons_of_the_three_games_share_their_pools(void)
+{
+    static const size_t counts[] = {15, 26, 25};
+    for (size_t g = 0; g < COUNT(GAMES); g++) {
+        const char *used[32];
+        size_t count = 0;
+        for (const WeaponRow *row; count < COUNT(used) && (row = GAMES[g](count)); count++) {
+            used[count] = row->pool;
+            CHECK(ammo_store(row->pool) || !strcmp(row->pool, "none") || ammo_pool(row->pool));
+            CHECK((!strcmp(row->group, "melee")) == !strcmp(row->modes[0].kind, "melee"));
+            CHECK((!strcmp(row->archetype, "melee_swing")) == !strcmp(row->group, "melee"));
+        }
+        CHECK(count == counts[g]);
+        ammo_pools_check(ammo_pool_rows(used, count), used, count);
+    }
+}
+
+static const WeaponRow *row_named(WeaponAt at, const char *id)
+{
+    const WeaponRow *row = nullptr;
+    for (size_t i = 0; (row = at(i)) && strcmp(row->id, id); i++) {
+    }
+    NEED(row, "no weapon %s", id);
+    return row;
+}
+
+static void each_named_weapon_stands_where_it_belongs(void)
+{
+    static const struct {
+        WeaponAt at;
+        const char *id, *pool, *group, *archetype;
+    } want[] = {
+        {turok1_weapon_at, "knife", "none", "melee", "melee_swing"},
+        {turok1_weapon_at, "bow", "arrows", "arrows", "projectile"},
+        {turok1_weapon_at, "chronoscepter", "super", "super", "projectile"},
+        {turok1_weapon_at, "fusion_cannon", "super", "super", "projectile"},
+        {turok2_weapon_at, "talon", "none", "melee", "melee_swing"},
+        {turok2_weapon_at, "war_blade", "none", "melee", "melee_swing"},
+        {turok2_weapon_at, "razor_wind", "none", "thrown", "boomerang"},
+        {turok2_weapon_at, "nuke", "super", "super", "projectile"},
+        {turok3_weapon_at, "blade", "none", "melee", "melee_swing"},
+        {turok3_weapon_at, "tomahawk", "none", "melee", "melee_swing"},
+        {turok3_weapon_at, "razor_wind", "none", "thrown", "boomerang"},
+        {turok3_weapon_at, "silenced_pistol", "bullets", "bullets", "hitscan"},
+        {turok3_weapon_at, "vampire_gun", "bio", "bio", "beam"},
+        {turok3_weapon_at, "cerebral_burst", "bio", "power", "projectile"},
+    };
+    for (size_t i = 0; i < COUNT(want); i++) {
+        const WeaponRow *row = row_named(want[i].at, want[i].id);
+        CHECK(!strcmp(row->pool, want[i].pool) && !strcmp(row->group, want[i].group) && !strcmp(row->archetype, want[i].archetype));
+        CHECK(row->suppressed == !strcmp(row->id, "silenced_pistol"));
+    }
+}
+
+/* A suppressed shot has no light and no tracer, and its sound fades fast. */
+static void a_suppressed_shot_gives_nothing_away(void)
+{
+    WeaponRow quiet = LAUNCHER;
+    quiet.pool = quiet.group = "bullets";
+    quiet.archetype = "hitscan";
+    quiet.suppressed = true;
+    quiet.start = quiet.pickup = 50;
+    quiet.modes[0] = LAUNCHER.modes[1];
+    quiet.modes[1] = (ModeRow){0};
+    Source source = made_source();
+    Pack pack = made_pack_of(&source, &quiet, 1); /* with the cue of the shot alone */
+    catalog_check(&pack);
+    const Json *written = pack_json(&pack, "data/demo/launcher/weapon.json"), *mode = json_get(written, "modes")->items[0];
+    CHECK(json_get(written, "suppressed")->truth && !json_find(mode, "muzzle_light") && !json_find(mode, "beam"));
+    CHECK(json_get_int(json_get(written, "ammo"), "start") == 50 && json_find(mode, "impact_light"));
+    CHECK(json_get_int(json_get(pack_json(&pack, "data/demo/cue-table.json"), "cues")->items[0], "falloff") == 0);
 }
 
 /* A frame of one block, 4 by 2, once with colours and once as light alone. */
@@ -243,6 +366,10 @@ TestList weapon_tests(void)
         {"a_cue_without_a_sound_is_missing", a_cue_without_a_sound_is_missing},
         {"the_barrel_and_the_grip_stand_where_the_contract_wants_them", the_barrel_and_the_grip_stand_where_the_contract_wants_them},
         {"a_broken_weapon_is_refused", a_broken_weapon_is_refused},
+        {"a_shared_pool_needs_two_weapons", a_shared_pool_needs_two_weapons},
+        {"the_weapons_of_the_three_games_share_their_pools", the_weapons_of_the_three_games_share_their_pools},
+        {"each_named_weapon_stands_where_it_belongs", each_named_weapon_stands_where_it_belongs},
+        {"a_suppressed_shot_gives_nothing_away", a_suppressed_shot_gives_nothing_away},
         {"a_hud_picture_keeps_its_colours_and_its_light", a_hud_picture_keeps_its_colours_and_its_light},
     };
     return (TestList){tests, COUNT(tests)};

@@ -50,10 +50,11 @@ typedef struct {
 typedef struct {
     int view;
     const char *id, *title;
-    const char *slot;       /* main, special, heavy or power */
-    const char *ammo;       /* none, own, bullets, energy or explosives */
-    int start, pickup;      /* rounds */
-    int capacity;           /* of an own store, 0 for the number of the cartridge */
+    const char *pool;       /* what feeds it: none, a store of the game or a pool of core/ammo_pool.h */
+    const char *group;      /* the weapons it stands with in a menu, which gives its keys: a store, a pool, power, thrown or melee */
+    const char *archetype;  /* melee_swing, boomerang, hitscan, projectile or beam */
+    bool suppressed;        /* no flash and no tracer gives a shot away, and it is not heard from afar */
+    int start, pickup;      /* rounds of a store of the game. A pool has its own */
     double length;          /* metres of the longest side of the held model */
     Quat turn;              /* that lays the barrel of the held model along +z */
     Vec grip;               /* the place of the palm as a share of the box around the held model */
@@ -97,7 +98,6 @@ typedef struct {
     WeaponMesh held;     /* still. Without batches the view model without its arms is held */
     const char *icon, *crosshair; /* pack paths. Without an icon the held model is drawn, and a crosshair may be missing */
     Shot shots[2];
-    int capacity;        /* of the store of the cartridge */
     const WeaponMesh *flights[2]; /* a still mesh that points along +z, or NULL for a bolt */
     WeaponCues cues;
     Json *sources;
@@ -109,7 +109,8 @@ typedef struct {
 [[nodiscard]] const WeaponClip *weapon_clip(const WeaponClips *clips, const char *name);
 /* Writes the files of a weapon and its rows of the cue table. */
 [[nodiscard]] WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weapon, CueFinder find);
-/* The rules of a weapon.json that its schema cannot say, for a pack whose overlays are applied. */
-void weapon_check(const Pack *pack, const char *id, const char *path);
+/* The rules of a weapon.json that its schema cannot say, for a pack whose overlays are applied. pools is the list of its pack.json.
+ * Answers the ammo_pool of the weapon. */
+[[nodiscard]] const char *weapon_check(const Pack *pack, const Json *pools, const char *id, const char *path);
 
 #endif

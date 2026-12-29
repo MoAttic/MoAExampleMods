@@ -37,7 +37,7 @@ typedef struct {
     double shift[3];       /* of the first person model: right, down and forward */
     int effect;            /* of a shot */
     int alt_effect;        /* of the second ammunition */
-    int capacity, cost;
+    int cost;
     int found;             /* the sound of its pickup */
 } LaterRecord;
 

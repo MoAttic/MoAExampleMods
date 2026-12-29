@@ -408,7 +408,7 @@ static void add_cues(const LaterArsenal *arsenal, Weapon *weapon, const Raw *raw
 
 Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const WeaponRow *row)
 {
-    Weapon out = {.row = row, .capacity = record->capacity, .sources = json_list()};
+    Weapon out = {.row = row, .sources = json_list()};
     Raw raw = read_object(arsenal, object_of(arsenal, record->view), out.sources);
     int idle = clip_with(&raw, IDLE, IDLE), fire = clip_with(&raw, FIRE, FIRE_LAST);
     NEED(idle >= 0 && fire >= 0, "the weapon %d has no idle or no fire clip", record->view);

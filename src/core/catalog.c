@@ -1,5 +1,6 @@
 #include "core/catalog.h"
 
+#include "core/ammo_pool.h"
 #include "core/gibs.h"
 #include "core/weapon.h"
 
@@ -98,7 +99,7 @@ void catalog_add(Pack *pack, const char *kind, const char *title, const Fighter 
     }
     Json *listing = JSON_NEW({"schema", json_text("motech.pack/2")}, {"id", json_text(pack->id)}, {"kind", json_text(kind)},
                              {"title", json_text(title)}, {"characters", characters}, {"arenas", places},
-                             {"weapons", json_list()});
+                             {"weapons", json_list()}, {"ammo_pools", json_list()});
     pack_add(pack, listing_path(pack), json_write(listing, false), sources);
 }
 
@@ -107,13 +108,16 @@ void catalog_add_weapons(Pack *pack, const WeaponEntries *weapons)
     const char *path = listing_path(pack);
     Json *listing = pack_json(pack, path), *list = json_get(listing, "weapons"), *sources = pack_take(pack, path);
     NEED(!list->count, "%s lists its weapons twice", path);
+    const char **used = (const char **)mem(weapons->count, sizeof *used);
     for (size_t i = 0; i < weapons->count; i++) {
         const WeaponEntry *weapon = &weapons->items[i];
         Json *row = entry_row(weapon->id, weapon->title, i);
         json_set(row, "weapon", json_text(weapon->path));
         json_push(list, row);
         add_sources(sources, pack, weapon->path);
+        used[i] = weapon->pool;
     }
+    json_set(listing, "ammo_pools", ammo_pool_rows(used, weapons->count));
     pack_add(pack, path, json_write(listing, false), sources);
 }
 
@@ -172,7 +176,10 @@ void catalog_check(const Pack *pack)
     static const struct {
         const char *list, *main;
     } lists[] = {{"characters", "model"}, {"arenas", "level"}, {"weapons", "weapon"}};
-    const Json *listing = pack_json(pack, listing_path(pack));
+    const Json *listing = pack_json(pack, listing_path(pack)), *pools = json_get(listing, "ammo_pools");
+    size_t weapons = json_get(listing, "weapons")->count;
+    const char **used = (const char **)mem(weapons, sizeof *used);
+    check_unique(pools, "id", "ammo_pools");
     for (size_t i = 0; i < COUNT(lists); i++) {
         const Json *entries = json_get(listing, lists[i].list);
         check_unique(entries, "id", lists[i].list);
@@ -194,9 +201,10 @@ void catalog_check(const Pack *pack)
             if (!strcmp(lists[i].list, "weapons")) {
                 const char *path = json_get_text(entry, "weapon");
                 NEED(!strcmp(path, text("data/%s/%s/weapon.json", pack->id, id)), "pack.json: the weapon %s stands at %s", id, path);
-                weapon_check(pack, id, path);
+                used[k] = weapon_check(pack, pools, id, path);
             }
         }
     }
     gibs_check(pack);
+    ammo_pools_check(pools, used, weapons);
 }

@@ -29,6 +29,7 @@ void cues_apply(Pack *pack, const Overlay *overlay, CueFinder find);
 typedef struct {
     const char *cue;
     int64_t number;
+    bool near; /* it fades fast and is not heard from afar */
 } CueWish;
 
 typedef struct {

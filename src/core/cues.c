@@ -106,7 +106,7 @@ void cues_add(Pack *pack, Json *owner, const CueWishes *wishes, CueFinder find, 
             }
             known++;
             Json *cue = JSON_NEW({"cue", json_text(WEAPON[n])}, {"pick", json_text("random")}, {"gain", json_float(1)},
-                                 {"falloff", json_text("plain")});
+                                 {"falloff", json_text(wishes->items[i].near ? "steep" : "plain")});
             CueSounds sounds = find(pack, wishes->items[i].number);
             for (size_t k = 0; k < sounds.count; k++) {
                 json_push(rows, cue_row(cue, owner, &sounds.items[k]));
