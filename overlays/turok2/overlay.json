@@ -331,7 +331,7 @@
   },
   {
    "file": "nav/vulcans-forge/navmesh.bin",
-   "sha256": "3d335820dafbb3d184ef126eb92bdd8bd0881b947927f5eb81455e98d313dd25",
+   "sha256": "f93868d11d45c43f07fbcd4138c85ce078979ce703f9b29c00e743a426cf5e63",
    "kind": "place",
    "to": "levels/turok2/vulcans-forge/navmesh.bin",
    "base": {"path": "levels/turok2/vulcans-forge/collision.bin", "sha256": "faf6f522b3a5100a77c5645f8fdc3fb71f8ebef23a0e5f9a7e2a9f33a42c916c"}
@@ -341,7 +341,7 @@
    "sha256": "59338e50871af45e684ecca9c399d58820fb74f42b954d41224a4c2c3e16ecc5",
    "kind": "seeded",
    "to": "levels/turok2/vulcans-forge/spawns.json",
-   "base": {"path": "levels/turok2/vulcans-forge/level.json", "sha256": "7bb7a94af9c6f0510533fb91a275084fb68b526033ceb96c6e4dc3fa5dd211c9"}
+   "base": {"path": "levels/turok2/vulcans-forge/level.json", "sha256": "b3244a4d1521ce39e34a55ab9b4661013a84ac5d39b8f92e5cf9af2b41830090"}
   },
   {
    "file": "lights/vulcans-forge.json",
@@ -373,7 +373,7 @@
   },
   {
    "file": "nav/teleportastic/navmesh.bin",
-   "sha256": "777ba3dbc23d3ccd46ef7d20eaf4de07d6aa912e124a2536d3a78af3caf449c2",
+   "sha256": "4e080c5bd182d4dae3ee69861b064cc1b285534fe08a414dd6c58308e372e9b9",
    "kind": "place",
    "to": "levels/turok2/teleportastic/navmesh.bin",
    "base": {"path": "levels/turok2/teleportastic/collision.bin", "sha256": "ce8e7adf45f00e410cb6cc9124511d580956ef67c0cb38f75082018548b30599"}
@@ -383,7 +383,7 @@
    "sha256": "5c22fc79b8be6a487c6f7de45e9ab66d02ba907c012cee1ceae9a5339eec1004",
    "kind": "seeded",
    "to": "levels/turok2/teleportastic/spawns.json",
-   "base": {"path": "levels/turok2/teleportastic/level.json", "sha256": "d4ed03e00028abacd9603359d62f88db4593e1e9b518da58c6b45478028d9542"}
+   "base": {"path": "levels/turok2/teleportastic/level.json", "sha256": "6bb0e61ab1d9b62930e8f226173232136a0aafb68a03e1da5f77882d0eead392"}
   },
   {
    "file": "lights/teleportastic.json",
