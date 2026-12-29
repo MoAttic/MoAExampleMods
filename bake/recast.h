@@ -12,7 +12,7 @@ extern "C" {
 #define RECAST_COMMIT "6dc1667f580357e8a2154c28b7867bea7e8ad3a7"
 
 typedef struct {
-    float cell, cell_height, height, climb, radius, reach; /* the floor keeps radius from ledges and reach from walls */
+    float cell, cell_height, height, climb, radius, reach, ledge; /* the floor keeps ledge from ledges and reach from walls */
     const float *points; /* x, y, z of each */
     const int *triangles; /* three points of each */
     const unsigned char *areas; /* of each triangle: 0 none, 1 walk, 2 swim */

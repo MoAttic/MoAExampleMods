@@ -7,9 +7,9 @@
 #include "core/navmesh.h"
 
 /* All lengths are metres, and the slope is in degrees. The game stops the middle of a fighter at his reach from a wall and holds him up to
- * that far past a ledge. The radius is his size against decks, and the navmesh keeps that far from ledges. */
+ * that far past a ledge. The radius is his size against decks. The navmesh keeps ledge from ledges. */
 typedef struct {
-    double cell, cell_height, radius, reach, height, climb, slope, jump, drop, swim_depth;
+    double cell, cell_height, radius, reach, ledge, height, climb, slope, jump, drop, swim_depth;
 } BakeSettings;
 
 typedef struct {
@@ -42,9 +42,10 @@ typedef struct {
     size_t count;
 } LiftColumn;
 [[nodiscard]] LiftColumn bake_lift_column(const BakeLift *lift, const BakeSettings *settings);
-/* The link of a lift. A stop is the middle of the deck, and each end is the nearest floor outside of its column at the height of that stop.
- * It starts at the place of rest. A ridden lift never comes to who waits at its other stop, so its link goes one way. */
-[[nodiscard]] NavLink bake_lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings);
+/* The links of a lift, between every separate floor beside its deck at one stop and every one at the other. A stop is the middle of the
+ * deck, and each end is the nearest place of that floor outside of its column at the height of that stop.
+ * It starts at the place of rest. A ridden lift never comes to who waits at its other stop, so its links go one way. */
+[[nodiscard]] NavLinks bake_lift_links(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings);
 
 /* The links without the drops whose way touches a kill box: a bot would jump to its death. */
 [[nodiscard]] NavLinks bake_safe_links(const NavLinks *links, const Json *kill, const BakeSettings *settings);

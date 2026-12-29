@@ -21,7 +21,7 @@ static BakeSettings read_settings(void)
 {
     const Json *values = nav_settings();
     BakeSettings out = {.cell = json_get_number(values, "cell"), .cell_height = json_get_number(values, "cell_height"),
-                        .radius = json_get_number(values, "radius"), .reach = json_get_number(values, "reach"),
+                        .radius = json_get_number(values, "radius"), .reach = json_get_number(values, "reach"), .ledge = json_get_number(values, "ledge"),
                         .height = json_get_number(values, "height"),
                         .climb = json_get_number(values, "climb"), .slope = json_get_number(values, "slope"),
                         .jump = json_get_number(values, "jump"), .drop = json_get_number(values, "drop")};
@@ -57,7 +57,7 @@ static Bytes bake_tile(const Triangles *areas, const NavLinks *links, const Bake
         both[i] = links->items[i].both;
     }
     RecastInput input = {.cell = (float)s->cell, .cell_height = (float)s->cell_height, .height = (float)s->height,
-                         .climb = (float)s->climb, .radius = (float)s->radius, .reach = (float)s->reach, .points = points, .triangles = triangles,
+                         .climb = (float)s->climb, .radius = (float)s->radius, .reach = (float)s->reach, .ledge = (float)s->ledge, .points = points, .triangles = triangles,
                          .areas = kinds, .point_count = (int)soup.point_count, .triangle_count = (int)soup.face_count,
                          .link_ends = ends, .link_kinds = link_kinds, .link_both = both, .link_count = (int)links->count};
     Buffer out = {0};
@@ -168,7 +168,10 @@ static Bytes bake(const ZipFiles *pack, const char *arena, const Json *seeds)
     NavLinks found = bake_links(&plain, &areas, &settings);
     NavLinks links = bake_safe_links(&found, seeds_kill_boxes(level, &soup, json_get(seeds, "kill")), &settings);
     for (size_t i = 0; i < lift_count; i++) {
-        PUSH(&links, bake_lift_link(&plain, &lifts[i], &walls, &settings));
+        const NavLinks rides = bake_lift_links(&plain, &lifts[i], &walls, &settings);
+        for (size_t k = 0; k < rides.count; k++) {
+            PUSH(&links, rides.items[k]);
+        }
     }
     Bytes out = navmesh_file(bake_tile(&areas, &links, &settings), collision, &settings);
     NavMesh mesh = nav_read(out, collision);

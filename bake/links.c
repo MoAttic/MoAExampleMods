@@ -172,51 +172,6 @@ static bool in_column(const LiftColumn *column, Vec at)
     return true;
 }
 
-/* The end of a lift link at one stop: the floor outside of the column that lies nearest to the stop. A polygon that goes on under the deck
- * has it on the outline of the column. */
-static Vec lift_end(const NavMesh *mesh, const LiftColumn *column, Vec stop, double reach, const Triangles *walls,
-                    const BakeSettings *settings)
-{
-    enum { PLACES = 64 }; /* on each side of the outline */
-    double best = INFINITY;
-    Vec out = {0};
-    for (size_t i = 0; i < mesh->poly_count; i++) {
-        Vec at;
-        double away = nav_nearest(&mesh->polys[i], stop, &at);
-        const bool under = in_column(column, at);
-        if (away > reach || away >= best) {
-            continue;
-        }
-        for (size_t n = 0; n < (under ? PLACES * column->count : 1); n++) {
-            if (under) {
-                const Vec a = column->corner[n / PLACES], b = column->corner[(n / PLACES + 1) % column->count];
-                const Vec place = vec_add(a, vec_scaled(vec_minus(b, a), (double)(n % PLACES) / PLACES));
-                away = nav_nearest(&mesh->polys[i], place, &at) > 0 ? INFINITY : sideways(at, stop);
-            }
-            /* the way is looked at one metre over deck and floor */
-            if (away < best && fabs(at.v[1] - stop.v[1]) <= settings->climb &&
-                !sight_blocked(walls, (Vec){{stop.v[0], stop.v[1] + 1, stop.v[2]}}, (Vec){{at.v[0], at.v[1] + 1, at.v[2]}})) {
-                best = away;
-                out = at;
-            }
-        }
-    }
-    NEED(best < INFINITY, "a lift has no floor beside its deck at the stop %g, %g, %g", stop.v[0], stop.v[1], stop.v[2]);
-    return out;
-}
-
-NavLink bake_lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings)
-{
-    const LiftColumn column = bake_lift_column(lift, settings);
-    double reach = 0;
-    for (size_t i = 0; i < 3 * lift->deck.count; i++) {
-        reach = fmax(reach, sideways(lift->deck.items[i / 3].corner[i % 3], lift->stops[0]));
-    }
-    reach += 2 * settings->reach;
-    return (NavLink){lift_end(mesh, &column, lift->stops[0], reach, walls, settings),
-                     lift_end(mesh, &column, lift->stops[1], reach, walls, settings), NAV_LIFT, !lift->ridden};
-}
-
 /* For each polygon the number of its part, joined over shared edges. */
 static int *parts_of(const NavMesh *mesh)
 {
@@ -236,6 +191,71 @@ static int *parts_of(const NavMesh *mesh)
                 }
             }
         }
+    }
+    return out;
+}
+
+/* The end of a lift link at one stop: the floor of one part outside of the column that lies nearest to the stop. A polygon that goes on under
+ * the deck has it on the outline of the column. False when the part has no floor there. */
+static bool lift_end(const NavMesh *mesh, const int *parts, int part, const LiftColumn *column, Vec stop, double reach,
+                     const Triangles *walls, const BakeSettings *settings, Vec *out)
+{
+    enum { PLACES = 64 }; /* on each side of the outline */
+    double best = INFINITY;
+    for (size_t i = 0; i < mesh->poly_count; i++) {
+        if (parts[i] != part) {
+            continue;
+        }
+        Vec at;
+        double away = nav_nearest(&mesh->polys[i], stop, &at);
+        const bool under = in_column(column, at);
+        if (away > reach || away >= best) {
+            continue;
+        }
+        for (size_t n = 0; n < (under ? PLACES * column->count : 1); n++) {
+            if (under) {
+                const Vec a = column->corner[n / PLACES], b = column->corner[(n / PLACES + 1) % column->count];
+                const Vec place = vec_add(a, vec_scaled(vec_minus(b, a), (double)(n % PLACES) / PLACES));
+                away = nav_nearest(&mesh->polys[i], place, &at) > 0 ? INFINITY : sideways(at, stop);
+            }
+            /* the way is looked at one metre over deck and floor */
+            if (away < best && fabs(at.v[1] - stop.v[1]) <= settings->climb &&
+                !sight_blocked(walls, (Vec){{stop.v[0], stop.v[1] + 1, stop.v[2]}}, (Vec){{at.v[0], at.v[1] + 1, at.v[2]}})) {
+                best = away;
+                *out = at;
+            }
+        }
+    }
+    return best < INFINITY;
+}
+
+NavLinks bake_lift_links(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings)
+{
+    const int *parts = parts_of(mesh);
+    const LiftColumn column = bake_lift_column(lift, settings);
+    double reach = 0;
+    for (size_t i = 0; i < 3 * lift->deck.count; i++) {
+        reach = fmax(reach, sideways(lift->deck.items[i / 3].corner[i % 3], lift->stops[0]));
+    }
+    reach += 2 * settings->reach;
+    struct {
+        Vec *items;
+        size_t count, room;
+    } ends[2] = {0};
+    for (size_t stop = 0; stop < 2; stop++) {
+        for (size_t i = 0; i < mesh->poly_count; i++) {
+            Vec at;
+            /* a part has the number of its first polygon */
+            if (parts[i] == (int)i && lift_end(mesh, parts, (int)i, &column, lift->stops[stop], reach, walls, settings, &at)) {
+                PUSH(&ends[stop], at);
+            }
+        }
+        const double *at = lift->stops[stop].v;
+        NEED(ends[stop].count, "a lift has no floor beside its deck at the stop %g, %g, %g", at[0], at[1], at[2]);
+    }
+    NavLinks out = {0};
+    for (size_t i = 0; i < ends[0].count * ends[1].count; i++) {
+        PUSH(&out, (NavLink){ends[0].items[i / ends[1].count], ends[1].items[i % ends[1].count], NAV_LIFT, !lift->ridden});
     }
     return out;
 }

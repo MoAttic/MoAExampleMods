@@ -51,10 +51,33 @@ bool wall_in(const rcSpan *column, int floor, int height, int climb)
     return false;
 }
 
+// Whether nothing lies under the edge of a floor on one side. The game raises a wall on such an edge, and looks for a floor past it as far
+// as the radius of a fighter, at any depth. The last cells of a ledge are floor of the same height and do not count.
+bool over_nothing(const rcHeightfield &ground, int x, int z, int side, int floor, int climb, int radius)
+{
+    constexpr int EDGE = 2; // cells that the edge itself may take
+    int past = 0;
+    for (int step = 1; past < radius && step <= radius + EDGE; ++step) {
+        const int nx = x + step * rcGetDirOffsetX(side), nz = z + step * rcGetDirOffsetY(side);
+        const bool inside = nx >= 0 && nz >= 0 && nx < ground.width && nz < ground.height;
+        bool level = false;
+        for (const rcSpan *span = inside ? ground.spans[nx + nz * ground.width] : nullptr; span; span = span->next) {
+            const int top = static_cast<int>(span->smax);
+            if (span->area == RC_NULL_AREA || top > floor + climb) continue;
+            if (top < floor - climb) return false;
+            level = true;
+        }
+        if (level && (past || step > EDGE)) return false;
+        past += !level;
+    }
+    return true;
+}
+
 // Takes the floor that lies nearer to a wall than the reach of a fighter, in cells. rcErodeWalkableArea knows one distance for walls and
 // ledges, but the game keeps a body further from a wall than he may stand from a ledge. steep holds the columns and whole the areas
 // before the ledges went.
-void clear_of_walls(const rcHeightfield &steep, const std::vector<unsigned char> &whole, rcCompactHeightfield &floor, int reach, int height, int climb)
+void clear_of_walls(const rcHeightfield &steep, const std::vector<unsigned char> &whole, rcCompactHeightfield &floor, int reach, int radius, int height,
+                    int climb)
 {
     constexpr int STRAIGHT = 2, SLANTED = 3; // the measure of rcErodeWalkableArea
     constexpr unsigned char WATER = 2;
@@ -85,8 +108,10 @@ void clear_of_walls(const rcHeightfield &steep, const std::vector<unsigned char>
                     if (rcGetCon(floor.spans[i], side) != RC_NOT_CONNECTED) continue;
                     const int nx = x + rcGetDirOffsetX(side), nz = z + rcGetDirOffsetY(side);
                     const bool inside = nx >= 0 && nz >= 0 && nx < floor.width && nz < floor.height;
+                    const int level = floor.spans[i].y;
                     // A swimmer is under the surface, where a bank and a wall are alike.
-                    if (whole[i] == WATER || (inside && wall_in(steep.spans[nx + nz * steep.width], floor.spans[i].y, height, climb))) {
+                    if (whole[i] == WATER || (inside && wall_in(steep.spans[nx + nz * steep.width], level, height, climb)) ||
+                        over_nothing(steep, x, z, side, level, climb, radius)) {
                         spread({x, z, i}, 0);
                     }
                 }
@@ -124,6 +149,7 @@ Ground build_ground(const RecastInput &in)
     const int climb = static_cast<int>(std::floor(in.climb / in.cell_height + 0.001f));
     const int radius = static_cast<int>(std::ceil(in.radius / in.cell - 0.001f));
     const int reach = static_cast<int>(std::ceil(in.reach / in.cell - 0.001f));
+    const int ledge = static_cast<int>(std::ceil(in.ledge / in.cell - 0.001f));
     Held<rcHeightfield> solid(rcAllocHeightfield());
     need(rcCreateHeightfield(&context, *solid, width, depth, low, high, in.cell, in.cell_height), "heightfield");
     constexpr unsigned char FLAT = 39, RAMP = 40; // over the area of water
@@ -164,8 +190,8 @@ Ground build_ground(const RecastInput &in)
     need(rcBuildCompactHeightfield(&context, height, climb, *solid, *compact), "compact heightfield");
     // The erosion takes every edge of the floor for a ledge, also the one that the walls leave, so it comes first.
     const std::vector<unsigned char> whole(compact->areas, compact->areas + compact->spanCount);
-    need(rcErodeWalkableArea(&context, radius, *compact), "erosion");
-    clear_of_walls(*steep, whole, *compact, reach, height, climb);
+    need(rcErodeWalkableArea(&context, ledge, *compact), "erosion");
+    clear_of_walls(*steep, whole, *compact, reach, radius, height, climb);
     need(rcBuildDistanceField(&context, *compact), "distance field");
     need(rcBuildRegions(&context, *compact, 0, 100, 400), "regions");
     Held<rcContourSet> contours(rcAllocContourSet());

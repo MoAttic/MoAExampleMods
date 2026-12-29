@@ -8,7 +8,7 @@
 
 int test_failures;
 
-static const float CELL = 0.1024f, RADIUS = 0.8192f, REACH = 1.1264f;
+static const float CELL = 0.1024f, RADIUS = 0.8192f, REACH = 1.1264f, LEDGE = 0.4096f;
 static const double DEEP = 12; /* z of every ground goes from 0 to it */
 
 typedef struct {
@@ -39,7 +39,7 @@ static void keep(const unsigned char *tile, size_t size, void *context) { put(co
 /* Bakes the ground and gives the least and the greatest x of its floor at a height. False when no floor is left. */
 static bool floor_between(const Ground *ground, double height, double out[static 2])
 {
-    const RecastInput input = {.cell = CELL, .cell_height = 0.0512f, .height = 3.6864f, .climb = 0.6144f, .radius = RADIUS, .reach = REACH,
+    const RecastInput input = {.cell = CELL, .cell_height = 0.0512f, .height = 3.6864f, .climb = 0.6144f, .radius = RADIUS, .reach = REACH, .ledge = LEDGE,
                                .points = ground->points, .triangles = ground->triangles, .areas = ground->areas,
                                .point_count = ground->point_count, .triangle_count = ground->triangle_count};
     Buffer tile = {0};
@@ -65,7 +65,7 @@ static bool floor_between(const Ground *ground, double height, double out[static
 
 static bool near(double value, double wanted) { return fabs(value - wanted) <= 3 * (double)CELL; }
 
-static void the_floor_keeps_the_reach_from_a_wall_and_the_radius_from_a_ledge(void)
+static void the_floor_keeps_more_from_a_wall_than_from_a_ledge(void)
 {
     double x[2];
     Ground ground = {0};
@@ -73,7 +73,7 @@ static void the_floor_keeps_the_reach_from_a_wall_and_the_radius_from_a_ledge(vo
     add_sheet(&ground, 0, 5, 0, 12, 0);  /* a wall at x 0 */
     add_sheet(&ground, 20, 0, 20, 5, 0); /* a cliff at x 20 */
     add_sheet(&ground, 20, 0, 40, 0, NAV_WALK);
-    CHECK(floor_between(&ground, 5, x) && near(x[0], REACH) && near(x[1], 20 - (double)RADIUS));
+    CHECK(floor_between(&ground, 5, x) && near(x[0], REACH) && near(x[1], 20 - (double)LEDGE));
     CHECK(floor_between(&ground, 0, x) && near(x[0], 20 + (double)REACH)); /* the cliff is a wall for the floor under it */
 }
 
@@ -93,16 +93,24 @@ static void a_step_is_no_wall(void)
     add_sheet(&ground, 0, 0, 10, 0, NAV_WALK);
     add_sheet(&ground, 10, 0, 10, 0.5, 0);
     add_sheet(&ground, 10, 0.5, 20, 0.5, NAV_WALK);
-    CHECK(floor_between(&ground, 0.25, x) && near(x[0], RADIUS) && near(x[1], 20 - (double)RADIUS));
+    CHECK(floor_between(&ground, 0.25, x) && near(x[0], REACH) && near(x[1], 20 - (double)REACH)); /* nothing lies past both ends */
 }
 
-/* A body goes along a catwalk of two metres and does not fit between two walls as far apart. */
+/* A body goes along a catwalk of two metres over a floor and along a ledge as wide before a wall. It does not fit between two walls as far
+ * apart, nor on a catwalk over nothing, where the game raises a wall on each side. */
 static void a_catwalk_stays_and_a_slit_goes(void)
 {
     double x[2];
-    Ground walk = {0}, slit = {0};
+    Ground walk = {0}, slit = {0}, shelf = {0}, bridge = {0};
+    add_sheet(&walk, -10, 0, 12, 0, NAV_WALK);
+    add_sheet(&shelf, 0, 5, 2.1, 5, NAV_WALK);
+    add_sheet(&shelf, 0, 0, 0, 12, 0);
+    add_sheet(&shelf, 0, 0, 12, 0, NAV_WALK);
+    CHECK(floor_between(&shelf, 5, x));
+    add_sheet(&bridge, 0, 5, 2.2, 5, NAV_WALK);
+    CHECK(!floor_between(&bridge, 5, x));
     add_sheet(&walk, 0, 5, 2.2, 5, NAV_WALK);
-    CHECK(floor_between(&walk, 5, x) && x[0] > 0.7 && x[1] < 1.5);
+    CHECK(floor_between(&walk, 5, x) && x[0] > 0.3 && x[1] < 1.9);
     add_sheet(&slit, 0, 5, 2.2, 5, NAV_WALK);
     add_sheet(&slit, 0, 5, 0, 12, 0);
     add_sheet(&slit, 2.2, 5, 2.2, 12, 0);
@@ -112,7 +120,7 @@ static void a_catwalk_stays_and_a_slit_goes(void)
 int main(void)
 {
     static const Test tests[] = {
-        {"the_floor_keeps_the_reach_from_a_wall_and_the_radius_from_a_ledge", the_floor_keeps_the_reach_from_a_wall_and_the_radius_from_a_ledge},
+        {"the_floor_keeps_more_from_a_wall_than_from_a_ledge", the_floor_keeps_more_from_a_wall_than_from_a_ledge},
         {"a_slope_too_steep_to_walk_is_a_wall", a_slope_too_steep_to_walk_is_a_wall},
         {"a_step_is_no_wall", a_step_is_no_wall},
         {"a_catwalk_stays_and_a_slit_goes", a_catwalk_stays_and_a_slit_goes},

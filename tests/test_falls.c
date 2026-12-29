@@ -180,6 +180,28 @@ static void a_long_ledge_has_links_beside_a_post(void)
     }
 }
 
+/* The one link of a lift with one floor at each stop. */
+static NavLink lift_link(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings)
+{
+    const NavLinks links = bake_lift_links(mesh, lift, walls, settings);
+    CHECK(links.count == 1);
+    return links.items[0];
+}
+
+/* Two floors lie beside the deck at its upper stop, and one of them may be a dead end. */
+static void a_lift_leads_to_each_floor_beside_it(void)
+{
+    Triangles deck = {0}, walls = {0};
+    add_floor(&deck, 0, 4, 0.2);
+    NavPoly polys[] = {made_poly(5, 8, 0), made_poly(-3, -1, 9), made_poly(5, 20, 9)};
+    const NavMesh mesh = {.polys = polys, .poly_count = COUNT(polys)};
+    const BakeLift lift = {.stops = {{{2, 0.2, 4}}, {{2, 9, 4}}}, .deck = deck};
+    const NavLinks links = bake_lift_links(&mesh, &lift, &walls, &SETTINGS);
+    CHECK(links.count == 2);
+    CHECK(links.items[0].end.v[0] == -1 && links.items[1].end.v[0] == 5);
+    CHECK(links.items[0].start.v[0] == 5 && links.items[1].start.v[0] == 5 && links.items[1].start.v[1] == 0);
+}
+
 /* A floor that goes on under the deck keeps its polygon, and the bot waits on it beside the deck. */
 static void nobody_waits_under_a_lift(void)
 {
@@ -188,20 +210,20 @@ static void nobody_waits_under_a_lift(void)
     NavPoly polys[] = {made_poly(-9, 9, 0), made_poly(-8, -1, 9)};
     const NavMesh mesh = {.polys = polys, .poly_count = COUNT(polys)};
     const BakeLift lift = {.stops = {{{2, 0.2, 4}}, {{2, 9, 4}}}, .deck = deck};
-    NavLink link = bake_lift_link(&mesh, &lift, &walls, &SETTINGS);
+    NavLink link = lift_link(&mesh, &lift, &walls, &SETTINGS);
     CHECK(fabs(fabs(link.start.v[0] - 2) - 2.655) < 0.01 && link.start.v[1] == 0 && fabs(link.start.v[2] - 4) < 0.1);
     CHECK(link.end.v[0] == -1 && link.end.v[1] == 9);
     /* A wall on one side of the deck leaves the other side. */
     add_wall(&walls, 4.1, 0, 5);
-    link = bake_lift_link(&mesh, &lift, &walls, &SETTINGS);
+    link = lift_link(&mesh, &lift, &walls, &SETTINGS);
     CHECK(fabs(link.start.v[0] + 0.655) < 0.01);
     /* A lift that slides sweeps its whole way, so both ends lie outside of it. */
     const BakeLift slider = {.stops = {{{2, 0.2, 4}}, {{5, 0.2, 4}}}, .deck = deck};
-    link = bake_lift_link(&mesh, &slider, &(Triangles){0}, &SETTINGS);
+    link = lift_link(&mesh, &slider, &(Triangles){0}, &SETTINGS);
     CHECK(fabs(link.start.v[0] + 0.655) < 0.01 && fabs(link.end.v[0] - 7.655) < 0.01);
     /* No floor beside the deck. */
     polys[0] = made_poly(0.5, 3.5, 0);
-    REFUSED("a lift has no floor beside its deck", (void)bake_lift_link(&mesh, &lift, &(Triangles){0}, &SETTINGS));
+    REFUSED("a lift has no floor beside its deck", (void)lift_link(&mesh, &lift, &(Triangles){0}, &SETTINGS));
 }
 
 static void a_lift_that_waits_for_a_rider_goes_one_way(void)
@@ -212,7 +234,7 @@ static void a_lift_that_waits_for_a_rider_goes_one_way(void)
     const NavMesh mesh = {.polys = polys, .poly_count = COUNT(polys)};
     for (int ridden = 0; ridden < 2; ridden++) {
         const BakeLift lift = {.stops = {{{2, 0.2, 4}}, {{2, 9, 4}}}, .deck = deck, .ridden = ridden};
-        const NavLink link = bake_lift_link(&mesh, &lift, &walls, &SETTINGS);
+        const NavLink link = lift_link(&mesh, &lift, &walls, &SETTINGS);
         CHECK(link.kind == NAV_LIFT && link.both == !ridden);
         CHECK(link.start.v[0] == 5 && link.start.v[1] == 0 && link.end.v[0] == -1 && link.end.v[1] == 9);
     }
@@ -229,6 +251,7 @@ TestList falls_tests(void)
         {"a_link_needs_room_for_the_whole_body", a_link_needs_room_for_the_whole_body},
         {"a_long_ledge_has_links_beside_a_post", a_long_ledge_has_links_beside_a_post},
         {"nobody_waits_under_a_lift", nobody_waits_under_a_lift},
+        {"a_lift_leads_to_each_floor_beside_it", a_lift_leads_to_each_floor_beside_it},
         {"a_lift_that_waits_for_a_rider_goes_one_way", a_lift_that_waits_for_a_rider_goes_one_way},
         {"a_shaft_that_takes_no_body_is_no_fall", a_shaft_that_takes_no_body_is_no_fall},
     };
