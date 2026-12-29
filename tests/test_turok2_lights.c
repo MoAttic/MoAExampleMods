@@ -172,6 +172,50 @@ static void volumes_add_up_and_a_dark_one_takes_away(void)
     CHECK(fabs(found.v[0] - 238) <= 1 && fabs(found.v[1] - 150) <= 1 && found.v[2] == 5);
 }
 
+static bool near_vec(Vec found, double x, double y, double z) { return vec_apart(found, (Vec){{x, y, z}}) < 1.8; }
+
+static void an_instance_takes_one_light_for_all_its_corners(void)
+{
+    Made ball = {.shape = LIGHT_BALL, .size = {{100, 100, 100}}, .colour = {{200, 100, 50}}, .edge = 0.01, .flat = 1};
+    LightVolumes lights = {0};
+    PUSH(&lights, volume_of(ball));
+    WholeLight light = lights_whole(&lights, (Vec){{50, 0, 0}});
+    /* Half of the flat share comes from all sides, and the rest from the middle of the ball. */
+    CHECK(near_vec(light.ambient, 100, 50, 25) && near_vec(light.diffuse, 100, 50, 25) && vec_apart(light.towards, (Vec){{-1, 0, 0}}) < 1e-9);
+    lights.items[0].flat = 0;
+    light = lights_whole(&lights, (Vec){{50, 0, 0}});
+    CHECK(near_vec(light.ambient, 5, 5, 5) && near_vec(light.diffuse, 200, 100, 50));
+    /* Two that shine against each other leave no way, and half of each goes behind. */
+    PUSH(&lights, lights.items[0]);
+    lights.items[1].at.v[0] = 100;
+    light = lights_whole(&lights, (Vec){{50, 0, 0}});
+    CHECK(near_vec(light.ambient, 100, 50, 25) && near_vec(light.diffuse, 200, 100, 50) && vec_length(light.towards) == 0);
+    /* What a dark one takes below nothing it takes from the light with a way too. */
+    lights.items[1] = lights.items[0];
+    lights.items[1].dark = true;
+    lights.items[1].flat = 1;
+    light = lights_whole(&lights, (Vec){{50, 0, 0}});
+    CHECK(near_vec(light.ambient, 5, 5, 5) && near_vec(light.diffuse, 5, 5, 5));
+    light = lights_whole(&lights, (Vec){{500, 0, 0}});
+    CHECK(near_vec(light.ambient, 5, 5, 5) && near_vec(light.diffuse, 5, 5, 5));
+    while (lights.count < 11) {
+        PUSH(&lights, lights.items[0]);
+    }
+    REFUSED("11 light volumes reach one object", (void)lights_whole(&lights, (Vec){{50, 0, 0}}));
+}
+
+static void an_instance_is_lit_where_its_actor_says(void)
+{
+    uint8_t *record = mem(120, 1);
+    record[3] = ACTOR_PLATFORM;
+    CHECK(actor_middle((Bytes){record, 120}) == 0);
+    record[3] = ACTOR_DOOR;
+    CHECK(actor_middle((Bytes){record, 120}) == 51.2);
+    record[3] = ACTOR_PROP;
+    record[0x1C] = 0x42; /* 32 as a float */
+    CHECK(actor_middle((Bytes){record, 120}) == 16);
+}
+
 /* A level whose rig has the ambient light 51 and a white light from above, with one ball at a corner of the made object. */
 static Archive made_level(void)
 {
@@ -212,6 +256,13 @@ static void the_paint_shows_the_light_of_the_volumes_under_the_rig(void)
     PlacedObject away = made_placed(1);
     lights_paint(&away, &level, &(Thing){.lights = &(LightVolumes){0}}, TUROK2_METRES); /* a cell without a volume */
     CHECK(fabs(away.batches.items[0].paint[0].v[0] * 255 - 5) < 0.01);
+    PlacedObject lift = made_placed(1);
+    level.lights.items[0].flat = 0;
+    lights_paint(&lift, &level, &(Thing){.at = {{0, 0, 0}}, .whole = true, .middle = 50}, TUROK2_METRES);
+    /* The light comes from below its middle, so its floor gets the least there is. All corners are alike. */
+    CHECK(fabs(lift.batches.items[0].paint[0].v[0] * 255 - 5) < 0.01 && !memcmp(&lift.batches.items[0].paint[0], &lift.batches.items[0].paint[2], sizeof(Vec)));
+    lights_paint(&lift, &level, &(Thing){.at = {{0, 0, 0}}, .whole = true, .middle = -50}, TUROK2_METRES);
+    CHECK(fabs(lift.batches.items[0].paint[0].v[0] * 255 - 205) <= 1);
     level.lights.count = 0;
     REFUSED("holds no light volume", lights_paint(&away, &level, &(Thing){0}, TUROK2_METRES));
 }
@@ -258,6 +309,8 @@ TestList turok2_lights_tests(void)
         {"a_box_shines_one_way_and_turns_with_its_row", a_box_shines_one_way_and_turns_with_its_row},
         {"a_cone_shines_along_its_axis", a_cone_shines_along_its_axis},
         {"volumes_add_up_and_a_dark_one_takes_away", volumes_add_up_and_a_dark_one_takes_away},
+        {"an_instance_takes_one_light_for_all_its_corners", an_instance_takes_one_light_for_all_its_corners},
+        {"an_instance_is_lit_where_its_actor_says", an_instance_is_lit_where_its_actor_says},
         {"the_paint_shows_the_light_of_the_volumes_under_the_rig", the_paint_shows_the_light_of_the_volumes_under_the_rig},
         {"placements_of_one_object_share_all_but_their_paint", placements_of_one_object_share_all_but_their_paint},
     };

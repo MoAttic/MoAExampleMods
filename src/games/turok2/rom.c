@@ -11,6 +11,7 @@
 enum { PLATFORM = 120, TICKS = 15 }; /* bytes of a platform actor, whose times are fifteenths of a second */
 enum { PARTS = 9, ACTORS_START = 0x0171BB84, ACTORS_END = 0x0171F88C, NEGATIVE_X = 16, NEGATIVE_Z = 32, VARIATION = 18 };
 enum { KEEPS_COLOUR = 0x80 }; /* a flag of a vertex */
+enum { HEIGHT = 0x1C };       /* of a prop, in the record of its actor */
 static const double FIXED = 0.029296875; /* source units for one step of a vertex of the walked mesh */
 static const double LENGTH = 2.384185791015625e-05, ANGLE = 9.313225746154785e-09; /* source units and radians of a step of a light volume */
 static const double SHARE = 9.313225746154785e-10, COLOUR = 2.3748725652694702e-06; /* the same for its shares and its colour */
@@ -141,6 +142,21 @@ void turok2_cell(Archive *out, Bytes cell)
     }
 }
 
+double actor_middle(Bytes record)
+{
+    static const double DOOR = 51.2;
+    switch (be32(record, 0)) {
+    case ACTOR_PLATFORM:
+        return 0;
+    case ACTOR_DOOR:
+        return DOOR;
+    case ACTOR_PROP:
+        return be_float(record, HEIGHT) / 2;
+    default:
+        return 0; /* no other one is drawn */
+    }
+}
+
 Archive turok2_archive(const Source *source, size_t number)
 {
     Spans bank = layout_bank(&TUROK2, source, "levels");
@@ -153,6 +169,7 @@ Archive turok2_archive(const Source *source, size_t number)
                                          {"index", (int64_t)number})};
     read_walked(&out, parts.items[1], number);
     BytesList cells = members(parts.items[5]), instances = table_rows(parts.items[3], 40, true);
+    BytesList actors = members(cut(source->data, ACTORS_START, ACTORS_END));
     for (size_t i = 0; i < cells.count; i++) {
         turok2_cell(&out, cells.items[i]);
     }
@@ -160,7 +177,8 @@ Archive turok2_archive(const Source *source, size_t number)
         Bytes row = instances.items[i];
         int yaw = be16s(row, 36);
         PUSH(&out.instances, (Thing){.object = (int)be16(row, 28), .actor = (int)be16(row, 34), .at = floats_at(row, 4),
-                                     .scale = floats_at(row, 16), .turn = yaw_quat(yaw), .yaw = yaw});
+                                     .scale = floats_at(row, 16), .turn = yaw_quat(yaw), .yaw = yaw, .whole = true,
+                                     .middle = actor_middle(member(&actors, be16(row, 34)))});
     }
     return out;
 }

@@ -9,7 +9,10 @@
  *
  * That light falls on what moves. The scenery has another one: the cartridge gives each corner the sum of the light volumes that it lies in
  * while it loads the level. A volume is a box, turned about z, y and then x. Its strength falls from its middle to its rim, by its shape,
- * and rises over its edge. A part of it reaches each face, and the rest only one that looks to where the light comes from. */
+ * and rises over its edge. A part of it reaches each face, and the rest only one that looks to where the light comes from.
+ *
+ * An instance, such as a platform, is lit as a whole: the volumes at one place in it become one ambient and one directional light. The
+ * cartridge does so in each picture, and here a platform keeps the light of the place where it rests. */
 #include <math.h>
 
 #include "core/light_rig.h"
@@ -22,6 +25,7 @@ static const double NEAR = 16;
 static const double STRAIGHT = 0.01; /* radians up to which the cartridge takes a volume for one that is not turned */
 static const double DARKEST = 5, BRIGHTEST = 255;
 enum { STEPS = 64 }; /* of the tables from which the cartridge takes its roots */
+enum { MOST = 10 };  /* volumes that light one object as a whole */
 
 /* A place turned from one axis towards another. */
 static Vec turned(Vec v, int from, int to, double angle)
@@ -34,15 +38,29 @@ static Vec turned(Vec v, int from, int to, double angle)
 
 enum { X, Y, Z };
 
+/* The turns of a box are those of its light. */
+static bool stands_straight(const LightVolume *volume)
+{
+    const double *turn = volume->turn.v;
+    return volume->shape == LIGHT_BOX || (fabs(turn[X]) <= STRAIGHT && fabs(turn[Y]) <= STRAIGHT && fabs(turn[Z]) <= STRAIGHT);
+}
+
 /* A way of the level along the sides of a volume, where 1 is half a side. */
 static Vec into(const LightVolume *volume, Vec way)
 {
     const double *turn = volume->turn.v;
-    bool straight = fabs(turn[X]) <= STRAIGHT && fabs(turn[Y]) <= STRAIGHT && fabs(turn[Z]) <= STRAIGHT;
-    if (volume->shape != LIGHT_BOX && !straight) { /* the turns of a box are those of its light */
+    if (!stands_straight(volume)) {
         way = turned(turned(turned(way, Y, Z, -turn[X]), Z, X, -turn[Y]), X, Y, -turn[Z]);
     }
     return (Vec){{way.v[X] / volume->size.v[X], way.v[Y] / volume->size.v[Y], way.v[Z] / volume->size.v[Z]}};
+}
+
+/* The other way round. */
+static Vec out_of(const LightVolume *volume, Vec way)
+{
+    const double *turn = volume->turn.v;
+    way = (Vec){{way.v[X] * volume->size.v[X], way.v[Y] * volume->size.v[Y], way.v[Z] * volume->size.v[Z]}};
+    return stands_straight(volume) ? way : turned(turned(turned(way, X, Y, turn[Z]), Z, X, turn[Y]), Y, Z, turn[X]);
 }
 
 static double stepped(double square) { return floor(square * STEPS) / STEPS; }
@@ -64,20 +82,33 @@ static double way_out(int shape, Vec at)
     }
 }
 
+/* How much of a volume reaches a place, and along which of its own ways. */
+static double reaches(const LightVolume *volume, Vec at, Vec *way)
+{
+    Vec place = into(volume, vec_minus(at, volume->at));
+    double out = way_out(volume->shape, place);
+    *way = unit_vec(place);
+    if (volume->shape == LIGHT_BOX) { /* its first angle leans the light about z, and its third one is not used */
+        *way = turned(turned((Vec){{0, -1, 0}}, X, Y, volume->turn.v[X]), Z, X, volume->turn.v[Y]);
+    }
+    return out > 1 ? 0 : 1 - out < volume->edge ? (1 - out) / volume->edge : 1;
+}
+
 /* The strength of a volume at a corner. */
 static double strength(const LightVolume *volume, Vec at, Vec normal)
 {
-    Vec place = into(volume, vec_minus(at, volume->at)), way = place;
-    double out = way_out(volume->shape, place);
-    if (out > 1) {
-        return 0;
+    Vec way;
+    double near = reaches(volume, at, &way), facing = fmax(0, -vec_dot(way, unit_vec(into(volume, normal))));
+    return near * (volume->flat + facing * (1 - volume->flat));
+}
+
+/* A colour as the cartridge stores it. */
+static Vec cut_colour(Vec colour)
+{
+    for (int k = 0; k < 3; k++) {
+        colour.v[k] = floor(fmin(fmax(colour.v[k], DARKEST), BRIGHTEST));
     }
-    if (volume->shape == LIGHT_BOX) { /* its first angle leans the light about z, and its third one is not used */
-        way = turned(turned((Vec){{0, -1, 0}}, X, Y, volume->turn.v[X]), Z, X, volume->turn.v[Y]);
-    }
-    double facing = fmax(0, -vec_dot(unit_vec(way), unit_vec(into(volume, normal))));
-    double near = 1 - out < volume->edge ? (1 - out) / volume->edge : 1;
-    return fmax(0, near * (volume->flat + facing * (1 - volume->flat)));
+    return colour;
 }
 
 Vec lights_colour(const LightVolumes *lights, Vec at, Vec normal)
@@ -88,10 +119,48 @@ Vec lights_colour(const LightVolumes *lights, Vec at, Vec normal)
         double share = strength(volume, at, normal);
         out = vec_add(out, vec_scaled(volume->colour, volume->dark ? -share : share));
     }
-    for (int k = 0; k < 3; k++) {
-        out.v[k] = floor(fmin(fmax(out.v[k], DARKEST), BRIGHTEST));
+    return cut_colour(out);
+}
+
+WholeLight lights_whole(const LightVolumes *lights, Vec at)
+{
+    WholeLight out = {0};
+    Vec behind = {0}, *ways = mem(lights->count + 1, sizeof *ways);
+    double *shares = mem(lights->count + 1, sizeof *shares);
+    size_t reached = 0;
+    for (size_t i = 0; i < lights->count; i++) {
+        const LightVolume *volume = &lights->items[i];
+        double near = reaches(volume, at, &ways[i]), sign = volume->dark ? -1 : 1, flat = volume->flat / 2;
+        const double *colour = volume->colour.v;
+        reached += near > 0;
+        ways[i] = unit_vec(vec_scaled(out_of(volume, ways[i]), -1));
+        out.ambient = vec_add(out.ambient, vec_scaled(volume->colour, sign * near * flat));
+        near *= 1 - flat;
+        out.towards = vec_add(out.towards, vec_scaled(ways[i], near * (colour[0] + colour[1] + colour[2])));
+        shares[i] = sign * near;
     }
+    NEED(reached <= MOST, "%zu light volumes reach one object, and the cartridge takes %d", reached, MOST);
+    out.towards = unit_vec(out.towards);
+    for (size_t i = 0; i < lights->count; i++) { /* what comes from the side goes half to the light from all sides */
+        double same = vec_dot(out.towards, ways[i]), aside = same < 0 ? 0.5 : (1 - same) / 2;
+        out.diffuse = vec_add(out.diffuse, vec_scaled(lights->items[i].colour, (1 - aside) * shares[i]));
+        behind = vec_add(behind, vec_scaled(lights->items[i].colour, aside * shares[i]));
+    }
+    out.ambient = vec_add(out.ambient, vec_scaled(behind, 0.5));
+    for (int k = 0; k < 3; k++) {
+        out.diffuse.v[k] += fmin(0, out.ambient.v[k]);
+    }
+    out.ambient = cut_colour(out.ambient);
+    out.diffuse = cut_colour(out.diffuse);
     return out;
+}
+
+/* The colour of a corner of an object that is lit as a whole. */
+static Vec whole_colour(const WholeLight *light, Vec normal)
+{
+    double facing = fmax(0, vec_dot(light->towards, unit_vec(normal)));
+    Vec out = vec_add(light->ambient, vec_scaled(light->diffuse, facing));
+    return (Vec){{fmin(BRIGHTEST, out.v[0]), fmin(BRIGHTEST, out.v[1]), fmin(BRIGHTEST, out.v[2])}};
 }
 
 /* The way from the level to its light, which does not have the length 1. */
@@ -111,14 +180,19 @@ void lights_paint(PlacedObject *placed, const Archive *archive, const Thing *thi
     const LightVolumes *lights = thing->lights ? thing->lights : &archive->lights;
     NEED(archive->lights.count, "%s holds no light volume", archive->name);
     Vec light = unit_vec(towards(archive));
+    WholeLight whole = {0};
+    if (thing->whole) {
+        whole = lights_whole(lights, vec_add(thing->at, (Vec){{0, thing->middle, 0}}));
+    }
     for (size_t b = 0; b < placed->batches.count; b++) {
         Batch *batch = &placed->batches.items[b];
         Vec *paint = mem(batch->corner_count, sizeof *paint);
         Doubles drawn = level_normals(batch);
         for (size_t i = 0; i < batch->corner_count; i++) {
             const Corner *corner = &batch->corners[i];
-            Vec at = matrix_apply(&placed->matrix, corner->position), normal = along(&placed->matrix, corner->normal);
-            Vec colour = lights_colour(lights, level_metres(at, 1 / metres), level_metres(normal, 1 / metres));
+            Vec at = level_metres(matrix_apply(&placed->matrix, corner->position), 1 / metres);
+            Vec normal = level_metres(along(&placed->matrix, corner->normal), 1 / metres);
+            Vec colour = thing->whole ? whole_colour(&whole, normal) : lights_colour(lights, at, normal);
             Vec shown = along(&placed->matrix, (Vec){{drawn.items[3 * i], drawn.items[3 * i + 1], drawn.items[3 * i + 2]}});
             double facing = fmax(0, vec_dot(unit_vec(shown), light));
             for (size_t k = 0; k < 3; k++) {

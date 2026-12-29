@@ -77,6 +77,8 @@ typedef struct {
     double radius;    /* of a pickup */
     double bounds[6]; /* of scenery: the low and high corner around the position */
     const LightVolumes *lights; /* of scenery: those of its cell, which alone light it. NULL takes those of the level */
+    bool whole;       /* of an instance: it is lit as a whole and not corner by corner */
+    double middle;    /* of an instance: how far above its place it is lit */
 } Thing;
 
 typedef struct {
@@ -104,6 +106,8 @@ typedef struct {
 [[nodiscard]] Archive turok2_archive(const Source *source, size_t number);
 /* Adds the tables of a cell. The cartridge names a light volume in each cell that it reaches. */
 void turok2_cell(Archive *out, Bytes cell);
+/* How far above its place an instance is lit, by the record of its actor. */
+[[nodiscard]] double actor_middle(Bytes record);
 /* A row of 72 bytes of the fourth table of a cell. */
 [[nodiscard]] LightVolume turok2_light_volume(Bytes row);
 
@@ -222,6 +226,11 @@ void turok2_pickups(Pack *pack, CueFinder find);
 void turok2_lights(Pack *pack, const Overlay *overlay);
 /* The colour that the light volumes give a corner, 0 to 255 as the cartridge stores it. All in source units. */
 [[nodiscard]] Vec lights_colour(const LightVolumes *lights, Vec at, Vec normal);
+/* The light on an object as a whole. towards has the length 1, or 0 where no volume reaches it. */
+typedef struct {
+    Vec ambient, diffuse, towards;
+} WholeLight;
+[[nodiscard]] WholeLight lights_whole(const LightVolumes *lights, Vec at);
 /* Gives each corner of an object the paint that makes the authentic rig show the colour of the light volumes. The rig alone lights the
  * fighters. */
 void lights_paint(PlacedObject *placed, const Archive *archive, const Thing *thing, double metres);
