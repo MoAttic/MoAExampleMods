@@ -171,7 +171,7 @@ static int number_at(Bytes record, size_t at)
 /* The record of a weapon. It must name the models that the catalog gives it. */
 static LaterRecord read_record(const Source *source, int number, int view, int pickup)
 {
-    NEED(number >= 0 && number < COUNT_OF_RECORDS, "the program has no weapon record %d", number);
+    NEED((size_t)number < COUNT_OF_RECORDS, "the program has no weapon record %d", number);
     size_t start = RECORDS - PROGRAM + (size_t)number * RECORD;
     Bytes record = cut(source->data, start, start + RECORD);
     NEED(number_at(record, 4) == view && number_at(record, 10) == pickup,

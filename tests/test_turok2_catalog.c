@@ -62,7 +62,10 @@ static void the_voices_of_the_fighters_are_those_of_the_catalog(void)
         const Json *overlay = asset_json(text("overlays/turok2/audio/%s.json", roster[i].id));
         const Json *select = json_get(characters->items[i], "select_line");
         CHECK(cue_key(overlay, "select") == (select->kind == JSON_NULL ? 0 : select->whole));
-        CHECK(cue_key(overlay, "pain") == json_get_int(lines, "story_pain"));
+        /* a fighter with a movement line of its own, which is Adon alone, was given it for pain by hand */
+        int64_t movement = json_get_int(characters->items[i], "movement_line");
+        int64_t shared = json_get_int(characters->items[0], "movement_line");
+        CHECK(cue_key(overlay, "pain") == (movement == shared ? json_get_int(lines, "story_pain") : movement));
         CHECK(!cue_key(overlay, "death"));
     }
 }

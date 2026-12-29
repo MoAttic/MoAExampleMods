@@ -6,14 +6,14 @@
  "characters": [
   {"character_number": 0, "name": "Turok", "actor": 29, "variant": 0, "select_line": 15613, "movement_line": 15031},
   {"character_number": 1, "name": "Adon", "actor": 30, "variant": 1, "select_line": 16115, "movement_line": 16113},
+  {"character_number": 2, "name": "Gant", "actor": 31, "variant": 9, "select_line": 15313, "movement_line": 15031},
+  {"character_number": 3, "name": "Flesh Eater", "actor": 32, "variant": 4, "select_line": 15413, "movement_line": 15031},
   {"character_number": 4, "name": "Purr Lin", "actor": 33, "variant": 2, "select_line": 15713, "movement_line": 15031},
   {"character_number": 5, "name": "End Trail", "actor": 34, "variant": 3, "select_line": 15513, "movement_line": 15031},
-  {"character_number": 3, "name": "Flesh Eater", "actor": 32, "variant": 4, "select_line": 15413, "movement_line": 15031},
   {"character_number": 6, "name": "Fireborn", "actor": 35, "variant": 5, "select_line": 15513, "movement_line": 15031},
   {"character_number": 7, "name": "Iggy", "actor": 36, "variant": 6, "select_line": null, "movement_line": 15031},
   {"character_number": 8, "name": "Campaigner", "actor": 37, "variant": 7, "select_line": 16213, "movement_line": 15031},
-  {"character_number": 9, "name": "Telset", "actor": 38, "variant": 8, "select_line": 15913, "movement_line": 15031},
-  {"character_number": 2, "name": "Gant", "actor": 31, "variant": 9, "select_line": 15313, "movement_line": 15031}
+  {"character_number": 9, "name": "Telset", "actor": 38, "variant": 8, "select_line": 15913, "movement_line": 15031}
  ],
  "weapons": [
   {"number": 0, "name": "talon", "first_person": 1201, "pickup": null, "shot_seconds": 0.733333, "damage": 10.0},
