@@ -3,9 +3,11 @@
 #include <math.h>
 
 #include "core/figure_read.h"
+#include "core/files.h"
 #include "core/number.h"
 
 static const double SAME_BONE = 0.01; /* the share by which a bone may differ from the source */
+static const double HELD_LEAST = 0.2, HELD_MOST = 1.6; /* metres of the longest side of a held weapon */
 static const char *const SIDES[] = {"right", "left"};
 
 /* The shoulder, the elbow and the wrist of a side. */
@@ -236,6 +238,42 @@ static void check_sounds(const Pack *pack, const AuditRules *rules)
     }
 }
 
+/* The longest side of the box around a still model, in metres. */
+static double longest_side(Bytes model)
+{
+    Bytes blob;
+    const Json *document = glb_parts(model, &blob), *meshes = json_get(document, "meshes");
+    double low[3] = {INFINITY, INFINITY, INFINITY}, high[3] = {-INFINITY, -INFINITY, -INFINITY}, out = 0;
+    for (size_t m = 0; m < meshes->count; m++) {
+        const Json *primitives = json_get(meshes->items[m], "primitives");
+        for (size_t p = 0; p < primitives->count; p++) {
+            const Doubles at = glb_numbers(document, blob, json_get_int(json_get(primitives->items[p], "attributes"), "POSITION"), nullptr);
+            for (size_t i = 0; i < at.count; i++) {
+                low[i % 3] = fmin(low[i % 3], at.items[i]);
+                high[i % 3] = fmax(high[i % 3], at.items[i]);
+            }
+        }
+    }
+    for (int k = 0; k < 3; k++) {
+        out = fmax(out, high[k] - low[k]);
+    }
+    return out;
+}
+
+static void check_weapons(const Pack *pack)
+{
+    static const char file[] = "/weapon.json";
+    for (size_t i = 0; i < pack->count; i++) {
+        const char *path = pack->items[i].path, *end = strrchr(path, '/');
+        if (!end || strcmp(end, file) != 0) {
+            continue;
+        }
+        const Json *weapon = pack_json(pack, path);
+        double size = longest_side(pack_bytes(pack, json_get_text(weapon, "model_world")));
+        NEED(size >= HELD_LEAST && size <= HELD_MOST, "the weapon %s is %.2f m long in a hand", json_get_text(weapon, "id"), size);
+    }
+}
+
 void audit_check(const Pack *pack, const AuditFigures *source, const AuditRules *rules)
 {
     const AuditFigures now = audit_figures(pack);
@@ -245,6 +283,7 @@ void audit_check(const Pack *pack, const AuditFigures *source, const AuditRules 
         check_arms(&now.items[i], before, rules);
         check_clips(&now.items[i], before, rules);
     }
+    check_weapons(pack);
     check_sounds(pack, rules);
 }
 

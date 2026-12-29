@@ -73,6 +73,6 @@ static const char *const SOURCES[] = {"26520b99cbadf6a2f095ec94d898907901a954170
 /* Its fighters idle armed. In the story the life force alone turns. A match turns all but the flags and gives them a sound as they come back. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 30, .story = {0, false}, .match = {PICKUP_SPIN, true}, .turning = "life_force"};
 
-const Converter turok3_converter = {.id = "turok3", .version = "22", .ending = "rompack", .sources = SOURCES,
+const Converter turok3_converter = {.id = "turok3", .version = "23", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

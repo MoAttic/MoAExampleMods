@@ -6,7 +6,10 @@
  * The match counts on a fighter with 100 points of health, as this pack does, so its numbers hold here as they are.
  *
  * Left out are record 3, which is the Razor Wind of record 1 again, and record 25, the Energy Grapple, which pulls the player and hurts nobody.
- * The Spear of record 4 and the claw of record 26 have the light model alone. */
+ * The Spear of record 4 and the claw of record 26 have the light model alone.
+ *
+ * The bodies 17 to 30 of the human model are the weapons that a fighter of the cartridge holds. The pistols, the rifles with a stock, the Spear
+ * and the Razor Wind are known by their shape and have the length of those. No table says which body stands for which of the others. */
 #include "core/later_weapon.h"
 #include "games/games.h"
 #include "games/turok3/turok3.h"
@@ -39,7 +42,7 @@ static const WeaponRow ROWS_OF_THE_GAME[] = {
      .grip = {{0.5, 0.5, 0.15}}, .colour = STEEL, .bot = CLOSE,
      .modes = {{.kind = "melee", .trigger = "auto", .factor = 1.6, .range = 4.5, .kick = 0.03}}},
     {.view = 1202, .id = "razor_wind", .title = "Razor Wind", .pool = "none", .group = "thrown",
-     .length = 0.6, .turn = NO_TURN,
+     .length = 0.69, .turn = NO_TURN,
      .grip = {{0.5, 0.5, 0.1}}, .colour = STEEL, .bot = MIDDLE,
      .modes = {{.kind = "projectile", .trigger = "single", .damage = 50, .interval = 1.2, .speed = 45, .life = 1.5, .turn_rate = 720,
                 .range = 70, .bounces = 3, .flight_size = 0.6}}},
@@ -49,7 +52,7 @@ static const WeaponRow ROWS_OF_THE_GAME[] = {
      .colour = STEEL, .bot = CLOSE,
      .modes = {{.kind = "melee", .trigger = "auto", .factor = 1.6, .range = 4.5, .kick = 0.03}}},
     {.view = 6223, .id = "spear", .title = "Spear", .pool = "none", .group = "melee",
-     .length = 1.5, .turn = NO_TURN,
+     .length = 1.39, .turn = NO_TURN,
      .grip = {{0.5, 0.5, 0.35}}, .colour = STEEL, .bot = CLOSE,
      .modes = {{.kind = "melee", .trigger = "auto", .factor = 1.5, .interval = 0.7, .range = 6, .kick = 0.03}}},
     {.view = 1205, .id = "bow", .title = "Bow", .pool = "arrows", .group = "arrows",
@@ -68,21 +71,21 @@ static const WeaponRow ROWS_OF_THE_GAME[] = {
      .modes = {{.kind = "explosive", .trigger = "charge", .splash = 45, .splash_radius = 5, .windup = 0.7, .range = 150, .cost = 4,
                 .flight_object = 457, .flight_size = 0.9}}},
     {.view = 1208, .id = "pistol", .title = "Pistol", .pool = "bullets", .group = "bullets",
-     .start = 50, .pickup = 50, .length = 0.32,
+     .start = 50, .pickup = 50, .length = 0.42,
      .turn = FLAT, .grip = {{0.5, 0.35, 0.15}}, .colour = BRASS, .bot = MIDDLE,
      .modes = {{.kind = "hitscan", .trigger = "auto", .factor = 1.2, .spread = 0.5, .range = 120, .pitch = 0.8, .kick = 0.02}}},
     {.view = 1209, .id = "mag_60", .title = "Mag 60", .pool = "bullets", .group = "bullets",
-     .start = 50, .pickup = 50, .length = 0.36,
+     .start = 50, .pickup = 50, .length = 0.46,
      .turn = NO_TURN, .grip = GRIP, .colour = BRASS, .bot = MIDDLE,
      .modes = {{.kind = "hitscan", .trigger = "auto", .factor = 1.2, .spread = 1.2, .range = 120, .cost = 1, .pitch = 1.2, .kick = 0.03}}},
     {.view = 1210, .id = "silenced_pistol", .title = "Silenced Pistol", .pool = "bullets",
      .group = "bullets", .suppressed = true,
      .start = 50, .pickup = 50,
-     .length = 0.45, .turn = NO_TURN, .grip = GRIP, .colour = STEEL, .bot = MIDDLE,
+     .length = 0.62, .turn = NO_TURN, .grip = GRIP, .colour = STEEL, .bot = MIDDLE,
      .modes = {{.kind = "hitscan", .trigger = "auto", .range = 140, .pitch = 0.6, .kick = 0.015}}},
     {.view = 1211, .id = "assault_rifle", .title = "Assault Rifle", .pool = "bullets", .group = "bullets",
      .start = 50, .pickup = 50,
-     .length = 0.95, .turn = FLAT, .grip = {{0.5, 0.3, 0.45}}, .colour = BRASS, .bot = MIDDLE,
+     .length = 1.13, .turn = FLAT, .grip = {{0.5, 0.3, 0.45}}, .colour = BRASS, .bot = MIDDLE,
      .modes = {{.kind = "hitscan", .trigger = "auto", .spread = 1.2, .range = 140, .pitch = 0.7, .kick = 0.02}}},
     {.view = 1212, .id = "firestorm_cannon", .title = "Firestorm Cannon", .pool = "energy", .group = "energy",
      .start = 50, .pickup = 50,
@@ -91,10 +94,10 @@ static const WeaponRow ROWS_OF_THE_GAME[] = {
                 .pitch = 0.3, .kick = 0.02}}},
     {.view = 1213, .id = "sniper_rifle", .title = "Sniper Rifle", .pool = "bullets", .group = "bullets",
      .start = 15, .pickup = 20,
-     .length = 1.3, .turn = NO_TURN, .grip = GRIP, .colour = BRASS, .bot = {30, 200, 1.4, 0.8},
+     .length = 1.31, .turn = NO_TURN, .grip = GRIP, .colour = BRASS, .bot = {30, 200, 1.4, 0.8},
      .modes = {{.kind = "hitscan", .trigger = "single", .factor = 1.5, .head = 3, .range = 400, .cost = 5, .pitch = 3.5, .kick = 0.07}}},
     {.view = 1214, .id = "shotgun", .title = "Shotgun", .pool = "bullets", .group = "bullets",
-     .start = 20, .pickup = 25, .length = 0.95,
+     .start = 20, .pickup = 25, .length = 1.13,
      .turn = FLAT, .grip = {{0.5, 0.3, 0.4}}, .colour = BRASS, .bot = SHORT,
      .modes = {{.kind = "hitscan", .trigger = "auto", .spread = 5, .range = 60, .cost = 2, .pitch = 2.5, .kick = 0.06}}},
     {.view = 1216, .id = "fireswarm", .title = "Fireswarm", .pool = "bullets", .group = "bullets",

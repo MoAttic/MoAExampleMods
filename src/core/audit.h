@@ -9,6 +9,7 @@
  * - Elbow: the way that an elbow points in the idle clip, against the source.
  * - Clips: a clip that the source has keeps its number, so no fighter plays the motion of another name. A clip that a person made over one of
  *   the source is measured against that one.
+ * - Weapons: the longest side of a held weapon is that of a thing in a hand. The cartridges draw theirs from 0.4 to 1.4 m.
  * - Pickups: each one turns as its game turns it and never rises, has a sound as it is taken, and has one as it comes back where the game
  *   has one. A weapon has a sound as it is taken. */
 #ifndef CORE_AUDIT_H

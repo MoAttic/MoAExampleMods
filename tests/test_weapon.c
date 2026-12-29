@@ -2,6 +2,7 @@
 #include <math.h>
 
 #include "core/ammo_pool.h"
+#include "core/audit.h"
 #include "core/collision.h"
 #include "core/files.h"
 #include "core/later_weapon.h"
@@ -126,6 +127,22 @@ static void a_weapon_goes_into_the_pack_with_all_its_files(void)
     CHECK(json_get_number(json_get(mode, "projectile"), "speed") == 40);
     CHECK(json_get_number(second, "damage") == 7 && !json_find(second, "projectile") && json_get_int(second, "cost") == 2);
     CHECK(pack_find(&pack, "images/demo/launcher.png") && pack_find(&pack, "models/demo/launcher_high.glb"));
+}
+
+static void a_held_weapon_has_the_size_of_a_thing_in_a_hand(void)
+{
+    const AuditFigures none = {0};
+    const AuditRules rules = {0};
+    Source source = made_source();
+    WeaponRow row = LAUNCHER;
+    Pack fits = made_pack_of(&source, &row, 3);
+    audit_check(&fits, &none, &rules);
+    row.length = 8; /* the units of another game */
+    Pack huge = made_pack_of(&source, &row, 3);
+    REFUSED("the weapon launcher is 8.00 m long", audit_check(&huge, &none, &rules));
+    row.length = 0.08;
+    Pack tiny = made_pack_of(&source, &row, 3);
+    REFUSED("the weapon launcher is 0.08 m long", audit_check(&tiny, &none, &rules));
 }
 
 /* A pack may bring a second view for a game that draws its weapons in low detail. It is whole in itself. */
@@ -537,6 +554,7 @@ TestList weapon_tests(void)
 {
     static const Test tests[] = {
         {"a_weapon_goes_into_the_pack_with_all_its_files", a_weapon_goes_into_the_pack_with_all_its_files},
+        {"a_held_weapon_has_the_size_of_a_thing_in_a_hand", a_held_weapon_has_the_size_of_a_thing_in_a_hand},
         {"a_view_in_low_detail_is_checked_as_the_high_one_is", a_view_in_low_detail_is_checked_as_the_high_one_is},
         {"a_missing_reload_shows_the_keys_of_idle", a_missing_reload_shows_the_keys_of_idle},
         {"each_part_of_the_view_names_its_joint", each_part_of_the_view_names_its_joint},
