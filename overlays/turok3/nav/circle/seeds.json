@@ -5,15 +5,15 @@
   {"list": "nav", "number": 11},
   {"list": "nav", "number": 15},
   {"list": "nav", "number": 19},
-  {"list": "nav", "number": 46},
-  {"list": "nav", "number": 47},
+  {"list": "nav", "number": 22},
+  {"list": "nav", "number": 70},
   {"list": "nav", "number": 79},
   {"list": "nav", "number": 80},
-  {"list": "nav", "number": 90},
-  {"list": "nav", "number": 92},
+  {"list": "nav", "number": 101},
   {"list": "nav", "number": 117},
   {"list": "nav", "number": 124},
-  {"list": "nav", "number": 127}
+  {"list": "nav", "number": 127},
+  {"list": "nav", "number": 137}
  ],
  "items": [
   {"list": "instances", "number": 4, "kind": "ammo", "seconds": 7},

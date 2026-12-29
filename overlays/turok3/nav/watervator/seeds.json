@@ -3,7 +3,6 @@
  "kill": [],
  "starts": [
   {"list": "nav", "number": 1},
-  {"list": "nav", "number": 8},
   {"list": "nav", "number": 19},
   {"list": "nav", "number": 31},
   {"list": "nav", "number": 47},
