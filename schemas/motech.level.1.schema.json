@@ -30,6 +30,14 @@
   "items": {"type": "object", "additionalProperties": false, "required": ["foot", "head"], "properties": {
   "foot": {"$ref": "vec3", "description": "The floor before the foot of the ladder, in metres."},
   "head": {"$ref": "vec3", "description": "The floor behind its head."}}}},
+ "teleporters": {"type": "array", "maxItems": 32, "description": "Boxes that send a fighter who enters them to a place.",
+  "items": {"type": "object", "additionalProperties": false, "required": ["low", "high", "destination", "yaw"], "properties": {
+  "low": {"$ref": "vec3"}, "high": {"$ref": "vec3"}, "destination": {"$ref": "vec3"},
+  "yaw": {"type": "number", "description": "How he looks there, counted as in spawns.json."}}}},
+ "springs": {"type": "array", "maxItems": 32, "description": "Boxes that throw a fighter who stands in them to a place.",
+  "items": {"type": "object", "additionalProperties": false, "required": ["low", "high", "landing", "rise"], "properties": {
+  "low": {"$ref": "vec3"}, "high": {"$ref": "vec3"}, "landing": {"$ref": "vec3", "description": "The floor he comes down on."},
+  "rise": {"type": "number", "minimum": 0, "description": "Metres of the top of his way over its higher end."}}}},
  "nav": {"type": "object", "additionalProperties": false, "required": ["points", "links"],
   "description": "The nav graph of the source. A seeded overlay names a point by number.", "properties": {
   "points": {"type": "array", "items": {"$ref": "vec3"}},

@@ -5,6 +5,7 @@
 #include "core/catalog.h"
 #include "core/cues.h"
 #include "core/level.h"
+#include "core/pads.h"
 #include "core/skin.h"
 
 extern const Layout TUROK3;
@@ -51,6 +52,18 @@ typedef struct {
     size_t count, room;
 } Pools;
 
+/* A region that throws whoever stands on it. to is in source units and lies over the floor he comes down on. */
+typedef struct {
+    PadFloor floor; /* in the level */
+    Vec to;
+    double bulge; /* source units of the way over the straight line in its middle */
+} Throw;
+
+typedef struct {
+    Throw *items;
+    size_t count, room;
+} Throws;
+
 typedef struct {
     Things scenery, instances, pickups;
     Vec *points;
@@ -58,12 +71,13 @@ typedef struct {
     size_t point_count, link_count;
     BytesList regions; /* one record of fog for each */
     Pools pools;
+    Throws throws;
     Json *source;
 } Archive;
 
 [[nodiscard]] Archive turok3_archive(const Source *source, int number);
 
-enum { ACTOR_PLATFORM = 2, ACTOR_PLAYER = 11 };
+enum { ACTOR_PLATFORM = 2, ACTOR_PLAYER = 11, ACTOR_WARP = 13 };
 /* The surfaces of an arena. Those of its liquids come after them. */
 enum { SURFACE_GROUND, SURFACE_CLIMB, SURFACES };
 
@@ -89,6 +103,9 @@ typedef struct {
 
 [[nodiscard]] Actors actors_read(const Source *source);
 [[nodiscard]] Actor actor_at(const Actors *actors, int number);
+/* The teleporters and springs of a level. solid is all that its fighters stand on. */
+[[nodiscard]] Pads turok3_pads(const Archive *archive, size_t level, const Things *instances, const Actors *actors, const Warps *warps,
+                               const Triangles *solid);
 /* The picture that an actor shows of each texture, or RUNS_THROUGH. */
 [[nodiscard]] int actor_variation(const Actors *actors, int number);
 

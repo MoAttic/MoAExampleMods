@@ -28,6 +28,9 @@ typedef struct {
 /* Writes spawns.json, and waypoints.json beside it. */
 void seeds_apply(Pack *pack, const Overlay *overlay);
 
+/* Adds all ways of a level that its navmesh file does not hold: the ladders, the pads and which lifts go one way. */
+void level_ways(NavMesh *mesh, const Json *level);
+
 /* Makes the links of every lift that leaves its place of rest only under a rider go one way. The navmesh file says both ways for all lifts,
  * since the game takes the way from the level too and refuses a file with any other one way link than a drop. */
 void lift_ways(NavMesh *mesh, const Json *level);

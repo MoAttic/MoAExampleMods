@@ -6,6 +6,7 @@
 #include "core/ladder.h"
 #include "core/light_rig.h"
 #include "core/number.h"
+#include "core/pads.h"
 #include "core/schema.h"
 
 enum { FEWEST_STARTS = 8 };
@@ -254,14 +255,20 @@ void lift_ways(NavMesh *mesh, const Json *level)
     }
 }
 
+void level_ways(NavMesh *mesh, const Json *level)
+{
+    ladder_ways(mesh, level);
+    lift_ways(mesh, level);
+    pad_ways(mesh, level);
+}
+
 void seeds_apply(Pack *pack, const Overlay *overlay)
 {
     LevelFiles files = level_files(pack, overlay);
     const char *level = text("%s/level.json", files.base);
     NEED(!strcmp(overlay->base, level), "%s: seeds are made for the level.json beside their file", overlay->file);
     NavMesh mesh = nav_read(pack_bytes(pack, text("%s/navmesh.bin", files.base)), files.collision);
-    ladder_ways(&mesh, files.level);
-    lift_ways(&mesh, files.level);
+    level_ways(&mesh, files.level);
     Soup soup = collision_read(files.collision);
     SeededLevel made = seeds_place(files.level, &mesh, &soup, seeds_read(overlay->data));
     Json *sources = json_list();

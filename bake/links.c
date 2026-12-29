@@ -518,3 +518,64 @@ NavLinks bake_links(const NavMesh *mesh, const Triangles *areas, const BakeSetti
     }
     return out;
 }
+
+/* Marks the parts of the mesh that a pad leads to. */
+static uint8_t *perches_of(const NavMesh *mesh, const int *parts)
+{
+    uint8_t *out = mem(mesh->poly_count, 1);
+    for (size_t i = 0; i < mesh->link_count; i++) {
+        const NavLink *link = &mesh->links[i];
+        Vec at;
+        const int poly = link->kind == NAV_TELEPORTER || link->kind == NAV_SPRING ? nav_snap(mesh, link->end, 0, &at) : -1;
+        if (poly >= 0) {
+            out[parts[poly]] = 1;
+        }
+    }
+    return out;
+}
+
+/* The highest floor to walk on under a place by more than a jump. */
+static bool floor_below(const NavMesh *mesh, Vec at, const BakeSettings *settings, Vec *out)
+{
+    bool found = false;
+    for (size_t i = 0; i < mesh->poly_count; i++) {
+        Vec floor;
+        if (mesh->polys[i].area != NAV_WALK || nav_nearest(&mesh->polys[i], at, &floor) > 0) {
+            continue;
+        }
+        const double fall = at.v[1] - floor.v[1];
+        if (fall > settings->jump && fall <= settings->drop && (!found || floor.v[1] > out->v[1])) {
+            *out = floor;
+            found = true;
+        }
+    }
+    return found;
+}
+
+NavLinks bake_perch_drops(const NavMesh *mesh, const Triangles *areas, const BakeSettings *settings)
+{
+    const Triangles solid = solid_of(areas);
+    const int *parts = parts_of(mesh);
+    const uint8_t *perches = perches_of(mesh, parts);
+    NavLinks out = {0};
+    for (size_t i = 0; i < mesh->poly_count; i++) {
+        const NavPoly *poly = &mesh->polys[i];
+        for (size_t k = 0; perches[parts[i]] && poly->area == NAV_WALK && k < poly->count; k++) {
+            const Vec a = poly->verts[k], b = poly->verts[(k + 1) % poly->count], high = middle_of(a, b);
+            const double size = sideways(a, b);
+            if (poly->neighbours[k] >= 0 || size == 0) {
+                continue;
+            }
+            /* Across the edge, on the side that the polygon is not on. */
+            Vec way = {{(b.v[2] - a.v[2]) / size, 0, (a.v[0] - b.v[0]) / size}}, low;
+            const Vec other = poly->verts[(k + 2) % poly->count];
+            way = vec_dot(vec_minus(other, high), way) > 0 ? vec_scaled(way, -1) : way;
+            const Vec over = vec_add(high, vec_scaled(way, settings->ledge + LIP * settings->reach));
+            if (floor_below(mesh, over, settings, &low) && clear_of_lip(mesh, &solid, high, &low, settings) &&
+                body_fits(&solid, high, low, settings)) {
+                PUSH(&out, (NavLink){high, low, NAV_DROP, false});
+            }
+        }
+    }
+    return out;
+}

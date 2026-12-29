@@ -57,10 +57,14 @@ typedef struct {
 /* Those of the links into lift shafts that lead where no way of the mesh does. The mesh holds all other links. */
 [[nodiscard]] NavLinks bake_needed_links(const NavMesh *mesh, const NavLinks *shaft);
 
+/* Drops from the floors that a pad leads to, over an open edge to the floor below. bake_links joins open edges alone, and a floor that goes on under
+ * a balcony has none there. The mesh holds the pads as ways. */
+[[nodiscard]] NavLinks bake_perch_drops(const NavMesh *mesh, const Triangles *areas, const BakeSettings *settings);
+
 /* The links without the drops whose way touches a kill box: a bot would jump to its death. */
 [[nodiscard]] NavLinks bake_safe_links(const NavLinks *links, const Json *kill, const BakeSettings *settings);
-/* Refuses an arena with a place that a fighter falls to and never leaves, unless a kill box covers it, or with a kill box that touches a
- * normal place. areas is the whole collision with its areas. Answers how many landings lie in kill boxes. */
+/* Refuses an arena with a place that a fighter falls to and never leaves, unless a kill box covers it, with a pad that leads to such a
+ * place, or with a kill box that touches a normal place. areas is the whole collision with its areas. Answers how many landings lie in kill boxes. */
 [[nodiscard]] size_t bake_check_falls(const NavMesh *mesh, const Triangles *areas, const BakeLift *lifts, size_t lift_count,
                                       const Json *spawns, const Json *waypoints, const BakeSettings *settings);
 

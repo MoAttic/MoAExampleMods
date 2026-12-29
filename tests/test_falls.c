@@ -317,6 +317,31 @@ static void the_level_says_which_lifts_go_one_way(void)
     REFUSED("a lift link has no lift", lift_ways(&mesh, JSON_NEW({"lifts", json_list()})));
 }
 
+/* A balcony over a floor that goes on under it. The two have no open edges that face each other. */
+static void a_pad_onto_a_balcony_gets_a_drop_off_it(void)
+{
+    Triangles areas = {0};
+    BakeSettings settings = SETTINGS;
+    settings.ledge = 0.4096;
+    settings.drop = 40;
+    add_floor(&areas, -9, 0, 10);
+    add_floor(&areas, -20, 20, 0);
+    NavPoly polys[] = {made_poly(-8, -0.4, 10), made_poly(-19, 19, 0)};
+    NavLink pad[] = {{{{-15, 0, 4}}, {{-4, 10, 4}}, NAV_TELEPORTER, false}};
+    NavMesh mesh = {.polys = polys, .poly_count = COUNT(polys)};
+    CHECK(bake_perch_drops(&mesh, &areas, &settings).count == 0); /* nobody gets up there */
+    mesh.links = pad;
+    mesh.link_count = 1;
+    const NavLinks drops = bake_perch_drops(&mesh, &areas, &settings), needed = bake_needed_links(&mesh, &drops);
+    CHECK(drops.count > 0 && needed.count == 1);
+    for (size_t i = 0; i < drops.count; i++) {
+        const NavLink *link = &drops.items[i];
+        const double *end = link->end.v;
+        CHECK(link->kind == NAV_DROP && !link->both && link->start.v[1] == 10 && end[1] == 0);
+        CHECK(end[0] > 1 || end[0] < -9 || end[2] > 8 || end[2] < 0);
+    }
+}
+
 TestList falls_tests(void)
 {
     static const Test tests[] = {
@@ -330,6 +355,7 @@ TestList falls_tests(void)
         {"nobody_waits_under_a_lift", nobody_waits_under_a_lift},
         {"no_bot_drops_into_the_way_of_a_lift", no_bot_drops_into_the_way_of_a_lift},
         {"a_drop_into_a_shaft_stays_where_it_is_the_only_way", a_drop_into_a_shaft_stays_where_it_is_the_only_way},
+        {"a_pad_onto_a_balcony_gets_a_drop_off_it", a_pad_onto_a_balcony_gets_a_drop_off_it},
         {"the_level_says_which_lifts_go_one_way", the_level_says_which_lifts_go_one_way},
         {"a_lift_leads_to_each_floor_beside_it", a_lift_leads_to_each_floor_beside_it},
         {"a_lift_that_waits_for_a_rider_goes_one_way", a_lift_that_waits_for_a_rider_goes_one_way},

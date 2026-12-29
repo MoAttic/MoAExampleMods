@@ -60,7 +60,7 @@ Bytes made_block(unsigned method, Bytes plain, Bytes stream)
 
 int main(int argc, char **argv)
 {
-    const TestList lists[] = {core_tests(), media_tests(), level_tests(), light_tests(), light_level_tests(), light_tiles_tests(), ragewars_tests(), disc_tests(),
+    const TestList lists[] = {core_tests(), media_tests(), level_tests(), pads_tests(), light_tests(), light_level_tests(), light_tiles_tests(), ragewars_tests(), disc_tests(),
                               pack_tests(), turok1_tests(), turok2_character_tests(), turok2_tests(), turok2_catalog_tests(),
                               turok3_tests(), skin_tests(), gibs_tests(), relist_tests(), falls_tests(), weapon_tests(), pickup_tests()};
     static const char *const suites[] = {"weapon", "pickup"}; /* the last lists */

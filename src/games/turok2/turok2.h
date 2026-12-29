@@ -6,6 +6,7 @@
 #include "core/cues.h"
 #include "core/level.h"
 #include "core/n64music.h"
+#include "core/pads.h"
 #include "core/skin.h"
 #include "core/weapon.h"
 
@@ -96,11 +97,12 @@ typedef struct {
 typedef struct {
     Start *items;
     size_t count, room;
-    Json *source; /* of the table */
 } Starts;
 
 /* The starts of a scene of the warp table. All of them must lie in one level. */
-[[nodiscard]] Starts turok2_starts(const Source *source, int scene, size_t level);
+[[nodiscard]] Starts turok2_starts(const Warps *warps, int scene, size_t level);
+/* The teleporters of a level. */
+[[nodiscard]] Pads turok2_pads(const Archive *archive, size_t level, const Warps *warps, double metres);
 
 /* How a platform moves, in source units and seconds. */
 typedef struct {

@@ -8,7 +8,6 @@
 
 #include "games/turok2/turok2.h"
 
-enum { WARP_KEYS = 0x1F0833C, WARP_ROWS = 0x1F087EC, WARP_END = 0x1F09F3C, WARP = 20 };
 enum { PLATFORM = 120, TICKS = 15 }; /* bytes of a platform actor, whose times are fifteenths of a second */
 enum { PARTS = 9, ACTORS_START = 0x0171BB84, ACTORS_END = 0x0171F88C, NEGATIVE_X = 16, NEGATIVE_Z = 32, VARIATION = 18 };
 static const double FIXED = 0.029296875; /* source units for one step of a vertex of the walked mesh */
@@ -124,17 +123,14 @@ Archive turok2_archive(const Source *source, size_t number)
     return out;
 }
 
-/* The table is two leaves: the numbers of the scenes in order, then a row for each with its place, its turn and its level. */
-Starts turok2_starts(const Source *source, int scene, size_t level)
+Starts turok2_starts(const Warps *warps, int scene, size_t level)
 {
-    BytesList keys = rows(cut(source->data, WARP_KEYS, WARP_ROWS), 4), places = rows(cut(source->data, WARP_ROWS, WARP_END), WARP);
-    NEED(keys.count == places.count, "the warp table has %zu numbers and %zu places", keys.count, places.count);
-    Starts out = {.source = SOURCE_SPAN(source, WARP_KEYS, WARP_END, {"slot", 8})};
-    for (size_t i = 0; i < keys.count; i++) {
-        if (be32(keys.items[i], 0) == (uint32_t)scene) {
-            Bytes row = places.items[i];
-            NEED(be16(row, 16) == level, "the scene %d starts in level %u and not in %zu", scene, be16(row, 16), level);
-            PUSH(&out, (Start){(int)i, floats_at(row, 0), be_float(row, 12)});
+    Starts out = {0};
+    for (size_t i = 0; i < warps->count; i++) {
+        const Warp *warp = &warps->items[i];
+        if (warp->key == scene) {
+            NEED(warp->level == level, "the scene %d starts in level %zu and not in %zu", scene, warp->level, level);
+            PUSH(&out, (Start){(int)i, warp->at, warp->yaw});
         }
     }
     NEED(out.count, "the warp table names no scene %d", scene);

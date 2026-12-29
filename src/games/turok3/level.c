@@ -2,8 +2,7 @@
  *
  * A thing that an archive holds twice at the same place stands in the arena once. A platform is a lift only when the scenery has a floor
  * beside it at both stops. Any other stands still, solid, where it rests. Scenery that the game hides is solid and not drawn. The faces of
- * a liquid are drawn and not solid, since the nav links of the game go through them. A level of a match can throw a fighter off a plate,
- * and an arena has no such place, so there the plate stands as scenery. */
+ * a liquid are drawn and not solid, since the nav links of the game go through them. */
 #include <math.h>
 
 #include "core/number.h"
@@ -39,14 +38,6 @@ const ArenaRow TUROK3_ARENAS[ARENA_ROWS] = {
 static const double FITTING = 0.9; /* of the scenery rows, at least this share fills its stored bounds, else the rows are misread */
 static const double STEP = 0.6144; /* metres that the game steps up or down */
 static const double BESIDE = 1;    /* metres outside the footprint of a lift where its floors are looked for */
-
-/* Lifts that the cartridge does not have. A fighter who drops through one of the two shafts of Jump For It comes back up by a teleporter,
- * and an arena has none. So each shaft gets the lift of the other matches, whose deck fills it. Places and rise are in source units. */
-static const struct {
-    int archive;
-    double at[3], rise;
-} ADDED[] = {{117, {3481.6, -128, -3020.8}, 742.4}, {117, {2867.2, -128, -358.4}, 742.4}};
-enum { ADDED_OBJECT = 2293, ADDED_ACTOR = 1319 };
 
 static bool same_thing(const Thing *a, const Thing *b)
 {
@@ -305,21 +296,6 @@ static void add_instances(JoinedArena *arena)
     }
 }
 
-static void add_lifts(JoinedArena *arena)
-{
-    for (size_t i = 0; i < COUNT(ADDED); i++) {
-        if (ADDED[i].archive != arena->row->archive) {
-            continue;
-        }
-        const double *at = ADDED[i].at;
-        Actor actor = actor_at(&arena->actors, ADDED_ACTOR);
-        actor.rise = ADDED[i].rise;
-        Thing lift = {.object = ADDED_OBJECT, .actor = ADDED_ACTOR, .at = {{at[0], at[1], at[2]}}, .scale = {{0.5, 1 / 3.0, 0.5}}};
-        PUSH(&arena->instances, lift);
-        add_platform(arena, arena->instances.count - 1, &actor);
-    }
-}
-
 static Json *thing_rows(const Things *things, bool pickups, double metres)
 {
     Json *out = json_list();
@@ -363,7 +339,6 @@ static void add_arena(Pack *pack, const ArenaRow *row, const Ints *grey, Arenas 
     json_push(sources, arena.actors.source);
     add_scenery(&arena);
     add_instances(&arena);
-    add_lifts(&arena);
     LevelPictures pictures = add_pictures(&arena);
     Ints objects = {0};
     for (size_t i = 0; i < arena.objects.count; i++) {
@@ -390,6 +365,10 @@ static void add_arena(Pack *pack, const ArenaRow *row, const Ints *grey, Arenas 
                               {"pickups", thing_rows(&arena.pickups, true, TUROK3_METRES)},
                               {"lifts", arena.lifts}, {"ladders", climb_rows(&arena.walls)},
                               {"nav", nav_graph(&archive, TUROK3_METRES)});
+    Warps warps = warps_read(&TUROK3, pack->source);
+    Pads pads = turok3_pads(&archive, (size_t)row->archive, &arena.instances, &arena.actors, &warps, &arena.walls);
+    pads_set(document, &pads);
+    json_push(own, warps.source);
     pack_add(pack, geometry, level_glb(&arena.placed, &pictures), sources);
     pack_add(pack, collision, collision_write_triangles(&arena.walls), sources);
     pack_add(pack, path, json_write(document, false), own);

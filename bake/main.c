@@ -8,7 +8,6 @@
 #include "bake.h"
 #include "core/assets.h"
 #include "core/image.h"
-#include "core/ladder.h"
 #include "core/light_rig.h"
 #include "core/number.h"
 #include "core/seeds.h"
@@ -139,8 +138,9 @@ static void print_counts(const NavMesh *mesh, const SeededLevel *seeded, size_t 
         NEED(mesh->links[i].kind > 0 && mesh->links[i].kind < NAV_KINDS, "a link has the kind %d", mesh->links[i].kind);
         kinds[mesh->links[i].kind]++;
     }
-    printf("polygons %zu, swim %zu, links jump %zu drop %zu shore %zu lift %zu dive %zu ladder %zu\n", mesh->poly_count, swim, kinds[NAV_JUMP],
-           kinds[NAV_DROP], kinds[NAV_SHORE], kinds[NAV_LIFT], kinds[NAV_DIVE], kinds[NAV_LADDER]);
+    printf("polygons %zu, swim %zu, links jump %zu drop %zu shore %zu lift %zu dive %zu ladder %zu teleporter %zu spring %zu\n", mesh->poly_count, swim, kinds[NAV_JUMP],
+           kinds[NAV_DROP], kinds[NAV_SHORE], kinds[NAV_LIFT], kinds[NAV_DIVE], kinds[NAV_LADDER], kinds[NAV_TELEPORTER],
+           kinds[NAV_SPRING]);
     printf("starts %zu, items %zu, waypoints %zu, kill boxes %zu, falls that end in them %zu\n",
            json_get(seeded->spawns, "starts")->count, json_get(seeded->spawns, "items")->count,
            json_get(seeded->waypoints, "points")->count, json_get(seeded->spawns, "kill")->count, covered);
@@ -183,17 +183,21 @@ static Bytes bake(const ZipFiles *pack, const char *arena, const Json *seeds)
         }
     }
     NavMesh open = nav_read_tile(bake_tile(&areas, &links, &settings));
-    ladder_ways(&open, level);
-    lift_ways(&open, level);
+    level_ways(&open, level);
+    const Json *kill = seeds_kill_boxes(level, &soup, json_get(seeds, "kill"));
+    const NavLinks perch = bake_perch_drops(&open, &areas, &settings), off = bake_safe_links(&perch, kill, &settings);
+    const size_t shafts = shaft.count;
+    for (size_t i = 0; i < off.count; i++) {
+        PUSH(&shaft, off.items[i]);
+    }
     const NavLinks needed = bake_needed_links(&open, &shaft);
     for (size_t i = 0; i < needed.count; i++) {
         PUSH(&links, needed.items[i]);
     }
-    printf("drops into lift shafts %zu, kept %zu\n", shaft.count, needed.count);
+    printf("drops into lift shafts %zu, from the exits of pads %zu, kept %zu\n", shafts, off.count, needed.count);
     Bytes out = navmesh_file(bake_tile(&areas, &links, &settings), collision, &settings);
     NavMesh mesh = nav_read(out, collision);
-    ladder_ways(&mesh, level);
-    lift_ways(&mesh, level);
+    level_ways(&mesh, level);
     SeededLevel seeded = seeds_place(level, &mesh, &soup, seeds);
     size_t covered = bake_check_falls(&mesh, &all, lifts, lift_count, seeded.spawns, seeded.waypoints, &settings);
     print_counts(&mesh, &seeded, covered);

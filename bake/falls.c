@@ -364,7 +364,8 @@ static void check_box(const Arena *arena, const KillBox *box, const uint8_t *nor
         const NavLink *link = &arena->mesh->links[i];
         Vec at;
         int poly = nav_snap(arena->mesh, link->start, 0, &at);
-        if (link->kind == NAV_LIFT || poly < 0 || !normal[poly]) {
+        const bool walked = link->kind != NAV_LIFT && link->kind != NAV_TELEPORTER && link->kind != NAV_SPRING;
+        if (!walked || poly < 0 || !normal[poly]) {
             continue;
         }
         NEED(!on_way(box, link, s), "a kill box touches the link of kind %d from %g, %g, %g", link->kind, link->start.v[0],
@@ -413,6 +414,14 @@ size_t bake_check_falls(const NavMesh *mesh, const Triangles *areas, const BakeL
     nav_reach(steps, mesh->poly_count, there, false);
     for (size_t i = 0; i < mesh->poly_count; i++) {
         normal[i] = good[i] && there[i];
+    }
+    for (size_t i = 0; i < mesh->link_count; i++) {
+        const NavLink *link = &mesh->links[i];
+        const double *at = link->end.v;
+        Vec on;
+        const bool pad = link->kind == NAV_TELEPORTER || link->kind == NAV_SPRING;
+        const int poly = pad ? nav_snap(mesh, link->end, 0, &on) : -1;
+        NEED(!pad || (poly >= 0 && good[poly]), "a pad leads to %g, %g, %g, and no way leads back from there", at[0], at[1], at[2]);
     }
     const KillBox *boxes = read_boxes(kill);
     const Json *const rows[] = {starts, json_get(spawns, "items"), json_get(waypoints, "points")};

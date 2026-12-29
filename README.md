@@ -147,7 +147,8 @@ has more room over it than his 184.32 units.
 - **Textures** come in nine sets, which the player chose on the cartridge. Each arena has one.
 - **Extras** stand in `src/games/turok2/turok2.c`: ladders out of places that only a long fall or a swim leaves, and two rafts. The cartridge
   has no bots, and the bake refuses an arena with a place that they never leave.
-- **Teleporters** are not converted. Two arenas have a pair each.
+- **Teleporters** stand in Teleportastic and Vulcan's Forge, two in each. One of Vulcan's Forge has two exits on the cartridge and leads to
+  the first one here.
 - **Music**: a match names no song, so each arena plays that of a level of the story.
 
 ## The catalog of Turok 2
@@ -165,9 +166,12 @@ points, the joint damage scales and the shared voice lines stand in it, and no p
 
 The `turok3` pack holds all 25 levels that the cartridge made for its matches, the archives 100 to 124. `TUROK3_ARENAS` lists them. An
 arena plays the songs of Chapter 2 of the story. A pool comes from the region planes of a level,
-and a ladder from the climb mark of its walls. Two things of the cartridge have no place in an arena of the game yet: a teleporter and
-a plate that throws a fighter. A spawn that only one of them leads back to is left out of the seeds, and both shafts of Jump For It
-have a lift instead.
+and a ladder from the climb mark of its walls.
+
+- **Teleporters** are the round devices of ten arenas, 15 in all. Each leads one way.
+- **Springs** are the plates of The Altar, Springboard and The Catwalks, 7 in all. The cartridge moves a fighter along a fixed curve. It names
+  the place where the curve ends and how far it bends up. `src/core/pads.c` turns that into the floor under that place and the top of the curve.
+- A spawn that only one of these leads back to is left out of the seeds.
 
 ## The sounds of the fighters
 

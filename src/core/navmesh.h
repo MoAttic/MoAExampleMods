@@ -26,13 +26,14 @@
  * |    |       | that wait for a rider at their place of rest and never come back empty |
  * | 7  | dive  | two separate water surfaces, through an opening under water, both ways |
  *
- * The poly flag of an area id n is bit n - 1. A ladder is a way too, both ways, but no link of the file. It stands in level.json. */
+ * The poly flag of an area id n is bit n - 1. A ladder is a way too, both ways, and a teleporter and a spring are one way each, but none is
+ * a link of the file. They stand in level.json. */
 #ifndef CORE_NAVMESH_H
 #define CORE_NAVMESH_H
 
 #include "core/space.h"
 
-enum { NAV_WALK = 1, NAV_SWIM, NAV_JUMP, NAV_DROP, NAV_SHORE, NAV_LIFT, NAV_DIVE, NAV_LADDER, NAV_KINDS };
+enum { NAV_WALK = 1, NAV_SWIM, NAV_JUMP, NAV_DROP, NAV_SHORE, NAV_LIFT, NAV_DIVE, NAV_LADDER, NAV_TELEPORTER, NAV_SPRING, NAV_KINDS };
 
 typedef struct {
     Vec verts[6];
