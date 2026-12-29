@@ -66,7 +66,8 @@ static void the_voices_of_the_fighters_are_those_of_the_catalog(void)
         int64_t movement = json_get_int(characters->items[i], "movement_line");
         int64_t shared = json_get_int(characters->items[0], "movement_line");
         CHECK(cue_key(overlay, "pain") == (movement == shared ? json_get_int(lines, "story_pain") : movement));
-        CHECK(!cue_key(overlay, "death"));
+        /* the death of the story, whose clips the catalog does not hold, and for Adon the third line of her own */
+        CHECK(cue_key(overlay, "death") == (movement == shared ? 15032 : movement + 1));
     }
 }
 

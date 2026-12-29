@@ -1,8 +1,8 @@
 {"type": "object", "additionalProperties": false, "required": ["schema", "pack", "owners", "cues"], "properties": {
- "schema": {"const": "motech.cues/1"}, "pack": {"$ref": "id"},
+ "schema": {"const": "motech.cues/2"}, "pack": {"$ref": "id"},
  "owners": {"type": "array", "description": "Each character and level with a catalog. Its cues stand in rows or in missing.",
   "items": {"type": "object", "additionalProperties": false, "required": ["owner", "missing"], "properties": {
-  "owner": {"$ref": "owner"},
+  "owner": {"$ref": "owner"}, "quip": {"$ref": "quip"},
   "missing": {"type": "array", "items": {"$ref": "cue"}, "description": "The cues that have no sound here, by intent."}}}},
  "cues": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["owner", "cue", "pick", "path", "gain", "falloff", "loop", "loop_start", "loop_end", "cents", "swing_base", "swing_reach"],

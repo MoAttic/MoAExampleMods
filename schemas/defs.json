@@ -9,7 +9,9 @@
  "clip": {"type": "string", "enum": ["portrait", "idle_breath", "run", "run_back", "strafe_left", "strafe_right", "jump", "climb", "swim_idle", "swim_forward", "shoot", "pain", "death"]},
  "move": {"type": "string", "pattern": "portrait|idle_breath|run|run_back|strafe_left|strafe_right|jump|climb|swim_idle|swim_forward|shoot|pain|death|move-[0-9]{4}", "description": "a clip name, or the number of a source move that has no name"},
  "order": {"type": "integer", "minimum": 0, "maximum": 65535, "description": "the place in the menu, used once in its list"},
- "cue": {"type": "string", "enum": ["footstep", "jump", "land", "shoot", "pain", "death", "gib", "idle", "select", "swim", "splash", "ambient", "water", "door", "lift", "portal", "pickup", "hazard", "raise", "lower", "fire", "alt_fire", "reload", "empty", "charge", "spin_up", "flight", "impact", "explode"]},
+ "quip": {"type": "object", "additionalProperties": false, "required": ["chance", "cooldown"], "properties": {
+  "chance": {"type": "number", "minimum": 0.01, "maximum": 1}, "cooldown": {"type": "number", "minimum": 0, "maximum": 3600}}},
+ "cue": {"type": "string", "enum": ["footstep", "jump", "land", "swim", "splash", "pain", "death", "gib", "select", "attack", "quip", "ambient", "water", "door", "lift", "portal", "pickup", "hazard", "raise", "lower", "fire", "alt_fire", "reload", "empty", "charge", "spin_up", "flight", "impact", "explode"]},
  "fog": {"type": "object", "additionalProperties": false, "required": ["color", "near", "far"], "properties": {
   "color": {"$ref": "vec3"}, "near": {"type": "number", "minimum": 0}, "far": {"type": "number", "minimum": 0}}},
  "rig_of_lights": {"type": "object", "additionalProperties": false, "required": ["ambient", "lights"], "properties": {

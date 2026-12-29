@@ -107,11 +107,11 @@ static void a_fighter_of_turok_3_is_found_by_the_id_of_its_actor(void)
 }
 
 /* Each fighter has the overlay of its clips, with every clip that its model lacks, and a catalog of its own sounds.
- * The cartridge holds no sample for the pain and the death of the Magmite. */
+ * The cartridge holds no voice of the Magmite: it falls with the sound of its body and hurts in silence. */
 static void every_fighter_of_turok_3_has_its_clips_and_its_sounds(void)
 {
     static const char *const made[] = {"run_back", "shoot", "strafe_left", "strafe_right", "climb"}; /* the Raptor lacks the last three */
-    static const char *const heard[] = {"footstep", "land", "pain", "death"};
+    static const char *const heard[] = {"footstep", "land", "swim", "splash", "death", "pain"};
     for (size_t i = 0; i < FIGHTER_COUNT; i++) {
         const char *id = TUROK3_FIGHTERS[i].id;
         const Json *clips = json_get(asset_json(text("overlays/turok3/anims/%s.json", id)), "clips");
@@ -125,7 +125,7 @@ static void every_fighter_of_turok_3_has_its_clips_and_its_sounds(void)
             for (size_t n = 0; n < cues->count; n++) {
                 found = found || !strcmp(json_get_text(cues->items[n], "cue"), heard[k]);
             }
-            CHECK(found == (k < 2 || strcmp(id, "magmite") != 0));
+            CHECK(found == (strcmp(heard[k], "pain") != 0 || strcmp(id, "magmite") != 0));
         }
         for (size_t k = 0; k < i; k++) {
             CHECK(strcmp(TUROK3_FIGHTERS[k].id, id) != 0);
@@ -199,7 +199,7 @@ static CueSounds one_sound(Pack *pack, int64_t number)
 
 static Overlay cue_overlay(const Source *source, const char *cues, const char *missing)
 {
-    const char *body = text("{\"schema\": \"modinstaller.cues/1\", \"owner\": {\"kind\": \"level\", \"id\": \"one\"}, \"source_sha256\": \"%s\", "
+    const char *body = text("{\"schema\": \"modinstaller.cues/2\", \"owner\": {\"kind\": \"level\", \"id\": \"one\"}, \"source_sha256\": \"%s\", "
                             "\"cues\": [%s], \"missing\": [%s]}",
                             source->sha256, cues, missing);
     return (Overlay){.file = "audio/one.json", .to = "data/demo/cue-table.json", .base = "source", .data = bytes_text(body), .row = made_row()};
@@ -222,6 +222,61 @@ static void a_catalog_names_every_cue_of_its_owner(void)
     REFUSED("does not name the cue", cues_apply(&pack, &wrong, one_sound));
     wrong = cue_overlay(&source, silent, rest);
     REFUSED("plays nothing", cues_apply(&pack, &wrong, one_sound));
+}
+
+/* A catalog of a character with every cue but the quip missing. head stands before the cues. */
+static Overlay speech_overlay(const Source *source, const char *head, const char *cues)
+{
+    const char *body = text("{\"schema\": \"modinstaller.cues/2\", \"owner\": {\"kind\": \"character\", \"id\": \"one\"}, \"source_sha256\": "
+                            "\"%s\", %s\"cues\": [%s], \"missing\": [\"footstep\", \"jump\", \"land\", \"swim\", \"splash\", \"pain\", "
+                            "\"death\", \"gib\", \"select\", \"attack\"]}",
+                            source->sha256, head, cues);
+    return (Overlay){.file = "audio/one.json", .to = "data/demo/cue-table.json", .base = "source", .data = bytes_text(body), .row = made_row()};
+}
+
+static void a_character_may_have_a_quip_with_its_chance(void)
+{
+    static const char line[] = "{\"cue\": \"quip\", \"source\": {\"bank\": \"sfx\", \"key\": 7}, \"gain\": 1, \"falloff\": \"plain\", \"pick\": \"random\"}";
+    static const char often[] = "\"quip\": {\"chance\": 0.5, \"cooldown\": 20}, ";
+    Source source = made_source();
+    Pack pack = pack_new("demo", &source, "demo", "1");
+    Overlay speaks = speech_overlay(&source, often, line);
+    cues_apply(&pack, &speaks, one_sound);
+    const Json *table = pack_json(&pack, speaks.to), *owner = json_get(table, "owners")->items[0];
+    CHECK(json_get_int(json_get(owner, "quip"), "cooldown") == 20 && json_get(table, "cues")->count == 1);
+    pack = pack_new("demo", &source, "demo", "1");
+    Overlay quiet = speech_overlay(&source, "", "");
+    cues_apply(&pack, &quiet, one_sound);
+    CHECK(!json_find(json_get(pack_json(&pack, quiet.to), "owners")->items[0], "quip"));
+    pack = pack_new("demo", &source, "demo", "1");
+    Overlay wrong = speech_overlay(&source, often, "");
+    REFUSED("needs a quip with its lines", cues_apply(&pack, &wrong, one_sound));
+    wrong = speech_overlay(&source, "", line);
+    REFUSED("needs a quip with its lines", cues_apply(&pack, &wrong, one_sound));
+}
+
+/* Every fighter of every pack can be heard to die, and to be hurt. The Magmite alone has no pain, for the cartridge has none. */
+static void every_fighter_has_a_pain_and_a_death(void)
+{
+    size_t fighters = 0;
+    for (size_t i = 0; i < assets()->count; i++) {
+        const char *name = assets()->items[i].name;
+        if (strncmp(name, "overlays/", 9) || !strstr(name, "/audio/")) {
+            continue;
+        }
+        const Json *catalog = asset_json(name), *owner = json_get(catalog, "owner"), *cues = json_get(catalog, "cues");
+        if (strcmp(json_get_text(owner, "kind"), "character")) {
+            continue;
+        }
+        bool pain = false, death = false;
+        for (size_t k = 0; k < cues->count; k++) {
+            pain = pain || !strcmp(json_get_text(cues->items[k], "cue"), "pain");
+            death = death || !strcmp(json_get_text(cues->items[k], "cue"), "death");
+        }
+        CHECK(death && pain == (strcmp(json_get_text(owner, "id"), "magmite") != 0));
+        fighters++;
+    }
+    CHECK(fighters == 33);
 }
 
 static void the_program_holds_every_overlay_that_its_packs_list(void)
@@ -337,6 +392,8 @@ TestList pack_tests(void)
         {"equal_input_gives_an_equal_pack", equal_input_gives_an_equal_pack},
         {"a_listing_names_each_entry_once_and_only_what_the_pack_holds", a_listing_names_each_entry_once_and_only_what_the_pack_holds},
         {"a_catalog_names_every_cue_of_its_owner", a_catalog_names_every_cue_of_its_owner},
+        {"a_character_may_have_a_quip_with_its_chance", a_character_may_have_a_quip_with_its_chance},
+        {"every_fighter_has_a_pain_and_a_death", every_fighter_has_a_pain_and_a_death},
         {"the_program_holds_every_overlay_that_its_packs_list", the_program_holds_every_overlay_that_its_packs_list},
         {"a_build_lays_the_overlays_of_the_arenas_only_with_maps", a_build_lays_the_overlays_of_the_arenas_only_with_maps},
         {"a_foreign_source_is_refused", a_foreign_source_is_refused},

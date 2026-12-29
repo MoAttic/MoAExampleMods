@@ -1,12 +1,8 @@
 {
- "schema": "modinstaller.cues/1",
+ "schema": "modinstaller.cues/2",
  "owner": {"kind": "character", "id": "big_smoke"},
  "source_sha256": "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7",
  "cues": [
-  {"cue": "select", "source": {"bank": "sfx", "key": 670000}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "select", "source": {"bank": "sfx", "key": 670001}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "idle", "source": {"bank": "sfx", "key": 670002}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "idle", "source": {"bank": "sfx", "key": 670003}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
   {"cue": "footstep", "source": {"bank": "sfx", "key": 1}, "gain": 1.0, "falloff": "plain", "pick": "random"},
   {"cue": "footstep", "source": {"bank": "sfx", "key": 2}, "gain": 1.0, "falloff": "plain", "pick": "random"},
   {"cue": "footstep", "source": {"bank": "sfx", "key": 3}, "gain": 1.0, "falloff": "plain", "pick": "random"},
@@ -81,7 +77,18 @@
   {"cue": "death", "source": {"bank": "sfx", "key": 146032}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
   {"cue": "death", "source": {"bank": "sfx", "key": 146033}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
   {"cue": "death", "source": {"bank": "sfx", "key": 146034}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "death", "source": {"bank": "sfx", "key": 146035}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"}
+  {"cue": "death", "source": {"bank": "sfx", "key": 146035}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "select", "source": {"bank": "sfx", "key": 670000}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "select", "source": {"bank": "sfx", "key": 670001}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "select", "source": {"bank": "sfx", "key": 670002}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "select", "source": {"bank": "sfx", "key": 670003}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "attack", "source": {"bank": "sfx", "key": 670073}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "attack", "source": {"bank": "sfx", "key": 670074}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "attack", "source": {"bank": "sfx", "key": 670075}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "attack", "source": {"bank": "sfx", "key": 670076}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "attack", "source": {"bank": "sfx", "key": 670077}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "attack", "source": {"bank": "sfx", "key": 670078}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "attack", "source": {"bank": "sfx", "key": 670079}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"}
  ],
- "missing": ["jump", "shoot", "gib"]
+ "missing": ["jump", "gib"]
 }

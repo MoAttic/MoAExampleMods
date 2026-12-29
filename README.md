@@ -123,7 +123,8 @@ has more room over it than his 184.32 units.
 The names of the fighters, the models of the weapons and the time of a shot come from the catalog. The bosses with their phases and weak
 points, the joint damage scales and the shared voice lines stand in it, and no pack field holds them.
 
-- No fighter has its own pain or death line. All share the pain line of the story, and no fighter has a death cue.
+- No fighter has its own pain or death line in a match. Nine share the pain and the death of the story, 15040 and 15032. The death is that
+  of the clips of object 126, the body that the story puts in the place of a dead player. Adon has her own lines, 16113 to 16115.
 - None of the 19 match arenas holds a path.
 - Seven weapons have no decoded damage: the tranquilizer gun, both charge dart rifles, the story cerebral bore, razor wind, the nuke and
   the flare. The code of the cartridge does it. Their damage in a pack is tuned by hand, like that of every other row without a factor.
@@ -135,6 +136,24 @@ arena plays the songs of Chapter 2 of the story. A pool comes from the region pl
 and a ladder from the climb mark of its walls. Two things of the cartridge have no place in an arena of the game yet: a teleporter and
 a plate that throws a fighter. A spawn that only one of them leads back to is left out of the seeds, and both shafts of Jump For It
 have a lift instead.
+
+## The sounds of the fighters
+
+Each catalog in `overlays/<pack>/audio/` names the ten cues of a character: `footstep`, `jump`, `land`, `swim`, `splash`, `pain`, `death`,
+`gib`, `select` and `attack`. A cue that the source does not have stands in `missing`. These are the ones that no source has:
+
+| Pack | Missing in the cartridge |
+|---|---|
+| all | `gib` |
+| `turok1` | `select` but for Turok, whose shout for an extra life it is, `land` but for Turok, `jump` of the soldier, `attack` of Turok |
+| `turok2` | `footstep`, for only steps in shallow water sound, `attack`, and `select` of Iggy, whose row in the table at 0x800D89D8 is -1 |
+| `turok3` | `select`, `jump` of a fighter without a player voice, `attack` of those the story never fights, and `pain`, `jump` and `attack` of the Magmite, whose voices 16180 to 16190 hold no sample |
+| `gtasa` | `jump` |
+
+- The humans of Turok 1 speak by the event of a clip: event 53 plays 275 to 277 at a hit, and event 56 plays 267 to 269 at a death.
+- The run of Turok names the step 188, whose sample is silent. He takes 181, the step of every other human there.
+- **`quip`** is optional. A bot says it now and then as it gets its target in sight. `chance` and `cooldown` say how often.
+- Carl Johnson alone has one: the 14 lines that the disc plays as he aims a gun at a person, context 175 of the speech table.
 
 ## Rules for a converter
 

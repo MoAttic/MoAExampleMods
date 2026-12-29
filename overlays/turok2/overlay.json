@@ -4,7 +4,7 @@
  "files": [
   {
    "file": "audio/turok.json",
-   "sha256": "c2b82659a1cc9a363117c8ef117e527a4bf14a46a8775c0e7f4ba0900105e064",
+   "sha256": "7f56e6e904e34deb4f26645f46ed252f756c39207c8de4cadc63e2664878f779",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -18,7 +18,7 @@
   },
   {
    "file": "audio/adon.json",
-   "sha256": "639c77b13c94d2950b86666ace19047b6265ca1ad45ba6df8c7f8102a32f66a3",
+   "sha256": "681e00ffe999bb7de9ff36b2657bbdcf8f1b6c6cd1bac020e37f3c8b82a1dda5",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {
@@ -38,7 +38,7 @@
   },
   {
    "file": "audio/gant.json",
-   "sha256": "9990481bf8fb4ea47002a70dfabf41b277878e313004f2563a240c4e7b35c7d9",
+   "sha256": "79d84ad7ec915d4df6d0cfeadb7fcde0eea6ab2663f5f297b5f7ae9d1376b900",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {
@@ -58,7 +58,7 @@
   },
   {
    "file": "audio/flesh_eater.json",
-   "sha256": "bca18abda1452f219d0c042b72b3c7afb72285452cb0b8411c46f830fd7f0944",
+   "sha256": "748b4ee6e7629e06d53323ec03adf7fa6b7c4710c3d011dbad1ca074c6195191",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {
@@ -78,7 +78,7 @@
   },
   {
    "file": "audio/purr_lin.json",
-   "sha256": "456089f0890288c246e925c24c8dd9a1df7c4719c4f21301bdf4f46776fd80e4",
+   "sha256": "cb118f3b290a5a8d4965b3e2ae6323db03d3656c4a500d1cd86989ee7f16de93",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {
@@ -98,7 +98,7 @@
   },
   {
    "file": "audio/end_trail.json",
-   "sha256": "bfc248a759a352d6bd26721ff770ae907ec6d4ba9908e6192b93e3212b544dbb",
+   "sha256": "8e2e33d545e1a861c29b2d685c927e628cabae3803a7c379409c38fe0b718857",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {
@@ -118,7 +118,7 @@
   },
   {
    "file": "audio/fireborn.json",
-   "sha256": "54087c0f13020145bc35789c7d067b58a79cd46f16238ffa938bdba7e3e266d3",
+   "sha256": "dedd0c9be0d108d4f64c9da9fb82fc2d75304bfe76ded520ebeb5f16bf516357",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {
@@ -138,7 +138,7 @@
   },
   {
    "file": "audio/iggy.json",
-   "sha256": "919552588c577fca996071562777ff08073314eb4141c2891ee1fc6177ec2b33",
+   "sha256": "160a576e470d16ff96db6bec9954947db31e8da2837e08f0cf82fd0215cdb5c9",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {
@@ -158,7 +158,7 @@
   },
   {
    "file": "audio/campaigner.json",
-   "sha256": "b62263c714cd9b12cc4d4dfa344346a445eabe7a9f4f04cc0a0b55cedb27f3dd",
+   "sha256": "56e8e0a38b534b18149f3541e919013831c2e90516000128576de0bc51e1b876",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {
@@ -178,7 +178,7 @@
   },
   {
    "file": "audio/telset.json",
-   "sha256": "215ad370c5ce96234503cbbdf9c8a79b2c8d6693332cfca92e1472985b686bd2",
+   "sha256": "a1eb3e39bf595b2b5a13dda18573f21eddb07ddf9cfacd628fff710d96199736",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {
@@ -198,7 +198,7 @@
   },
   {
    "file": "audio/experimentata.json",
-   "sha256": "fd25626066a65cfa7cbc28745b21c3ef3f756fe8ebe2bb1a268a51c9a7586d7e",
+   "sha256": "896f142e4693d66b11a08d8c28effb6f762a047477766dc3c4348dacf000a86b",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -240,7 +240,7 @@
   },
   {
    "file": "audio/moonlit-mayhem.json",
-   "sha256": "5ea05e88966a2069f4a6b3f771db059597b1d6bcbb00d2225100a8f4cdaeece8",
+   "sha256": "435b4cf23ce331cb228014bc99ca58bdec615d5432ed01fd64ebc504f5fc90f2",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -282,7 +282,7 @@
   },
   {
    "file": "audio/close-quartered.json",
-   "sha256": "a2af6a91040379c87c6f1ec37d07bfc89da250c2aa8398b2c6fbac53fa4977ca",
+   "sha256": "36e66215e394380afd5e67eb58ccdb7c34b77eef7622796f7d06920f59b146ac",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -324,7 +324,7 @@
   },
   {
    "file": "audio/vulcans-forge.json",
-   "sha256": "3536c9c0dea0de9887d55aaddf06903c14b904b044ee6ae89755626259b2f8f8",
+   "sha256": "5a706df3a7968fe8261c24105ff6b70863dad2163fa24a3fa6422b4d1d6918db",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -366,7 +366,7 @@
   },
   {
    "file": "audio/teleportastic.json",
-   "sha256": "1ace25b5134479c3473d28bd2c006974890569276a90f71c7a62a493fc32c918",
+   "sha256": "f830c1c84819605b99a85765844afa08f0fae43c83daf3ee8310840e5c7b04ef",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -408,7 +408,7 @@
   },
   {
    "file": "audio/mirrororrim.json",
-   "sha256": "8f15b46a35a833b618e829a3163a777d0076d9ddaa1f3cdf994513c6342dfe91",
+   "sha256": "518bd7c4d5985c0438fb6fe4e655d347f7a5843e570908ea8ac245561cbb0034",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -450,7 +450,7 @@
   },
   {
    "file": "audio/fish-in-a-barrel.json",
-   "sha256": "5690b832731a9853e921db7b894abae8a7c8eb529a6187cbd3fd36239339bd36",
+   "sha256": "db3ab15fa108c3b84b3334e50a8c0c42c466b3d141e5824efee3578d3f52b84f",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -492,7 +492,7 @@
   },
   {
    "file": "audio/h-2-whoa.json",
-   "sha256": "00e6da1c64aadc1707e0ee6596806223e4a6b4960d7945028194afafe719998c",
+   "sha256": "ce95825d499958e4dc2c26212be313d59115830267c76b42a409de59de1d9c51",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -534,7 +534,7 @@
   },
   {
    "file": "audio/escheria.json",
-   "sha256": "6be7dd81dda06cfaa9ea86f362dbdbe344fa9c3e2fc3596a83e24ded8d2b7cc5",
+   "sha256": "eefb57928e3386eaeab33e73eedc3a193d3d0d70ef554eeb62f9a5669bd10128",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -576,7 +576,7 @@
   },
   {
    "file": "audio/mosh-crypt.json",
-   "sha256": "787bb189006d3c06ae6f5810026bd5fb4e59a1c80cba23ea3ec5b2d665799dcb",
+   "sha256": "6fa0be81f370ff98561f1320bc2efbea8e22dde15d80c1544907936957aa0813",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -618,7 +618,7 @@
   },
   {
    "file": "audio/squares-cubed.json",
-   "sha256": "baa930bdb3610939598391d4af1f685215727e1e2fed528095bc5bf23a93f76e",
+   "sha256": "c5660a22dfdd35130c708e9b64b26bc99bbf8f1cefcbc91948556a3a125ffca1",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -660,7 +660,7 @@
   },
   {
    "file": "audio/crazy-eight.json",
-   "sha256": "85802857d5d487b6f80b64dd8032c7de62b470a1c97b8cfcd1252793900e4f37",
+   "sha256": "9955b34c62b0c7b17c9769bd8898635d20bbbaf7639fb1f4d9282184ee7fc8d1",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -702,7 +702,7 @@
   },
   {
    "file": "audio/bullseye.json",
-   "sha256": "fe31cf9452daf9f1f0ac81e9e8155a2694c99fc9b76977a012e9f9fcdee8a097",
+   "sha256": "dc4c0910805ae4bf21bfa535954bdb4aa07ba66c1ea9367c9fe0ccce259dced2",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -744,7 +744,7 @@
   },
   {
    "file": "audio/madhouse.json",
-   "sha256": "2c90165fbb5a89a7ad5efbedd1e4ab189d7d79b7315b405f2163ca67876cc318",
+   "sha256": "7b0941c85ac7ce9ad13b40be97f3a91126565f904946ac1d783732e56af8f2ba",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -786,7 +786,7 @@
   },
   {
    "file": "audio/snap.json",
-   "sha256": "6b688167cd476b6322f6325cbc5d6aa721101ac54b9259b95c5e0d8918bb52ba",
+   "sha256": "a53334311d4a542264dff0e0280b2646a0093d39678e1fdf1728fa54de7116e6",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -828,7 +828,7 @@
   },
   {
    "file": "audio/sneaks-n-ladders.json",
-   "sha256": "95e313f3da2350e9d9f587b3b32fb12b3109aebce47c920029d44a380adc8201",
+   "sha256": "c9b208b3038dfb7f31352b8a81674ef7a66914b1ff1190b64b937afa03e238d9",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -870,7 +870,7 @@
   },
   {
    "file": "audio/primattica.json",
-   "sha256": "0500481402ec69131a3db35aeb48567aef37fce0c0374191b71928d070f6d6db",
+   "sha256": "f79c5a76ff724b0addafff0d46a20f333ef13bf345d4e602452979594749fc30",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -912,7 +912,7 @@
   },
   {
    "file": "audio/crossfire.json",
-   "sha256": "f6fd9091aee426ce71c4124d748f18656938e573cfa9b366edbeaae7edf8d058",
+   "sha256": "bbd20473752ead91fdbd190596545befdf74da5fccb51ad0846306019e1562b5",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}
@@ -954,7 +954,7 @@
   },
   {
    "file": "audio/yngwtsf.json",
-   "sha256": "4006c14eb0652b1f5caf568a9ba6d5d3a2dfc7ad8c2b9c173899d200a97fb55b",
+   "sha256": "3474021763098f2fa17bdf5121e14f8d06a53e29f4f0084ef666e1caa4f19c97",
    "kind": "cues",
    "to": "data/turok2/cue-table.json",
    "base": {"path": "source", "sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"}

@@ -4,7 +4,7 @@
  "files": [
   {
    "file": "audio/cj.json",
-   "sha256": "360248fe0827c7fed07ea5bd0b2f1ef60eab0ff79798301affdc11d7547d95d9",
+   "sha256": "cfc5c02a0059da144fd3fa56bca0e8f4e565a03f018ce74eaa8aa9ea43084558",
    "kind": "cues",
    "to": "data/gtasa/cue-table.json",
    "base": {
@@ -14,7 +14,7 @@
   },
   {
    "file": "audio/big_smoke.json",
-   "sha256": "d9034c6685e354abb88d4f45d0ec0ef7b152348396068e1ab74bb85c4587f5ac",
+   "sha256": "0baf185fb41ddbb7cc9c8ebe4b24420fbb742736275ef965ff60ff91b502381c",
    "kind": "cues",
    "to": "data/gtasa/cue-table.json",
    "base": {

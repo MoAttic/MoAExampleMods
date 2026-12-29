@@ -89,7 +89,7 @@ static Fighter add_player(Pack *pack)
         }
         textures[i] = figure_texture((int)i, picture);
     }
-    Figure figure = gtasa_figure("cj", "CJ", parts, numbers, COUNT(OUTFIT), textures, clips, COUNT(CLIPS));
+    Figure figure = gtasa_figure("cj", "Carl Johnson", parts, numbers, COUNT(OUTFIT), textures, clips, COUNT(CLIPS));
     Fighter out = figure_write(pack, &figure, reader.rows);
     out.preview = &PLAYER_VIEW;
     return out;
@@ -131,6 +131,6 @@ static void apply_cues(Pack *pack, const Overlay *overlay) { cues_apply(pack, ov
 static const Handler HANDLERS[] = {{"cues", nullptr, apply_cues}, {"clip-patch", nullptr, clip_patch_apply}};
 static const char *const SOURCES[] = {"3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"};
 
-const Converter gtasa_converter = {.id = "gtasa", .version = "8", .ending = "rompack", .sources = SOURCES,
+const Converter gtasa_converter = {.id = "gtasa", .version = "9", .ending = "rompack", .sources = SOURCES,
                                    .source_count = COUNT(SOURCES), .read = read_source, .convert = convert, .handlers = HANDLERS,
                                    .handler_count = COUNT(HANDLERS)};

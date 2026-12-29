@@ -3,8 +3,8 @@
 #include "core/schema.h"
 
 static const char *const FALLOFFS[] = {"steep", "square", "plain", "none", "silent"};
-static const char *const CHARACTER[] = {"footstep", "jump", "land", "shoot", "pain", "death", "gib", "idle", "select", "swim",
-                                        "splash"};
+static const char *const CHARACTER[] = {"footstep", "jump", "land", "swim", "splash", "pain", "death", "gib", "select", "attack"};
+static const char QUIP[] = "quip"; /* the one cue that a character may leave out unnamed */
 static const char *const LEVEL[] = {"ambient", "water", "door", "lift", "portal", "pickup", "hazard"};
 static const char *const WEAPON[] = {"raise", "lower", "fire", "alt_fire", "reload", "empty", "charge", "spin_up", "flight", "impact",
                                      "explode", "pickup"};
@@ -34,6 +34,9 @@ static void check_catalog(const Json *catalog, const Pack *pack)
         NEED(used ? !left : left == 1, "the catalog of %s does not name the cue %s once", id, all[i]);
         known += used + left;
     }
+    size_t quips = times(cues, "cue", QUIP);
+    NEED(!json_find(catalog, QUIP) == !quips && (!quips || !level), "the catalog of %s needs a quip with its lines or neither", id);
+    known += quips;
     NEED(known == cues->count + missing->count, "the catalog of %s names a cue that no %s has", id, kind);
 }
 
@@ -57,8 +60,8 @@ static Json *cue_row(const Json *cue, Json *owner, const CueSound *sound)
 
 static const char *table_path(const Pack *pack) { return text("data/%s/cue-table.json", pack->id); }
 
-/* The cue table of the pack with one more owner. rows gets its list of cues. */
-static Json *open_table(const Pack *pack, Json *owner, Json *missing, Json **rows)
+/* The cue table of the pack with one more owner. quip is null for one that never says any. rows gets its list of cues. */
+static Json *open_table(const Pack *pack, Json *owner, Json *missing, Json *quip, Json **rows)
 {
     const char *path = table_path(pack), *id = json_get_text(owner, "id");
     const Json *made = pack_find(pack, path) ? pack_json(pack, path) : nullptr;
@@ -67,8 +70,12 @@ static Json *open_table(const Pack *pack, Json *owner, Json *missing, Json **row
     for (size_t i = 0; i < owners->count; i++) {
         NEED(!json_equal(json_get(owners->items[i], "owner"), owner), "two catalogs for %s", id);
     }
-    json_push(owners, JSON_NEW({"owner", owner}, {"missing", missing}));
-    return JSON_NEW({"schema", json_text("motech.cues/1")}, {"pack", json_text(pack->id)}, {"owners", owners}, {"cues", *rows});
+    Json *entry = JSON_NEW({"owner", owner}, {"missing", missing});
+    if (quip) {
+        json_set(entry, QUIP, quip);
+    }
+    json_push(owners, entry);
+    return JSON_NEW({"schema", json_text("motech.cues/2")}, {"pack", json_text(pack->id)}, {"owners", owners}, {"cues", *rows});
 }
 
 /* Puts the table back into the pack with its earlier sources and the new ones. */
@@ -89,7 +96,7 @@ static void close_table(Pack *pack, const Json *table, const Json *sources)
 
 void cues_add(Pack *pack, Json *owner, const CueWishes *wishes, CueFinder find, const Json *sources)
 {
-    Json *missing = json_list(), *rows, *table = open_table(pack, owner, missing, &rows);
+    Json *missing = json_list(), *rows, *table = open_table(pack, owner, missing, nullptr, &rows);
     size_t known = 0;
     for (size_t n = 0; n < COUNT(WEAPON); n++) {
         size_t before = rows->count;
@@ -118,7 +125,7 @@ void cues_apply(Pack *pack, const Overlay *overlay, CueFinder find)
     NEED(!strcmp(overlay->to, table_path(pack)), "a cue catalog of %s goes to %s", pack->id, table_path(pack));
     const Json *catalog = json_read(overlay->data, overlay->file);
     check_catalog(catalog, pack);
-    Json *owner = json_get(catalog, "owner"), *rows, *table = open_table(pack, owner, json_get(catalog, "missing"), &rows);
+    Json *owner = json_get(catalog, "owner"), *rows, *table = open_table(pack, owner, json_get(catalog, "missing"), json_find(catalog, QUIP), &rows);
     const char *id = json_get_text(owner, "id");
     const Json *cues = json_get(catalog, "cues");
     for (size_t i = 0; i < cues->count; i++) {

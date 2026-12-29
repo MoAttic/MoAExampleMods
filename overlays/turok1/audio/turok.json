@@ -1,120 +1,19 @@
 {
- "schema": "modinstaller.cues/1",
- "owner": {
-  "kind": "character",
-  "id": "turok"
- },
+ "schema": "modinstaller.cues/2",
+ "owner": {"kind": "character", "id": "turok"},
  "source_sha256": "0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44",
  "cues": [
-  {
-   "cue": "footstep",
-   "source": {
-    "bank": "sfx",
-    "key": 188
-   },
-   "gain": 1.0,
-   "falloff": "plain",
-   "pick": "random"
-  },
-  {
-   "cue": "pain",
-   "source": {
-    "bank": "sfx",
-    "key": 395
-   },
-   "tag": "tag_head",
-   "gain": 1.0,
-   "falloff": "plain",
-   "pick": "random"
-  },
-  {
-   "cue": "pain",
-   "source": {
-    "bank": "sfx",
-    "key": 396
-   },
-   "tag": "tag_head",
-   "gain": 1.0,
-   "falloff": "plain",
-   "pick": "random"
-  },
-  {
-   "cue": "pain",
-   "source": {
-    "bank": "sfx",
-    "key": 397
-   },
-   "tag": "tag_head",
-   "gain": 1.0,
-   "falloff": "plain",
-   "pick": "random"
-  },
-  {
-   "cue": "pain",
-   "source": {
-    "bank": "sfx",
-    "key": 398
-   },
-   "tag": "tag_head",
-   "gain": 1.0,
-   "falloff": "plain",
-   "pick": "random"
-  },
-  {
-   "cue": "jump",
-   "source": {
-    "bank": "sfx",
-    "key": 406
-   },
-   "gain": 1.0,
-   "falloff": "plain",
-   "pick": "random"
-  },
-  {
-   "cue": "land",
-   "source": {
-    "bank": "sfx",
-    "key": 407
-   },
-   "gain": 1.0,
-   "falloff": "plain",
-   "pick": "random"
-  },
-  {
-   "cue": "splash",
-   "source": {
-    "bank": "sfx",
-    "key": 112
-   },
-   "gain": 1.0,
-   "falloff": "plain",
-   "pick": "random"
-  },
-  {
-   "cue": "swim",
-   "source": {
-    "bank": "sfx",
-    "key": 118
-   },
-   "gain": 1.0,
-   "falloff": "plain",
-   "pick": "random"
-  },
-  {
-   "cue": "death",
-   "source": {
-    "bank": "sfx",
-    "key": 403
-   },
-   "gain": 1.0,
-   "falloff": "plain",
-   "pick": "random"
-  }
+  {"cue": "footstep", "source": {"bank": "sfx", "key": 181}, "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "jump", "source": {"bank": "sfx", "key": 406}, "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "land", "source": {"bank": "sfx", "key": 407}, "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "swim", "source": {"bank": "sfx", "key": 118}, "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "splash", "source": {"bank": "sfx", "key": 112}, "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "pain", "source": {"bank": "sfx", "key": 395}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "pain", "source": {"bank": "sfx", "key": 396}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "pain", "source": {"bank": "sfx", "key": 397}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "pain", "source": {"bank": "sfx", "key": 398}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "death", "source": {"bank": "sfx", "key": 403}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "select", "source": {"bank": "sfx", "key": 619}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"}
  ],
- "missing": [
-  "shoot",
-  "gib",
-  "idle",
-  "select"
- ]
+ "missing": ["gib", "attack"]
 }
