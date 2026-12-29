@@ -9,6 +9,7 @@
 
 static const double SPACING = 4; /* metres between two links of one kind that join the same parts */
 static const double PIECE = 2;   /* metres of an open edge that hold one end of a link */
+static const double LIP = 1.1;   /* of the radius: a body whose middle is this far past an edge is not held by it */
 static const double SLIM = 0.8;  /* of the radius: the floor of the navmesh lies this near to a wall, by the size of its cells */
 enum { MOST_CORNERS = 6 };
 
@@ -354,6 +355,36 @@ static bool body_fits(const Triangles *solid, Vec high, Vec low, const BakeSetti
            body_passes(solid, vec_add(low, (Vec){{0, knee, 0}}), vec_add(over, (Vec){{0, settings->height, 0}}), 0, 0, radius);
 }
 
+/* Moves the lower end of a link away from the ledge until the body falls clear of it. The floor of the navmesh begins one radius from the
+ * cliff, and there the lip still holds a body at the height of the ledge. False when no floor of the navmesh lies far enough out. */
+static bool clear_of_lip(const NavMesh *mesh, const Triangles *solid, Vec high, Vec *low, const BakeSettings *settings)
+{
+    static const double STEP = 0.1; /* metres */
+    enum { STEPS = 6, SIDES = 16 };
+    const double away = sideways(high, *low), bottom = low->v[1] + settings->climb + 0.05, top = high.v[1] + settings->climb;
+    if (away < STEP) {
+        return false;
+    }
+    const Vec out = {{(low->v[0] - high.v[0]) / away, 0, (low->v[2] - high.v[2]) / away}};
+    for (int step = 0; step <= STEPS; step++) {
+        const Vec at = vec_add(*low, vec_scaled(out, step * STEP));
+        bool held = false;
+        for (int side = 0; side < SIDES && !held; side++) {
+            const double angle = side * 2 * M_PI / SIDES, x = at.v[0] + LIP * settings->radius * cos(angle);
+            const double z = at.v[2] + LIP * settings->radius * sin(angle);
+            held = sight_blocked(solid, (Vec){{x, bottom, z}}, (Vec){{x, top, z}});
+        }
+        for (size_t i = 0; !held && i < mesh->poly_count; i++) {
+            Vec floor;
+            if (nav_nearest(&mesh->polys[i], at, &floor) == 0 && fabs(floor.v[1] - low->v[1]) <= settings->climb) {
+                *low = floor;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 /* What stops a body: all but the surface of water. */
 static Triangles solid_of(const Triangles *areas)
 {
@@ -415,14 +446,16 @@ NavLinks bake_links(const NavMesh *mesh, const Triangles *areas, const BakeSetti
     }
     NavLinks out = {0};
     for (size_t i = 0; i < found.count; i++) {
-        const Found *link = &found.items[i];
+        Found *link = &found.items[i];
         bool near = false;
         for (size_t k = 0; k < kept.count; k++) {
             const Found *other = &kept.items[k];
             near = near || (other->kind == link->kind && other->from == link->from && other->to == link->to &&
                             vec_apart(other->start, link->start) < SPACING);
         }
-        if (near || (link->kind != NAV_DIVE && !body_fits(&solid, link->start, link->end, settings))) { /* a dive is checked already */
+        const bool lands = link->kind == NAV_DROP || link->kind == NAV_JUMP;
+        if (near || (lands && !clear_of_lip(mesh, &solid, link->start, &link->end, settings)) ||
+            (link->kind != NAV_DIVE && !body_fits(&solid, link->start, link->end, settings))) { /* a dive is checked already */
             continue;
         }
         PUSH(&kept, *link);

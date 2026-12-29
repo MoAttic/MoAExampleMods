@@ -154,7 +154,11 @@ static void a_link_needs_room_for_the_whole_body(void)
         add_wall(&rail, 0, 10, 11);
         add_floor(&ceiling, -9, 9, 13);
         add_floor(&balcony, 1.2, 9, (floor + 10) / 2 + 1);
-        CHECK(links_past(floor, &none).count == 2);
+        const NavLinks clear = links_past(floor, &none);
+        CHECK(clear.count == 2);
+        for (size_t i = 0; i < clear.count; i++) {
+            CHECK(clear.items[i].end.v[0] > 1.1 * SETTINGS.radius && clear.items[i].end.v[0] < 1.2); /* the lip at x 0 holds nobody */
+        }
         CHECK(links_past(floor, &step).count == 2);
         CHECK(links_past(floor, &rail).count == 0);
         CHECK(links_past(floor, &ceiling).count == 0);
