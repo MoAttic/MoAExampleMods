@@ -85,6 +85,7 @@ typedef struct {
     const NavMesh *mesh;
     const BakeSettings *settings;
     Grid floors, walls, decks;
+    const Triangles *solid; /* all that is no floor */
 } Arena;
 
 /* Whether the floor goes on at this height within his reach ahead, a crack that no body falls into. */
@@ -187,7 +188,13 @@ static Places landings(const Arena *arena, const uint8_t *marked)
             for (int part = 1; part <= 3; part++) {
                 double share = part / 4.0;
                 Vec from = {{a[0] + share * (b[0] - a[0]), a[1] + share * (b[1] - a[1]), a[2] + share * (b[2] - a[2])}};
+                const size_t before = out.count;
                 step_off(arena, from, away, &out);
+                /* A swimmer who comes under a lower surface of the same water swims back. */
+                if (poly->area == NAV_SWIM && out.count > before &&
+                    bake_dive_opens(from, out.items[before], arena->solid, arena->settings->height)) {
+                    out.count = before;
+                }
             }
         }
     }
@@ -390,7 +397,8 @@ size_t bake_check_falls(const NavMesh *mesh, const Triangles *areas, const BakeL
                         const Json *waypoints, const BakeSettings *settings)
 {
     Triangles decks = standing_decks(lifts, lift_count, settings->slope);
-    Arena arena = {mesh, settings, grid_of(areas, true), grid_of(areas, false), grid_of(&decks, true)};
+    const Triangles solid = bake_walls(areas);
+    Arena arena = {mesh, settings, grid_of(areas, true), grid_of(areas, false), grid_of(&decks, true), &solid};
     const Json *starts = json_get(spawns, "starts"), *kill = json_get(spawns, "kill");
     const uint8_t *steps = nav_steps(mesh);
     uint8_t *good = mem(mesh->poly_count, 1), *there = mem(mesh->poly_count, 1), *normal = mem(mesh->poly_count, 1);

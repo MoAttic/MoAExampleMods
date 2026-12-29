@@ -47,6 +47,10 @@ typedef struct {
  * It starts at the place of rest. A ridden lift never comes to who waits at its other stop, so its links go one way. */
 [[nodiscard]] NavLinks bake_lift_links(const NavMesh *mesh, const BakeLift *lift, const Triangles *walls, const BakeSettings *settings);
 
+/* Whether a swimmer gets under water from one surface to a higher one: the opening from the higher of the two floors to the lower surface
+ * takes the body, and nothing crosses the line through its middle. */
+[[nodiscard]] bool bake_dive_opens(Vec high, Vec low, const Triangles *walls, double body);
+
 /* Whether a drop or jump ends in the way of a lift deck. With the deck up a bot lands on it and stands there, and a lift that waits until
  * it is empty never goes down again. */
 [[nodiscard]] bool bake_in_shaft(const NavLink *link, const BakeLift *lifts, size_t lift_count, const BakeSettings *settings);

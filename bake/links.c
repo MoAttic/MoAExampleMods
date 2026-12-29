@@ -90,9 +90,7 @@ Triangles bake_walls(const Triangles *areas)
     return out;
 }
 
-/* Whether a swimmer gets under water from one surface to a higher one: the opening from the higher of the two floors to the lower surface
- * takes the body, and nothing crosses the line through its middle. */
-static bool dive_opens(Vec high, Vec low, const Triangles *walls, double body)
+bool bake_dive_opens(Vec high, Vec low, const Triangles *walls, double body)
 {
     double floor = -INFINITY;
     for (int end = 0; end < 2; end++) {
@@ -374,7 +372,7 @@ static int link_kind(const Edge *a, const Edge *b, bool a_is_high, Vec start, Ve
     double rise = start.v[1] - end.v[1];
     bool wet_a = a->area == NAV_SWIM, wet_b = b->area == NAV_SWIM;
     if (wet_a && wet_b) {
-        return a->part != b->part && dive_opens(start, end, walls, settings->height) ? NAV_DIVE : 0;
+        return a->part != b->part && bake_dive_opens(start, end, walls, settings->height) ? NAV_DIVE : 0;
     }
     if (wet_a || wet_b) {
         bool wet_is_high = wet_a == a_is_high && rise > 0.5;

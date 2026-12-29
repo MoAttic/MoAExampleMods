@@ -86,6 +86,34 @@ static void a_place_in_the_face_of_the_cliff_is_no_landing(void)
     CHECK(covered(&areas, &ledge, 1, kill) > 0);
 }
 
+/* A lower surface goes on from a higher one. Over one deep bed both are the same water. Behind a high bed the lower one is a basin under a
+ * waterfall. */
+static void a_lower_surface_of_the_same_water_is_no_fall(void)
+{
+    for (int basin = 0; basin < 2; basin++) {
+        Triangles areas = {0};
+        NavPoly pool = made_poly(-8, -1.2, 8);
+        pool.area = NAV_SWIM;
+        add_floor(&areas, -9, 0, 8);
+        add_floor(&areas, 0, 9, 5);
+        for (size_t i = 0; i < areas.count; i++) {
+            areas.items[i].surface = NAV_SWIM;
+        }
+        const size_t beds = areas.count;
+        add_floor(&areas, -9, 0, basin ? 6 : 0);
+        add_floor(&areas, 0, 9, 0);
+        for (size_t i = beds; i < areas.count; i++) {
+            areas.items[i].surface = 0;
+        }
+        if (basin) {
+            add_wall(&areas, 0, 0, 6);
+            REFUSED("a fighter can fall to", check(&areas, &pool, 1));
+        } else {
+            check(&areas, &pool, 1);
+        }
+    }
+}
+
 static void a_shaft_that_takes_no_body_is_no_fall(void)
 {
     Triangles areas = {0};
@@ -306,6 +334,7 @@ TestList falls_tests(void)
         {"a_lift_leads_to_each_floor_beside_it", a_lift_leads_to_each_floor_beside_it},
         {"a_lift_that_waits_for_a_rider_goes_one_way", a_lift_that_waits_for_a_rider_goes_one_way},
         {"a_shaft_that_takes_no_body_is_no_fall", a_shaft_that_takes_no_body_is_no_fall},
+        {"a_lower_surface_of_the_same_water_is_no_fall", a_lower_surface_of_the_same_water_is_no_fall},
     };
     return (TestList){tests, COUNT(tests)};
 }
