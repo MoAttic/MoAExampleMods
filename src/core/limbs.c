@@ -2,9 +2,11 @@
 
 #include <math.h>
 
-static const double STILL = 0.01;    /* units of the source that a joint at rest may move */
-static const double STRETCH = 0.05;  /* the part of its length that a bone may gain or lose in a clip */
-static const double UNEVEN = 0.1;    /* the part by which the bones of the two arms may differ */
+static const double STILL = 0.01; /* units of the source that a joint at rest may move */
+static const double UNEVEN = 0.1; /* the part by which the bones of the two arms may differ */
+/* The part of its length that a bone may gain or lose in a clip. The third game itself slides a wrist by 0.08 as a fighter falls. The
+ * bones of another body are off by 0.4. */
+static const double STRETCH = 0.1;
 
 void limbs_keep_bones(const char *clip, Poses *frames, const Place *bones, const int *parents, size_t joints)
 {

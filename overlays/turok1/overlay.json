@@ -56,7 +56,7 @@
    "to": "data/turok1/longhunter/clips.bin",
    "base": {
     "path": "data/turok1/longhunter/clips.bin",
-    "sha256": "9fd37d25fe0799ee5c054e8204d7851fdbdb46a2498dee8c239f020979c5fbb9"
+    "sha256": "57247ea316127e0b57499ea71855691d20a83171f681d93d2d606188de168dc1"
    }
   },
   {
@@ -66,7 +66,7 @@
    "to": "data/turok1/soldier/clips.bin",
    "base": {
     "path": "data/turok1/soldier/clips.bin",
-    "sha256": "1ffc94c38616bfc46456e3bc75dc76e71ac6611c587b6b6b0209ea4a35738c2a"
+    "sha256": "79aeb503d1fd1597df27d724dc9c8cbcc0409b36f206d3c04a8130fa321d13ef"
    }
   },
   {
@@ -74,7 +74,7 @@
    "sha256": "555b6119ce20e64c4a9df7f8f9f9cd7d4ccff9f8e802bc1e6c33389b67f97e33",
    "kind": "clip-patch",
    "to": "data/turok1/turok/clips.bin",
-   "base": {"path": "data/turok1/turok/clips.bin", "sha256": "a91867d2e03eafb3d2ab80b7f986e413dfed08d9215557d4bfa6e92a7821331a"}
+   "base": {"path": "data/turok1/turok/clips.bin", "sha256": "5cee9e8391958e53a44f1dba44f61b9dad58d85adaaeb335f70ab12ec60663df"}
   }
  ]
 }
