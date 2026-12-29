@@ -2,10 +2,10 @@
  * faces outward.
  *
  * The word at byte 52 of a region info says what its ground does, as the game's own code reads it. A floor with the bit 0x80000 takes the
- * health at byte 64 in each span of seconds at byte 48. The bit 0x400000 marks lava. It tells the game that its player stands in lava, and it
- * takes no health by itself, so here only the other bit hurts. The game knows harm only in water, so such a floor lies under a thin
- * layer of it. A floor with the bit 0x4000, or one that takes a whole life at once, kills. The schema has no field for that. So each piece of
- * such ground gets a point in the nav list of level.json, and the seeds of the arena name it to get a kill box. */
+ * health at byte 64 in each span of seconds at byte 48. The bit 0x400000 marks lava. It tells the game that its player stands in lava,
+ * and it takes no health by itself, so here only the other bit hurts. MonkeyWars knows harm only in water, so such a floor lies under a
+ * thin layer of it. A floor with the bit 0x4000, or one that takes a whole life at once, kills. The schema has no field for that. So each
+ * piece of such ground gets a point in the nav list of level.json, and the seeds of the arena name it to get a kill box. */
 #include <math.h>
 
 #include "core/collision.h"
@@ -60,7 +60,8 @@ typedef struct {
     size_t count, room;
 } Layers;
 
-/* The layer over a triangle. A dry region on a shore may name the height of its pool, so the flag alone says what is wet. */
+/* The layer over a triangle. A dry region on a shore may name the height of its pool, so only the flag makes water. In the archives 10,
+ * 12 and 17 it also stands on 198 triangles that lie on or over their water, and those are dry. */
 static bool layer_over(const Level *level, size_t number, Layer *out)
 {
     const Walked *t = &level->triangles[number];
@@ -69,9 +70,9 @@ static bool layer_over(const Level *level, size_t number, Layer *out)
         low = fmin(low, level->points[t->corner[k]].v[1]);
         high = fmax(high, level->points[t->corner[k]].v[1]);
     }
-    if (t->flags & WET) {
-        *out = (Layer){be_float(level->infos.items[t->info], WATER_AT), harm};
-        NEED(out->height > low, "triangle %zu carries the water flag and no water above its floor", number);
+    double water = be_float(level->infos.items[t->info], WATER_AT);
+    if (t->flags & WET && water > low) {
+        *out = (Layer){water, harm};
         return true;
     }
     *out = (Layer){high + LAYER, harm};

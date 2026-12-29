@@ -5,8 +5,8 @@
  * 10.24 units for each count and type 311 by one step. Byte 74 is the seconds of that way, and the half word at byte 66 the seconds that
  * the mover waits at its far stop, or 0 when it waits there for its next event.
  *
- * So the lifts of the game are movers. Type 303 is a slab that hangs over its opening and comes down for some seconds. Of its 29 instances only the
- * six of archive 3 draw anything, and the others hold an effect.
+ * So the lifts of the game are movers. Type 303 is a slab that hangs over its opening and comes down for some seconds. Of its 29
+ * instances only the six of archive 3 draw anything, and the others hold an effect.
  *
  * An arena has no switch and no event. So whatever stands on the ground of the arena and would part it stands open, a door in the last
  * frame of its opening and a mover at its far stop. What stays shut there is solid. A mover that carries ground of the walked mesh at its
@@ -23,7 +23,8 @@ enum { WAIT_AT = 66, SECONDS_AT = 74, TRAVEL_AT = 78 }; /* in an actor row */
 static const double TRAVEL = 10.24;                     /* source units: one step of a way */
 static const double STEP = 0.6144;   /* metres that the game steps up or down */
 static const double BESIDE = 1.25;   /* metres from a machine to the middle of a fighter who stands clear of it */
-static const double LOW = 1.8432;    /* metres: half of a fighter. A machine that stands lower over the ground closes no way */
+static const double TALL = 3.6864;   /* metres: a fighter, who has to fit under a machine */
+static const double LOW = TALL / 2;  /* metres: half of a fighter. A machine that stands lower over the ground closes no way */
 static const double WIDE = 1.6384;   /* metres: a fighter from side to side, the least that a deck measures */
 static const double LEVEL = 0.95;    /* a face whose normal points up by this much is a deck */
 static const double SAME = 0.05;     /* metres within which two faces are one deck, and a corner lies on the edge of it */
@@ -94,8 +95,8 @@ static bool floor_at(const Triangles *floors, double x, double z, double low, do
     return false;
 }
 
-/* Whether a machine stands on the ground so that a way goes through it: the floor at its foot goes on at both sides. A flat machine is
- * passed along its thin side, a square one along either. */
+/* Whether a machine closes a way over the ground: the floor goes on at both sides, and no fighter fits under it or steps over it. A flat
+ * machine is passed along its thin side, a square one along either. */
 static bool parts(const Triangles *floors, const Triangles *faces, const Placement *place)
 {
     double turn[3][3], low[2] = {INFINITY, INFINITY}, high[2] = {-INFINITY, -INFINITY};
@@ -108,7 +109,7 @@ static bool parts(const Triangles *floors, const Triangles *faces, const Placeme
         high[i % 2] = fmax(high[i % 2], along);
     }
     Bounds box = bounds_of(faces);
-    double size[] = {high[0] - low[0], high[1] - low[1]}, foot = box.low[1] - 2 * STEP, top = box.high[1] - LOW;
+    double size[] = {high[0] - low[0], high[1] - low[1]}, foot = box.low[1] - TALL, top = box.high[1] - LOW;
     for (int k = 0; k < 2; k++) {
         if (size[k] >= SQUARE * size[1 - k]) {
             continue; /* the broad side */
@@ -116,7 +117,8 @@ static bool parts(const Triangles *floors, const Triangles *faces, const Placeme
         bool both = true;
         for (int side = 0; side < 2; side++) {
             double along = side ? high[k] + BESIDE : low[k] - BESIDE, across = (low[1 - k] + high[1 - k]) / 2;
-            both = both && floor_at(floors, along * way[k][0] + across * way[1 - k][0], along * way[k][1] + across * way[1 - k][1], foot, top);
+            double x = along * way[k][0] + across * way[1 - k][0], z = along * way[k][1] + across * way[1 - k][1];
+            both = both && floor_at(floors, x, z, foot, top);
         }
         if (both) {
             return true;

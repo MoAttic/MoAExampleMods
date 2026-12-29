@@ -122,7 +122,7 @@ static Stood stand(Library *library, Level *level, int object, int type, Vec at)
 {
     PUSH(&level->instances, ((Thing){.object = object, .type = type, .at = at, .scale = {{1, 1, 1}}}));
     Stood out = {.lifts = json_list()};
-    Machines machines = {.pack = library->pack, .library = library, .base = "levels/made/one", .drawn = &out.drawn, .solid = &out.solid,
+    Machines machines = {.pack = library->pack, .library = library, .base = "levels/turok1/made", .drawn = &out.drawn, .solid = &out.solid,
                          .lifts = out.lifts};
     level_machines(&machines, level, &(Box){0});
     return out;
@@ -256,7 +256,7 @@ static void a_mover_between_two_floors_is_a_lift(void)
         CHECK(!strcmp(json_get_text(row, "node"), "lift0") && !strcmp(stood.drawn.items[0].node, "lift0"));
         CHECK(stops[0].v[1] == 0 && fabs(stops[1].v[1] - 4.096) < NEAR && stops[0].v[0] == 2 && stops[0].v[2] == 2);
         CHECK(fabs(json_get_number(row, "speed") - 1.024) < NEAR && rest[0] == 1 && rest[1] == 3);
-        CHECK(pack_find(&pack, "levels/made/one/lift0.bin") && stood.solid.count == 0);
+        CHECK(pack_find(&pack, "levels/turok1/made/lift0.bin") && stood.solid.count == 0);
     }
 }
 
@@ -344,6 +344,18 @@ static void a_floor_that_hurts_lies_under_a_thin_layer_and_lava_alone_does_not(v
     CHECK(json_get(ground.surfaces->items[2], "climb")->truth);
 }
 
+static void a_wet_floor_with_no_water_over_it_is_dry(void)
+{
+    for (int deep = 0; deep < 2; deep++) {
+        Level level = made_level();
+        add_floor(&level, 0, 500, 0, 500, deep ? -100 : 0, DRY); /* the water of its region ends at 0 */
+        level.triangles[0].flags = level.triangles[1].flags = 1;
+        Ground ground;
+        Soup soup = collision_read(level_collision(&level, &(Triangles){0}, nullptr, &ground));
+        CHECK(ground.surfaces->count == (deep ? 3U : 2U) && soup.surfaces[0] == deep && soup.surfaces[1] == deep);
+    }
+}
+
 static void ground_that_kills_is_a_piece_with_a_point_on_it(void)
 {
     static const int kinds[] = {PIT, DEADLY};
@@ -383,7 +395,9 @@ static void the_seeds_name_each_ground_that_kills(void)
 {
     Source source = made_source();
     Pack pack = pack_new("turok1", &source, "turok1", "1");
-    pack_add_from(&pack, "levels/turok1/made/level.json", bytes_text("{\"nav\": {\"points\": [[0, 0, 0], [9, 0, 0]], \"links\": []}}"),
+    pack_add_from(&pack, "levels/turok1/made/level.json", bytes_text("{\"schema\": \"motech.level/1\", \"name\": \"made\", \"geometry\": \"levels/turok1/made/level.glb\", "
+                             "\"collision\": \"levels/turok1/made/collision.bin\", \"surfaces\": [{\"solid\": true}], \"starts\": [], "
+                             "\"instances\": [], \"pickups\": [], \"nav\": {\"points\": [[0, 0, 0], [9, 0, 0]], \"links\": []}}"),
                   SOURCE_SPAN(&source, 0, 1, {"slot", 6}));
     static const char seeds[] = "{\"schema\": \"modinstaller.nav-seeds/1\", \"kill\": [{\"list\": \"nav\", \"number\": 0}], \"starts\": [], "
                                 "\"items\": [], \"points\": []}";
@@ -412,6 +426,7 @@ TestList turok1_level_tests(void)
         {"a_mover_stands_where_it_carries_ground", a_mover_stands_where_it_carries_ground},
         {"a_floor_that_hurts_lies_under_a_thin_layer_and_lava_alone_does_not",
          a_floor_that_hurts_lies_under_a_thin_layer_and_lava_alone_does_not},
+        {"a_wet_floor_with_no_water_over_it_is_dry", a_wet_floor_with_no_water_over_it_is_dry},
         {"ground_that_kills_is_a_piece_with_a_point_on_it", ground_that_kills_is_a_piece_with_a_point_on_it},
         {"the_seeds_name_each_ground_that_kills", the_seeds_name_each_ground_that_kills},
     };

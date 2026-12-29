@@ -103,8 +103,8 @@ Level level_cut(const Level *level, const Box *box)
             count = clip(&seam, box, side, corner, count);
         }
         for (size_t k = 2; k < count; k++) {
-            Walked part = {.info = level->triangles[i].info, .flags = level->triangles[i].flags, .corner = {corner[0], corner[k - 1], corner[k]}};
-            PUSH(&kept, part);
+            const Walked *whole = &level->triangles[i];
+            PUSH(&kept, ((Walked){.info = whole->info, .flags = whole->flags, .corner = {corner[0], corner[k - 1], corner[k]}}));
         }
     }
     NEED(kept.count, "no ground lies in the box %g, %g, %g, %g", box->x0, box->z0, box->x1, box->z1);
