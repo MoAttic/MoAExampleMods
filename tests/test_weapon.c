@@ -4,6 +4,7 @@
 #include "core/ammo_pool.h"
 #include "core/files.h"
 #include "core/later_weapon.h"
+#include "core/schema.h"
 #include "games/games.h"
 #include "test.h"
 
@@ -30,7 +31,7 @@ static WeaponMesh made_view(LevelPictures *pictures)
     Batches batches = {0};
     PUSH(&batches, made_quad(0, -4, 0, 0));
     PUSH(&batches, made_quad(1, -30, 0, 0));
-    return weapon_mesh("demo_1p", &batches, joints, parents, 2, rest, 0.1, pictures);
+    return weapon_mesh("demo_high", &batches, joints, parents, 2, rest, 0.1, pictures);
 }
 
 static CueSounds one_sound(Pack *pack, int64_t number)
@@ -48,7 +49,7 @@ static CueSounds one_sound(Pack *pack, int64_t number)
 }
 
 static const WeaponRow LAUNCHER = {
-    .view = 1, .id = "launcher", .title = "Launcher", .pool = "super", .group = "super", .archetype = "projectile", .length = 0.8,
+    .view = 1, .id = "launcher", .title = "Launcher", .pool = "super", .group = "super", .length = 0.8,
     .turn = {{0, 0, 0, 1}}, .grip = {{0.5, 0.5, 0.25}}, .hands = 1, .colour = {255, 128, 0}, .bot = {1, 50, 1, 0.5},
     .modes = {{.kind = "explosive", .trigger = "single", .factor = 2, .splash = 40, .splash_radius = 5, .range = 100, .flight_size = 0.5},
               {.kind = "hitscan", .trigger = "auto", .damage = 7, .interval = 0.1, .range = 90, .cost = 2}}};
@@ -97,7 +98,7 @@ static Pack made_pack(const Source *source) { return made_pack_of(source, &LAUNC
 
 static const Json *clip_named(const Json *weapon, const char *name)
 {
-    const Json *clips = json_get(json_get(weapon, "clips_1p"), "clips");
+    const Json *clips = json_get(json_get(json_get(weapon, "high"), "clips"), "clips");
     for (size_t i = 0; i < clips->count; i++) {
         if (!strcmp(json_get_text(clips->items[i], "name"), name)) {
             return clips->items[i];
@@ -116,13 +117,28 @@ static void a_weapon_goes_into_the_pack_with_all_its_files(void)
     const Json *pools = json_get(pack_json(&pack, "data/demo/pack.json"), "ammo_pools");
     CHECK(pools->count == 1 && !strcmp(json_get_text(pools->items[0], "id"), "super") && json_get_int(pools->items[0], "max") == 3);
     const Json *weapon = pack_json(&pack, "data/demo/launcher/weapon.json"), *ammo = json_get(weapon, "ammo");
-    CHECK(json_number(json_get(json_get(weapon, "rig_1p"), "position")->items[1]) == -0.3);
+    CHECK(json_number(json_get(json_get(json_get(weapon, "high"), "rig"), "position")->items[1]) == -0.3);
     CHECK(ammo->count == 2 && json_get_int(ammo, "magazine") == 0);
     const Json *mode = json_get(weapon, "modes")->items[0], *second = json_get(weapon, "modes")->items[1];
     CHECK(json_get_number(mode, "damage") == 50 && json_get_number(mode, "interval") == 0.5 && json_get_int(mode, "cost") == 1);
     CHECK(json_get_number(json_get(mode, "projectile"), "speed") == 40);
     CHECK(json_get_number(second, "damage") == 7 && !json_find(second, "projectile") && json_get_int(second, "cost") == 2);
-    CHECK(pack_find(&pack, "images/demo/launcher.png") && pack_find(&pack, "models/demo/launcher_1p.glb"));
+    CHECK(pack_find(&pack, "images/demo/launcher.png") && pack_find(&pack, "models/demo/launcher_high.glb"));
+}
+
+/* A pack may bring a second view for a game that draws its weapons in low detail. It is whole in itself. */
+static void a_view_in_low_detail_is_checked_as_the_high_one_is(void)
+{
+    static const char path[] = "data/demo/launcher/weapon.json";
+    Source source = made_source();
+    Pack pack = made_pack(&source);
+    Json *weapon = json_copy(pack_json(&pack, path)), *low = json_copy(json_get(weapon, "high"));
+    json_set(weapon, "low", low);
+    pack_find(&pack, path)->data = json_write(weapon, false);
+    catalog_check(&pack);
+    json_set(low, "model", json_text("models/demo/absent.glb"));
+    pack_find(&pack, path)->data = json_write(weapon, false);
+    REFUSED("absent.glb, which the pack does not hold", catalog_check(&pack));
 }
 
 static void a_missing_reload_shows_the_keys_of_idle(void)
@@ -136,7 +152,7 @@ static void a_missing_reload_shows_the_keys_of_idle(void)
     CHECK(json_get_int(raise, "offset") == 16 + 2 * 2 * 28 && !json_get(raise, "loop")->truth && !clip_named(weapon, "charge"));
     Bytes keys = pack_bytes(&pack, "data/demo/launcher/clips.bin");
     CHECK(keys.size == 16 + (2 + 3 + 4 + 5 + 6) * 2 * 28 && le32(keys, 8) == 2);
-    CHECK(le32(keys, 12) == 7 && json_get(json_get(weapon, "clips_1p"), "clips")->count == 7); /* two of them show the keys of idle */
+    CHECK(le32(keys, 12) == 7 && json_get(json_get(json_get(weapon, "high"), "clips"), "clips")->count == 7); /* two of them show the keys of idle */
     catalog_check(&pack);
     uint8_t *head = mem(keys.size, 1);
     memcpy(head, keys.data, keys.size);
@@ -158,7 +174,7 @@ static void each_part_of_the_view_names_its_joint(void)
 {
     Source source = made_source();
     Pack pack = made_pack(&source);
-    const Json *view = parts_of(&pack, "models/demo/launcher_1p.glb"), *held = parts_of(&pack, "models/demo/launcher.glb");
+    const Json *view = parts_of(&pack, "models/demo/launcher_high.glb"), *held = parts_of(&pack, "models/demo/launcher.glb");
     CHECK(view->count == 2 && held->count == 1 && !json_find(held->items[0], "extras"));
     for (size_t i = 0; i < view->count; i++) {
         CHECK(json_get_int(json_get(view->items[i], "extras"), "bone") == (int64_t)i);
@@ -169,7 +185,7 @@ static void a_cue_without_a_sound_is_missing(void)
 {
     Source source = made_source();
     Pack pack = made_pack(&source);
-    const Json *table = pack_json(&pack, "data/demo/cue-table.json"), *owner = json_get(table, "owners")->items[0];
+    const Json *table = pack_json(&pack, "data/demo/cues.json"), *owner = json_get(table, "owners")->items[0];
     CHECK(!strcmp(json_get_text(json_get(owner, "owner"), "kind"), "weapon"));
     CHECK(json_get(table, "cues")->count == 2 && json_get(owner, "missing")->count == 10);
     LevelPictures pictures = {.pack = &pack};
@@ -234,7 +250,10 @@ static void a_broken_weapon_is_refused(void)
         {"\"slot_group\": \"super\"", "\"slot_group\": \"melee\"", "group melee does not fit"},
         {"\"slot_group\": \"super\"", "\"slot_group\": \"energy\"", "puts a power weapon into a loadout"},
         {"\"cost\": 2", "\"cost\": 4", "costs more than super holds"},
-        {"\"archetype\": \"projectile\"", "\"archetype\": \"beam\"", "does not fit the archetype beam"},
+        {"\"high\"", "\"model_1p\"", "is missing"},
+        {"\"high\": {", "\"low\": {}, \"high\": {", "is missing"},
+        {"\"turn_rate\": 0", "\"turn_rate\": 90", "only a homing shot and a boomerang turn"},
+        {"models/demo/launcher_high.glb", "models/demo/gone.glb", "does not hold"},
         {"\"suppressed\": false", "\"suppressed\": true", "only a hitscan weapon is suppressed"},
         {"\"id\": \"launcher\"", "\"id\": \"other\"", "holds the weapon other"},
         {"models/demo/launcher.glb", "models/demo/absent.glb", "does not hold"},
@@ -245,6 +264,28 @@ static void a_broken_weapon_is_refused(void)
         Pack pack = made_pack(&source);
         replace(&pack, path, breaks[i].old, breaks[i].new);
         REFUSED(breaks[i].why, catalog_check(&pack));
+    }
+}
+
+/* A weapon in the form before this one is refused by its schema: the fields it had, the kind it said twice and any other version. */
+static void a_weapon_of_another_form_is_refused(void)
+{
+    static const char path[] = "data/demo/launcher/weapon.json";
+    static const struct {
+        const char *old, *new, *why;
+    } breaks[] = {
+        {"\"schema\"", "\"archetype\": \"projectile\", \"schema\"", "archetype is not a known field"},
+        {"\"schema\"", "\"rig_1p\": {}, \"schema\"", "rig_1p is not a known field"},
+        {"\"model_world\"", "\"model_3p\"", "model_world is missing"},
+        {"\"muzzle_world\"", "\"muzzle_3p\"", "muzzle_world is missing"},
+        {"motech.weapon/1", "motech.weapon/2", "not allowed"},
+    };
+    Source source = made_source();
+    for (size_t i = 0; i < COUNT(breaks); i++) {
+        Pack pack = made_pack(&source);
+        schema_check_file(path, pack_bytes(&pack, path));
+        replace(&pack, path, breaks[i].old, breaks[i].new);
+        REFUSED(breaks[i].why, schema_check_file(path, pack_bytes(&pack, path)));
     }
 }
 
@@ -293,7 +334,6 @@ static void the_weapons_of_the_three_games_share_their_pools(void)
             used[count] = row->pool;
             CHECK(ammo_store(row->pool) || !strcmp(row->pool, "none") || ammo_pool(row->pool));
             CHECK((!strcmp(row->group, "melee")) == !strcmp(row->modes[0].kind, "melee"));
-            CHECK((!strcmp(row->archetype, "melee_swing")) == !strcmp(row->group, "melee"));
         }
         CHECK(count == counts[g]);
         ammo_pools_check(ammo_pool_rows(used, count), used, count);
@@ -313,26 +353,28 @@ static void each_named_weapon_stands_where_it_belongs(void)
 {
     static const struct {
         WeaponAt at;
-        const char *id, *pool, *group, *archetype;
+        const char *id, *pool, *group, *kind;
+        bool comes_back;
     } want[] = {
-        {turok1_weapon_at, "knife", "none", "melee", "melee_swing"},
-        {turok1_weapon_at, "bow", "arrows", "arrows", "projectile"},
-        {turok1_weapon_at, "chronoscepter", "super", "super", "projectile"},
-        {turok1_weapon_at, "fusion_cannon", "super", "super", "projectile"},
-        {turok2_weapon_at, "talon", "none", "melee", "melee_swing"},
-        {turok2_weapon_at, "war_blade", "none", "melee", "melee_swing"},
-        {turok2_weapon_at, "razor_wind", "none", "thrown", "boomerang"},
-        {turok2_weapon_at, "nuke", "super", "super", "projectile"},
-        {turok3_weapon_at, "blade", "none", "melee", "melee_swing"},
-        {turok3_weapon_at, "tomahawk", "none", "melee", "melee_swing"},
-        {turok3_weapon_at, "razor_wind", "none", "thrown", "boomerang"},
-        {turok3_weapon_at, "silenced_pistol", "bullets", "bullets", "hitscan"},
-        {turok3_weapon_at, "vampire_gun", "bio", "bio", "beam"},
-        {turok3_weapon_at, "cerebral_burst", "bio", "power", "projectile"},
+        {turok1_weapon_at, "knife", "none", "melee", "melee", false},
+        {turok1_weapon_at, "bow", "arrows", "arrows", "projectile", false},
+        {turok1_weapon_at, "chronoscepter", "super", "super", "explosive", false},
+        {turok1_weapon_at, "fusion_cannon", "super", "super", "explosive", false},
+        {turok2_weapon_at, "talon", "none", "melee", "melee", false},
+        {turok2_weapon_at, "war_blade", "none", "melee", "melee", false},
+        {turok2_weapon_at, "razor_wind", "none", "thrown", "projectile", true},
+        {turok2_weapon_at, "nuke", "super", "super", "explosive", false},
+        {turok3_weapon_at, "blade", "none", "melee", "melee", false},
+        {turok3_weapon_at, "tomahawk", "none", "melee", "melee", false},
+        {turok3_weapon_at, "razor_wind", "none", "thrown", "projectile", true},
+        {turok3_weapon_at, "silenced_pistol", "bullets", "bullets", "hitscan", false},
+        {turok3_weapon_at, "vampire_gun", "bio", "bio", "beam", false},
+        {turok3_weapon_at, "cerebral_burst", "bio", "power", "homing", false},
     };
     for (size_t i = 0; i < COUNT(want); i++) {
         const WeaponRow *row = row_named(want[i].at, want[i].id);
-        CHECK(!strcmp(row->pool, want[i].pool) && !strcmp(row->group, want[i].group) && !strcmp(row->archetype, want[i].archetype));
+        CHECK(!strcmp(row->pool, want[i].pool) && !strcmp(row->group, want[i].group) && !strcmp(row->modes[0].kind, want[i].kind));
+        CHECK((!strcmp(want[i].kind, "projectile") && row->modes[0].turn_rate > 0) == want[i].comes_back);
         CHECK(row->suppressed == !strcmp(row->id, "silenced_pistol"));
     }
 }
@@ -342,7 +384,6 @@ static void a_suppressed_shot_gives_nothing_away(void)
 {
     WeaponRow quiet = LAUNCHER;
     quiet.pool = quiet.group = "bullets";
-    quiet.archetype = "hitscan";
     quiet.suppressed = true;
     quiet.start = quiet.pickup = 50;
     quiet.modes[0] = LAUNCHER.modes[1];
@@ -353,7 +394,7 @@ static void a_suppressed_shot_gives_nothing_away(void)
     const Json *written = pack_json(&pack, "data/demo/launcher/weapon.json"), *mode = json_get(written, "modes")->items[0];
     CHECK(json_get(written, "suppressed")->truth && !json_find(mode, "muzzle_light") && !json_find(mode, "beam"));
     CHECK(json_get_int(json_get(written, "ammo"), "start") == 50 && json_find(mode, "impact_light"));
-    CHECK(json_get_int(json_get(pack_json(&pack, "data/demo/cue-table.json"), "cues")->items[0], "falloff") == 0);
+    CHECK(json_get_int(json_get(pack_json(&pack, "data/demo/cues.json"), "cues")->items[0], "falloff") == 0);
 }
 
 /* A frame of one block, 4 by 2, once with colours and once as light alone. */
@@ -389,11 +430,13 @@ TestList weapon_tests(void)
 {
     static const Test tests[] = {
         {"a_weapon_goes_into_the_pack_with_all_its_files", a_weapon_goes_into_the_pack_with_all_its_files},
+        {"a_view_in_low_detail_is_checked_as_the_high_one_is", a_view_in_low_detail_is_checked_as_the_high_one_is},
         {"a_missing_reload_shows_the_keys_of_idle", a_missing_reload_shows_the_keys_of_idle},
         {"each_part_of_the_view_names_its_joint", each_part_of_the_view_names_its_joint},
         {"a_cue_without_a_sound_is_missing", a_cue_without_a_sound_is_missing},
         {"the_barrel_and_the_grip_stand_where_the_contract_wants_them", the_barrel_and_the_grip_stand_where_the_contract_wants_them},
         {"a_broken_weapon_is_refused", a_broken_weapon_is_refused},
+        {"a_weapon_of_another_form_is_refused", a_weapon_of_another_form_is_refused},
         {"a_shared_pool_needs_two_weapons", a_shared_pool_needs_two_weapons},
         {"the_weapons_of_the_three_games_share_their_pools", the_weapons_of_the_three_games_share_their_pools},
         {"each_named_weapon_stands_where_it_belongs", each_named_weapon_stands_where_it_belongs},

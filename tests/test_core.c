@@ -2,9 +2,11 @@
 #include <math.h>
 #include <stdlib.h>
 
+#include "core/assets.h"
 #include "core/files.h"
 #include "core/number.h"
 #include "core/schema.h"
+#include "core/seeds.h"
 #include "core/sets.h"
 #include "core/sha256.h"
 #include "core/zip.h"
@@ -262,6 +264,35 @@ static void schemas_name_the_first_break(void)
     REFUSED("no schema covers", schema_check_file("data/pack/other.json", bytes_text("{}")));
 }
 
+/* A schema is found by the text that its files carry, and each file of the folder but the shared parts carries one of version 1. */
+static void every_schema_is_named_by_its_text(void)
+{
+    static const char folder[] = "schemas/", end[] = ".1.schema.json";
+    size_t count = 0;
+    for (size_t i = 0; i < assets()->count; i++) {
+        const char *path = assets()->items[i].name, *name = path + strlen(folder);
+        if (strncmp(path, folder, strlen(folder)) != 0 || !strcmp(name, "defs.json")) {
+            continue;
+        }
+        if (!strcmp(name, "nav-settings.json")) {
+            CHECK(!strcmp(json_get_text(nav_settings(), "schema"), "modinstaller.nav-settings/1"));
+            continue;
+        }
+        NEED(strlen(name) > strlen(end) && !strcmp(name + strlen(name) - strlen(end), end), "%s has another name than its schema", path);
+        const char *schema = text("%.*s/1", (int)(strlen(name) - strlen(end)), name);
+        const Json *file = schema_load(schema), *needed = json_get(file, "required");
+        bool asked = false;
+        for (size_t k = 0; k < needed->count; k++) {
+            asked = asked || !strcmp(needed->items[k]->text, "schema");
+        }
+        CHECK(asked && !strcmp(json_get_text(json_get(json_get(file, "properties"), "schema"), "const"), schema));
+        CHECK(!strncmp(schema, "motech.", 7) || !strncmp(schema, "modinstaller.", 13));
+        count++;
+    }
+    CHECK(count == 23);
+    REFUSED("has no version", (void)schema_load("motech.rig"));
+}
+
 static void a_glb_holds_what_was_added(void)
 {
     static double place[] = {0, 1, 2, 3, -4, 5}, face[] = {0, 1, 1};
@@ -325,6 +356,7 @@ TestList core_tests(void)
         {"json_reads_and_writes_the_same_values", json_reads_and_writes_the_same_values},
         {"patterns_fit_whole_texts", patterns_fit_whole_texts},
         {"schemas_name_the_first_break", schemas_name_the_first_break},
+        {"every_schema_is_named_by_its_text", every_schema_is_named_by_its_text},
         {"a_glb_holds_what_was_added", a_glb_holds_what_was_added},
         {"a_png_holds_its_pixels", a_png_holds_its_pixels},
         {"a_wav_names_its_rate", a_wav_names_its_rate},

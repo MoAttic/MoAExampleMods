@@ -28,7 +28,7 @@ Json *light_rig_add(Pack *pack, const LevelFiles *files, const Json *dynamic, Js
 /* The colour of three bytes from 0 to 1. */
 [[nodiscard]] Json *byte_colour(Bytes bytes, size_t at);
 
-/* The seeded overlay that writes camera_tour.json. The camera flies straight from key to key. A key with cut starts a new shot at
+/* The seeded overlay that writes camera-tour.json. The camera flies straight from key to key. A key with cut starts a new shot at
  * the seconds of the key before it, and the camera jumps there. */
 void camera_tour_apply(Pack *pack, const Overlay *overlay);
 

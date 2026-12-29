@@ -2,7 +2,7 @@
  "description": "The facts of the decomp catalog of the second game that a pack is made from, without any coordinate.",
  "required": ["schema", "rom_sha256", "joint_damage_scales", "shared_lines", "characters", "weapons", "bosses", "arenas", "undecoded"],
  "properties": {
- "schema": {"const": "turok2.mod_catalog/4"},
+ "schema": {"const": "modinstaller.turok2-catalog/1"},
  "rom_sha256": {"type": "string", "pattern": "[0-9a-f]{64,64}"},
  "joint_damage_scales": {"type": "array", "minItems": 24, "maxItems": 24, "items": {"type": "number", "minimum": 0}},
  "shared_lines": {"type": "object", "additionalProperties": false,

@@ -21,7 +21,7 @@ static size_t times(const Json *list, const char *key, const char *cue)
 /* The catalog names each cue of its owner, either with sounds or once as missing. */
 static void check_catalog(const Json *catalog, const Pack *pack)
 {
-    schema_check(catalog, schema_load("cues"), "catalog");
+    schema_check(catalog, schema_load("modinstaller.cues/1"), "catalog");
     const Json *owner = json_get(catalog, "owner"), *cues = json_get(catalog, "cues"), *missing = json_get(catalog, "missing");
     const char *id = json_get_text(owner, "id"), *kind = json_get_text(owner, "kind");
     NEED(!strcmp(json_get_text(catalog, "source_sha256"), pack->source->sha256), "the catalog of %s was made for another source",
@@ -58,7 +58,7 @@ static Json *cue_row(const Json *cue, Json *owner, const CueSound *sound)
     return row;
 }
 
-static const char *table_path(const Pack *pack) { return text("data/%s/cue-table.json", pack->id); }
+static const char *table_path(const Pack *pack) { return text("data/%s/cues.json", pack->id); }
 
 /* The cue table of the pack with one more owner. quip is null for one that never says any. rows gets its list of cues. */
 static Json *open_table(const Pack *pack, Json *owner, Json *missing, Json *quip, Json **rows)
@@ -75,7 +75,7 @@ static Json *open_table(const Pack *pack, Json *owner, Json *missing, Json *quip
         json_set(entry, QUIP, quip);
     }
     json_push(owners, entry);
-    return JSON_NEW({"schema", json_text("motech.cues/2")}, {"pack", json_text(pack->id)}, {"owners", owners}, {"cues", *rows});
+    return JSON_NEW({"schema", json_text("motech.cues/1")}, {"pack", json_text(pack->id)}, {"owners", owners}, {"cues", *rows});
 }
 
 /* Puts the table back into the pack with its earlier sources and the new ones. */

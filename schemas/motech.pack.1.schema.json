@@ -1,5 +1,5 @@
 {"type": "object", "additionalProperties": false, "required": ["schema", "id", "kind", "title", "characters", "arenas", "weapons", "ammo_pools"], "properties": {
- "schema": {"const": "motech.pack/2"}, "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,64}"},
+ "schema": {"const": "motech.pack/1"}, "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".{1,64}"},
  "kind": {"type": "string", "enum": ["rompack", "modpak"]},
  "characters": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["id", "title", "order", "model", "moves"], "properties": {

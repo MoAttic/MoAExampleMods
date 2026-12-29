@@ -1,5 +1,5 @@
 {
- "schema": "motech.light-profile/2",
+ "schema": "motech.light-profile/1",
  "level": "turok2:snap",
  "scene": {
   "suns": [

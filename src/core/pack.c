@@ -111,7 +111,7 @@ static const Json *read_index(const char *id, size_t *found)
 {
     const char *folder = text("overlays/%s/", id), *path = text("%soverlay.json", folder);
     const Json *index = asset_json(path);
-    schema_check(index, schema_load("overlay"), id);
+    schema_check(index, schema_load("modinstaller.overlay/1"), id);
     NEED(!strcmp(json_get_text(index, "pack"), id), "%s names another pack", path);
     const Json *files = json_get(index, "files");
     size_t held = 0;

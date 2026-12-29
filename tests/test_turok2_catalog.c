@@ -8,10 +8,10 @@ static const Json *shipped(void) { return turok2_catalog(TUROK2.sha256); }
 static void another_schema_and_another_cartridge_are_refused(void)
 {
     Json *old = json_copy(shipped());
-    json_set(old, "schema", json_text("turok2.mod_catalog/3"));
-    REFUSED("is not turok2.mod_catalog/4", turok2_catalog_check(old, TUROK2.sha256));
+    json_set(old, "schema", json_text("modinstaller.turok2-catalog/2"));
+    REFUSED("is not modinstaller.turok2-catalog/1", turok2_catalog_check(old, TUROK2.sha256));
     json_drop(old, "schema");
-    REFUSED("is not turok2.mod_catalog/4", turok2_catalog_check(old, TUROK2.sha256));
+    REFUSED("is not modinstaller.turok2-catalog/1", turok2_catalog_check(old, TUROK2.sha256));
     Json *short_of = json_copy(shipped());
     json_drop(short_of, "bosses");
     REFUSED("bosses is missing", turok2_catalog_check(short_of, TUROK2.sha256));

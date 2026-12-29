@@ -1,4 +1,4 @@
-/* The tracked form of a finished bake: motech.light-tiles/1 for the walls and motech.light-air/1 for the light in the air. Both give back every
+/* The tracked form of a finished bake: monkeywars.light-tiles/1 for the walls and monkeywars.light-air/1 for the light in the air. Both give back every
  * byte of the bake. It names no game.
  *
  * The reader makes the walls and their sizes from the level of the player, so the file states none of them. It holds the colour that the bake
@@ -12,7 +12,7 @@
  * count of the builds, each as the sha256 of the file that tells it, in 64 letters, as doubles the exposure and the scale of the light, and
  * the crc32 of its texels. Then the size of the stream, and the stream.
  *
- * NNNN.air: MTLA and the version 1. A byte with the count of the builds, in the order of the tiles, each as the head of its light_probes.bin
+ * NNNN.air: MTLA and the version 1. A byte with the count of the builds, in the order of the tiles, each as the head of its light-probes.bin
  * from the origin to the scales, and the crc32 of its probes. Then the size of the stream, and the stream. */
 #ifndef CORE_LIGHT_TILES_H
 #define CORE_LIGHT_TILES_H

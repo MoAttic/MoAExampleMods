@@ -12,10 +12,17 @@ enum { FEWEST_STARTS = 8 };
 static const double APART = 4;   /* metres between two starts */
 static const double REACH = 0.7; /* metres that a polygon may miss the ground by */
 
+const Json *nav_settings(void)
+{
+    const Json *settings = asset_json("schemas/nav-settings.json");
+    NEED(!strcmp(json_get_text(settings, "schema"), "modinstaller.nav-settings/1"), "the settings are not modinstaller.nav-settings/1");
+    return settings;
+}
+
 const Json *seeds_read(Bytes data)
 {
     const Json *seeds = json_read(data, "seeds");
-    schema_check(seeds, schema_load("nav-seeds"), "seeds");
+    schema_check(seeds, schema_load("modinstaller.nav-seeds/1"), "seeds");
     return seeds;
 }
 
@@ -76,7 +83,7 @@ static Json *rounded_place(const double at[static 3])
 /* For each kill seed the box over the piece of collision floor under it, from 1 m below to 1.5 m above. */
 Json *seeds_kill_boxes(const Json *level, const Soup *soup, const Json *seeds)
 {
-    double slope = json_get_number(asset_json("schemas/nav-settings.json"), "slope");
+    double slope = json_get_number(nav_settings(), "slope");
     uint8_t *floors = mem(soup->face_count, 1);
     for (size_t i = 0; i < soup->face_count; i++) {
         Vec corner[3];

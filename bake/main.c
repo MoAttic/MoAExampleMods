@@ -19,7 +19,7 @@
 
 static BakeSettings read_settings(void)
 {
-    const Json *values = asset_json("schemas/nav-settings.json");
+    const Json *values = nav_settings();
     BakeSettings out = {.cell = json_get_number(values, "cell"), .cell_height = json_get_number(values, "cell_height"),
                         .radius = json_get_number(values, "radius"), .height = json_get_number(values, "height"),
                         .climb = json_get_number(values, "climb"), .slope = json_get_number(values, "slope"),

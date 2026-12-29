@@ -1,4 +1,5 @@
 {
+ "schema": "modinstaller.camera-seeds/1",
  "keys": [
   {"seconds": 0, "position": {"list": "instances", "number": 14, "move": [-3.4, 9.5, -1.8]}, "target": {"list": "starts", "number": 3, "move": [-3.0, 1.2, 2.6]}},
   {"seconds": 6, "position": {"list": "starts", "number": 2, "move": [0.2, 2.6, -0.3]}, "target": {"list": "starts", "number": 3, "move": [-3.0, 1.2, 2.6]}},

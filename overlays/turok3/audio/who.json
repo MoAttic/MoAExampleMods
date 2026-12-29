@@ -1,5 +1,5 @@
 {
- "schema": "modinstaller.cues/2",
+ "schema": "modinstaller.cues/1",
  "owner": {
   "kind": "level",
   "id": "who"

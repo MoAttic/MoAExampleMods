@@ -62,9 +62,9 @@ static const Handler HANDLERS[] = {
     {"cues", nullptr, apply_cues},
     {"clip-patch", nullptr, clip_patch_apply},
     {"seeded", "lights.json", turok3_lights},
-    {"seeded", "camera_tour.json", camera_tour_apply},
+    {"seeded", "camera-tour.json", camera_tour_apply},
     {"seeded", "spawns.json", seeds_apply},
-    {"seeded", "light_profile.json", light_level_apply},
+    {"seeded", "light-profile.json", light_level_apply},
 };
 static const char *const SOURCES[] = {"26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"};
 

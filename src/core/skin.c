@@ -339,7 +339,7 @@ static Json *rig_file(const Figure *figure, const Part *parts, const Place *bind
         json_push(tags, JSON_NEW({"tag", json_text(mounts[i].tag)}, {"joint", json_text(figure->joints[mounts[i].joint])},
                                  {"position", json_floats(at.v, 3)}, {"rotation", json_floats(back.v, 4)}));
     }
-    return JSON_NEW({"schema", json_text("motech.rig/2")}, {"joints", joints}, {"tags", tags},
+    return JSON_NEW({"schema", json_text("motech.rig/1")}, {"joints", joints}, {"tags", tags},
                     {"upper", json_texts(figure->upper, figure->upper_count)},
                     {"lower", json_texts(figure->lower, figure->lower_count)});
 }
@@ -380,7 +380,7 @@ static Json *ragdoll_file(const Figure *figure, const Part *parts)
                                    {"anatomy", json_text(body->anatomy)}, {"mass", json_tidy(body->mass)},
                                    {"strength", json_tidy(body->strength)}));
     }
-    return JSON_NEW({"schema", json_text("motech.ragdoll/3")}, {"joints", joints});
+    return JSON_NEW({"schema", json_text("motech.ragdoll/1")}, {"joints", joints});
 }
 
 static Bytes clips_file(const Figure *figure, const char *tracks, Json **listing, Texts *moves)

@@ -94,9 +94,9 @@ static Read read_edition(const Edition *edition, int number)
 {
     GamePack game = {.files = edition->game, .read = json_object_of(nullptr, 0)}, light = {.files = edition->light, .read = json_object_of(nullptr, 0)};
     const char *base = text("levels/ragewars-light/%04d", number), *source = text("levels/%04d/scene_index.bin", number);
-    const Json *document = json_read(game_file(&light, text("%s/baked_light.json", base)), "baked_light.json");
+    const Json *document = json_read(game_file(&light, text("%s/baked-light.json", base)), "baked-light.json");
     const Json *visibility = json_get(document, "visibility"), *channels = json_get(visibility, "channels"), *lamps = image_of(document, "lamps");
-    Read out = {.profile = game_file(&light, text("%s/light_profile.json", base)),
+    Read out = {.profile = game_file(&light, text("%s/light-profile.json", base)),
                 .build = {.source = json_get_text(json_get(document, "source"), source),
                           .exposure = json_get_number(document, "exposure"),
                           .scale = json_get_number(lamps, "scale")},
@@ -123,7 +123,7 @@ static Read read_edition(const Edition *edition, int number)
     need_black(&light, document, "bounce", &out.form);
     need_no_more(&charts, &colours, &open);
     out.build.texels = texels_of(&charts, order, &colours, &open);
-    Bytes air = game_file(&light, text("%s/light_probes.bin", base));
+    Bytes air = game_file(&light, text("%s/light-probes.bin", base));
     out.build.air = cut(air, AIR_START, air.size);
     return out;
 }

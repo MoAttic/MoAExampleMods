@@ -454,7 +454,7 @@ static void rewrite(Pack *pack, const Overlay *overlay, const char *path, Bytes 
 void clip_patch_apply(Pack *pack, const Overlay *overlay)
 {
     const Json *spec = json_read(overlay->data, overlay->file), *hold_spec = json_get(spec, "hold");
-    schema_check(spec, schema_load("clip-patch"), overlay->file);
+    schema_check(spec, schema_load("modinstaller.clip-patch/1"), overlay->file);
     NEED(pack_find(pack, overlay->to) && !strcmp(overlay->base, overlay->to),
          "%s: a clip patch names the clips.bin it was made for", overlay->file);
     const char *base = text("%.*s", (int)(strrchr(overlay->to, '/') - overlay->to), overlay->to);

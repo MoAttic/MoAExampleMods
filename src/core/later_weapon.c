@@ -412,7 +412,7 @@ Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const Weap
     Raw raw = read_object(arsenal, object_of(arsenal, record->view), out.sources);
     int idle = clip_with(&raw, IDLE, IDLE), fire = clip_with(&raw, FIRE, FIRE_LAST);
     NEED(idle >= 0 && fire >= 0, "the weapon %d has no idle or no fire clip", record->view);
-    out.view = weapon_mesh(text("%s_1p", row->id), &raw.batches, raw.joints, raw.parents, raw.joint_count, raw_rest(&raw, idle), EYE,
+    out.view = weapon_mesh(text("%s_high", row->id), &raw.batches, raw.joints, raw.parents, raw.joint_count, raw_rest(&raw, idle), EYE,
                            &arsenal->pictures);
     add_clip(&out, &raw, "idle", idle);
     add_clip(&out, &raw, "raise", clip_with(&raw, RAISE, RAISE));

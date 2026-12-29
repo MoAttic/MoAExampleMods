@@ -228,7 +228,7 @@ static void what_lies_round_a_level_keeps_its_old_light(void)
 /* --- profiles --- */
 
 static const char PROFILE[] =
-    "{\"schema\": \"motech.light-profile/2\", \"level\": \"demo:walk\", \"scene\": {\"suns\": [{\"name\": \"key\", \"color\": [1, 0.5, 0.25], "
+    "{\"schema\": \"motech.light-profile/1\", \"level\": \"demo:walk\", \"scene\": {\"suns\": [{\"name\": \"key\", \"color\": [1, 0.5, 0.25], "
     "\"intensity\": 2, \"direction\": [0.6, -0.8, 0], \"angle\": 0.5}], \"sky\": {\"color\": [0.5, 0.5, 1], \"intensity\": 0.1, \"reach\": 3, "
     "\"contact\": 1}, \"ground\": {\"color\": [1, 0.5, 0.25], \"intensity\": 0.04}, \"shadow_tint\": {\"color\": [0.2, 0.2, 1], \"intensity\": 0}, "
     "\"rim\": {\"color\": [1, 0.9, 0.8], \"intensity\": 0.3, \"direction\": [0, -0.6, 0.8]}, \"points\": [], \"spots\": [{\"name\": \"wall\", "
@@ -274,7 +274,7 @@ static void a_profile_that_breaks_a_rule_is_refused(void)
     } cases[] = {
         {"\"rays\": 16", "\"rays\": 15", "out of range"},
         {"\"glows\": []", "\"glows\": [], \"mood\": 1", "mood is not a known field"},
-        {"profile/2", "profile/1", "not allowed"},
+        {"profile/1", "profile/2", "not allowed"},
         {"demo:walk", "demo:run", "names demo:run"},
         {"\"name\": \"wall\"", "\"name\": \"key\"", "two lights have the name key"},
         {"[0.6, -0.8, 0]", "[0, -2, 0]", "length 2.0000"},
@@ -323,7 +323,7 @@ static void no_profile_of_an_imported_map_holds_a_live_lamp(void)
             continue;
         }
         const Json *value = asset_json(path), *scene = json_get(value, "scene");
-        schema_check(value, schema_load("light_profile"), path);
+        schema_check(value, schema_load("motech.light-profile/1"), path);
         const Json *lists[] = {json_get(scene, "points"), json_get(scene, "spots")};
         for (size_t l = 0; l < COUNT(lists); l++) {
             for (size_t n = 0; n < lists[l]->count; n++) {
@@ -342,7 +342,7 @@ static void no_profile_of_an_imported_map_holds_a_live_lamp(void)
         }
         const Json *files = json_get(asset_json(path), "files");
         for (size_t k = 0; k < files->count; k++) {
-            listed += strstr(json_get_text(files->items[k], "to"), "/light_profile.json") != nullptr;
+            listed += strstr(json_get_text(files->items[k], "to"), "/light-profile.json") != nullptr;
         }
     }
     CHECK(count >= 3 && count == listed);
@@ -397,9 +397,9 @@ static void a_baked_level_reads_back(void)
     PUSH(&level.pieces, (LightPiece){.sector = 1, .object = 9, .variant = 2, .corners = 30, .turned = true});
     LightReport report;
     ZipFiles files = light_level_bake(&level, &report);
-    static const char *const names[] = {"levels/demo/walk/light_profile.json", "levels/demo/walk/baked_light.bin", "levels/demo/walk/light_probes.bin",
+    static const char *const names[] = {"levels/demo/walk/light-profile.json", "levels/demo/walk/baked-light.bin", "levels/demo/walk/light-probes.bin",
                                         "textures/demo/walk_visibility.png", "textures/demo/walk_lamps.png", "textures/demo/walk_sky.png",
-                                        "textures/demo/walk_bounce.png", "levels/demo/walk/baked_light.json"};
+                                        "textures/demo/walk_bounce.png", "levels/demo/walk/baked-light.json"};
     CHECK(files.count == COUNT(names));
     for (size_t i = 0; i < files.count; i++) {
         CHECK(!strcmp(files.items[i].name, names[i]));
@@ -486,15 +486,15 @@ static void a_level_of_a_pack_gets_its_bake_from_an_overlay(void)
     Json *rig = JSON_NEW({"ambient", json_floats((double[]){0.2, 0.2, 0.2}, 3)}, {"lights", lights});
     pack_add_from(&pack, "levels/demo/walk/lights.json",
                   json_write(JSON_NEW({"schema", json_text("motech.lights/1")}, {"authentic", rig}, {"dynamic", rig}), false), row);
-    Overlay overlay = {.file = "light/walk.json", .to = "levels/demo/walk/light_profile.json", .base = "levels/demo/walk/level.glb", .row = row,
+    Overlay overlay = {.file = "light/walk.json", .to = "levels/demo/walk/light-profile.json", .base = "levels/demo/walk/level.glb", .row = row,
                        .data = json_write(profile_with("[0.5, 3, -1]", "[-6, 3, -1]"), false)};
     light_level_apply(&pack, &overlay);
-    const Json *document = pack_json(&pack, "levels/demo/walk/baked_light.json"), *read = json_get(document, "source");
+    const Json *document = pack_json(&pack, "levels/demo/walk/baked-light.json"), *read = json_get(document, "source");
     CHECK(!strcmp(json_get_text(read, "levels/demo/walk/level.glb"), sha256_text(pack_bytes(&pack, "levels/demo/walk/level.glb"))));
     CHECK(json_find(read, "levels/demo/walk/lights.json") && json_find(read, "levels/demo/walk/level.json"));
-    Bytes table = pack_bytes(&pack, "levels/demo/walk/baked_light.bin");
+    Bytes table = pack_bytes(&pack, "levels/demo/walk/baked-light.bin");
     CHECK(le32(table, 8) == 1 && le32(table, 16) == WHOLE_LEVEL && le32(table, 20) == 1 && le32(table, 36) == 36); /* the second node */
-    CHECK(pack_find(&pack, "textures/demo/walk_lamps.png") && pack_find(&pack, "levels/demo/walk/light_probes.bin"));
+    CHECK(pack_find(&pack, "textures/demo/walk_lamps.png") && pack_find(&pack, "levels/demo/walk/light-probes.bin"));
 }
 
 TestList light_level_tests(void)

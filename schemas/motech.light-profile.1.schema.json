@@ -1,7 +1,7 @@
 {"type": "object", "additionalProperties": false, "required": ["schema", "level", "scene", "baked", "look"],
  "description": "The light of one level. Metres and axes are those of level.glb, y is up. Colours are linear light from 0 to 1. A direction is the way the light travels and has the length 1",
  "properties": {
- "schema": {"const": "motech.light-profile/2"},
+ "schema": {"const": "motech.light-profile/1"},
  "level": {"type": "string", "pattern": "[a-z0-9_-]+:[a-z0-9_-]+", "description": "the pack and the level, such as turok3:c2"},
  "scene": {"type": "object", "additionalProperties": false,
   "required": ["suns", "sky", "ground", "shadow_tint", "rim", "points", "spots", "glows"], "properties": {

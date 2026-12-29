@@ -1,4 +1,4 @@
-/* The light profile of a level, motech.light-profile/2: its lights, how fine the bake is and the look that the level opens with.
+/* The light profile of a level, motech.light-profile/1: its lights, how fine the bake is and the look that the level opens with.
  *
  * A lamp stands at an entry of a list of level.json and a move in metres, so no place of the source is tracked. A level that the game
  * imports itself has no such lists, and its lamps stand from the origin of the level. */

@@ -1,6 +1,7 @@
 {
  "region": 3,
  "dynamic": {
+  "schema": "modinstaller.light-dynamic/1",
   "ambient": [0.379, 0.391, 0.42],
   "sun": {"color": [1.0, 0.93, 0.8], "intensity": 0.6, "direction": [0.45, -0.82, 0.36]},
   "fill": {"color": [0.66, 0.76, 1.0], "intensity": 0.35, "direction": [-0.6, -0.35, -0.72]},

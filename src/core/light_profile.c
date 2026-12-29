@@ -126,7 +126,7 @@ static void set_look(LightProfile *out, const Json *look)
 
 LightProfile light_profile_read(const Json *value, const char *name, const Json *level)
 {
-    schema_check(value, schema_load("light_profile"), name);
+    schema_check(value, schema_load("motech.light-profile/1"), name);
     NEED(!strcmp(json_get_text(value, "level"), name), "the light profile of %s names %s", name, json_get_text(value, "level"));
     const Json *scene = json_get(value, "scene"), *sky = json_get(scene, "sky"), *baked = json_get(value, "baked");
     LightProfile out = {.sky = weak_light(scene, "sky"), .ground = weak_light(scene, "ground"), .reach = json_get_number(sky, "reach"),

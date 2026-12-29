@@ -1,4 +1,5 @@
-{"type": "object", "additionalProperties": false, "required": ["timing", "hold", "clips", "adjust"], "properties": {
+{"type": "object", "additionalProperties": false, "required": ["schema", "timing", "hold", "clips", "adjust"], "properties": {
+ "schema": {"const": "modinstaller.clip-patch/1"},
  "timing": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["clip", "trim", "speed", "close"], "properties": {
   "clip": {"$ref": "clip"}, "speed": {"type": "number", "minimum": 0.05, "maximum": 20},

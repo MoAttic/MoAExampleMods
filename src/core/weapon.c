@@ -228,7 +228,7 @@ static Json *ammo_json(const WeaponRow *row)
 WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weapon, CueFinder find)
 {
     const WeaponRow *row = weapon->row;
-    const char *base = text("data/%s/%s", pack->id, row->id), *view = text("models/%s/%s_1p.glb", pack->id, row->id);
+    const char *base = text("data/%s/%s", pack->id, row->id), *view = text("models/%s/%s_high.glb", pack->id, row->id);
     const char *held_path = text("models/%s/%s.glb", pack->id, row->id), *tracks = text("%s/clips.bin", base);
     WeaponMesh held = weapon->held.batches.count ? weapon->held : weapon_still(&weapon->view, &weapon->arms);
     held.name = row->id;
@@ -256,11 +256,11 @@ WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weap
                              {"spin_speed", json_int(60)});
     Json *bot = JSON_NEW({"range_min", json_tidy(row->bot.range_min)}, {"range_max", json_tidy(row->bot.range_max)},
                          {"weight", json_tidy(row->bot.weight)}, {"lead", json_tidy(row->bot.lead)});
+    Json *shown = JSON_NEW({"model", json_text(view)}, {"rig", rig_json(weapon)}, {"clips", clips});
     Json *document = JSON_NEW({"schema", json_text("motech.weapon/1")}, {"id", json_text(row->id)},
                               {"ammo_pool", json_text(row->pool)}, {"slot_group", json_text(row->group)},
-                              {"archetype", json_text(row->archetype)}, {"suppressed", json_bool(row->suppressed)},
-                              {"model_1p", json_text(view)}, {"rig_1p", rig_json(weapon)}, {"clips_1p", clips},
-                              {"model_3p", json_text(held_path)}, {"muzzle_3p", vec_json(muzzle.at)}, {"pickup_pose", pose},
+                              {"suppressed", json_bool(row->suppressed)}, {"high", shown},
+                              {"model_world", json_text(held_path)}, {"muzzle_world", vec_json(muzzle.at)}, {"pickup_pose", pose},
                               {"menu_preview", preview}, {"icon", json_text(icon)}, {"ammo", ammo_json(row)}, {"modes", modes},
                               {"bot", bot});
     if (weapon->crosshair) {
@@ -284,11 +284,14 @@ static void check_file(const Pack *pack, const char *id, const char *path)
     NEED(pack_find(pack, path), "weapon %s names %s, which the pack does not hold", id, path);
 }
 
-static void check_clips(const Pack *pack, const Json *weapon, const char *id)
+/* One detail of the first person view: its model, its rig and its clips. */
+static void check_view(const Pack *pack, const Json *view, const char *id)
 {
-    const Json *clips = json_get(weapon, "clips_1p"), *list = json_get(clips, "clips");
+    const Json *clips = json_get(view, "clips"), *list = json_get(clips, "clips");
+    check_file(pack, id, json_get_text(view, "model"));
+    check_file(pack, id, json_get_text(clips, "tracks"));
     Bytes keys = pack_bytes(pack, json_get_text(clips, "tracks"));
-    size_t joints = json_get(json_get(weapon, "rig_1p"), "joints")->count, frame = joints * 7 * sizeof(float);
+    size_t joints = json_get(json_get(view, "rig"), "joints")->count, frame = joints * 7 * sizeof(float);
     NEED(le32(keys, 8) == joints && le32(keys, 12) == list->count, "weapon %s: its tracks are not those of its joints and clips", id);
     for (size_t n = 0; n < NEEDED_CLIPS; n++) {
         size_t found = 0;
@@ -316,40 +319,37 @@ static const Json *declared(const Json *pools, const char *id)
 
 static bool is_power(const Json *pool) { return pool && !strcmp(json_get_text(pool, "kind"), "power_pickup"); }
 
-/* Where the weapon stands and what feeds it. */
+/* A projectile that turns comes back to the one who threw it. */
+static bool comes_back(const Json *mode)
+{
+    return !strcmp(json_get_text(mode, "kind"), "projectile") && json_get_number(json_get(mode, "projectile"), "turn_rate") > 0;
+}
+
+/* Where the weapon stands and what feeds it. Its first mode says how it is used. */
 static void check_use(const Json *weapon, const Json *pools, const char *id)
 {
     const char *pool = json_get_text(weapon, "ammo_pool"), *group = json_get_text(weapon, "slot_group");
-    const char *archetype = json_get_text(weapon, "archetype");
+    const char *kind = json_get_text(json_get(weapon, "modes")->items[0], "kind");
     const Json *ammo = json_get(weapon, "ammo");
     bool counts = ammo_store(pool), melee = !strcmp(group, "melee"), thrown = !strcmp(group, "thrown");
-    bool flown = !strcmp(archetype, "boomerang") || !strcmp(archetype, "projectile");
     NEED(counts || !strcmp(pool, "none") || declared(pools, pool), "weapon %s: pack.json has no ammo pool %s", id, pool);
     NEED(melee || thrown || ammo_store(group) || !strcmp(group, "power") || declared(pools, group), "weapon %s: no group %s", id, group);
     NEED(counts == (json_find(ammo, "start") != nullptr) && counts == (json_find(ammo, "pickup") != nullptr),
          "weapon %s: its rounds do not fit the ammo pool %s", id, pool);
-    NEED(!melee || !strcmp(archetype, "melee_swing"), "weapon %s: the group melee does not fit the archetype %s", id, archetype);
+    NEED(!melee || !strcmp(kind, "melee"), "weapon %s: the group melee does not fit the kind %s", id, kind);
     NEED(!is_power(declared(pools, pool)) || !strcmp(group, "power") || is_power(declared(pools, group)),
          "weapon %s: the group %s puts a power weapon into a loadout", id, group);
-    NEED(!thrown || flown, "weapon %s: the group thrown does not fit the archetype %s", id, archetype);
-    NEED(!json_get(weapon, "suppressed")->truth || !strcmp(archetype, "hitscan"), "weapon %s: only a hitscan weapon is suppressed", id);
+    NEED(!thrown || flies(kind), "weapon %s: the group thrown does not fit the kind %s", id, kind);
+    NEED(!json_get(weapon, "suppressed")->truth || !strcmp(kind, "hitscan"), "weapon %s: only a hitscan weapon is suppressed", id);
 }
 
-/* The kind of a mode beside the archetype of its weapon. The first mode decides, and a swing and a boomerang have no other kind. */
-static void check_archetype(const Json *weapon, const Json *mode, size_t number, const char *id)
+/* A mode beside the first one of its weapon. What is swung and what comes back has no mode of another kind. */
+static void check_beside(const Json *weapon, const Json *mode, const char *id)
 {
-    const char *archetype = json_get_text(weapon, "archetype"), *kind = json_get_text(mode, "kind");
-    bool swing = !strcmp(archetype, "melee_swing"), boomerang = !strcmp(archetype, "boomerang");
-    bool fits = !number ? !strcmp(archetype, kind) : true;
-    if (swing) {
-        fits = !strcmp(kind, "melee");
-    } else if (boomerang) {
-        fits = !strcmp(kind, "projectile");
-    } else if (!number && !strcmp(archetype, "projectile")) {
-        fits = flies(kind);
-    }
-    NEED(fits, "weapon %s: the kind %s does not fit the archetype %s", id, kind, archetype);
-    const Json *flight = json_find(mode, "projectile");
+    const Json *first = json_get(weapon, "modes")->items[0], *flight = json_find(mode, "projectile");
+    const char *kind = json_get_text(mode, "kind"), *leads = json_get_text(first, "kind");
+    bool boomerang = comes_back(first), alone = boomerang || !strcmp(leads, "melee");
+    NEED(!alone || !strcmp(kind, leads), "weapon %s: the kind %s does not fit the first mode %s", id, kind, leads);
     bool turns = flight && json_get_number(flight, "turn_rate") > 0;
     NEED(turns == (boomerang || !strcmp(kind, "homing")), "weapon %s: only a homing shot and a boomerang turn", id);
     bool flashes = json_find(mode, "muzzle_light") || json_find(mode, "muzzle_fx") || json_find(mode, "beam");
@@ -373,7 +373,7 @@ static void check_mode(const Pack *pack, const Json *mode, const char *id, bool 
 
 const char *weapon_check(const Pack *pack, const Json *pools, const char *id, const char *path)
 {
-    static const char *const files[] = {"model_1p", "model_3p", "menu_model", "icon", "alt_icon", "ammo_icon", "crosshair"};
+    static const char *const files[] = {"model_world", "menu_model", "icon", "alt_icon", "ammo_icon", "crosshair"};
     const Json *weapon = pack_json(pack, path), *modes = json_get(weapon, "modes");
     const Json *bot = json_get(weapon, "bot");
     NEED(!strcmp(json_get_text(weapon, "id"), id), "%s holds the weapon %s and not %s", path, json_get_text(weapon, "id"), id);
@@ -382,14 +382,16 @@ const char *weapon_check(const Pack *pack, const Json *pools, const char *id, co
             check_file(pack, id, json_get_text(weapon, files[i]));
         }
     }
-    check_file(pack, id, json_get_text(json_get(weapon, "clips_1p"), "tracks"));
-    check_clips(pack, weapon, id);
+    check_view(pack, json_get(weapon, "high"), id);
+    if (json_find(weapon, "low")) {
+        check_view(pack, json_get(weapon, "low"), id);
+    }
     const char *pool = json_get_text(weapon, "ammo_pool");
     const Json *shared = declared(pools, pool);
     check_use(weapon, pools, id);
     for (size_t i = 0; i < modes->count; i++) {
         check_mode(pack, modes->items[i], id, !strcmp(pool, "none"));
-        check_archetype(weapon, modes->items[i], i, id);
+        check_beside(weapon, modes->items[i], id);
         NEED(!shared || json_get_int(modes->items[i], "cost") <= json_get_int(shared, "max"), "weapon %s: a shot costs more than %s holds", id, pool);
     }
     NEED(json_get_number(bot, "range_max") > json_get_number(bot, "range_min"), "weapon %s: a bot finds no range for it", id);

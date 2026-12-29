@@ -130,7 +130,7 @@ static Doubles water_heights(const Triangles *mesh, const Json *surfaces)
 
 Json *light_rig_add(Pack *pack, const LevelFiles *files, const Json *dynamic, Json *authentic, Json *atmosphere, Json *sources)
 {
-    schema_check(dynamic, schema_load("light-dynamic"), "dynamic");
+    schema_check(dynamic, schema_load("modinstaller.light-dynamic/1"), "dynamic");
     const Json *lamps = json_get(dynamic, "lamps"), *water = json_get(dynamic, "water"), *seeds = json_get(lamps, "at");
     const Json *surfaces = json_get(files->level, "surfaces");
     Soup soup = collision_read(files->collision);
@@ -186,7 +186,7 @@ static void check_shot(const Triangles *solid, const Key *keys, size_t count)
 void camera_tour_apply(Pack *pack, const Overlay *overlay)
 {
     const Json *spec = json_read(overlay->data, overlay->file);
-    schema_check(spec, schema_load("camera-seeds"), overlay->file);
+    schema_check(spec, schema_load("modinstaller.camera-seeds/1"), overlay->file);
     LevelFiles files = level_files(pack, overlay);
     const Json *seeds = json_get(spec, "keys");
     Key *keys = mem(seeds->count, sizeof *keys);
@@ -214,7 +214,7 @@ void camera_tour_apply(Pack *pack, const Overlay *overlay)
         }
         check_shot(&solid, keys + start, end - start);
     }
-    pack_add_from(pack, text("%s/camera_tour.json", files.base),
+    pack_add_from(pack, text("%s/camera-tour.json", files.base),
                   json_write(JSON_NEW({"schema", json_text("motech.camera-tour/1")}, {"loop", json_bool(true)}, {"keys", out}), false),
                   overlay->row);
 }

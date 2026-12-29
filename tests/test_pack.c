@@ -199,10 +199,10 @@ static CueSounds one_sound(Pack *pack, int64_t number)
 
 static Overlay cue_overlay(const Source *source, const char *cues, const char *missing)
 {
-    const char *body = text("{\"schema\": \"modinstaller.cues/2\", \"owner\": {\"kind\": \"level\", \"id\": \"one\"}, \"source_sha256\": \"%s\", "
+    const char *body = text("{\"schema\": \"modinstaller.cues/1\", \"owner\": {\"kind\": \"level\", \"id\": \"one\"}, \"source_sha256\": \"%s\", "
                             "\"cues\": [%s], \"missing\": [%s]}",
                             source->sha256, cues, missing);
-    return (Overlay){.file = "audio/one.json", .to = "data/demo/cue-table.json", .base = "source", .data = bytes_text(body), .row = made_row()};
+    return (Overlay){.file = "audio/one.json", .to = "data/demo/cues.json", .base = "source", .data = bytes_text(body), .row = made_row()};
 }
 
 static void a_catalog_names_every_cue_of_its_owner(void)
@@ -227,11 +227,11 @@ static void a_catalog_names_every_cue_of_its_owner(void)
 /* A catalog of a character with every cue but the quip missing. head stands before the cues. */
 static Overlay speech_overlay(const Source *source, const char *head, const char *cues)
 {
-    const char *body = text("{\"schema\": \"modinstaller.cues/2\", \"owner\": {\"kind\": \"character\", \"id\": \"one\"}, \"source_sha256\": "
+    const char *body = text("{\"schema\": \"modinstaller.cues/1\", \"owner\": {\"kind\": \"character\", \"id\": \"one\"}, \"source_sha256\": "
                             "\"%s\", %s\"cues\": [%s], \"missing\": [\"footstep\", \"jump\", \"land\", \"swim\", \"splash\", \"pain\", "
                             "\"death\", \"gib\", \"select\", \"attack\"]}",
                             source->sha256, head, cues);
-    return (Overlay){.file = "audio/one.json", .to = "data/demo/cue-table.json", .base = "source", .data = bytes_text(body), .row = made_row()};
+    return (Overlay){.file = "audio/one.json", .to = "data/demo/cues.json", .base = "source", .data = bytes_text(body), .row = made_row()};
 }
 
 static void a_character_may_have_a_quip_with_its_chance(void)

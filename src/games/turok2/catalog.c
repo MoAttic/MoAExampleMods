@@ -1,5 +1,5 @@
-/* The facts of the second game that the decomp catalog holds: catalogs/turok2.json, an extract of turok2.mod_catalog/4 from
- * MoAttic/Turok2Decomp. It holds no coordinate, so of a level path only the count stands here.
+/* The facts of the second game that the decomp catalog holds: catalogs/turok2.json (modinstaller.turok2-catalog/1), an extract
+ * of the catalog of MoAttic/Turok2Decomp. It holds no coordinate, so of a level path only the count stands here.
  *
  * The fighters and weapons of a pack come from it. The bosses, the joint damage scales and the shared voice lines are read and checked,
  * and no pack field holds them. No fighter has a pain or death line of its own.
@@ -13,9 +13,9 @@
 void turok2_catalog_check(const Json *catalog, const char *sha256)
 {
     const Json *schema = json_find(catalog, "schema");
-    NEED(schema && schema->kind == JSON_TEXT && !strcmp(schema->text, "turok2.mod_catalog/4"),
-         "the catalog of Turok 2 is not turok2.mod_catalog/4");
-    schema_check(catalog, schema_load("turok2-catalog"), "catalog");
+    NEED(schema && schema->kind == JSON_TEXT && !strcmp(schema->text, "modinstaller.turok2-catalog/1"),
+         "the catalog of Turok 2 is not modinstaller.turok2-catalog/1");
+    schema_check(catalog, schema_load("modinstaller.turok2-catalog/1"), "catalog");
     NEED(!strcmp(json_get_text(catalog, "rom_sha256"), sha256), "the catalog of Turok 2 was made for another cartridge");
     const Json *characters = json_get(catalog, "characters"), *weapons = json_get(catalog, "weapons");
     for (size_t i = 0; i < characters->count; i++) {

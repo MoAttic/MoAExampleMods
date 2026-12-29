@@ -12,6 +12,8 @@ typedef struct {
     Json *spawns, *waypoints;
 } SeededLevel;
 
+/* schemas/nav-settings.json: the size of a fighter and of a step that the navmeshes are baked for. */
+[[nodiscard]] const Json *nav_settings(void);
 [[nodiscard]] const Json *seeds_read(Bytes data);
 /* Makes both files. Every seed that fails is refused, and nothing is dropped. */
 [[nodiscard]] SeededLevel seeds_place(const Json *level, const NavMesh *mesh, const Soup *collision, const Json *seeds);

@@ -1,4 +1,5 @@
-{"type": "object", "additionalProperties": false, "required": ["ambient", "sun", "fill", "lamps", "water"], "properties": {
+{"type": "object", "additionalProperties": false, "required": ["schema", "ambient", "sun", "fill", "lamps", "water"], "properties": {
+ "schema": {"const": "modinstaller.light-dynamic/1"},
  "ambient": {"$ref": "vec3"}, "sun": {"$ref": "sun"}, "fill": {"$ref": "sun"},
  "lamps": {"type": "object", "additionalProperties": false, "required": ["color", "intensity", "range", "shadow", "at"],
   "properties": {"color": {"$ref": "vec3"}, "intensity": {"$ref": "size"}, "range": {"$ref": "size"},

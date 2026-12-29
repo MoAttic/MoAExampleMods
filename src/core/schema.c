@@ -7,16 +7,21 @@ static const char *const KNOWN[] = {
     "enum", "const",      "pattern",  "minimum",              "maximum", "$ref",     "description", /* read by people only */
 };
 
-/* The JSON files of a pack: folder, pack id, then the file, which is named after its schema. */
-static const char *const PACK_FILES[] = {
-    "data/[a-z0-9_.-]+/(pack|extract-manifest|cue-table)\\.json",
-    "data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|gibs|weapon)\\.json",
-    "levels/[a-z0-9_.-]+/[a-z0-9_.-]+/(level|spawns|waypoints|lights|light_profile|baked_light|atmosphere|camera_tour)\\.json",
+/* The JSON files of a pack: folder, pack id, then the file, which is named after its schema. The game reads those of motech. */
+static const struct {
+    const char *path, *prefix;
+} PACK_FILES[] = {
+    {"data/[a-z0-9_.-]+/(pack|cues)\\.json", "motech"},
+    {"data/[a-z0-9_.-]+/extract-manifest\\.json", "modinstaller"},
+    {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|gibs|weapon)\\.json", "motech"},
+    {"levels/[a-z0-9_.-]+/[a-z0-9_.-]+/(level|spawns|waypoints|lights|light-profile|baked-light|atmosphere|camera-tour)\\.json", "motech"},
 };
 
-const Json *schema_load(const char *name)
+const Json *schema_load(const char *schema)
 {
-    return asset_json(text("schemas/%s.json", name));
+    const char *slash = strchr(schema, '/');
+    NEED(slash, "the schema %s has no version", schema);
+    return asset_json(text("schemas/%.*s.%s.schema.json", (int)(slash - schema), schema, slash + 1));
 }
 
 static bool has_kind(const Json *value, const char *kind)
@@ -74,7 +79,7 @@ void schema_check(const Json *value, const Json *schema, const char *at)
     }
     const Json *rule = json_find(schema, "$ref");
     if (rule) {
-        schema_check(value, json_get(schema_load("defs"), rule->text), at);
+        schema_check(value, json_get(asset_json("schemas/defs.json"), rule->text), at);
     }
     const Json *kind = json_find(schema, "type");
     NEED(!kind || has_kind(value, kind->text), "%s: the value is no %s", at, kind->text);
@@ -103,11 +108,11 @@ void schema_check(const Json *value, const Json *schema, const char *at)
 
 void schema_check_file(const char *path, Bytes data)
 {
-    bool covered = false;
+    const char *prefix = nullptr;
     for (size_t i = 0; i < COUNT(PACK_FILES); i++) {
-        covered = covered || pattern_fits(PACK_FILES[i], path);
+        prefix = pattern_fits(PACK_FILES[i].path, path) ? PACK_FILES[i].prefix : prefix;
     }
-    NEED(covered, "%s: no schema covers this file", path);
+    NEED(prefix, "%s: no schema covers this file", path);
     const char *name = strrchr(path, '/') + 1;
-    schema_check(json_read(data, path), schema_load(text("%.*s", (int)(strlen(name) - strlen(".json")), name)), path);
+    schema_check(json_read(data, path), schema_load(text("%s.%.*s/1", prefix, (int)(strlen(name) - strlen(".json")), name)), path);
 }

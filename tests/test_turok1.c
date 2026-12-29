@@ -23,7 +23,7 @@ static void each_fighter_of_turok_1_has_all_clips(void)
 {
     for (size_t i = 0; i < COUNT(FIGHTERS); i++) {
         const Json *patch = asset_json(text("overlays/turok1/anims/%s.json", FIGHTERS[i]));
-        schema_check(patch, schema_load("clip-patch"), FIGHTERS[i]);
+        schema_check(patch, schema_load("modinstaller.clip-patch/1"), FIGHTERS[i]);
         const Json *timing = json_get(patch, "timing"), *authored = json_get(patch, "clips");
         for (size_t c = 0; c < COUNT(CLIP_NAMES); c++) {
             size_t made = 0;
@@ -45,12 +45,12 @@ static void each_fighter_of_turok_1_names_every_cue(void)
     Pack pack = pack_new("turok1", &source, "turok1", "1");
     for (size_t i = 0; i < COUNT(FIGHTERS); i++) {
         const char *path = text("overlays/turok1/audio/%s.json", FIGHTERS[i]);
-        Overlay overlay = {.file = path, .to = "data/turok1/cue-table.json", .base = "source", .data = asset(path),
+        Overlay overlay = {.file = path, .to = "data/turok1/cues.json", .base = "source", .data = asset(path),
                            .row = json_list()};
         cues_apply(&pack, &overlay, any_sound);
         CHECK(!strcmp(json_get_text(json_get(asset_json(path), "owner"), "id"), FIGHTERS[i]));
     }
-    CHECK(json_get(pack_json(&pack, "data/turok1/cue-table.json"), "owners")->count == TUROK1_FIGHTERS);
+    CHECK(json_get(pack_json(&pack, "data/turok1/cues.json"), "owners")->count == TUROK1_FIGHTERS);
 }
 
 TestList turok1_tests(void)

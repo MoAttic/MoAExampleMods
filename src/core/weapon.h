@@ -34,7 +34,7 @@ typedef struct {
     double interval, windup, spread, range;
     double splash, splash_radius;
     double speed, gravity, life;
-    double turn_rate;
+    double turn_rate; /* over 0 for homing, and for a projectile that comes back to the hand */
     double pitch, kick; /* the recoil */
     double head, limb;  /* 0 for twice at the head and for the full damage at a limb */
     int pellets, cost, bounces;
@@ -52,7 +52,6 @@ typedef struct {
     const char *id, *title;
     const char *pool;       /* what feeds it: none, a store of the game or a pool of core/ammo_pool.h */
     const char *group;      /* the weapons it stands with in a menu, which gives its keys: a store, a pool, power, thrown or melee */
-    const char *archetype;  /* melee_swing, boomerang, hitscan, projectile or beam */
     bool suppressed;        /* no flash and no tracer gives a shot away, and it is not heard from afar */
     int start, pickup;      /* rounds of a store of the game. A pool has its own */
     double length;          /* metres of the longest side of the held model */

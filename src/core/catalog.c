@@ -97,7 +97,7 @@ void catalog_add(Pack *pack, const char *kind, const char *title, const Fighter 
         json_push(places, arena_row(&arenas->items[i], i));
         add_sources(sources, pack, arenas->items[i].level);
     }
-    Json *listing = JSON_NEW({"schema", json_text("motech.pack/2")}, {"id", json_text(pack->id)}, {"kind", json_text(kind)},
+    Json *listing = JSON_NEW({"schema", json_text("motech.pack/1")}, {"id", json_text(pack->id)}, {"kind", json_text(kind)},
                              {"title", json_text(title)}, {"characters", characters}, {"arenas", places},
                              {"weapons", json_list()}, {"ammo_pools", json_list()});
     pack_add(pack, listing_path(pack), json_write(listing, false), sources);

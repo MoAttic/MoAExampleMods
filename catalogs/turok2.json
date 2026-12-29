@@ -1,5 +1,5 @@
 {
- "schema": "turok2.mod_catalog/4",
+ "schema": "modinstaller.turok2-catalog/1",
  "rom_sha256": "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b",
  "joint_damage_scales": [1.0, 1.0, 0.5, 0.5, 0.25, 1.0, 0.5, 0.5, 0.25, 1.0, 1.0, 1.0, 10.0, 10.0, 10.0, 0.5, 0.5, 0.5, 0.25, 0.5, 0.5, 0.5, 1.0, 0.5],
  "shared_lines": {"story_pain": 15040, "tagged_attack": 10200, "tagged_death": 10201, "tagged_movement": 10203, "tagged_pain": 10202},

@@ -1,5 +1,5 @@
 {"type": "object", "additionalProperties": false, "required": ["schema", "owner", "source_sha256", "cues", "missing"], "properties": {
- "schema": {"const": "modinstaller.cues/2"}, "owner": {"$ref": "owner"}, "source_sha256": {"$ref": "sha256"},
+ "schema": {"const": "modinstaller.cues/1"}, "owner": {"$ref": "owner"}, "source_sha256": {"$ref": "sha256"},
  "missing": {"type": "array", "items": {"$ref": "cue"}}, "quip": {"$ref": "quip"},
  "cues": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["cue", "source", "gain", "falloff", "pick"], "properties": {

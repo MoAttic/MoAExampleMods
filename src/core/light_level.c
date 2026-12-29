@@ -180,10 +180,10 @@ ZipFiles light_level_bake(const LightLevel *level, LightReport *report)
     (void)shimmy_crc32(0, (const uint8_t[]){0}, 1); /* it makes its table at the first call */
     parallel(IMAGES, make_picture, &pictures);
     Bytes given = light_profile_write(level->profile);
-    const char *corners = text("%s/baked_light.bin", level->base), *probes = text("%s/light_probes.bin", level->base);
+    const char *corners = text("%s/baked-light.bin", level->base), *probes = text("%s/light-probes.bin", level->base);
     const char *visibility = text("%s_visibility.png", level->texture);
     ZipFiles out = {0};
-    PUSH(&out, (ZipFile){text("%s/light_profile.json", level->base), given});
+    PUSH(&out, (ZipFile){text("%s/light-profile.json", level->base), given});
     PUSH(&out, (ZipFile){corners, corners_file(&level->pieces, &lit.charts)});
     PUSH(&out, (ZipFile){probes, probes_file(&air)});
     PUSH(&out, (ZipFile){visibility, pictures.files[VISIBILITY]});
@@ -200,8 +200,8 @@ ZipFiles light_level_bake(const LightLevel *level, LightReport *report)
                               {"probes", json_text(probes)}, {"parts", parts},
                               {"visibility", JSON_NEW({"image", json_text(visibility)}, {"channels", channels_of(&pictures)})},
                               {"exposure", json_float(exposure)}, {"ceiling", json_float(profile.ceiling)});
-    schema_check(document, schema_load("baked_light"), level->name);
-    PUSH(&out, (ZipFile){text("%s/baked_light.json", level->base), json_write(document, false)});
+    schema_check(document, schema_load("motech.baked-light/1"), level->name);
+    PUSH(&out, (ZipFile){text("%s/baked-light.json", level->base), json_write(document, false)});
     *report = (LightReport){.width = LIGHT_WIDTH, .height = layers.height, .probes = air.probe_count, .valid_probes = air.valid,
                             .key_to_fill = ratio, .floor = dark, .exposure = exposure};
     return out;

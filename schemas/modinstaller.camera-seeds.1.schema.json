@@ -1,4 +1,5 @@
-{"type": "object", "additionalProperties": false, "required": ["keys"], "properties": {
+{"type": "object", "additionalProperties": false, "required": ["schema", "keys"], "properties": {
+ "schema": {"const": "modinstaller.camera-seeds/1"},
  "keys": {"type": "array", "minItems": 2, "items": {"type": "object", "additionalProperties": false,
   "required": ["seconds", "position", "target"], "properties": {
   "seconds": {"$ref": "size"}, "position": {"$ref": "seed"}, "target": {"$ref": "seed"},

@@ -67,7 +67,7 @@ static void every_bone_names_its_joint_and_holds_no_limit(void)
     Figure figure = made_figure();
     Pack pack = written(&figure);
     const Json *doll = pack_json(&pack, "data/demo/made/ragdoll.json"), *bones = json_get(doll, "joints");
-    CHECK(!strcmp(json_get_text(doll, "schema"), "motech.ragdoll/3") && bones->count == JOINTS);
+    CHECK(!strcmp(json_get_text(doll, "schema"), "motech.ragdoll/1") && bones->count == JOINTS);
     for (size_t i = 0; i < bones->count; i++) {
         const Json *bone = bones->items[i];
         CHECK(!strcmp(json_get_text(bone, "anatomy"), wanted[i]));
@@ -83,7 +83,7 @@ static void every_bone_names_its_joint_and_holds_no_limit(void)
 static const Place *standing(const Pack *pack)
 {
     const Json *rig = pack_json(pack, "data/demo/made/rig.json"), *joints = json_get(rig, "joints");
-    CHECK(!strcmp(json_get_text(rig, "schema"), "motech.rig/2") && joints->count == JOINTS);
+    CHECK(!strcmp(json_get_text(rig, "schema"), "motech.rig/1") && joints->count == JOINTS);
     Place *local = mem(JOINTS, sizeof *local);
     for (size_t i = 0; i < JOINTS; i++) {
         json_numbers(json_get(joints->items[i], "position"), local[i].at.v, 3);
@@ -152,7 +152,7 @@ static void a_figure_may_bring_its_own_stance(void)
 static Pack armed_pack(void)
 {
     static const char spec[] =
-        "{\"timing\":[],\"adjust\":[],\"hold\":{\"keep\":[],\"grip\":[0.08,-0.34,0.54],\"foregrip\":[0,0.03,0.44],\"bend\":[0.2,-1,-0.6],"
+        "{\"schema\":\"modinstaller.clip-patch/1\",\"timing\":[],\"adjust\":[],\"hold\":{\"keep\":[],\"grip\":[0.08,-0.34,0.54],\"foregrip\":[0,0.03,0.44],\"bend\":[0.2,-1,-0.6],"
         "\"fingers\":[[0.2,-0.1,1],[-1,0.2,0.4]],\"blade\":18,\"carried\":\"hand\"},"
         "\"clips\":[{\"name\":\"run\",\"over\":\"idle_breath\",\"frames\":1,\"plant\":[],\"joints\":{}}]}";
     Figure figure = made_figure();
