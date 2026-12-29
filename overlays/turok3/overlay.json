@@ -1254,7 +1254,7 @@
   },
   {
    "file": "nav/altar/seeds.json",
-   "sha256": "40d93690ef596b13e21a76720e4ed2d776a89488b7a7947e49f9bdfb1072dab8",
+   "sha256": "89383a8000f0cbee7a5f0b1036d45c38fbb4af506a8b8563e9eacb11f59aca85",
    "kind": "seeded",
    "to": "levels/turok3/altar/spawns.json",
    "base": {
@@ -1704,7 +1704,7 @@
   },
   {
    "file": "nav/catwalks/seeds.json",
-   "sha256": "bebe2edd9905fdcc8fbec9a7b80179b3266c04273cfba27d6c12abd367d8ec3a",
+   "sha256": "bff01c66b5f1e71fc739ddadff1cb49e304556a2dbda64f83799986ed184ae5d",
    "kind": "seeded",
    "to": "levels/turok3/catwalks/spawns.json",
    "base": {

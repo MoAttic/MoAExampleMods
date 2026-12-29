@@ -170,15 +170,16 @@ static void check_starts(const Placed *starts, size_t count, const uint8_t *step
     }
 }
 
-static void check_outside(const Json *boxes, const Placed *rows, size_t count)
+/* what names the boxes in a refusal. A list that is no field of the level has none. */
+static void check_outside(const Json *boxes, const char *what, const Placed *rows, size_t count)
 {
-    for (size_t i = 0; i < boxes->count * count; i++) {
+    for (size_t i = 0; boxes && i < boxes->count * count; i++) {
         double low[3], high[3];
         const double *at = rows[i % count].at;
         json_numbers(json_get(boxes->items[i / count], "low"), low, 3);
         json_numbers(json_get(boxes->items[i / count], "high"), high, 3);
         NEED(at[0] < low[0] || at[0] > high[0] || at[1] < low[1] || at[1] > high[1] || at[2] < low[2] || at[2] > high[2],
-             "a start or item lies in a kill box at %g, %g, %g", at[0], at[1], at[2]);
+             "a start, item or point lies in a %s at %g, %g, %g", what, at[0], at[1], at[2]);
     }
 }
 
@@ -193,8 +194,16 @@ SeededLevel seeds_place(const Json *level, const NavMesh *mesh, const Soup *coll
     check_starts(starts, start_seeds->count, steps, mesh->poly_count);
     nav_check_swim(mesh, steps);
     Json *kill = seeds_kill_boxes(level, collision, json_get(seeds, "kill"));
-    check_outside(kill, starts, start_seeds->count);
-    check_outside(kill, items, item_seeds->count);
+    check_outside(kill, "kill box", starts, start_seeds->count);
+    check_outside(kill, "kill box", items, item_seeds->count);
+    /* A pad carries off whoever comes for something on it, and a bot comes again and again. */
+    static const char *const pads[][2] = {{"teleporters", "teleporter"}, {"springs", "spring"}};
+    for (size_t i = 0; i < COUNT(pads); i++) {
+        const Json *boxes = json_find(level, pads[i][0]);
+        check_outside(boxes, pads[i][1], starts, start_seeds->count);
+        check_outside(boxes, pads[i][1], items, item_seeds->count);
+        check_outside(boxes, pads[i][1], points, point_seeds->count);
+    }
     double low[3] = {INFINITY, INFINITY, INFINITY}, high[3] = {-INFINITY, -INFINITY, -INFINITY};
     for (size_t i = 0; i < mesh->poly_count; i++) {
         for (size_t k = 0; k < 3 * mesh->polys[i].count; k++) {

@@ -186,9 +186,9 @@ static const char *seed_rows(int count, double apart)
     return out;
 }
 
-static SeededLevel place_seeds(const NavMesh *mesh, const char *starts)
+static SeededLevel place_seeds_on(const NavMesh *mesh, const char *starts, const char *pads)
 {
-    const Json *level = json_read(bytes_text("{\"starts\": [{\"position\": [1, 0.2, 1], \"yaw\": 1.5}], \"pickups\": [], \"instances\": []}"),
+    const Json *level = json_read(bytes_text(text("{\"starts\": [{\"position\": [1, 0.2, 1], \"yaw\": 1.5}], \"pickups\": [], \"instances\": []%s}", pads)),
                                   "level");
     const char *seeds = text("{\"schema\": \"modinstaller.nav-seeds/1\", \"kill\": [], \"starts\": [%s], \"items\": [{\"list\": \"starts\", "
                              "\"number\": 0, \"kind\": \"weapon\", \"seconds\": 30}], \"points\": []}",
@@ -200,6 +200,19 @@ static SeededLevel place_seeds(const NavMesh *mesh, const char *starts)
     PUSH(&ground, (Triangle){{corner[2], corner[1], corner[3]}, 0});
     Soup soup = collision_read(collision_write_triangles(&ground));
     return seeds_place(level, mesh, &soup, seeds_read(bytes_text(seeds)));
+}
+
+static SeededLevel place_seeds(const NavMesh *mesh, const char *starts) { return place_seeds_on(mesh, starts, ""); }
+
+static void nothing_to_go_to_lies_on_a_pad(void)
+{
+    const int areas[] = {NAV_WALK};
+    NavMesh mesh = nav_read_tile(made_tile(areas, 1, nullptr, 0));
+    mesh.polys[0].verts[0].v[0] = mesh.polys[0].verts[3].v[0] = 30;
+    static const char pad[] = ", \"%s\": [{\"low\": [%g, -0.5, 0], \"high\": [%g, 1.5, 2]}]";
+    CHECK(json_get(place_seeds_on(&mesh, seed_rows(10, 5), text(pad, "teleporters", 2.0, 4.0)).spawns, "starts")->count == 10);
+    REFUSED("lies in a teleporter", (void)place_seeds_on(&mesh, seed_rows(10, 5), text(pad, "teleporters", 5.0, 7.0)));
+    REFUSED("lies in a spring", (void)place_seeds_on(&mesh, seed_rows(10, 5), text(pad, "springs", 0.5, 1.5)));
 }
 
 static void seeds_become_starts_on_the_floor(void)
@@ -349,6 +362,7 @@ TestList level_tests(void)
         {"a_ladder_joins_the_floors_at_its_ends", a_ladder_joins_the_floors_at_its_ends},
         {"a_ladder_is_a_way_of_the_navmesh", a_ladder_is_a_way_of_the_navmesh},
         {"seeds_become_starts_on_the_floor", seeds_become_starts_on_the_floor},
+        {"nothing_to_go_to_lies_on_a_pad", nothing_to_go_to_lies_on_a_pad},
         {"a_placed_object_turns_z_over", a_placed_object_turns_z_over},
         {"a_wall_names_its_picture_and_water_runs_through_all", a_wall_names_its_picture_and_water_runs_through_all},
         {"an_arena_holds_the_pictures_of_its_own_set_alone", an_arena_holds_the_pictures_of_its_own_set_alone},
