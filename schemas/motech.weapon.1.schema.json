@@ -32,7 +32,7 @@
     "rate": {"type": "number", "minimum": 1, "maximum": 240, "description": "Frames in a second."},
     "loop": {"type": "boolean"},
     "offset": {"type": "integer", "minimum": 16, "description": "The first byte of its keys in tracks."}}}}}}}},
- "low": {"type": "object", "additionalProperties": false, "required": ["model", "rig", "clips"], "description": "The first person view in low detail, whole in itself. A weapon without this field shows high at every detail.", "properties": {
+ "low": {"type": "object", "additionalProperties": false, "required": ["model", "rig", "clips"], "description": "The first person view in low detail, whole in itself, with the clips of high by name. A weapon without this field shows high at every detail.", "properties": {
   "model": {"type": "string", "pattern": "models/[a-z0-9_-]+(/[a-z0-9_-][a-z0-9_.-]*)*\\.glb", "description": "The first person model, skinned to the joints of rig in their order."},
   "rig": {"type": "object", "additionalProperties": false, "required": ["joints", "tags", "position", "rotation", "scale"], "properties": {
    "joints": {"type": "array", "minItems": 1, "maxItems": 256, "items": {"type": "object", "additionalProperties": false,

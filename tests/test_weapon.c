@@ -132,10 +132,16 @@ static void a_view_in_low_detail_is_checked_as_the_high_one_is(void)
     static const char path[] = "data/demo/launcher/weapon.json";
     Source source = made_source();
     Pack pack = made_pack(&source);
-    Json *weapon = json_copy(pack_json(&pack, path)), *low = json_copy(json_get(weapon, "high"));
+    Json *weapon = json_copy(pack_json(&pack, path)), *low = json_copy(json_get(pack_json(&pack, path), "high"));
     json_set(weapon, "low", low);
     pack_find(&pack, path)->data = json_write(weapon, false);
     catalog_check(&pack);
+    const Json *clips = json_get(json_get(low, "clips"), "clips");
+    Json *last = clips->items[clips->count - 1];
+    CHECK(!strcmp(json_get_text(last, "name"), "alt_fire"));
+    json_set(last, "name", json_text("charge"));
+    pack_find(&pack, path)->data = json_write(weapon, false);
+    REFUSED("alt_fire is not in both high and low", catalog_check(&pack));
     json_set(low, "model", json_text("models/demo/absent.glb"));
     pack_find(&pack, path)->data = json_write(weapon, false);
     REFUSED("absent.glb, which the pack does not hold", catalog_check(&pack));

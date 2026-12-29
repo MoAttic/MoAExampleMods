@@ -284,6 +284,16 @@ static void check_file(const Pack *pack, const char *id, const char *path)
     NEED(pack_find(pack, path), "weapon %s names %s, which the pack does not hold", id, path);
 }
 
+/* How many rows of a list of clips have a name. */
+static size_t clip_rows(const Json *list, const char *name)
+{
+    size_t out = 0;
+    for (size_t i = 0; i < list->count; i++) {
+        out += !strcmp(json_get_text(list->items[i], "name"), name);
+    }
+    return out;
+}
+
 /* One detail of the first person view: its model, its rig and its clips. */
 static void check_view(const Pack *pack, const Json *view, const char *id)
 {
@@ -294,15 +304,27 @@ static void check_view(const Pack *pack, const Json *view, const char *id)
     size_t joints = json_get(json_get(view, "rig"), "joints")->count, frame = joints * 7 * sizeof(float);
     NEED(le32(keys, 8) == joints && le32(keys, 12) == list->count, "weapon %s: its tracks are not those of its joints and clips", id);
     for (size_t n = 0; n < NEEDED_CLIPS; n++) {
-        size_t found = 0;
-        for (size_t i = 0; i < list->count; i++) {
-            found += !strcmp(json_get_text(list->items[i], "name"), CLIPS[n]);
-        }
+        size_t found = clip_rows(list, CLIPS[n]);
         NEED(found == 1, "weapon %s has %zu clips %s and not one", id, found, CLIPS[n]);
     }
     for (size_t i = 0; i < list->count; i++) {
         size_t end = (size_t)json_get_int(list->items[i], "offset") + (size_t)json_get_int(list->items[i], "frames") * frame;
         NEED(end <= keys.size, "weapon %s: the clip %s runs past its tracks", id, json_get_text(list->items[i], "name"));
+    }
+}
+
+/* The view in low detail, which a weapon may leave out. The game may turn from one detail to the other in the middle of a clip, so each
+ * clip stands in both. */
+static void check_low(const Pack *pack, const Json *weapon, const char *id)
+{
+    const Json *low = json_find(weapon, "low");
+    if (!low) {
+        return;
+    }
+    check_view(pack, low, id);
+    const Json *mine = json_get(json_get(low, "clips"), "clips"), *others = json_get(json_get(json_get(weapon, "high"), "clips"), "clips");
+    for (size_t n = 0; n < COUNT(CLIPS); n++) {
+        NEED(clip_rows(mine, CLIPS[n]) == clip_rows(others, CLIPS[n]), "weapon %s: the clip %s is not in both high and low", id, CLIPS[n]);
     }
 }
 
@@ -383,9 +405,7 @@ const char *weapon_check(const Pack *pack, const Json *pools, const char *id, co
         }
     }
     check_view(pack, json_get(weapon, "high"), id);
-    if (json_find(weapon, "low")) {
-        check_view(pack, json_get(weapon, "low"), id);
-    }
+    check_low(pack, weapon, id);
     const char *pool = json_get_text(weapon, "ammo_pool");
     const Json *shared = declared(pools, pool);
     check_use(weapon, pools, id);
