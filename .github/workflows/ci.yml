@@ -20,7 +20,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends git ca-certificates cmake make gcc libc6-dev pkgconf libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev \
           libfreetype-dev libfontconfig-dev libx11-dev libdbus-1-dev
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Trust the checkout
         run: git config --global --add safe.directory "$PWD"
       - name: Build and test

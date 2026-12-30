@@ -1,7 +1,7 @@
 #!/bin/sh
-# The check that a send of this repository and the mainline runner run: the program and its tests with Clang 23, then the unit tests and the
-# content gate, once as a default build, which makes characters alone, and once with items and maps. They need no ROM, no disc and no
-# display. JOBS caps the cores.
+# The check of this repository: the program and its tests with Clang 23, or the compiler that CC names, then the unit tests and the content
+# gate, once as a default build, which makes characters alone, and once with items and maps. They need no ROM, no disc and no display. JOBS
+# caps the cores.
 set -eu
 cd "$(dirname "$0")/.."
 build=$(mktemp -d)
