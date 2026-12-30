@@ -296,6 +296,37 @@ static void an_object_of_the_world_stands_up(void)
     CHECK(vec_dot(triangle_normal(around), face->corners[0].normal) > 0);
 }
 
+/* A view model of a source with x to the right is turned over as a whole: each corner moves to the mirror of where it stood, also through
+ * a joint that is turned, and each face still looks the way of its normal. */
+static void a_mirrored_view_is_the_mirror_image(void)
+{
+    Source source = made_source();
+    Pack pack = pack_new("demo", &source, "demo", "1");
+    LevelPictures pictures = {.pack = &pack};
+    static const char *const joints[] = {"hand", "barrel"};
+    static const int parents[] = {-1, 0};
+    static const Place rest[] = {{{{3, -1, 2}}, {{0, 0, 0.6, 0.8}}}, {{{5, -10, 2}}, {{0.6, 0, 0, 0.8}}}};
+    Batches batches = {0};
+    PUSH(&batches, made_quad(0, -4, 0, 1));
+    PUSH(&batches, made_quad(1, -30, 0, 1));
+    WeaponMesh view = weapon_mesh("demo", &batches, joints, parents, 2, rest, 1, &pictures);
+    WeaponMesh before = weapon_still(&view, nullptr);
+    weapon_mirror(&view);
+    WeaponMesh after = weapon_still(&view, nullptr);
+    CHECK(after.batches.count == 2);
+    for (size_t i = 0; i < after.batches.count; i++) {
+        const Batch *old = &before.batches.items[i], *new = &after.batches.items[i];
+        for (size_t f = 0; f < new->faces.count; f++) {
+            Vec was[3], is[3];
+            for (int k = 0; k < 3; k++) {
+                was[k] = old->corners[old->faces.items[f].corner[k]].position;
+                is[k] = new->corners[new->faces.items[f].corner[(3 - k) % 3]].position;
+                CHECK(fabs(is[k].v[0] + was[k].v[0]) < 1e-9 && fabs(is[k].v[1] - was[k].v[1]) < 1e-9 && fabs(is[k].v[2] - was[k].v[2]) < 1e-9);
+            }
+        }
+    }
+}
+
 /* Where the barrel of the pickup model of each weapon points before its turn. The turn lays it along +z with its top up. */
 static void each_held_weapon_points_ahead(void)
 {
@@ -310,7 +341,7 @@ static void each_held_weapon_points_ahead(void)
             barrel = strcmp(row->id, others[k].id) ? barrel : others[k].barrel;
         }
         bool bow = !strcmp(row->group, "arrows"); /* it lies before the eye, 20 degrees off level, and stands upright in a hand */
-        Vec up = bow ? (Vec){{-cos(20 * M_PI / 180), sin(20 * M_PI / 180), 0}} : (Vec){{0, 1, 0}};
+        Vec up = bow ? (Vec){{cos(20 * M_PI / 180), sin(20 * M_PI / 180), 0}} : (Vec){{0, 1, 0}};
         Vec ahead = quat_rotate(row->turn, barrel), top = quat_rotate(row->turn, up);
         CHECK(fabs(ahead.v[2] - 1) < 1e-6 && fabs(top.v[1] - 1) < 1e-6);
     }
@@ -560,6 +591,7 @@ TestList weapon_tests(void)
         {"a_view_in_low_detail_is_checked_as_the_high_one_is", a_view_in_low_detail_is_checked_as_the_high_one_is},
         {"a_missing_reload_shows_the_keys_of_idle", a_missing_reload_shows_the_keys_of_idle},
         {"each_part_of_the_view_names_its_joint", each_part_of_the_view_names_its_joint},
+        {"a_mirrored_view_is_the_mirror_image", a_mirrored_view_is_the_mirror_image},
         {"a_cue_without_a_sound_is_missing", a_cue_without_a_sound_is_missing},
         {"the_barrel_and_the_grip_stand_where_the_contract_wants_them", the_barrel_and_the_grip_stand_where_the_contract_wants_them},
         {"an_object_of_the_world_stands_up", an_object_of_the_world_stands_up},
