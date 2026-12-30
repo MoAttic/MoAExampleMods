@@ -164,6 +164,10 @@ static Placed *snapped(const Json *level, const NavMesh *mesh, const Soup *groun
         for (int k = 0; k < 3; k++) {
             out[i].at[k] = rounded(at.v[k], 4);
         }
+        /* The game looks for the polygon of the place that it is given, and refuses the arena without one. */
+        const Vec written = {{out[i].at[0], out[i].at[1], out[i].at[2]}};
+        NEED(nav_snap(mesh, written, swims ? NAV_SWIM : 0, &at) >= 0, "%s: the ground at %g, %g, %g lies too far under the navmesh for the game",
+             group, written.v[0], written.v[1], written.v[2]);
     }
     return out;
 }

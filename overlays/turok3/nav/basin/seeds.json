@@ -67,7 +67,6 @@
   {"list": "nav", "number": 92, "kind": "roam"},
   {"list": "nav", "number": 93, "kind": "roam"},
   {"list": "nav", "number": 101, "kind": "roam"},
-  {"list": "starts", "number": 0, "move": [-8.9, 4.4, -2.3], "kind": "roam"},
   {"list": "instances", "number": 7, "move": [7.8, -6.0, -2.4], "kind": "roam"},
   {"list": "instances", "number": 12, "move": [1.4, 9.4, -11.4], "kind": "roam"},
   {"list": "starts", "number": 0, "move": [-7.8, -1.9, 6.1], "kind": "roam"}

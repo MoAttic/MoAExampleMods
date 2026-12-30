@@ -172,7 +172,7 @@ static SeededLevel place_capture_on(const NavMesh *mesh, const char *starts, con
     static const char rows[] = "{\"starts\": [{\"position\": [1, 0.2, 1], \"yaw\": 1.5}], \"pickups\": [], \"instances\": [], \"surfaces\": [{\"solid\": true}]}";
     const Json *level = json_read(bytes_text(rows), "level");
     const char *seeds = text("{\"schema\": \"modinstaller.nav-seeds/1\", \"kill\": [], \"starts\": [%s], \"items\": [{\"list\": \"starts\", "
-                             "\"number\": 0, \"kind\": \"weapon\", \"seconds\": 30}], \"points\": []%s}",
+                             "\"number\": 0, \"move\": [0, 0.3, 0], \"kind\": \"weapon\", \"seconds\": 30}], \"points\": []%s}",
                              starts, capture);
     /* the ground lies 0.25 m over the polygons, which are coarse */
     const Vec corner[] = {{{-1, 0.25, -1}}, {{-1, 0.25, 11}}, {{31, 0.25, -1}}, {{31, 0.25, 11}}};
@@ -248,6 +248,29 @@ static void seeds_become_starts_on_the_floor(void)
     REFUSED("no floor within", (void)place_seeds(&mesh, seed_rows(10, 9)));
     NavMesh parted = nav_read_tile(made_tile(areas, 3, nullptr, 0));
     REFUSED("has no way to", (void)place_seeds(&parted, seed_rows(10, 5)));
+}
+
+/* The ground may miss a polygon by 0.7 m, and the game looks up only 0.5 m from a place on that ground. */
+static void a_place_that_the_game_does_not_find_is_refused(void)
+{
+    static const double heights[] = {0.7, 0.9}; /* of the polygons, over ground at 0.25 */
+    const int areas[] = {NAV_WALK};
+    const char *starts = "";
+    for (int i = 0; i < 10; i++) {
+        starts = text("%s%s{\"list\": \"starts\", \"number\": 0, \"move\": [%d, 0.8, %d]}", starts, i ? ", " : "", 5 * (i % 5), 5 * (i / 5));
+    }
+    for (size_t i = 0; i < COUNT(heights); i++) {
+        NavMesh mesh = nav_read_tile(made_tile(areas, 1, nullptr, 0));
+        mesh.polys[0].verts[0].v[0] = mesh.polys[0].verts[3].v[0] = 30;
+        for (int k = 0; k < 4; k++) {
+            mesh.polys[0].verts[k].v[1] = heights[i];
+        }
+        if (i) {
+            REFUSED("too far under the navmesh for the game", (void)place_seeds(&mesh, starts));
+        } else {
+            CHECK(json_get(place_seeds(&mesh, starts).spawns, "starts")->count == 10);
+        }
+    }
 }
 
 static void a_placed_object_turns_z_over(void)
@@ -367,6 +390,7 @@ TestList level_tests(void)
         {"a_kill_box_covers_the_water_over_its_floor", a_kill_box_covers_the_water_over_its_floor},
         {"seeds_become_starts_on_the_floor", seeds_become_starts_on_the_floor},
         {"a_flag_and_its_bases_stand_on_the_floor", a_flag_and_its_bases_stand_on_the_floor},
+        {"a_place_that_the_game_does_not_find_is_refused", a_place_that_the_game_does_not_find_is_refused},
         {"a_placed_object_turns_z_over", a_placed_object_turns_z_over},
         {"a_wall_names_its_picture_and_water_runs_through_all", a_wall_names_its_picture_and_water_runs_through_all},
         {"an_arena_holds_the_pictures_of_its_own_set_alone", an_arena_holds_the_pictures_of_its_own_set_alone},
