@@ -19,6 +19,7 @@ void normalization_check(const Json *file)
         const char *id = json_get_text(games->items[i], "id");
         NEED(normalization_game(file, id) == games->items[i], "the normalization lists %s twice", id);
         number_or_null(json_get(games->items[i], "player_collision_radius"), id, "player_collision_radius");
+        number_or_null(json_get(games->items[i], "splash_radius_scale"), id, "splash_radius_scale");
         for (size_t k = 0; k < COUNT(MODELS); k++) {
             number_or_null(json_get(json_get(games->items[i], "draw_scale"), MODELS[k]), id, MODELS[k]);
         }
@@ -53,6 +54,13 @@ double normalization_unit(const Json *file, const char *id)
 double normalization_level_unit(const Json *file, const char *id)
 {
     return normalization_unit(file, id) * json_get_number(normalization_game(file, id), "world_gain");
+}
+
+double normalization_splash_radius(const Json *file, const char *id, int stored)
+{
+    const Json *scale = json_get(normalization_game(file, id), "splash_radius_scale");
+    NEED(scale->kind != JSON_NULL, "nobody read the splash radius scale of %s", id);
+    return stored * json_number(scale) * normalization_unit(file, id);
 }
 
 double normalization_draw_scale(const Json *file, const char *id, const char *model)

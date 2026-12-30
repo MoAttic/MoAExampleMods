@@ -32,6 +32,14 @@ static void the_converters_use_the_unit_with_its_gain(void)
     }
 }
 
+/* The grenade of Turok 2 stores 10240, which is ten times the radius of a player. */
+static void a_stored_splash_radius_becomes_metres(void)
+{
+    const Json *file = normalization();
+    CHECK(near(normalization_splash_radius(file, "turok2", 10240), 4.096));
+    REFUSED("nobody read the splash radius scale of turok3", (void)normalization_splash_radius(file, "turok3", 1));
+}
+
 static void a_fact_that_nobody_read_is_refused(void)
 {
     Json *file = json_copy(normalization());
@@ -69,6 +77,7 @@ TestList normalization_tests(void)
     static const Test tests[] = {
         {"one_player_radius_gives_the_unit_of_each_game", one_player_radius_gives_the_unit_of_each_game},
         {"the_converters_use_the_unit_with_its_gain", the_converters_use_the_unit_with_its_gain},
+        {"a_stored_splash_radius_becomes_metres", a_stored_splash_radius_becomes_metres},
         {"a_fact_that_nobody_read_is_refused", a_fact_that_nobody_read_is_refused},
         {"a_broken_file_is_refused", a_broken_file_is_refused},
     };

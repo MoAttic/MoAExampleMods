@@ -4,11 +4,11 @@
  "schema": {"const": "modinstaller.normalization/1"},
  "player_radius_metres": {"type": "number", "minimum": 0.1, "maximum": 1, "description": "the collision radius of a player in every game"},
  "games": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false,
-  "required": ["id", "player_collision_radius", "world_gain", "splash_radius_unit", "draw_scale", "source_axes", "lighting"], "properties": {
+  "required": ["id", "player_collision_radius", "world_gain", "splash_radius_scale", "draw_scale", "source_axes", "lighting"], "properties": {
   "id": {"$ref": "id"},
   "player_collision_radius": {"description": "in source units, null where nobody read it"},
   "world_gain": {"type": "number", "minimum": 0.01, "maximum": 100, "description": "times the true size of a level, as MonkeyWars wants it"},
-  "splash_radius_unit": {"type": "string", "enum": ["unproven", "world"], "description": "the unit in which the cartridge counts a splash"},
+  "splash_radius_scale": {"description": "world units for each stored unit of a splash radius, null where nobody read it"},
   "draw_scale": {"type": "object", "additionalProperties": false, "required": ["figure", "view_model", "held", "pickup"], "properties": {
    "figure": {"description": "null where it is not read or differs by figure"}, "view_model": {"description": "null where it is not read"},
    "held": {"description": "null where it is not read"}, "pickup": {"description": "null where it is not read"}}},

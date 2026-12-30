@@ -33,9 +33,11 @@ A model in a level measures `model units * draw_scale * true unit * world_gain`.
 
 - `draw_scale` is the number that the game draws the model with. For a pickup it is 0.35 in all three Turok games, `PICKUP_SCALE`.
 - The sizes of figures, view models and held weapons are authored here. Their `draw_scale` is not read, so it is null.
-- **Splash radius:** `splash_radius_unit` is `unproven` in every game. In world units the grenade of Turok 2 with the radius 40 would reach
-  0.4 m, less than the body of a player, and a radius of 1 in Turok 3 would be 1 cm. `src/core/later_weapon.c` still reads it as
-  world units with the gain. A row with a `splash_radius` of its own does not depend on that.
+- **Splash radius:** `splash_radius_scale` is the world units for each stored unit. The damage routine of Turok 2 at `0x80239e28`
+  multiplies the stored halfword by 0.04, the constant at `0x800a92e4`, and adds the collision radius of the target. Its grenade reaches
+  409.6 world units, ten player radii, which is 4.096 m. In the other games the scale is not read and is null.
+- `src/core/later_weapon.c` does not use that scale. It takes the high byte of the halfword as world units, so for Turok 2 it gives a
+  radius 10.24 times too small. A mode with a `splash_radius` of its own does not depend on that.
 
 ## Light
 

@@ -14,6 +14,8 @@ void normalization_check(const Json *file);
 [[nodiscard]] double normalization_unit(const Json *file, const char *id);
 /* Metres of a source unit in a level of a pack, which is the true size times the gain of MonkeyWars. */
 [[nodiscard]] double normalization_level_unit(const Json *file, const char *id);
+/* Metres at the true size of the game for a stored splash radius. The game adds the collision radius of the target to it. */
+[[nodiscard]] double normalization_splash_radius(const Json *file, const char *id, int stored);
 /* The number that the game draws a figure, view_model, held or pickup with. */
 [[nodiscard]] double normalization_draw_scale(const Json *file, const char *id, const char *model);
 
