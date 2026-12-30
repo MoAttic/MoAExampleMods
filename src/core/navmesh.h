@@ -21,19 +21,15 @@
  * | 3  | jump  | two floors, both ways                                                  |
  * | 4  | drop  | a floor to a lower one, one way from its first end                     |
  * | 5  | shore | water and floor, both ways                                             |
- * | 6  | lift  | the floor beside the deck of a lift, from its place of rest to its     |
- * |    |       | other stop. The file says both ways, and level.json names the lifts    |
- * |    |       | that wait for a rider at their place of rest and never come back empty |
  * | 7  | dive  | two separate water surfaces, through an opening under water, both ways |
  *
- * The poly flag of an area id n is bit n - 1. A ladder is a way too, both ways, and a teleporter and a spring are one way each, but none is
- * a link of the file. They stand in level.json. */
+ * The poly flag of an area id n is bit n - 1. The game refuses the area id 6, and so does the reader here. */
 #ifndef CORE_NAVMESH_H
 #define CORE_NAVMESH_H
 
 #include "core/space.h"
 
-enum { NAV_WALK = 1, NAV_SWIM, NAV_JUMP, NAV_DROP, NAV_SHORE, NAV_LIFT, NAV_DIVE, NAV_LADDER, NAV_TELEPORTER, NAV_SPRING, NAV_KINDS };
+enum { NAV_WALK = 1, NAV_SWIM, NAV_JUMP, NAV_DROP, NAV_SHORE, NAV_DIVE = 7, NAV_KINDS };
 
 typedef struct {
     Vec verts[6];
@@ -57,7 +53,7 @@ typedef struct {
 
 /* The mesh of a navmesh.bin that was made for a collision file. Any other form or base is refused. */
 [[nodiscard]] NavMesh nav_read(Bytes data, Bytes collision);
-/* Polygons and off mesh links of one Detour tile. */
+/* Polygons and off mesh links of one Detour tile. A link of a kind that no arena has is refused. */
 [[nodiscard]] NavMesh nav_read_tile(Bytes tile);
 
 /* The closest place of a polygon seen from above. Answers the sideways distance to it. */

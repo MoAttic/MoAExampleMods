@@ -4,10 +4,8 @@
 
 #include "core/assets.h"
 #include "core/catalog.h"
-#include "core/ladder.h"
 #include "core/light_rig.h"
 #include "core/number.h"
-#include "core/pads.h"
 #include "core/schema.h"
 
 enum { FEWEST_STARTS = 8 };
@@ -83,10 +81,11 @@ static Json *rounded_place(const double at[static 3])
     return json_floats((double[]){rounded(at[0], 4), rounded(at[1], 4), rounded(at[2], 4)}, 3);
 }
 
-/* For each kill seed the box over the piece of collision floor under it, from 1 m below to 1.5 m above. */
+/* For each kill seed the box over the piece of collision floor under it, from 1 m below to 1.5 m above it and above the water on it. */
 Json *seeds_kill_boxes(const Json *level, const Soup *soup, const Json *seeds)
 {
     double slope = json_get_number(nav_settings(), "slope");
+    const Json *surfaces = json_get(level, "surfaces");
     uint8_t *floors = mem(soup->face_count, 1);
     for (size_t i = 0; i < soup->face_count; i++) {
         Vec corner[3];
@@ -103,6 +102,11 @@ Json *seeds_kill_boxes(const Json *level, const Soup *soup, const Json *seeds)
                 low[f % 3] = fmin(low[f % 3], value);
                 high[f % 3] = fmax(high[f % 3], value);
             }
+        }
+        for (size_t f = 0; f < soup->face_count; f++) {
+            NEED((size_t)soup->surfaces[f] < surfaces->count, "a triangle names a surface that the level does not hold");
+            const Json *water = piece[f] ? json_find(surfaces->items[soup->surfaces[f]], "water_y") : nullptr;
+            high[1] = water ? fmax(high[1], json_number(water)) : high[1];
         }
         low[1] -= 1;
         high[1] += 1.5;
@@ -172,16 +176,15 @@ static void check_starts(const Placed *starts, size_t count, const uint8_t *step
     }
 }
 
-/* what names the boxes in a refusal. A list that is no field of the level has none. */
-static void check_outside(const Json *boxes, const char *what, const Placed *rows, size_t count)
+static void check_outside(const Json *kill, const Placed *rows, size_t count)
 {
-    for (size_t i = 0; boxes && i < boxes->count * count; i++) {
+    for (size_t i = 0; i < kill->count * count; i++) {
         double low[3], high[3];
         const double *at = rows[i % count].at;
-        json_numbers(json_get(boxes->items[i / count], "low"), low, 3);
-        json_numbers(json_get(boxes->items[i / count], "high"), high, 3);
+        json_numbers(json_get(kill->items[i / count], "low"), low, 3);
+        json_numbers(json_get(kill->items[i / count], "high"), high, 3);
         NEED(at[0] < low[0] || at[0] > high[0] || at[1] < low[1] || at[1] > high[1] || at[2] < low[2] || at[2] > high[2],
-             "a start, item, point, flag or base lies in a %s at %g, %g, %g", what, at[0], at[1], at[2]);
+             "a start, item, flag or base lies in a kill box at %g, %g, %g", at[0], at[1], at[2]);
     }
 }
 
@@ -225,23 +228,11 @@ SeededLevel seeds_place(const Json *level, const NavMesh *mesh, const Soup *coll
     }
     nav_check_swim(mesh, steps);
     Json *kill = seeds_kill_boxes(level, collision, json_get(seeds, "kill"));
-    check_outside(kill, "kill box", starts, start_seeds->count);
-    check_outside(kill, "kill box", items, item_seeds->count);
-    /* A pad carries off whoever comes for something on it, and a bot comes again and again. */
-    static const char *const pads[][2] = {{"teleporters", "teleporter"}, {"springs", "spring"}};
-    for (size_t i = 0; i < COUNT(pads); i++) {
-        const Json *boxes = json_find(level, pads[i][0]);
-        check_outside(boxes, pads[i][1], starts, start_seeds->count);
-        check_outside(boxes, pads[i][1], items, item_seeds->count);
-        check_outside(boxes, pads[i][1], points, point_seeds->count);
-        if (flag) {
-            check_outside(boxes, pads[i][1], flag, 1);
-            check_outside(boxes, pads[i][1], bases, base_seeds->count);
-        }
-    }
+    check_outside(kill, starts, start_seeds->count);
+    check_outside(kill, items, item_seeds->count);
     if (flag) {
-        check_outside(kill, "kill box", flag, 1);
-        check_outside(kill, "kill box", bases, base_seeds->count);
+        check_outside(kill, flag, 1);
+        check_outside(kill, bases, base_seeds->count);
     }
     double low[3] = {INFINITY, INFINITY, INFINITY}, high[3] = {-INFINITY, -INFINITY, -INFINITY};
     for (size_t i = 0; i < mesh->poly_count; i++) {
@@ -291,41 +282,12 @@ SeededLevel seeds_place(const Json *level, const NavMesh *mesh, const Soup *coll
     };
 }
 
-void lift_ways(NavMesh *mesh, const Json *level)
-{
-    const Json *lifts = json_find(level, "lifts");
-    for (size_t i = 0; i < mesh->link_count; i++) {
-        NavLink *link = &mesh->links[i];
-        double nearest = INFINITY;
-        for (size_t k = 0; link->kind == NAV_LIFT && lifts && k < lifts->count; k++) {
-            const Json *stops = json_get(lifts->items[k], "stops");
-            Vec from, to;
-            json_numbers(stops->items[0], from.v, 3);
-            json_numbers(stops->items[1], to.v, 3);
-            const double away = vec_apart(link->start, from) + vec_apart(link->end, to);
-            if (away < nearest) {
-                nearest = away;
-                link->both = strcmp(json_get(lifts->items[k], "leaves")->items[0]->text, "ridden") != 0;
-            }
-        }
-        NEED(link->kind != NAV_LIFT || nearest < INFINITY, "a lift link has no lift");
-    }
-}
-
-void level_ways(NavMesh *mesh, const Json *level)
-{
-    ladder_ways(mesh, level);
-    lift_ways(mesh, level);
-    pad_ways(mesh, level);
-}
-
 void seeds_apply(Pack *pack, const Overlay *overlay)
 {
     LevelFiles files = level_files(pack, overlay);
     const char *level = text("%s/level.json", files.base);
     NEED(!strcmp(overlay->base, level), "%s: seeds are made for the level.json beside their file", overlay->file);
     NavMesh mesh = nav_read(pack_bytes(pack, text("%s/navmesh.bin", files.base)), files.collision);
-    level_ways(&mesh, files.level);
     Soup soup = collision_read(files.collision);
     SeededLevel made = seeds_place(files.level, &mesh, &soup, seeds_read(overlay->data));
     Json *sources = json_list();

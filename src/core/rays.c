@@ -235,7 +235,7 @@ Tracer *tracer_open(const Scene *scene)
     for (size_t i = 0; i < scene->faces.count; i++) {
         const SceneFace *face = &scene->faces.items[i];
         Vec normal = triangle_normal(face->corner);
-        if (face->moving || vec_dot(normal, normal) < SMALLEST) {
+        if (vec_dot(normal, normal) < SMALLEST) {
             continue;
         }
         Entry *entry = &all.items[all.count++];

@@ -1,15 +1,14 @@
 /* The solid part of a Turok 2 level: the walked mesh with its water, and the walls that the scenery draws around it.
  *
- * The game holds a fighter by the edges of the walked mesh, and so does the arena. A ladder is an
- * upright part of the mesh with a flag of its own, and a fighter climbs it. A shot does not know the edges of the mesh. The drawn walls stop it, so each drawn face that is too steep to
- * stand on and higher than a step is solid too, and so is each drawn ceiling, which holds a swimmer in a flooded tunnel. The mesh ends up to
- * two metres before the walls. The cartridge stops a fighter there, and MonkeyWars would let him fall through the gap, so the drawn floors
- * are solid too.
+ * The game holds a fighter by the edges of the walked mesh, and so does the arena. A ladder is an upright part of the mesh with a flag of
+ * its own. The cartridge climbs it, and in an arena it is a wall. A shot does not know the edges of the mesh. The drawn walls stop it, so
+ * each drawn face that is too steep to stand on and higher than a step is solid too, and so is each drawn ceiling, which holds a swimmer in
+ * a flooded tunnel. The mesh ends up to two metres before the walls. The cartridge stops a fighter there, and MonkeyWars would let him fall
+ * through the gap, so the drawn floors are solid too.
  *
  * The region of a floor may hurt whoever stands on it. The game knows harm only in water, so such a floor lies under a thin layer of it. */
 #include <math.h>
 
-#include "core/ladder.h"
 #include "core/number.h"
 #include "games/turok2/turok2.h"
 
@@ -70,8 +69,6 @@ static Vec on_grid(Vec point, double metres)
     return level_metres((Vec){{(double)whole(point.v[0]), point.v[1], (double)whole(point.v[2])}}, metres);
 }
 
-static const double WADES = 0.41;    /* metres of water in which a fighter stands, as over the shelves of Fish in a Barrel */
-static const double LEDGE = 2.2;     /* metres that a ledge at a ladder reaches out */
 static const double INSIDE = 0.1; /* the part of the way from a corner to the middle of its triangle */
 
 /* Points of a triangle to look up from: its middle and a place near each corner. */
@@ -156,7 +153,6 @@ static Json *surface_rows(const Layers *layers)
 {
     Json *out = json_list();
     json_push(out, JSON_NEW({"solid", json_bool(true)}));
-    json_push(out, JSON_NEW({"solid", json_bool(true)}, {"climb", json_bool(true)}));
     for (size_t i = 0; i < layers->count; i++) {
         Json *row = JSON_NEW({"solid", json_bool(true)}, {"water_y", json_float(layers->items[i].height)});
         if (layers->items[i].damage > 0) {
@@ -165,61 +161,6 @@ static Json *surface_rows(const Layers *layers)
         json_push(out, row);
     }
     return out;
-}
-
-/* The way that a triangle looks, level and of length 1. */
-static Vec outward(const Vec corner[static 3])
-{
-    Vec across = triangle_normal(corner);
-    across.v[1] = 0;
-    return vec_scaled(across, 1 / vec_length(across));
-}
-
-/* Whether deep water lies at a place, and its height. */
-static bool deep_at(const Triangles *solid, const Layers *layers, Vec at, double *height)
-{
-    for (size_t i = 0; i < solid->count; i++) {
-        const Triangle *t = &solid->items[i];
-        double bed;
-        if (t->surface >= SURFACES && faces_up(t->corner) && triangle_over(t->corner, at.v[0], at.v[2], 1e-4, &bed)) {
-            *height = layers->items[t->surface - SURFACES].height;
-            if (*height - bed > STEP && fabs(at.v[1] - *height) <= STEP) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-/* Nobody climbs while he swims. The cartridge lets a swimmer take a ladder that starts at the water, so each such ladder gets a ledge just
- * under the surface, on which he stands first, and goes on down to it, for the game feels for a ladder at the feet. The foot of a ladder is
- * the triangle with two low corners. */
-static void add_ledges(Triangles *solid, const Layers *layers)
-{
-    size_t count = solid->count;
-    for (size_t i = 0; i < count; i++) {
-        Triangle ladder = solid->items[i];
-        for (int k = 0; k < 3 && ladder.surface == SURFACE_CLIMB; k++) {
-            Vec a = ladder.corner[k], b = ladder.corner[(k + 1) % 3];
-            double top = ladder.corner[(k + 2) % 3].v[1], height;
-            Vec out = vec_scaled(outward(ladder.corner), LEDGE);
-            Vec middle = vec_add(vec_scaled(vec_add(a, b), 0.5), vec_scaled(out, 0.5));
-            if (fabs(a.v[1] - b.v[1]) > STEP || top - fmax(a.v[1], b.v[1]) < STEP || !deep_at(solid, layers, middle, &height)) {
-                continue;
-            }
-            Vec foot_a = a, foot_b = b;
-            a.v[1] = b.v[1] = height - WADES;
-            Vec c = vec_add(b, out), d = vec_add(a, out);
-            PUSH(solid, (Triangle){.corner = {foot_a, a, b}, .surface = SURFACE_CLIMB});
-            Triangle lower = {.corner = {foot_a, b, foot_b}, .surface = SURFACE_CLIMB};
-            NEED(vec_dot(triangle_normal(lower.corner), out) > 0, "a ladder goes on down to its ledge turned away");
-            PUSH(solid, lower);
-            PUSH(solid, (Triangle){.corner = {a, d, b}});
-            PUSH(solid, (Triangle){.corner = {b, d, c}});
-            NEED(faces_up(solid->items[solid->count - 1].corner) && faces_up(solid->items[solid->count - 2].corner),
-                 "a ledge at a ladder does not look up");
-        }
-    }
 }
 
 /* The lowest ceiling over a place that a fighter fits under, or INFINITY. */
@@ -272,64 +213,6 @@ void ground_sink(Triangles *solid, Json *surfaces)
     }
 }
 
-/* Whether a floor that is no slope of a pipe lies at a place, give or take a step. */
-static bool floor_at(const Triangles *solid, Vec at)
-{
-    static const double FLAT = 0.72; /* a bit under 45 degrees, where the bake takes no floor */
-    double height;
-    for (size_t i = 0; i < solid->count; i++) {
-        const Vec *corner = solid->items[i].corner;
-        Vec across = triangle_normal(corner);
-        if (across.v[1] > FLAT * vec_length(across) && triangle_over(corner, at.v[0], at.v[2], 1e-3, &height) &&
-            fabs(height - at.v[1]) <= STEP) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* Whether a body of the game stands at a place: a floor under it and no ceiling within its height, in its middle and at its sides. */
-static bool body_stands(const Triangles *solid, const Json *at)
-{
-    static const double RADIUS = 0.8192, HEIGHT = 3.6864, sides[5][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-    Vec feet;
-    json_numbers(at, feet.v, 3);
-    for (int k = 0; k < 5; k++) {
-        Vec side = {{feet.v[0] + RADIUS * sides[k][0], feet.v[1], feet.v[2] + RADIUS * sides[k][1]}};
-        if (!floor_at(solid, side) || ceiling_over(solid, side) < feet.v[1] + HEIGHT + STEP / 4) {
-            return false;
-        }
-    }
-    return true;
-}
-
-/* The finder of the core wants a face that looks level. A ladder that leans gets a small one at its lowest corner, inside its box. One
- * that ends in a pipe too low for a bot stays out, and a player still climbs it. */
-Json *ground_ladders(const Triangles *solid)
-{
-    static const double SMALL = 0.01;
-    Triangles all = {0};
-    for (size_t i = 0; i < solid->count; i++) {
-        Triangle t = solid->items[i];
-        PUSH(&all, t);
-        if (t.surface == SURFACE_CLIMB) {
-            int low = t.corner[1].v[1] < t.corner[0].v[1] ? 1 : 0;
-            low = t.corner[2].v[1] < t.corner[low].v[1] ? 2 : low;
-            Vec at = t.corner[low], way = outward(t.corner), up = {{0, SMALL, 0}};
-            Triangle mark = {.corner = {at, vec_add(at, vec_cross(up, way)), vec_add(at, up)}, .surface = SURFACE_CLIMB};
-            PUSH(&all, mark);
-        }
-    }
-    const Json *found = ladder_rows(&all, SURFACE_CLIMB);
-    Json *out = json_list();
-    for (size_t i = 0; i < found->count; i++) {
-        if (body_stands(solid, json_get(found->items[i], "foot")) && body_stands(solid, json_get(found->items[i], "head"))) {
-            json_push(out, found->items[i]);
-        }
-    }
-    return out;
-}
-
 Triangles ground_walked(const Archive *archive, double pit, double metres, Json **surfaces)
 {
     Layers layers = {0};
@@ -354,14 +237,11 @@ Triangles ground_walked(const Archive *archive, double pit, double metres, Json 
         corners_of(archive, i, corner);
         /* The z of the level turns over, so the corners change their order for a floor to face up. */
         Triangle triangle = {.corner = {on_grid(corner[0], metres), on_grid(corner[2], metres), on_grid(corner[1], metres)}};
-        if (archive->triangles[i].flags & WALKED_LADDER) {
-            triangle.surface = SURFACE_CLIMB;
-        } else if (layer_over(archive, i, metres, &layer)) {
+        if (!(archive->triangles[i].flags & WALKED_LADDER) && layer_over(archive, i, metres, &layer)) {
             triangle.surface = SURFACES + (int)layer_index(&layers, layer);
         }
         PUSH(&out, triangle);
     }
-    add_ledges(&out, &layers);
     return out;
 }
 

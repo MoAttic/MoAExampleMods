@@ -246,7 +246,7 @@ void light_level_apply(Pack *pack, const Overlay *overlay)
     const char *geometry = text("%s/level.glb", files.base), *rigs = text("%s/lights.json", files.base);
     const char *arena = strrchr(files.base, '/') + 1;
     LightLevel level = {.name = text("%s:%s", pack->id, arena), .base = files.base, .texture = text("textures/%s/%s", pack->id, arena),
-                        .profile = json_read(overlay->data, overlay->file), .level = files.level, .scene = scene_read(pack, geometry, files.level)};
+                        .profile = json_read(overlay->data, overlay->file), .level = files.level, .scene = scene_read(pack, geometry)};
     level.old = rig_light(&level.scene, json_get(pack_json(pack, rigs), "authentic"));
     const SceneFaces *faces = &level.scene.faces;
     for (size_t i = 0; i < faces->count; i++) {

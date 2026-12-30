@@ -19,7 +19,6 @@ typedef struct {
     Vec corner[3], normal[3], paint[3];
     double uv[3][2];
     int material, piece;
-    bool moving;
 } SceneFace;
 
 typedef struct {
@@ -40,8 +39,8 @@ typedef struct {
 [[nodiscard]] Material scene_painted(const char *image, Picture picture, bool mirror);
 /* A material of one colour, given as stored values. */
 [[nodiscard]] Material scene_plain(const double stored[static 3]);
-/* The scene of a level.glb of the pack. The number of a piece is the number of its node. level is its level.json: only a node that its
- * lifts name moves, and each lift names one node. Any other part stands still and casts a shadow, with a name or without. */
-[[nodiscard]] Scene scene_read(const Pack *pack, const char *geometry, const Json *level);
+/* The scene of a level.glb of the pack. The number of a piece is the number of its node. Every part stands still and casts a
+ * shadow, with a name or without. */
+[[nodiscard]] Scene scene_read(const Pack *pack, const char *geometry);
 
 #endif

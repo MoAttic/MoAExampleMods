@@ -14,25 +14,31 @@ pack = "a pack of a build with -DMODINSTALLER_MAPS=ON"
 prefix = "lift.travel."
 unit = "metres along x, y and z"
 tolerance = 0.02
+roles = ["source", "reference"]
+waiver = "an arena of the game has no lift, so a pack holds a platform as scenery"
 
 # The cartridge moves a platform once a game frame, three pictures of 20 ms.
 [[rules]]
 prefix = "lift.seconds."
 unit = "seconds of one way"
 tolerance = 0.07
+roles = ["source", "reference"]
+waiver = "an arena of the game has no lift, so a pack holds a platform as scenery"
 
-# The cartridge takes two game frames more at each stop than the actor names. The pack holds the number of the actor.
+# The cartridge takes two game frames more at each stop than the actor names.
 [[rules]]
 prefix = "lift.rest."
 unit = "seconds before it leaves its first and its second stop"
 tolerance = 0.13
+roles = ["source", "reference"]
+waiver = "an arena of the game has no lift, so a pack holds a platform as scenery"
 
 [[rules]]
 prefix = "lift.leaves."
 unit = "what makes it leave its first and its second stop"
 tolerance = 0
-roles = ["reference", "port"]
-waiver = "the decomp names no bit of platform_flags"
+roles = ["reference"]
+waiver = "the decomp names no bit of platform_flags, and a pack holds no lift"
 
 [[rules]]
 prefix = "start."

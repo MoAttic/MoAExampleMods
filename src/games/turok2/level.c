@@ -98,15 +98,14 @@ void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arena
     check_rows(&archive, cart, row->id, metres);
     Warps warps = warps_read(&TUROK2, pack->source);
     Starts starts = turok2_starts(&warps, row->scene, row->archive);
-    Pads pads = turok2_pads(&archive, row->archive, &warps, metres);
     Json *surfaces, *sources = json_list(), *own = json_list();
     Triangles solid = ground_walked(&archive, row->pit, metres, &surfaces);
     PlacedObjects placed = stand(&archive, cart, metres, &solid);
     ground_add_drawn(&solid, &placed, &cart->pictures, row->pit);
     const char *base = text("levels/%s/%s", pack->id, row->id), *path = text("%s/level.json", base);
-    Json *lifts = lifts_add(pack, cart, base, &archive, metres, &placed, &solid);
+    platforms_add(cart, &archive, metres, &placed, &solid);
     ground_sink(&solid, surfaces);
-    extras_add(cart, row, &archive, surfaces, &placed, &solid);
+    rafts_add(cart, row, &archive, surfaces, &placed, &solid);
     Ints objects = {0};
     for (size_t i = 0; i < placed.count; i++) {
         PUSH(&objects, placed.items[i].object);
@@ -122,9 +121,6 @@ void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arena
     }
     Json *document = level_document(row, base, &archive, &starts);
     json_set(document, "surfaces", surfaces);
-    json_set(document, "lifts", lifts);
-    json_set(document, "ladders", ground_ladders(&solid));
-    pads_set(document, &pads);
     pack_add(pack, text("%s/level.glb", base), level_glb(&placed, &cart->pictures), sources);
     pack_add(pack, text("%s/collision.bin", base), collision_write_triangles(&solid), sources);
     pack_add(pack, path, json_write(document, false), own);

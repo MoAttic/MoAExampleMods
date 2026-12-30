@@ -3,7 +3,7 @@
  * A level archive is a set of 15 parts. Part 3 holds the instances, part 5 a set of grid cells, part 9 the nav points and part 10 the nav
  * links. A cell holds five tables: the second one places scenery and the third one pickups. The others are not read. The triangles of
  * part 1 are region planes, some of them inside lift shafts, so the walked level comes from part 4 of the placed objects. They do say where
- * liquid stands and where a floor throws a fighter. */
+ * liquid stands. */
 #include <math.h>
 
 #include "games/turok3/turok3.h"
@@ -15,9 +15,7 @@ enum {
     HIDDEN = 0x1000, /* the flag of an actor that the game leaves out when it lists what to draw. Level makers stretched crates and beams
                         into walls that a player can not see */
     VARIATION = 22,  /* the variation byte of an actor, one word further than in Turok 2 */
-    TICKS = 15,      /* actor times are counted in fifteenths of a second */
     REGION = 136,    /* bytes of a region record */
-    CLIMB = 0x10000000, /* the flag of a collision surface that a fighter climbs, the same bit as in Rage Wars */
     WET = 1,            /* the flag of a region plane under liquid, the same bit as in Turok 2 */
     HURTS = 0x400000,   /* the flag of a region whose liquid does damage */
 };
@@ -84,36 +82,6 @@ static void read_pools(Archive *out, const BytesList *walked)
     }
 }
 
-static Vec plane_corner(const BytesList *corners, Bytes plane, size_t k)
-{
-    size_t corner = be16(plane, 4 + 2 * k);
-    NEED(corner < corners->count, "a region plane names no corner");
-    Bytes row = corners->items[corner];
-    return level_metres((Vec){{PLANE_STEP * be32s(row, 0), PLANE_STEP * be32s(row, 4), PLANE_STEP * be32s(row, 8)}}, TUROK3_METRES);
-}
-
-/* The program throws from a region with the one flag and without the other. */
-static void read_throws(Archive *out, const BytesList *walked)
-{
-    enum { FLAGS = 0x54, THROWS = 0x1000, STATE = 0x48, OFF = 0x800, TO = 0x38, BULGE = 0x44 };
-    BytesList corners = table_rows(member(walked, 1), 16, true), planes = table_rows(member(walked, 2), 20, true);
-    for (size_t r = 0; r < out->regions.count; r++) {
-        Bytes region = out->regions.items[r];
-        if (!(be32(region, FLAGS) & THROWS) || be32(region, STATE) & OFF) {
-            continue;
-        }
-        Throw throw = {.floor = pad_floor(), .to = floats_at(region, TO), .bulge = be_float(region, BULGE)};
-        for (size_t i = 0; i < planes.count; i++) {
-            if (be16(planes.items[i], 0) == r) {
-                const Vec corner[] = {plane_corner(&corners, planes.items[i], 0), plane_corner(&corners, planes.items[i], 1),
-                                      plane_corner(&corners, planes.items[i], 2)};
-                pad_floor_add(&throw.floor, corner);
-            }
-        }
-        PUSH(&out->throws, throw);
-    }
-}
-
 Archive turok3_archive(const Source *source, int number)
 {
     Spans bank = layout_bank(&TUROK3, source, "levels");
@@ -126,7 +94,6 @@ Archive turok3_archive(const Source *source, int number)
     BytesList points = table_rows(parts.items[9], 48, false), links = table_rows(parts.items[10], 6, false);
     out.regions = table_rows(member(&walked, 0), REGION, true);
     read_pools(&out, &walked);
-    read_throws(&out, &walked);
     for (size_t i = 0; i < cells.count; i++) {
         read_cell(&out, cells.items[i]);
     }
@@ -159,12 +126,8 @@ Actor actor_at(const Actors *actors, int number)
     Actor out = {.type = be32(record, 0), .hidden = be32(record, 4) & HIDDEN};
     if (out.type == ACTOR_PLATFORM) {
         NEED(record.size == 120, "platform actor %d holds %zu bytes and not 120", number, record.size);
-        out.word = be32(record, 0x3C);
         out.rise = be_float(record, 0x44);
         out.slide = be_float(record, 0x48);
-        out.seconds = be_float(record, 0x50) / TICKS;
-        out.delays[0] = be_float(record, 0x64) / TICKS;
-        out.delays[1] = be_float(record, 0x68) / TICKS;
     }
     return out;
 }
@@ -184,8 +147,7 @@ static Triangles read_solid(Bytes part, int object)
     NEED(leaves.count == 7, "object %d has %zu collision leaves and not 7", object, leaves.count);
     size_t points = be32(leaves.items[5], 0), faces = be32(leaves.items[6], 0);
     for (size_t i = 0; i < faces; i++) {
-        uint32_t flags = be32(leaves.items[3], 4 * (size_t)be16(leaves.items[1], 16 * i + 6));
-        Triangle triangle = {.surface = flags & CLIMB ? SURFACE_CLIMB : SURFACE_GROUND};
+        Triangle triangle = {.surface = SURFACE_GROUND};
         for (size_t k = 0; k < 3; k++) {
             size_t point = be16(leaves.items[1], 16 * i + 2 * k);
             NEED(point < points, "a collision face of object %d names no vertex", object);

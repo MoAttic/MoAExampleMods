@@ -5,7 +5,6 @@
 #include "core/catalog.h"
 #include "core/cues.h"
 #include "core/level.h"
-#include "core/pads.h"
 #include "core/skin.h"
 
 extern const Layout TUROK3;
@@ -52,18 +51,6 @@ typedef struct {
     size_t count, room;
 } Pools;
 
-/* A region that throws whoever stands on it. to is in source units and lies over the floor he comes down on. */
-typedef struct {
-    PadFloor floor; /* in the level */
-    Vec to;
-    double bulge; /* source units of the way over the straight line in its middle */
-} Throw;
-
-typedef struct {
-    Throw *items;
-    size_t count, room;
-} Throws;
-
 typedef struct {
     Things scenery, instances, pickups;
     Vec *points;
@@ -71,15 +58,14 @@ typedef struct {
     size_t point_count, link_count;
     BytesList regions; /* one record of fog for each */
     Pools pools;
-    Throws throws;
     Json *source;
 } Archive;
 
 [[nodiscard]] Archive turok3_archive(const Source *source, int number);
 
-enum { ACTOR_PLATFORM = 2, ACTOR_PLAYER = 11, ACTOR_WARP = 13 };
-/* The surfaces of an arena. Those of its liquids come after them. */
-enum { SURFACE_GROUND, SURFACE_CLIMB, SURFACES };
+enum { ACTOR_PLATFORM = 2, ACTOR_PLAYER = 11 };
+/* The surface of an arena. Those of its liquids come after it. */
+enum { SURFACE_GROUND, SURFACES };
 
 /* Gives each floor that lies in a pool the surface of its liquid, and adds these to the surfaces of the level. The solid is in metres. A
  * liquid stands as high as its drawn face, or as its pool says when none is drawn there, and never over a roof. A floor under two heights
@@ -91,9 +77,6 @@ typedef struct {
     bool hidden;       /* scenery that is solid and never drawn */
     double rise;       /* source units that a platform moves up, negative for down */
     double slide;
-    double seconds;    /* of one move */
-    double delays[2];  /* seconds before it goes and before it returns */
-    uint32_t word;     /* the bits that say why a platform leaves, for lift_leaves */
 } Actor;
 
 typedef struct {
@@ -103,9 +86,6 @@ typedef struct {
 
 [[nodiscard]] Actors actors_read(const Source *source);
 [[nodiscard]] Actor actor_at(const Actors *actors, int number);
-/* The teleporters and springs of a level. solid is all that its fighters stand on. */
-[[nodiscard]] Pads turok3_pads(const Archive *archive, size_t level, const Things *instances, const Actors *actors, const Warps *warps,
-                               const Triangles *solid);
 /* The picture that an actor shows of each texture, or RUNS_THROUGH. */
 [[nodiscard]] int actor_variation(const Actors *actors, int number);
 
@@ -125,8 +105,6 @@ enum { WORLD_LIGHT_START = 0x00103F20, WORLD_LIGHT_END = 0x00103F38 };
 /* Lowers the top of each ramp of 45 degrees by 1 cm. A fighter stands on a face up to 45.6 degrees, and the bake of the bots on one of less
  * than 45, and the matches have many ramps right on that edge. */
 void ease_ramps(Triangles *solid);
-/* The foot and the head of each wall that a fighter climbs, for the bots. */
-[[nodiscard]] Json *climb_rows(const Triangles *solid);
 
 void turok3_add_arenas(Pack *pack, Arenas *arenas);
 

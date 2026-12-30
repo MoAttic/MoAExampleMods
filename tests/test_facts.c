@@ -6,7 +6,7 @@
 
 static const char BASE[] = "levels/demo/hall";
 
-/* One triangle on the floor for each node: a scenery object that is placed twice, and a lift. paint is that of each corner, or NULL. */
+/* One triangle on the floor for each node: a scenery object that is placed twice. paint is that of each corner, or NULL. */
 static Bytes made_mesh(const char *object, size_t variations, const Vec *paint)
 {
     Glb glb = glb_new();
@@ -36,13 +36,9 @@ static Bytes made_mesh(const char *object, size_t variations, const Vec *paint)
     Json *parts = json_list(), *meshes = json_list(), *nodes = json_list(), *materials = json_list(), *images = json_list();
     json_push(parts, part);
     json_push(meshes, JSON_NEW({"name", json_text(object)}, {"primitives", parts}));
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         const double matrix[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5.0 * i, 0, 0, 1};
-        Json *node = JSON_NEW({"mesh", json_int(0)}, {"matrix", json_floats(matrix, 16)});
-        if (i == 2) {
-            json_set(node, "name", json_text("lift7"));
-        }
-        json_push(nodes, node);
+        json_push(nodes, JSON_NEW({"mesh", json_int(0)}, {"matrix", json_floats(matrix, 16)}));
     }
     for (size_t i = 0; i < variations; i++) {
         json_push(images, json_text("textures/demo/0032.png"));
@@ -57,8 +53,7 @@ static Json *read_text(const char *value) { return json_read((Bytes){(const uint
 static Pack painted_pack(const char *object, size_t variations, const Vec *paint)
 {
     static const uint8_t pixels[] = {10, 20, 30, 255, 0, 0, 0, 255};
-    static const char level[] = "{\"geometry\":\"levels/demo/hall/level.glb\",\"lifts\":[{\"instance\":7,\"node\":\"lift7\",\"speed\":2,"
-                                "\"stops\":[[0,0,0],[0,0,8]],\"rest\":[1,0],\"leaves\":[\"timed\",\"empty\"]}],"
+    static const char level[] = "{\"geometry\":\"levels/demo/hall/level.glb\","
                                 "\"starts\":[{\"position\":[1,2,3],\"yaw\":-3}]}";
     static const char lights[] = "{\"authentic\":{\"ambient\":[0.2,0.2,0.2],\"lights\":[{\"type\":\"directional\",\"color\":[1,0.5,0],"
                                  "\"intensity\":1,\"direction\":[0,-1,0]}]}}";
@@ -84,13 +79,11 @@ static bool numbers_are(const Json *facts, const char *name, const double *want,
     return true;
 }
 
-static void an_arena_gives_its_lifts_starts_textures_and_light(void)
+static void an_arena_gives_its_starts_textures_and_light(void)
 {
     Pack pack = made_pack("object9", 1);
     const Json *said = facts_of(&pack, BASE), *facts = json_get(said, "facts");
-    CHECK(!strcmp(json_get_text(said, "schema"), "cakeunbake.witness/1") && facts->count == 7);
-    CHECK(numbers_are(facts, "lift.travel.7", (double[]){0, 0, 8}, 3) && numbers_are(facts, "lift.rest.7", (double[]){1, 0}, 2));
-    CHECK(json_get_number(facts, "lift.seconds.7") == 4 && !strcmp(json_get_text(facts, "lift.leaves.7"), "timed, empty"));
+    CHECK(!strcmp(json_get_text(said, "schema"), "cakeunbake.witness/1") && facts->count == 3);
     CHECK(numbers_are(facts, "start.0", (double[]){1, 2, 3, 3}, 4));
     const Json *picture = json_get(facts, "texture.32");
     CHECK(json_get_int(picture, "width") == 2 && json_get_int(picture, "height") == 1);
@@ -125,7 +118,7 @@ static void what_the_check_cannot_judge_is_refused(void)
 TestList facts_tests(void)
 {
     static const Test tests[] = {
-        {"an_arena_gives_its_lifts_starts_textures_and_light", an_arena_gives_its_lifts_starts_textures_and_light},
+        {"an_arena_gives_its_starts_textures_and_light", an_arena_gives_its_starts_textures_and_light},
         {"a_wall_away_from_the_light_has_the_ambient_alone", a_wall_away_from_the_light_has_the_ambient_alone},
         {"the_paint_of_a_corner_multiplies_its_light", the_paint_of_a_corner_multiplies_its_light},
         {"what_the_check_cannot_judge_is_refused", what_the_check_cannot_judge_is_refused},

@@ -1,4 +1,4 @@
-/* The ground of Turok 2 levels, made in code: ladders, lava, water and platforms. Places are source units until the ground is made. */
+/* The ground of Turok 2 levels, made in code: ladders, lava and water. Places are source units until the ground is made. */
 #include <math.h>
 
 #include "core/assets.h"
@@ -66,40 +66,19 @@ static size_t count_of(const Triangles *solid, int surface)
 
 static double number_of(const Json *surfaces, size_t surface, const char *key) { return json_get_number(surfaces->items[surface], key); }
 
-static void a_ladder_of_the_mesh_is_climbed_and_a_leaning_one_too(void)
+/* Nobody climbs in an arena, and the face of a ladder still holds a fighter, also one that stands in the water of a pool. */
+static void a_ladder_of_the_mesh_is_a_dry_wall(void)
 {
-    static const double leans[] = {0, 55}; /* 55 of 300 units is the steepest lean of a ladder of the matches */
-    for (size_t i = 0; i < COUNT(leans); i++) {
+    static const int regions[] = {DRY, POOL};
+    for (size_t i = 0; i < COUNT(regions); i++) {
         Archive level = made_level();
         Json *surfaces;
-        add_floor(&level, 0, 500, -500, -leans[i], 0, DRY, 0);
-        add_floor(&level, 0, 500, 0, 500, 300, DRY, 0);
-        add_face(&level, 200, 0, 0, 300, leans[i], DRY, WALKED_WALL | WALKED_LADDER);
+        add_floor(&level, 0, 500, 0, 500, 600, DRY, 0);
+        add_face(&level, 200, 0, 0, 600, 0, regions[i], WALKED_WALL | WALKED_LADDER | (regions[i] == POOL ? WALKED_WET : 0));
         Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
-        CHECK(solid.count == 6 && count_of(&solid, SURFACE_CLIMB) == 2 && surfaces->count == SURFACES);
-        CHECK(json_get(surfaces->items[SURFACE_CLIMB], "climb")->truth);
-        const Json *rows = ground_ladders(&solid);
-        CHECK(rows->count == 1);
-        Vec foot, head;
-        json_numbers(json_get(rows->items[0], "foot"), foot.v, 3);
-        json_numbers(json_get(rows->items[0], "head"), head.v, 3);
-        /* z turns over, so the foot lies on the positive side. */
-        CHECK(foot.v[1] == 0 && head.v[1] == 6 && foot.v[2] > 1 && head.v[2] < -1 && foot.v[0] == 5);
+        CHECK(solid.count == 4 && count_of(&solid, SURFACE_GROUND) == 4);
+        CHECK(json_get(surfaces->items[SURFACE_GROUND], "solid")->truth && surfaces->items[SURFACE_GROUND]->count == 1);
     }
-}
-
-static void a_ladder_into_a_low_pipe_is_no_way_for_a_bot(void)
-{
-    Archive level = made_level();
-    Json *surfaces;
-    add_floor(&level, 0, 500, -500, 0, 0, DRY, 0);
-    add_floor(&level, 0, 500, 0, 500, 300, DRY, 0);
-    add_face(&level, 200, 0, 0, 300, 0, DRY, WALKED_WALL | WALKED_LADDER);
-    Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
-    /* A ceiling of 180 units over the upper floor, less than a fighter of 184.32. */
-    PUSH(&solid, (Triangle){.corner = {{{-20, 9.6, 20}}, {{-20, 9.6, -30}}, {{40, 9.6, -30}}}});
-    CHECK(triangle_normal(solid.items[solid.count - 1].corner).v[1] < 0);
-    CHECK(ground_ladders(&solid)->count == 0 && count_of(&solid, SURFACE_CLIMB) == 2);
 }
 
 static void an_arena_leaves_out_the_faces_that_one_falls_along(void)
@@ -150,27 +129,6 @@ static void a_wet_floor_with_no_water_over_it_is_dry(void)
         Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
         CHECK(surfaces->count == SURFACES && count_of(&solid, SURFACE_GROUND) == 2);
     }
-}
-
-static void a_ladder_out_of_deep_water_gets_a_ledge(void)
-{
-    Archive level = made_level();
-    Json *surfaces;
-    add_floor(&level, 0, 500, -500, 0, 0, POOL, WALKED_WET);
-    add_floor(&level, 0, 500, 0, 500, 600, DRY, 0);
-    add_face(&level, 200, 0, 295, 600, 0, DRY, WALKED_WALL | WALKED_LADDER);
-    Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
-    CHECK(solid.count == 10 && count_of(&solid, SURFACE_CLIMB) == 4);
-    for (size_t i = 6; i < 8; i++) { /* the ladder goes on down to the ledge */
-        const Vec *corner = solid.items[i].corner;
-        double low = fmin(fmin(corner[0].v[1], corner[1].v[1]), corner[2].v[1]);
-        CHECK(solid.items[i].surface == SURFACE_CLIMB && fabs(low - 5.59) < 1e-9 && triangle_normal(corner).v[2] > 0);
-    }
-    for (size_t i = 8; i < solid.count; i++) {
-        const Vec *corner = solid.items[i].corner;
-        CHECK(triangle_normal(corner).v[1] > 0 && fabs(corner[0].v[1] - 5.59) < 1e-9 && solid.items[i].surface == SURFACE_GROUND);
-    }
-    CHECK(ground_ladders(&solid)->count == 1);
 }
 
 static void a_flooded_room_ends_under_its_ceiling(void)
@@ -228,24 +186,6 @@ static void each_song_of_the_story_has_a_gain(void)
     }
 }
 
-static void a_platform_says_how_it_moves(void)
-{
-    uint8_t *record = mem(120, 1);
-    put_float_be(record + 0x40, 300);
-    put_float_be(record + 0x4C, 45);
-    put_float_be(record + 0x60, 15);
-    record[0x38] = 4;
-    record[0x3A] = 9;
-    record[0x39] = 2;
-    Bytes records[] = {{record, 120}, {record, 72}};
-    Cart cart = {.actors = {records, COUNT(records)}};
-    Platform platform = cart_platform(&cart, 0);
-    CHECK(platform.rise == 300 && platform.slide == 0 && platform.seconds == 3 && platform.rest[0] == 1 && platform.rest[1] == 0);
-    const Json *leaves = lift_leaves(platform.word);
-    CHECK(leaves->count == 2 && !strcmp(leaves->items[0]->text, "ridden") && !strcmp(leaves->items[1]->text, "empty"));
-    REFUSED("holds 72 bytes", (void)cart_platform(&cart, 1));
-}
-
 /* Each arena that has a navmesh has a row, and the rows are the archives 136 to 154 of the matches, each once. */
 static void the_arenas_are_those_of_the_matches(void)
 {
@@ -269,18 +209,15 @@ static void the_arenas_are_those_of_the_matches(void)
 TestList turok2_tests(void)
 {
     static const Test tests[] = {
-        {"a_ladder_of_the_mesh_is_climbed_and_a_leaning_one_too", a_ladder_of_the_mesh_is_climbed_and_a_leaning_one_too},
-        {"a_ladder_into_a_low_pipe_is_no_way_for_a_bot", a_ladder_into_a_low_pipe_is_no_way_for_a_bot},
+        {"a_ladder_of_the_mesh_is_a_dry_wall", a_ladder_of_the_mesh_is_a_dry_wall},
         {"an_arena_leaves_out_the_faces_that_one_falls_along", an_arena_leaves_out_the_faces_that_one_falls_along},
         {"the_arenas_are_those_of_the_matches", the_arenas_are_those_of_the_matches},
         {"a_floor_that_hurts_lies_under_a_thin_layer", a_floor_that_hurts_lies_under_a_thin_layer},
         {"water_lies_once_over_each_place", water_lies_once_over_each_place},
         {"a_wet_floor_with_no_water_over_it_is_dry", a_wet_floor_with_no_water_over_it_is_dry},
-        {"a_ladder_out_of_deep_water_gets_a_ledge", a_ladder_out_of_deep_water_gets_a_ledge},
         {"a_flooded_room_ends_under_its_ceiling", a_flooded_room_ends_under_its_ceiling},
         {"an_arena_of_a_larger_size_grows_with_its_water_and_lava", an_arena_of_a_larger_size_grows_with_its_water_and_lava},
         {"each_song_of_the_story_has_a_gain", each_song_of_the_story_has_a_gain},
-        {"a_platform_says_how_it_moves", a_platform_says_how_it_moves},
     };
     return (TestList){tests, COUNT(tests)};
 }

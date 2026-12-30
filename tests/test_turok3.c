@@ -1,4 +1,4 @@
-/* Turok 3: its arenas, their liquids and the walls that its fighters climb. */
+/* Turok 3: its arenas and their liquids. */
 #include <math.h>
 
 #include "core/assets.h"
@@ -21,11 +21,10 @@ static void add_pool(Pools *out, double x0, double x1, double z0, double z1, dou
     PUSH(out, (Pool){.x = {x0, x1, x1}, .z = {-z0, -z1, -z0}, .top = top, .damage = damage});
 }
 
-static Json *two_surfaces(void)
+static Json *dry_surface(void)
 {
     Json *out = json_list();
     json_push(out, JSON_NEW({"solid", json_bool(true)}));
-    json_push(out, JSON_NEW({"solid", json_bool(true)}, {"climb", json_bool(true)}));
     return out;
 }
 
@@ -81,11 +80,11 @@ static void only_floors_that_lie_in_a_pool_are_wet(void)
     add_sheet(&solid, 0, 4, 0, 4, 5);  /* a bridge over it */
     add_sheet(&solid, 4, 6, 0, 4, 0);  /* a sill that reaches out of the pool */
     add_pool(&pools, 0, 4, 0, 4, 3, 0);
-    Json *surfaces = two_surfaces();
+    Json *surfaces = dry_surface();
     liquid_mark(&solid, &pools, &(Doubles){0}, 1, surfaces);
-    CHECK(solid.count == 6 && surfaces->count == 3);
+    CHECK(solid.count == 6 && surfaces->count == 2);
     CHECK(area_at(&solid, surfaces, 3) == 16 && area_at(&solid, surfaces, -1) == 24);
-    CHECK(water_of(surfaces, &solid.items[0]) == 3 && !json_find(surfaces->items[2], "damage"));
+    CHECK(water_of(surfaces, &solid.items[0]) == 3 && !json_find(surfaces->items[1], "damage"));
 }
 
 static void a_liquid_stands_as_high_as_its_drawn_face(void)
@@ -97,10 +96,10 @@ static void a_liquid_stands_as_high_as_its_drawn_face(void)
     PUSH(&faces, 2.9);
     add_sheet(&solid, 0, 4, 0, 4, 0);
     add_pool(&pools, 0, 4, 0, 4, 3, 5);
-    Json *surfaces = two_surfaces();
+    Json *surfaces = dry_surface();
     liquid_mark(&solid, &pools, &faces, 1, surfaces);
-    CHECK(area_at(&solid, surfaces, 2.9) == 16 && surfaces->count == 3);
-    CHECK(json_get_number(surfaces->items[2], "damage") == 5);
+    CHECK(area_at(&solid, surfaces, 2.9) == 16 && surfaces->count == 2);
+    CHECK(json_get_number(surfaces->items[1], "damage") == 5);
 }
 
 /* A tunnel leads from a pool to a well that stands higher. Its bed is one sheet, and each part of it gets the height over it. */
@@ -111,9 +110,9 @@ static void a_bed_under_two_heights_is_cut(void)
     add_sheet(&solid, 0, 4, 0, 10, 0);
     add_pool(&pools, 0, 4, 0, 6, 3, 0);
     add_pool(&pools, 0, 4, 6, 10, 5, 0);
-    Json *surfaces = two_surfaces();
+    Json *surfaces = dry_surface();
     liquid_mark(&solid, &pools, &(Doubles){0}, 1, surfaces);
-    CHECK(surfaces->count == 4);
+    CHECK(surfaces->count == 3);
     CHECK(fabs(area_at(&solid, surfaces, 3) - 24) < 1e-9 && fabs(area_at(&solid, surfaces, 5) - 16) < 1e-9);
 }
 
@@ -126,9 +125,9 @@ static void a_liquid_ends_under_a_roof(void)
     PUSH(&solid, (Triangle){{{{0, 2, 0}}, {{4, 2, 4}}, {{0, 2, 4}}}, SURFACE_GROUND});
     PUSH(&solid, (Triangle){{{{0, 2, 0}}, {{4, 2, 0}}, {{4, 2, 4}}}, SURFACE_GROUND});
     add_pool(&pools, 0, 4, 0, 4, 3, 0);
-    Json *surfaces = two_surfaces();
+    Json *surfaces = dry_surface();
     liquid_mark(&solid, &pools, &(Doubles){0}, 1, surfaces);
-    CHECK(area_at(&solid, surfaces, 1.3) == 16 && surfaces->count == 3);
+    CHECK(area_at(&solid, surfaces, 1.3) == 16 && surfaces->count == 2);
 }
 
 /* A bridge hangs into one end of a pool, and only the bed under it gets the lower height. */
@@ -140,7 +139,7 @@ static void a_bridge_lowers_only_what_lies_under_it(void)
     PUSH(&solid, (Triangle){{{{0, 2, 0}}, {{4, 2, 3}}, {{0, 2, 3}}}, SURFACE_GROUND});
     PUSH(&solid, (Triangle){{{{0, 2, 0}}, {{4, 2, 0}}, {{4, 2, 3}}}, SURFACE_GROUND});
     add_pool(&pools, 0, 4, 0, 10, 3, 0);
-    Json *surfaces = two_surfaces();
+    Json *surfaces = dry_surface();
     liquid_mark(&solid, &pools, &(Doubles){0}, 1, surfaces);
     CHECK(fabs(area_at(&solid, surfaces, 1.3) - 12) < 1e-9 && fabs(area_at(&solid, surfaces, 3) - 28) < 1e-9);
 }
@@ -166,55 +165,9 @@ static void an_arena_without_a_pool_stays_as_it_is(void)
 {
     Triangles solid = {0};
     add_sheet(&solid, 0, 4, 0, 4, 0);
-    Json *surfaces = two_surfaces();
+    Json *surfaces = dry_surface();
     liquid_mark(&solid, &(Pools){0}, &(Doubles){0}, 1, surfaces);
-    CHECK(solid.count == 2 && surfaces->count == 2 && solid.items[0].surface == SURFACE_GROUND);
-}
-
-/* A wall to climb at z 0 that looks to +z, from one height to another. */
-static void add_wall(Triangles *out, double low, double high)
-{
-    Vec a = {{0, low, 0}}, b = {{4, low, 0}}, c = {{4, high, 0}}, d = {{0, high, 0}};
-    PUSH(out, (Triangle){{a, b, c}, SURFACE_CLIMB});
-    PUSH(out, (Triangle){{a, c, d}, SURFACE_CLIMB});
-}
-
-static void a_wall_with_a_ramp_behind_it_is_a_ladder(void)
-{
-    Triangles solid = {0};
-    add_wall(&solid, 0, 6);
-    add_sheet(&solid, 0, 4, 0, 8, 0);
-    Vec a = {{0, 10, -8}}, b = {{0, 6, 0}}, c = {{4, 6, 0}}, d = {{4, 10, -8}};
-    PUSH(&solid, (Triangle){{a, b, c}, SURFACE_GROUND});
-    PUSH(&solid, (Triangle){{a, c, d}, SURFACE_GROUND});
-    Json *rows = climb_rows(&solid);
-    CHECK(rows->count == 1);
-    double foot[3], head[3];
-    json_numbers(json_get(rows->items[0], "foot"), foot, 3);
-    json_numbers(json_get(rows->items[0], "head"), head, 3);
-    CHECK(foot[1] == 0 && foot[2] == 1.25 && head[1] == 6.625 && head[2] == -1.25);
-}
-
-static void a_wall_that_begins_under_the_floor_is_a_ladder(void)
-{
-    Triangles solid = {0};
-    add_wall(&solid, -3, 6);
-    add_sheet(&solid, 0, 4, 0, 8, 0);
-    add_sheet(&solid, 0, 4, -8, 0, 6);
-    Json *rows = climb_rows(&solid);
-    CHECK(rows->count == 1 && json_number(json_get(rows->items[0], "foot")->items[1]) == 0);
-}
-
-static void a_plain_ladder_is_found_once_and_a_wall_to_nowhere_never(void)
-{
-    Triangles solid = {0}, bare = {0};
-    add_wall(&solid, 0, 6);
-    add_sheet(&solid, 0, 4, 0, 8, 0);
-    add_sheet(&solid, 0, 4, -8, 0, 6);
-    CHECK(climb_rows(&solid)->count == 1);
-    add_wall(&bare, 0, 6);
-    add_sheet(&bare, 0, 4, 0, 8, 0);
-    CHECK(climb_rows(&bare)->count == 0);
+    CHECK(solid.count == 2 && surfaces->count == 1 && solid.items[0].surface == SURFACE_GROUND);
 }
 
 /* The fighters of this pack, and no other one. test_scope.c holds the lists of the other packs. */
@@ -242,9 +195,6 @@ TestList turok3_tests(void)
         {"a_bridge_lowers_only_what_lies_under_it", a_bridge_lowers_only_what_lies_under_it},
         {"a_ramp_on_the_edge_becomes_a_floor", a_ramp_on_the_edge_becomes_a_floor},
         {"an_arena_without_a_pool_stays_as_it_is", an_arena_without_a_pool_stays_as_it_is},
-        {"a_wall_with_a_ramp_behind_it_is_a_ladder", a_wall_with_a_ramp_behind_it_is_a_ladder},
-        {"a_wall_that_begins_under_the_floor_is_a_ladder", a_wall_that_begins_under_the_floor_is_a_ladder},
-        {"a_plain_ladder_is_found_once_and_a_wall_to_nowhere_never", a_plain_ladder_is_found_once_and_a_wall_to_nowhere_never},
     };
     return (TestList){tests, COUNT(tests)};
 }

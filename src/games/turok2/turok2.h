@@ -6,8 +6,8 @@
 #include "core/cues.h"
 #include "core/level.h"
 #include "core/n64music.h"
-#include "core/pads.h"
 #include "core/skin.h"
+#include "core/warps.h"
 #include "core/weapon.h"
 
 extern const Layout TUROK2;
@@ -15,13 +15,6 @@ extern const Layout TUROK2;
  * fighter. So a unit is that of Rage Wars. An arena with corridors too low
  * for that fighter is made larger by the size of its row. */
 static const double TUROK2_METRES = 0.02;
-
-/* A thing that an arena gets beside its archive, named by an instance: ladders from the edge of its floor down, or a raft over it. */
-typedef struct {
-    int instance;
-    int flights; /* ladders one under the other, or 0 for a raft */
-    int way;     /* 0 to 3: the edge lies along +x, +z, -x or -z of the level */
-} Extra;
 
 /* The sets of textures of the matches, in the order of the menu and of the pictures. The last two, paintball and Mr. Happy, are jokes that
  * no arena here shows. */
@@ -34,8 +27,8 @@ typedef struct {
     int scene;        /* the number of its starts in the warp table */
     size_t set;       /* the picture that each texture with one for every set shows */
     const char *name; /* that the archive gives itself */
-    const Extra *extras;
-    size_t extra_count;
+    const int *rafts; /* the instances that a raft lies over */
+    size_t raft_count;
     double pit; /* metres that the floor of lava with no way out lies under the drawn lava, so that no bot takes it for a way down. A kill
                  * box of the seeds covers it. 0 for lava that one wades through */
     double size;      /* times the size of the cartridge, so 1 for a level that a fighter fits */
@@ -113,8 +106,8 @@ void turok2_cell(Archive *out, Bytes cell);
 
 enum { ACTOR_PLATFORM = 2, ACTOR_DOOR = 6, ACTOR_PROP = 10, ACTOR_PLAYER = 11, OPEN_EDGE = 0xFFFF };
 enum { WALKED_WET = 1, WALKED_WALL = 8, WALKED_LADDER = 16 }; /* flags of a walked triangle */
-/* The surfaces that each arena has. One for each layer of water or lava follows. */
-enum { SURFACE_GROUND, SURFACE_CLIMB, SURFACES };
+/* The surface that each arena has. One for each layer of water or lava follows. */
+enum { SURFACE_GROUND, SURFACES };
 
 /* A place where a fighter enters a scene. */
 typedef struct {
@@ -130,16 +123,6 @@ typedef struct {
 
 /* The starts of a scene of the warp table. All of them must lie in one level. */
 [[nodiscard]] Starts turok2_starts(const Warps *warps, int scene, size_t level);
-/* The teleporters of a level. */
-[[nodiscard]] Pads turok2_pads(const Archive *archive, size_t level, const Warps *warps, double metres);
-
-/* How a platform moves, in source units and seconds. */
-typedef struct {
-    double rise, slide, angle; /* the slide goes along the sine and the cosine of the angle in x and z */
-    double seconds, rest[2];   /* of one way, before it leaves and before it returns */
-    uint32_t word;             /* the bits that say why it leaves, for lift_leaves */
-} Platform;
-
 /* The banks that the levels of one pack share. Each object is read once. */
 typedef struct {
     const Source *source;
@@ -154,7 +137,6 @@ typedef struct {
 [[nodiscard]] Cart cart_open(Pack *pack);
 /* The type of an actor. */
 [[nodiscard]] uint32_t cart_actor(const Cart *cart, int actor);
-[[nodiscard]] Platform cart_platform(const Cart *cart, int actor);
 /* The picture that an actor shows of each texture, or RUNS_THROUGH. */
 [[nodiscard]] int cart_variation(const Cart *cart, int actor);
 /* The first variant of an object as it stands in the start of its first clip. An object may draw nothing. */
@@ -166,17 +148,13 @@ typedef struct {
  * shot through and stays out, and so do water and lava. The lava of a pit gives its floor instead. */
 void ground_add_drawn(Triangles *solid, const PlacedObjects *placed, const LevelPictures *pictures, double pit);
 /* The faces of an object where it stands. */
-[[nodiscard]] Triangles lift_faces(const PlacedObject *placed);
-/* Adds the extras of an arena, drawn and solid. */
-void extras_add(Cart *cart, const ArenaRow *row, const Archive *archive, const Json *surfaces, PlacedObjects *placed, Triangles *solid);
+[[nodiscard]] Triangles object_faces(const PlacedObject *placed);
+/* Adds the rafts of an arena, drawn and solid. */
+void rafts_add(Cart *cart, const ArenaRow *row, const Archive *archive, const Json *surfaces, PlacedObjects *placed, Triangles *solid);
 /* Lowers the water of each room that it fills to the ceiling. */
 void ground_sink(Triangles *solid, Json *surfaces);
-/* The ladders that a bot can take, as ladder_rows of the core finds them, and those that lean too. */
-[[nodiscard]] Json *ground_ladders(const Triangles *solid);
-/* The rows of the platforms that stop beside a floor at both ends, and each as a node of its own among the placed objects. Any other one
- * stands still where it rests, drawn and solid. */
-[[nodiscard]] Json *lifts_add(Pack *pack, Cart *cart, const char *base, const Archive *archive, double metres, PlacedObjects *placed,
-                              Triangles *solid);
+/* Adds the platforms where they rest, drawn and solid. */
+void platforms_add(Cart *cart, const Archive *archive, double metres, PlacedObjects *placed, Triangles *solid);
 /* Whether the walked mesh goes on behind a door, seen from both of its sides. */
 [[nodiscard]] bool ground_leads_on(const PlacedObject *door, const Triangles *floors);
 

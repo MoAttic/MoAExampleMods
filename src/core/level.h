@@ -69,7 +69,6 @@ typedef struct {
     int object, variation; /* the picture that it shows of each texture, or RUNS_THROUGH */
     Matrix matrix;
     Batches batches;
-    const char *node; /* the name of a node that the game moves, which joins no cluster, or NULL */
 } PlacedObject;
 
 typedef struct {
@@ -77,16 +76,12 @@ typedef struct {
     size_t count, room;
 } PlacedObjects;
 
-/* Why a platform leaves its place of rest and its other stop, as the word of its actor says: "timed" or "ridden", then "timed" or
- * "empty". A word with any other bit is refused. */
-[[nodiscard]] Json *lift_leaves(uint32_t word);
-
 /* The normal of each corner as the file holds it, three numbers of length 1. A vertex that stores none takes the normal of its first face
  * with an area. A vertex whose faces all have no area draws nothing, so no light ever reads its normal, and it gets the up axis of its
  * object. */
 [[nodiscard]] Doubles level_normals(const Batch *batch);
 /* One mesh for each source object, and one for each placement whose corners have paint, which stands in COLOR_0. The meshes of one object
- * share all but the paint. One node for each placement, still nodes under clusters. A material lists its pictures and the time
+ * share all but the paint. One node for each placement, under clusters. A material lists its pictures and the time
  * of each, and a node says which one it shows. */
 [[nodiscard]] Bytes level_glb(const PlacedObjects *placed, const LevelPictures *pictures);
 

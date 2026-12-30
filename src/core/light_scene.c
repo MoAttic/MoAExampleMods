@@ -68,7 +68,7 @@ static Vec row_apply(const double *row, const double *at, double last)
 }
 
 /* The triangles of one part of a mesh, placed by the matrix of its node. */
-static void add_part(Scene *scene, const Json *document, Bytes blob, const Json *part, const double m[static 12], int piece, bool moving)
+static void add_part(Scene *scene, const Json *document, Bytes blob, const Json *part, const double m[static 12], int piece)
 {
     double cofactors[12] = {0}; /* a normal turns by them, so an uneven scale keeps it right */
     for (int k = 0; k < 9; k++) {
@@ -87,7 +87,7 @@ static void add_part(Scene *scene, const Json *document, Bytes blob, const Json 
     NEED(at.count == normal.count && at.count / 3 == uv.count / 2, "a vertex of the level lacks its normal or its texture coordinate");
     NEED(corners.count % 3 == 0 && material >= 0 && (size_t)material < scene->material_count, "a part of the level names no material");
     for (size_t i = 0; i < corners.count; i += 3) {
-        SceneFace face = {.material = (int)material, .piece = piece, .moving = moving};
+        SceneFace face = {.material = (int)material, .piece = piece};
         for (size_t k = 0; k < 3; k++) {
             size_t vertex = (size_t)corners.items[i + k];
             NEED(vertex < at.count / 3, "a triangle of the level names no vertex");
@@ -103,22 +103,8 @@ static void add_part(Scene *scene, const Json *document, Bytes blob, const Json 
     }
 }
 
-/* Whether a lift of the level moves a node. */
-static bool lifted(const Json *lifts, const Json *node)
+Scene scene_read(const Pack *pack, const char *geometry)
 {
-    const Json *name = json_find(node, "name");
-    for (size_t i = 0; name && lifts && i < lifts->count; i++) {
-        if (!strcmp(json_get_text(lifts->items[i], "node"), name->text)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-Scene scene_read(const Pack *pack, const char *geometry, const Json *level)
-{
-    const Json *lifts = json_find(level, "lifts");
-    size_t moving = 0;
     Bytes blob;
     const Json *document = glb_parts(pack_bytes(pack, geometry), &blob);
     const Json *materials = json_get(document, "materials"), *nodes = json_get(document, "nodes"), *meshes = json_get(document, "meshes");
@@ -136,14 +122,11 @@ Scene scene_read(const Pack *pack, const char *geometry, const Json *level)
         for (int k = 0; k < 12; k++) {
             rows[k] = (double)(float)matrix[k % 4 * 4 + k / 4];
         }
-        bool moves = lifted(lifts, node);
-        moving += moves;
         NEED(mesh->whole >= 0 && (size_t)mesh->whole < meshes->count, "a node of the level names no mesh");
         const Json *parts = json_get(meshes->items[mesh->whole], "primitives");
         for (size_t p = 0; p < parts->count; p++) {
-            add_part(&out, document, blob, parts->items[p], rows, (int)i, moves);
+            add_part(&out, document, blob, parts->items[p], rows, (int)i);
         }
     }
-    NEED(moving == (lifts ? lifts->count : 0), "the level names %zu lifts and draws %zu of them", lifts ? lifts->count : 0, moving);
     return out;
 }

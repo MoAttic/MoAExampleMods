@@ -138,21 +138,6 @@ bool level_picture_add(LevelPictures *pictures, const Batch *batch)
     return out.drawn;
 }
 
-/* The bits of a platform actor. A rider halts the way back of one that returns empty. */
-enum { PLATFORM_MOVES = 0x4000000, LEAVES_RIDDEN = 0x100, RETURNS_EMPTY = 0x800, RIDER_HALTS = 0x20000 };
-
-Json *lift_leaves(uint32_t word)
-{
-    uint32_t back = word & (RETURNS_EMPTY | RIDER_HALTS);
-    bool known = !(word & ~(uint32_t)(PLATFORM_MOVES | LEAVES_RIDDEN | RETURNS_EMPTY | RIDER_HALTS));
-    NEED(known && word & PLATFORM_MOVES && (!back || back == (RETURNS_EMPTY | RIDER_HALTS)), "a platform moves in the unknown way %#x",
-         word);
-    Json *out = json_list();
-    json_push(out, json_text(word & LEAVES_RIDDEN ? "ridden" : "timed"));
-    json_push(out, json_text(back ? "empty" : "timed"));
-    return out;
-}
-
 Doubles level_normals(const Batch *batch)
 {
     Vec *facing = mem(batch->corner_count, sizeof *facing);
@@ -302,10 +287,6 @@ typedef struct {
 static int by_place(const void *a, const void *b)
 {
     const Turn *x = a, *y = b;
-    int names = strcmp(x->item->node ? x->item->node : "", y->item->node ? y->item->node : "");
-    if (names) {
-        return names;
-    }
     for (int r = 0; r < 3; r += 2) {
         double p = x->item->matrix.v[r][3], q = y->item->matrix.v[r][3];
         if (p != q) {
@@ -343,21 +324,16 @@ Bytes level_glb(const PlacedObjects *placed, const LevelPictures *pictures)
         Json *node = JSON_NEW({"mesh", json_int(mesh_of(&model, item))}, {"matrix", matrix_columns(&item->matrix)},
                               {"extras", JSON_NEW({"variation", json_int(item->variation)})});
         Json *number = json_int((int64_t)nodes->count);
-        if (item->node) {
-            json_set(node, "name", json_text(item->node));
-            json_push(roots, number);
-        } else {
-            size_t count = 0;
-            for (size_t b = 0; b < item->batches.count; b++) {
-                count += item->batches.items[b].corner_count;
-            }
-            if (!groups->count || size + count > LARGEST_CLUSTER) {
-                json_push(groups, json_list());
-                size = 0;
-            }
-            json_push(groups->items[groups->count - 1], number);
-            size += count;
+        size_t count = 0;
+        for (size_t b = 0; b < item->batches.count; b++) {
+            count += item->batches.items[b].corner_count;
         }
+        if (!groups->count || size + count > LARGEST_CLUSTER) {
+            json_push(groups, json_list());
+            size = 0;
+        }
+        json_push(groups->items[groups->count - 1], number);
+        size += count;
         json_push(nodes, node);
     }
     for (size_t i = 0; i < groups->count; i++) {

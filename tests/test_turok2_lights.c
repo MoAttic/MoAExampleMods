@@ -256,13 +256,13 @@ static void the_paint_shows_the_light_of_the_volumes_under_the_rig(void)
     PlacedObject away = made_placed(1);
     lights_paint(&away, &level, &(Thing){.lights = &(LightVolumes){0}}, TUROK2_METRES); /* a cell without a volume */
     CHECK(fabs(away.batches.items[0].paint[0].v[0] * 255 - 5) < 0.01);
-    PlacedObject lift = made_placed(1);
+    PlacedObject platform = made_placed(1);
     level.lights.items[0].flat = 0;
-    lights_paint(&lift, &level, &(Thing){.at = {{0, 0, 0}}, .whole = true, .middle = 50}, TUROK2_METRES);
+    lights_paint(&platform, &level, &(Thing){.at = {{0, 0, 0}}, .whole = true, .middle = 50}, TUROK2_METRES);
     /* The light comes from below its middle, so its floor gets the least there is. All corners are alike. */
-    CHECK(fabs(lift.batches.items[0].paint[0].v[0] * 255 - 5) < 0.01 && !memcmp(&lift.batches.items[0].paint[0], &lift.batches.items[0].paint[2], sizeof(Vec)));
-    lights_paint(&lift, &level, &(Thing){.at = {{0, 0, 0}}, .whole = true, .middle = -50}, TUROK2_METRES);
-    CHECK(fabs(lift.batches.items[0].paint[0].v[0] * 255 - 205) <= 1);
+    CHECK(fabs(platform.batches.items[0].paint[0].v[0] * 255 - 5) < 0.01 && !memcmp(&platform.batches.items[0].paint[0], &platform.batches.items[0].paint[2], sizeof(Vec)));
+    lights_paint(&platform, &level, &(Thing){.at = {{0, 0, 0}}, .whole = true, .middle = -50}, TUROK2_METRES);
+    CHECK(fabs(platform.batches.items[0].paint[0].v[0] * 255 - 205) <= 1);
     level.lights.count = 0;
     REFUSED("holds no light volume", lights_paint(&away, &level, &(Thing){0}, TUROK2_METRES));
 }
@@ -287,7 +287,7 @@ static void placements_of_one_object_share_all_but_their_paint(void)
     const Json *one = json_get(json_get(meshes->items[0], "primitives")->items[0], "attributes");
     const Json *two = json_get(json_get(meshes->items[1], "primitives")->items[0], "attributes");
     CHECK(json_get_int(one, "POSITION") == json_get_int(two, "POSITION") && json_get_int(one, "COLOR_0") != json_get_int(two, "COLOR_0"));
-    Scene scene = scene_read(&pack, "levels/demo/walk/level.glb", JSON_NEW({"name", json_text("walk")}));
+    Scene scene = scene_read(&pack, "levels/demo/walk/level.glb");
     CHECK(scene.faces.count == 2);
     CHECK(fabs(scene.faces.items[0].paint[0].v[0] * 255 - 200) <= 1 && fabs(scene.faces.items[1].paint[0].v[0] * 255 - 5) < 0.01);
     /* Without paint they share the mesh too. */

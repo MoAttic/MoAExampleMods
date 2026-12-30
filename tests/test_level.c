@@ -1,10 +1,10 @@
 /* Levels: collision, sight, the navmesh with its seeds, the pictures of the scenery and the poses of a figure. */
 #include <math.h>
 
+#include "core/assets.h"
 #include "core/collision.h"
 #include "core/files.h"
 #include "core/hold.h"
-#include "core/ladder.h"
 #include "core/level.h"
 #include "core/navmesh.h"
 #include "core/schema.h"
@@ -114,68 +114,48 @@ static void a_tile_gives_its_floors_and_ways(void)
                                                              "as one by a reader that does not look.....")));
 }
 
-static void add_square(Triangles *out, const Vec corner[static 4], int surface)
+/* The game refuses the area id 6, a lift, and any that it does not know. */
+static void a_link_that_no_arena_has_is_refused(void)
 {
-    PUSH(out, (Triangle){{corner[0], corner[1], corner[2]}, surface});
-    PUSH(out, (Triangle){{corner[0], corner[2], corner[3]}, surface});
-}
-
-static void add_floor(Triangles *out, double x0, double x1, double z0, double z1, double y)
-{
-    add_square(out, (Vec[]){{{x0, y, z0}}, {{x0, y, z1}}, {{x1, y, z1}}, {{x1, y, z0}}}, 0);
-}
-
-/* A face to climb of 2 m across x at a depth z, which looks along +z, or along -z when it is turned. */
-static void add_climb(Triangles *out, double x, double z, double low, double high, bool turned)
-{
-    const Vec corner[] = {{{x, low, z}}, {{x + 2, low, z}}, {{x + 2, high, z}}, {{x, high, z}}};
-    add_square(out, turned ? (Vec[]){corner[3], corner[2], corner[1], corner[0]} : (Vec[]){corner[0], corner[1], corner[2], corner[3]}, 1);
-}
-
-/* A yard at 0 with a ledge at 6 m behind z = 0. */
-static Triangles yard(void)
-{
-    Triangles out = {0};
-    add_floor(&out, 0, 30, 0, 10, 0);
-    add_floor(&out, 0, 30, -10, 0, 6);
-    return out;
-}
-
-static void a_ladder_joins_the_floors_at_its_ends(void)
-{
-    Triangles solid = yard();
-    add_climb(&solid, 4, 0.1, 0, 6, false);
-    add_climb(&solid, 4, 0.1, 0, 6, true); /* a face that shows from both sides stands there twice */
-    const Json *rows = ladder_rows(&solid, 1);
-    double foot[3], head[3];
-    CHECK(rows->count == 1);
-    json_numbers(json_get(rows->items[0], "foot"), foot, 3);
-    json_numbers(json_get(rows->items[0], "head"), head, 3);
-    CHECK(foot[0] == 5 && foot[1] == 0 && fabs(foot[2] - 1.35) < 1e-9 && head[0] == 5 && head[1] == 6 && fabs(head[2] + 1.15) < 1e-9);
-    CHECK(ladder_rows(&solid, 2)->count == 0);
-    add_climb(&solid, 14, 0.1, 0, 6, false);
-    CHECK(ladder_rows(&solid, 1)->count == 2);
-    Triangles astray = yard();
-    add_climb(&astray, 4, 0.1, 0, 9, false); /* its head ends 3 m over the ledge */
-    add_climb(&astray, 14, 0.1, 0, 6, true); /* it looks into the wall */
-    CHECK(ladder_rows(&astray, 1)->count == 0);
-}
-
-static void a_ladder_is_a_way_of_the_navmesh(void)
-{
+    static const int kinds[] = {0, 1, 2, 6, 8, 9, 10};
     const int areas[] = {NAV_WALK, NAV_WALK};
-    NavMesh mesh = nav_read_tile(made_tile(areas, 2, nullptr, 0));
-    uint8_t found[2] = {1};
-    nav_reach(nav_steps(&mesh), 2, found, false);
-    CHECK(!found[1]);
-    ladder_ways(&mesh, json_read(bytes_text("{\"surfaces\": []}"), "level"));
-    CHECK(mesh.link_count == 0);
-    ladder_ways(&mesh, json_read(bytes_text("{\"ladders\": [{\"foot\": [5, 0, 5], \"head\": [15, 0, 5]}]}"), "level"));
-    CHECK(mesh.link_count == 1 && mesh.links[0].kind == NAV_LADDER && mesh.links[0].both);
-    nav_reach(nav_steps(&mesh), 2, found, false);
-    uint8_t back[2] = {[1] = 1};
-    nav_reach(nav_steps(&mesh), 2, back, false);
-    CHECK(found[1] && back[0]);
+    for (size_t i = 0; i < COUNT(kinds); i++) {
+        const NavLink link = {{{5, 0, 5}}, {{15, 0, 5}}, kinds[i], true};
+        REFUSED("no arena has such a link", (void)nav_read_tile(made_tile(areas, 2, &link, 1)));
+    }
+}
+
+/* Every navmesh that goes into the program. Its reader refuses a lift link. */
+static void no_tracked_navmesh_holds_a_lift_link(void)
+{
+    enum { TILE = 140 };
+    size_t count = 0;
+    for (size_t i = 0; i < assets()->count; i++) {
+        const ZipFile *file = &assets()->items[i];
+        if (strstr(file->name, "/navmesh.bin")) {
+            CHECK(nav_read_tile(cut(file->data, TILE, file->data.size)).poly_count > 0);
+            count++;
+        }
+    }
+    CHECK(count == 44);
+}
+
+/* The members that the game refuses are no part of the schema, which every pack is held to. */
+static void a_level_holds_no_moving_part(void)
+{
+    static const char *const refused[] = {"lifts", "ladders", "teleporters", "springs"};
+    static const char form[] = "{\"schema\": \"motech.level/1\", \"name\": \"yard\", \"geometry\": \"levels/demo/yard/level.glb\", "
+                               "\"collision\": \"levels/demo/yard/collision.bin\", \"surfaces\": [{\"solid\": true%s}], \"starts\": [], "
+                               "\"instances\": [], \"pickups\": []}";
+    const Json *schema = schema_load("motech.level/1");
+    Json *level = json_read(bytes_text(text(form, "")), "level");
+    schema_check(level, schema, "level.json");
+    for (size_t i = 0; i < COUNT(refused); i++) {
+        Json *more = json_copy(level);
+        json_set(more, refused[i], json_list());
+        REFUSED(refused[i], schema_check(more, schema, "level.json"));
+    }
+    REFUSED("climb", schema_check(json_read(bytes_text(text(form, ", \"climb\": true")), "level"), schema, "level.json"));
 }
 
 static const char *seed_rows(int count, double apart)
@@ -187,10 +167,10 @@ static const char *seed_rows(int count, double apart)
     return out;
 }
 
-static SeededLevel place_capture_on(const NavMesh *mesh, const char *starts, const char *pads, const char *capture)
+static SeededLevel place_capture_on(const NavMesh *mesh, const char *starts, const char *capture)
 {
-    const Json *level = json_read(bytes_text(text("{\"starts\": [{\"position\": [1, 0.2, 1], \"yaw\": 1.5}], \"pickups\": [], \"instances\": []%s}", pads)),
-                                  "level");
+    static const char rows[] = "{\"starts\": [{\"position\": [1, 0.2, 1], \"yaw\": 1.5}], \"pickups\": [], \"instances\": [], \"surfaces\": [{\"solid\": true}]}";
+    const Json *level = json_read(bytes_text(rows), "level");
     const char *seeds = text("{\"schema\": \"modinstaller.nav-seeds/1\", \"kill\": [], \"starts\": [%s], \"items\": [{\"list\": \"starts\", "
                              "\"number\": 0, \"kind\": \"weapon\", \"seconds\": 30}], \"points\": []%s}",
                              starts, capture);
@@ -203,12 +183,7 @@ static SeededLevel place_capture_on(const NavMesh *mesh, const char *starts, con
     return seeds_place(level, mesh, &soup, seeds_read(bytes_text(seeds)));
 }
 
-static SeededLevel place_seeds_on(const NavMesh *mesh, const char *starts, const char *pads)
-{
-    return place_capture_on(mesh, starts, pads, "");
-}
-
-static SeededLevel place_seeds(const NavMesh *mesh, const char *starts) { return place_seeds_on(mesh, starts, ""); }
+static SeededLevel place_seeds(const NavMesh *mesh, const char *starts) { return place_capture_on(mesh, starts, ""); }
 
 /* A flag or a base that stands dx and dz metres from the first start of the level. */
 static const char *capture_seed(double dx, double dz)
@@ -222,7 +197,7 @@ static void a_flag_and_its_bases_stand_on_the_floor(void)
     NavMesh mesh = nav_read_tile(made_tile(areas, 1, nullptr, 0));
     mesh.polys[0].verts[0].v[0] = mesh.polys[0].verts[3].v[0] = 30;
     const char *both = text(", \"flag\": %s, \"bases\": [%s, %s]", capture_seed(10, 4), capture_seed(2, 2), capture_seed(18, 2));
-    const Json *spawns = place_capture_on(&mesh, seed_rows(10, 5), "", both).spawns;
+    const Json *spawns = place_capture_on(&mesh, seed_rows(10, 5), both).spawns;
     CHECK(json_get(spawns, "bases")->count == 2);
     double at[3];
     json_numbers(json_get(json_get(spawns, "flag"), "position"), at, 3);
@@ -230,24 +205,29 @@ static void a_flag_and_its_bases_stand_on_the_floor(void)
     schema_check(spawns, schema_load("motech.spawns/1"), "spawns");
     CHECK(!json_find(place_seeds(&mesh, seed_rows(10, 5)).spawns, "flag"));
     const char *lone_flag = text(", \"flag\": %s", capture_seed(10, 4));
-    REFUSED("a flag needs bases", (void)place_capture_on(&mesh, seed_rows(10, 5), "", lone_flag));
+    REFUSED("a flag needs bases", (void)place_capture_on(&mesh, seed_rows(10, 5), lone_flag));
     const char *lone_base = text(", \"bases\": [%s]", capture_seed(10, 4));
-    REFUSED("a flag needs bases", (void)place_capture_on(&mesh, seed_rows(10, 5), "", lone_base));
+    REFUSED("a flag needs bases", (void)place_capture_on(&mesh, seed_rows(10, 5), lone_base));
     const char *near = text(", \"flag\": %s, \"bases\": [%s]", capture_seed(10, 4), capture_seed(12, 4));
-    REFUSED("would score at once", (void)place_capture_on(&mesh, seed_rows(10, 5), "", near));
-    static const char pad[] = ", \"teleporters\": [{\"low\": [10, -0.5, 4], \"high\": [12, 1.5, 6]}]";
-    REFUSED("lies in a teleporter", (void)place_capture_on(&mesh, seed_rows(10, 5), pad, both));
+    REFUSED("would score at once", (void)place_capture_on(&mesh, seed_rows(10, 5), near));
 }
 
-static void nothing_to_go_to_lies_on_a_pad(void)
+/* A dry pit, and one with water 4 m deep. */
+static void a_kill_box_covers_the_water_over_its_floor(void)
 {
-    const int areas[] = {NAV_WALK};
-    NavMesh mesh = nav_read_tile(made_tile(areas, 1, nullptr, 0));
-    mesh.polys[0].verts[0].v[0] = mesh.polys[0].verts[3].v[0] = 30;
-    static const char pad[] = ", \"%s\": [{\"low\": [%g, -0.5, 0], \"high\": [%g, 1.5, 2]}]";
-    CHECK(json_get(place_seeds_on(&mesh, seed_rows(10, 5), text(pad, "teleporters", 2.0, 4.0)).spawns, "starts")->count == 10);
-    REFUSED("lies in a teleporter", (void)place_seeds_on(&mesh, seed_rows(10, 5), text(pad, "teleporters", 5.0, 7.0)));
-    REFUSED("lies in a spring", (void)place_seeds_on(&mesh, seed_rows(10, 5), text(pad, "springs", 0.5, 1.5)));
+    static const char form[] = "{\"starts\": [{\"position\": [1, 0.2, 1], \"yaw\": 0}], \"surfaces\": [{\"solid\": true}, "
+                               "{\"solid\": true, \"water_y\": 4}]}";
+    const Json *level = json_read(bytes_text(form), "level"), *seeds = json_read(bytes_text("[{\"list\": \"starts\", \"number\": 0}]"), "seeds");
+    for (int wet = 0; wet < 2; wet++) {
+        Triangles pit = {0};
+        PUSH(&pit, flat(0, 0, 0, wet));
+        Soup soup = collision_read(collision_write_triangles(&pit));
+        double low[3], high[3];
+        const Json *box = seeds_kill_boxes(level, &soup, seeds)->items[0];
+        json_numbers(json_get(box, "low"), low, 3);
+        json_numbers(json_get(box, "high"), high, 3);
+        CHECK(low[0] == 0 && low[1] == -1 && low[2] == 0 && high[0] == 4 && high[1] == (wet ? 5.5 : 1.5) && high[2] == 4);
+    }
 }
 
 static void seeds_become_starts_on_the_floor(void)
@@ -346,21 +326,6 @@ static void an_arena_holds_the_pictures_of_its_own_set_alone(void)
     CHECK(json_get(extras, "variations")->count == 4 && !strcmp(json_get_text(extras, "image"), "textures/demo/0000_00.png"));
 }
 
-static void a_platform_leaves_as_its_word_says(void)
-{
-    static const struct {
-        uint32_t word;
-        const char *leaves[2];
-    } rows[] = {{0x4000000, {"timed", "timed"}}, {0x4000100, {"ridden", "timed"}}, {0x4020900, {"ridden", "empty"}}};
-    for (size_t i = 0; i < COUNT(rows); i++) {
-        const Json *leaves = lift_leaves(rows[i].word);
-        CHECK(leaves->count == 2 && !strcmp(leaves->items[0]->text, rows[i].leaves[0]) && !strcmp(leaves->items[1]->text, rows[i].leaves[1]));
-    }
-    REFUSED("the unknown way", (void)lift_leaves(0x4000400));
-    REFUSED("the unknown way", (void)lift_leaves(0x4000800));
-    REFUSED("the unknown way", (void)lift_leaves(0x100));
-}
-
 /* A figure of a chest with two arms of two bones, whose hands hang down. */
 static const char *const NAMES[] = {"chest", "upper_arm_r", "forearm_r", "hand_r", "upper_arm_l", "forearm_l", "hand_l"};
 static const int PARENTS[] = {-1, 0, 1, 2, 0, 4, 5};
@@ -394,15 +359,15 @@ TestList level_tests(void)
         {"a_triangle_answers_its_height_only_where_it_reaches", a_triangle_answers_its_height_only_where_it_reaches},
         {"a_line_is_blocked_by_what_it_crosses", a_line_is_blocked_by_what_it_crosses},
         {"a_tile_gives_its_floors_and_ways", a_tile_gives_its_floors_and_ways},
-        {"a_ladder_joins_the_floors_at_its_ends", a_ladder_joins_the_floors_at_its_ends},
-        {"a_ladder_is_a_way_of_the_navmesh", a_ladder_is_a_way_of_the_navmesh},
+        {"a_link_that_no_arena_has_is_refused", a_link_that_no_arena_has_is_refused},
+        {"no_tracked_navmesh_holds_a_lift_link", no_tracked_navmesh_holds_a_lift_link},
+        {"a_level_holds_no_moving_part", a_level_holds_no_moving_part},
+        {"a_kill_box_covers_the_water_over_its_floor", a_kill_box_covers_the_water_over_its_floor},
         {"seeds_become_starts_on_the_floor", seeds_become_starts_on_the_floor},
-        {"nothing_to_go_to_lies_on_a_pad", nothing_to_go_to_lies_on_a_pad},
         {"a_flag_and_its_bases_stand_on_the_floor", a_flag_and_its_bases_stand_on_the_floor},
         {"a_placed_object_turns_z_over", a_placed_object_turns_z_over},
         {"a_wall_names_its_picture_and_water_runs_through_all", a_wall_names_its_picture_and_water_runs_through_all},
         {"an_arena_holds_the_pictures_of_its_own_set_alone", an_arena_holds_the_pictures_of_its_own_set_alone},
-        {"a_platform_leaves_as_its_word_says", a_platform_leaves_as_its_word_says},
         {"a_held_weapon_stays_on_the_line_of_fire", a_held_weapon_stays_on_the_line_of_fire},
     };
     return (TestList){tests, COUNT(tests)};

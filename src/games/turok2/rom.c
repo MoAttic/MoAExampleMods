@@ -8,7 +8,6 @@
 
 #include "games/turok2/turok2.h"
 
-enum { PLATFORM = 120, TICKS = 15 }; /* bytes of a platform actor, whose times are fifteenths of a second */
 enum { PARTS = 9, ACTORS_START = 0x0171BB84, ACTORS_END = 0x0171F88C, NEGATIVE_X = 16, NEGATIVE_Z = 32, VARIATION = 18 };
 enum { KEEPS_COLOUR = 0x80 }; /* a flag of a vertex */
 enum { HEIGHT = 0x1C };       /* of a prop, in the record of its actor */
@@ -251,15 +250,6 @@ Cart cart_open(Pack *pack)
 uint32_t cart_actor(const Cart *cart, int actor) { return be32(member(&cart->actors, (size_t)actor), 0); }
 
 int cart_variation(const Cart *cart, int actor) { return n64_variation(member(&cart->actors, (size_t)actor), VARIATION); }
-
-Platform cart_platform(const Cart *cart, int actor)
-{
-    Bytes record = member(&cart->actors, (size_t)actor);
-    NEED(record.size == PLATFORM, "the platform actor %d holds %zu bytes and not %d", actor, record.size, PLATFORM);
-    return (Platform){.word = be32(record, 0x38), .rise = be_float(record, 0x40), .slide = be_float(record, 0x44), .angle = be_float(record, 0x48),
-                      .seconds = be_float(record, 0x4C) / TICKS,
-                      .rest = {be_float(record, 0x60) / TICKS, be_float(record, 0x64) / TICKS}};
-}
 
 const ObjectModel *cart_model(Cart *cart, int object)
 {

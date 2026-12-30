@@ -9,7 +9,7 @@
 #include "core/light_scene.h"
 
 typedef struct Tracer Tracer;
-/* The still triangles of a scene. A moving one casts no shadow, since the bake does not know where it stands. */
+/* The triangles of a scene. */
 [[nodiscard]] Tracer *tracer_open(const Scene *scene);
 
 typedef struct {

@@ -20,12 +20,8 @@ const Layout TUROK2 = {
     .flag_word = 2,
 };
 
-/* The tower in the pit of H 2 Whoa! and Sneaks N Ladders and the two nooks of Escheria and Primattica lie nine metres and more over the next
- * floor. In H 2 Whoa! the pit itself has no way up but the flooded shafts, and two closed rooms of Fish in a Barrel are all water. */
-static const Extra FISH_EXTRAS[] = {{11, 0, 0}, {6, 0, 0}};
-static const Extra WHOA_EXTRAS[] = {{3, 2, 0}, {3, 2, 2}, {2, 1, 1}, {4, 1, 3}, {7, 1, 1}, {13, 1, 3}};
-static const Extra SNEAKS_EXTRAS[] = {{2, 2, 0}, {4, 1, 2}, {5, 1, 1}, {14, 1, 3}};
-static const Extra ESCHERIA_EXTRAS[] = {{3, 1, 2}, {5, 1, 0}}, PRIMATTICA_EXTRAS[] = {{3, 1, 0}, {4, 1, 2}};
+/* Two closed rooms of Fish in a Barrel are all water. */
+static const int FISH_RAFTS[] = {11, 6};
 
 /* The archives 136 to 154 are all the arenas of the matches, in the order of the menu of the cartridge, which gives their titles: 13 for
  * Blood Lust and 6 for Frag Tag. An archive names itself otherwise at times, and the last five hold a number alone. The set of textures
@@ -37,17 +33,17 @@ static const ArenaRow ARENAS[] = {
     {"vulcans-forge", "Vulcan's Forge", 139, 9004, SET_RED_DRAGON, "Vulcan's Forge (4)", nullptr, 0, 0, 1},
     {"teleportastic", "Teleportastic", 140, 9005, SET_STEEL_MILL, "Teleportastic (5)", nullptr, 0, 1.5, 1},
     {"mirrororrim", "Mirrororrim", 141, 9006, SET_CATACOMBS, "MirrorrorriM (6)", nullptr, 0, 0, 1},
-    {"fish-in-a-barrel", "Fish in a Barrel", 142, 9007, SET_OAK_FORT, "Fish in a barrel (7)", FISH_EXTRAS, COUNT(FISH_EXTRAS), 0, 1},
-    {"h-2-whoa", "H 2 Whoa!", 143, 9008, SET_BIG_CITY, "H 2 Whoa! (8)", WHOA_EXTRAS, COUNT(WHOA_EXTRAS), 0, 1},
-    {"escheria", "Escheria", 144, 9009, SET_CASTLE, "Escheria (9)", ESCHERIA_EXTRAS, COUNT(ESCHERIA_EXTRAS), 0, 1},
+    {"fish-in-a-barrel", "Fish in a Barrel", 142, 9007, SET_OAK_FORT, "Fish in a barrel (7)", FISH_RAFTS, COUNT(FISH_RAFTS), 0, 1},
+    {"h-2-whoa", "H 2 Whoa!", 143, 9008, SET_BIG_CITY, "H 2 Whoa! (8)", nullptr, 0, 0, 1},
+    {"escheria", "Escheria", 144, 9009, SET_CASTLE, "Escheria (9)", nullptr, 0, 0, 1},
     {"mosh-crypt", "Mosh Crypt", 145, 9010, SET_CATACOMBS, "Mosh crypt (10)", nullptr, 0, 0, 1},
     {"squares-cubed", "Squares Cubed", 146, 9011, SET_STEEL_MILL, "Squares Cubed (11)", nullptr, 0, 0, 1},
     {"crazy-eight", "Crazy Eight", 147, 9012, SET_BIG_CITY, "Crazy Eight (12)", nullptr, 0, 0, 1},
     {"bullseye", "Bullseye", 148, 9013, SET_OAK_FORT, "Bullseye (13)", nullptr, 0, 0, 1},
     {"madhouse", "Madhouse!", 149, 9015, SET_JAILHOUSE, "Madhouse! (14)", nullptr, 0, 0, 1},
     {"snap", "Snap", 150, 9016, SET_CASTLE, "15", nullptr, 0, 0, 1},
-    {"sneaks-n-ladders", "Sneaks N Ladders", 151, 9017, SET_OAK_FORT, "16", SNEAKS_EXTRAS, COUNT(SNEAKS_EXTRAS), 0, 1},
-    {"primattica", "Primattica", 152, 9018, SET_RED_DRAGON, "17", PRIMATTICA_EXTRAS, COUNT(PRIMATTICA_EXTRAS), 0, 1},
+    {"sneaks-n-ladders", "Sneaks N Ladders", 151, 9017, SET_OAK_FORT, "16", nullptr, 0, 0, 1},
+    {"primattica", "Primattica", 152, 9018, SET_RED_DRAGON, "17", nullptr, 0, 0, 1},
     {"crossfire", "Crossfire", 153, 9019, SET_STEEL_MILL, "18", nullptr, 0, 0, 1},
     {"yngwtsf", "Y.N.G.W.T.S.F.", 154, 9020, SET_BIG_CITY, "19", nullptr, 0, 0, 1},
 };
@@ -135,6 +131,6 @@ static const char *const SOURCES[] = {"9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1b
 /* Its fighters idle armed. All pickups turn, and each has a sound as it comes back. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 30, .story = {PICKUP_SPIN, true}, .match = {PICKUP_SPIN, true}};
 
-const Converter turok2_converter = {.id = "turok2", .version = "20", .ending = "rompack", .sources = SOURCES,
+const Converter turok2_converter = {.id = "turok2", .version = "21", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

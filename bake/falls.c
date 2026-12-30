@@ -2,7 +2,7 @@
  *
  * From each polygon that a start reaches, the check steps off each open edge until a wall stands in the way at knee height or the floor
  * drops further than a step. An edge with nothing beyond it is a wall. The first floor below is where the fighter lands. It is a trap when
- * no polygon there has a way back to a start. A lift deck counts as floor at both stops. */
+ * no polygon there has a way back to a start. */
 #include <math.h>
 
 #include "bake.h"
@@ -84,7 +84,7 @@ static bool wall_between(const Grid *walls, Vec a, Vec b)
 typedef struct {
     const NavMesh *mesh;
     const BakeSettings *settings;
-    Grid floors, walls, decks;
+    Grid floors, walls;
     const Triangles *solid; /* all that is no floor */
 } Arena;
 
@@ -94,7 +94,7 @@ static bool bridged(const Arena *arena, double x, double y, double z, const doub
     double climb = arena->settings->climb;
     for (int n = 1; n <= (int)(arena->settings->reach / STEP); n++) {
         double px = x + n * STEP * away[0], pz = z + n * STEP * away[1];
-        if (y - floor_under(&arena->floors, px, pz, y + climb) <= climb || y - floor_under(&arena->decks, px, pz, y + climb) <= climb) {
+        if (y - floor_under(&arena->floors, px, pz, y + climb) <= climb) {
             return true;
         }
     }
@@ -107,23 +107,20 @@ typedef struct {
 } Places;
 
 /* Adds where a fighter lands who falls off a floor at height y, from the first place past its edge on. A wall below pushes his body his
- * reach away, so what lies nearer to it catches nobody. A lift deck is no landing. */
+ * reach away, so what lies nearer to it catches nobody. */
 static void fall_down(const Arena *arena, Vec at, const double away[static 2], int steps, Places *out)
 {
     const BakeSettings *s = arena->settings;
     double x = at.v[0], y = at.v[1], z = at.v[2], over = y + s->climb + 0.1;
     for (int n = 0; n < steps; n++) {
-        double floor = floor_under(&arena->floors, x, z, y + s->climb), deck = floor_under(&arena->decks, x, z, y + s->climb);
-        double ground = fmax(floor, deck), knee = ground + s->climb + 0.1;
+        double ground = floor_under(&arena->floors, x, z, y + s->climb), knee = ground + s->climb + 0.1;
         if (ground == NOWHERE || y - ground <= s->climb) {
             return;
         }
         /* The floor below gives a little past its edge, so the first place may lie in the wall. The look starts a step before it. */
         Vec front = {{x + STEP * away[0], knee, z + STEP * away[1]}};
         if (!wall_between(&arena->walls, front, (Vec){{x - s->reach * away[0], knee, z - s->reach * away[1]}})) {
-            if (ground != deck) {
-                PUSH(out, (Vec){{x, ground, z}});
-            }
+            PUSH(out, (Vec){{x, ground, z}});
             return;
         }
         x += STEP * away[0];
@@ -149,8 +146,7 @@ static void step_off(const Arena *arena, Vec from, const double away[static 2], 
         if (wall_between(&arena->walls, last, body)) {
             return;
         }
-        double floor = floor_under(&arena->floors, x, z, y + s->climb), deck = floor_under(&arena->decks, x, z, y + s->climb);
-        double ground = fmax(floor, deck);
+        double ground = floor_under(&arena->floors, x, z, y + s->climb);
         if (ground == NOWHERE) {
             return;
         }
@@ -326,10 +322,8 @@ NavLinks bake_safe_links(const NavLinks *links, const Json *kill, const BakeSett
     return out;
 }
 
-/* A box may touch no polygon with a way back, no start, item or waypoint, no way of a lift deck and no path of a link that leaves a normal
- * polygon. */
-static void check_box(const Arena *arena, const KillBox *box, const uint8_t *normal, const Json *const rows[static 3],
-                      const BakeLift *lifts, size_t lift_count)
+/* A box may touch no polygon with a way back, no start, item or waypoint and no path of a link that leaves a normal polygon. */
+static void check_box(const Arena *arena, const KillBox *box, const uint8_t *normal, const Json *const rows[static 3])
 {
     const BakeSettings *s = arena->settings;
     for (size_t i = 0; i < arena->mesh->poly_count; i++) {
@@ -349,23 +343,11 @@ static void check_box(const Arena *arena, const KillBox *box, const uint8_t *nor
             NEED(!touches(box, at, s), "a kill box touches the start, item or waypoint at %g, %g, %g", at.v[0], at.v[1], at.v[2]);
         }
     }
-    for (size_t i = 0; i < lift_count; i++) {
-        double low[2] = {INFINITY, INFINITY}, high[2] = {-INFINITY, -INFINITY};
-        for (size_t k = 0; k < 6 * lifts[i].deck.count; k++) {
-            double at = lifts[i].deck.items[k / 6].corner[k / 2 % 3].v[k % 2 ? 2 : 0];
-            low[k % 2] = fmin(low[k % 2], at);
-            high[k % 2] = fmax(high[k % 2], at);
-        }
-        const Vec shaft[] = {{{low[0], 0, low[1]}}, {{high[0], 0, low[1]}}, {{high[0], 0, high[1]}}, {{low[0], 0, high[1]}}};
-        double first = lifts[i].stops[0].v[1], second = lifts[i].stops[1].v[1];
-        NEED(!overlaps(box, shaft, 4, fmin(first, second), fmax(first, second) + s->height), "a kill box touches the way of a lift");
-    }
     for (size_t i = 0; i < arena->mesh->link_count; i++) {
         const NavLink *link = &arena->mesh->links[i];
         Vec at;
         int poly = nav_snap(arena->mesh, link->start, 0, &at);
-        const bool walked = link->kind != NAV_LIFT && link->kind != NAV_TELEPORTER && link->kind != NAV_SPRING;
-        if (!walked || poly < 0 || !normal[poly]) {
+        if (poly < 0 || !normal[poly]) {
             continue;
         }
         NEED(!on_way(box, link, s), "a kill box touches the link of kind %d from %g, %g, %g", link->kind, link->start.v[0],
@@ -373,33 +355,11 @@ static void check_box(const Arena *arena, const KillBox *box, const uint8_t *nor
     }
 }
 
-/* The decks of all lifts at both stops, as floor. */
-static Triangles standing_decks(const BakeLift *lifts, size_t count, double slope)
+size_t bake_check_falls(const NavMesh *mesh, const Triangles *areas, const Json *spawns, const Json *waypoints,
+                        const BakeSettings *settings)
 {
-    Triangles out = {0};
-    for (size_t i = 0; i < 2 * count; i++) {
-        const BakeLift *lift = &lifts[i / 2];
-        double shift = i % 2 ? lift->stops[1].v[1] - lift->stops[0].v[1] : 0;
-        for (size_t k = 0; k < lift->deck.count; k++) {
-            Triangle t = lift->deck.items[k];
-            t.surface = NAV_WALK;
-            for (int c = 0; c < 3; c++) {
-                t.corner[c].v[1] += shift;
-            }
-            if (is_floor(t.corner, slope)) {
-                PUSH(&out, t);
-            }
-        }
-    }
-    return out;
-}
-
-size_t bake_check_falls(const NavMesh *mesh, const Triangles *areas, const BakeLift *lifts, size_t lift_count, const Json *spawns,
-                        const Json *waypoints, const BakeSettings *settings)
-{
-    Triangles decks = standing_decks(lifts, lift_count, settings->slope);
     const Triangles solid = bake_walls(areas);
-    Arena arena = {mesh, settings, grid_of(areas, true), grid_of(areas, false), grid_of(&decks, true), &solid};
+    Arena arena = {mesh, settings, grid_of(areas, true), grid_of(areas, false), &solid};
     const Json *starts = json_get(spawns, "starts"), *kill = json_get(spawns, "kill");
     const uint8_t *steps = nav_steps(mesh);
     uint8_t *good = mem(mesh->poly_count, 1), *there = mem(mesh->poly_count, 1), *normal = mem(mesh->poly_count, 1);
@@ -415,18 +375,10 @@ size_t bake_check_falls(const NavMesh *mesh, const Triangles *areas, const BakeL
     for (size_t i = 0; i < mesh->poly_count; i++) {
         normal[i] = good[i] && there[i];
     }
-    for (size_t i = 0; i < mesh->link_count; i++) {
-        const NavLink *link = &mesh->links[i];
-        const double *at = link->end.v;
-        Vec on;
-        const bool pad = link->kind == NAV_TELEPORTER || link->kind == NAV_SPRING;
-        const int poly = pad ? nav_snap(mesh, link->end, 0, &on) : -1;
-        NEED(!pad || (poly >= 0 && good[poly]), "a pad leads to %g, %g, %g, and no way leads back from there", at[0], at[1], at[2]);
-    }
     const KillBox *boxes = read_boxes(kill);
     const Json *const rows[] = {starts, json_get(spawns, "items"), json_get(waypoints, "points")};
     for (size_t i = 0; i < kill->count; i++) {
-        check_box(&arena, &boxes[i], normal, rows, lifts, lift_count);
+        check_box(&arena, &boxes[i], normal, rows);
     }
     Places all = landings(&arena, there);
     size_t covered = 0;

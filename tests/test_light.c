@@ -1,5 +1,5 @@
 /* The rays, the parts of the light and their shadows, on small levels built in code. The walkway has a floor in two pieces, a ramp that climbs
- * to a landing, a pillar and a lift. Every part is a piece of its own, as in a level, so no two of them share a chart. */
+ * to a landing, a pillar and a deck in the air. Every part is a piece of its own, as in a level, so no two of them share a chart. */
 #include <math.h>
 
 #include "core/collision.h"
@@ -105,7 +105,7 @@ static double open_at(const Lit *lit, Vec place, Vec normal)
 /* --- the scene and the rays --- */
 
 static const char BASE[] = "levels/demo/walk";
-enum { WEST, EAST, SLOPE, LANDING, PILLAR, LIFT, WALKWAY };
+enum { WEST, EAST, SLOPE, LANDING, PILLAR, DECK, WALKWAY };
 
 static void walkway(Part out[static WALKWAY], bool turned)
 {
@@ -114,28 +114,28 @@ static void walkway(Part out[static WALKWAY], bool turned)
     out[SLOPE] = made_sheet(8, 11, 6, 14, 4, 0);
     out[LANDING] = made_sheet(8, 11, 2, 6, 4, 4);
     out[PILLAR] = (Part){{{{15, 0, 9}}, {{15, 0, 10}}, {{15, 6, 10}}, {{15, 6, 9}}}, false};
-    out[LIFT] = made_sheet(2, 5, 14, 17, 3, 3);
+    out[DECK] = made_sheet(2, 5, 14, 17, 3, 3);
     for (size_t i = SLOPE; i <= PILLAR; i++) {
         out[i].turned = turned;
     }
 }
 
-/* The walkway without its lift. */
+/* The walkway without its deck. */
 static Scene still_walkway(bool turned)
 {
     Scene scene = made_scene();
     Part parts[WALKWAY];
     walkway(parts, turned);
-    for (size_t i = 0; i < LIFT; i++) {
+    for (size_t i = 0; i < DECK; i++) {
         made_add(&scene, parts[i], 0);
     }
     return scene;
 }
 
-/* The walkway as a file. Its still parts have names, as an importer may give them, and only the lift moves. */
+/* The walkway as a file. Some parts have names, as an importer may give them. */
 static Bytes walkway_file(bool turned)
 {
-    static const char *const names[WALKWAY] = {nullptr, "floor-east", "ramp", "landing", "pillar", "lift1"};
+    static const char *const names[WALKWAY] = {nullptr, "floor-east", "ramp", "landing", "pillar", "deck"};
     static const double same[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
     Part parts[WALKWAY];
     walkway(parts, turned);
@@ -174,13 +174,6 @@ static Bytes walkway_file(bool turned)
     return glb_finish(&glb, JSON_NEW({"meshes", meshes}, {"nodes", nodes}, {"materials", materials}));
 }
 
-static Json *lifts_of(const char *node)
-{
-    Json *lifts = json_list();
-    json_push(lifts, JSON_NEW({"node", json_text(node)}));
-    return JSON_NEW({"lifts", lifts});
-}
-
 static Pack pack_of(const Source *source, bool turned)
 {
     Pack pack = pack_new("demo", source, "demo", "1");
@@ -188,39 +181,34 @@ static Pack pack_of(const Source *source, bool turned)
     return pack;
 }
 
-static void only_a_lift_of_the_level_moves(void)
+static void each_node_is_a_piece_with_a_name_or_without(void)
 {
     Source source = made_source();
     Pack pack = pack_of(&source, false);
     const char *geometry = text("%s/level.glb", BASE);
-    Scene scene = scene_read(&pack, geometry, lifts_of("lift1"));
+    Scene scene = scene_read(&pack, geometry);
     CHECK(scene.faces.count == (size_t)2 * WALKWAY);
     for (size_t i = 0; i < scene.faces.count; i++) {
-        CHECK(scene.faces.items[i].piece == (int)i / 2 && scene.faces.items[i].moving == (i / 2 == LIFT));
+        CHECK(scene.faces.items[i].piece == (int)i / 2);
     }
-    scene = scene_read(&pack, geometry, JSON_NEW({"name", json_text("walk")}));
-    for (size_t i = 0; i < scene.faces.count; i++) {
-        CHECK(!scene.faces.items[i].moving);
-    }
-    REFUSED("names 1 lifts and draws 0", (void)scene_read(&pack, geometry, lifts_of("lift2")));
 }
 
 static bool blocked(const Tracer *tracer, Vec from, Vec to) { return tracer_blocked(tracer, from, vec_minus(to, from), 1); }
 
 /* A cartridge draws only the side that a player sees, so a part may look either way. */
-static void every_still_part_holds_light_off_from_both_sides(void)
+static void every_part_holds_light_off_from_both_sides(void)
 {
     Source source = made_source();
     for (int turned = 0; turned < 2; turned++) {
         Pack pack = pack_of(&source, turned);
-        Scene scene = scene_read(&pack, text("%s/level.glb", BASE), lifts_of("lift1"));
+        Scene scene = scene_read(&pack, text("%s/level.glb", BASE));
         const Tracer *tracer = tracer_open(&scene);
         for (int i = 0; i < 230; i++) {
             Vec under = {{9.5, 0.01, 2.2 + 0.05 * i}}, over = {{9.5, 9, 2.2 + 0.05 * i}}; /* the landing, the crease and the ramp */
             CHECK(blocked(tracer, under, over) && blocked(tracer, over, under));
         }
         CHECK(blocked(tracer, (Vec){{14, 3, 9.5}}, (Vec){{16, 3, 9.5}}) && blocked(tracer, (Vec){{16, 3, 9.5}}, (Vec){{14, 3, 9.5}}));
-        CHECK(!blocked(tracer, (Vec){{3.5, 0.01, 15.5}}, (Vec){{3.5, 9, 15.5}})); /* the bake does not know where the lift stands */
+        CHECK(blocked(tracer, (Vec){{3.5, 0.01, 15.5}}, (Vec){{3.5, 9, 15.5}})); /* the deck */
     }
 }
 
@@ -332,10 +320,10 @@ static void a_material_of_a_file_is_white_by_default_and_never_loses_a_hole(void
         const char *path = text("levels/demo/%zu/level.glb", i);
         pack_add_from(&pack, path, glb_finish(&glb, JSON_NEW({"meshes", json_list()}, {"nodes", json_list()}, {"materials", materials})), row);
         if (i < 2) {
-            Scene scene = scene_read(&pack, path, JSON_NEW({"name", json_text("made")}));
+            Scene scene = scene_read(&pack, path);
             CHECK(scene.materials[0].albedo.v[1] == 1 && scene.materials[1].cutout);
         } else {
-            REFUSED("has holes and is drawn solid", (void)scene_read(&pack, path, JSON_NEW({"name", json_text("made")})));
+            REFUSED("has holes and is drawn solid", (void)scene_read(&pack, path));
         }
     }
 }
@@ -873,8 +861,8 @@ static void the_dark_floor_shows_as_the_profile_asks(void)
 TestList light_tests(void)
 {
     static const Test tests[] = {
-        {"only_a_lift_of_the_level_moves", only_a_lift_of_the_level_moves},
-        {"every_still_part_holds_light_off_from_both_sides", every_still_part_holds_light_off_from_both_sides},
+        {"each_node_is_a_piece_with_a_name_or_without", each_node_is_a_piece_with_a_name_or_without},
+        {"every_part_holds_light_off_from_both_sides", every_part_holds_light_off_from_both_sides},
         {"the_tree_meets_what_a_plain_search_meets", the_tree_meets_what_a_plain_search_meets},
         {"of_two_triangles_in_one_place_the_first_is_hit", of_two_triangles_in_one_place_the_first_is_hit},
         {"a_hole_of_a_picture_lets_a_ray_pass", a_hole_of_a_picture_lets_a_ray_pass},

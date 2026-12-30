@@ -81,18 +81,15 @@ static Vec painted(Vec light, Vec paint)
 
 /* The mean color of each scenery object over its places. The corners of one piece at one place count as one, for a cartridge splits its
  * corners in another way. */
-static void add_light(Json *facts, const Pack *pack, const char *geometry, const Json *level, const Json *rig)
+static void add_light(Json *facts, const Pack *pack, const char *geometry, const Json *rig)
 {
     Bytes blob;
     const Json *document = glb_parts(pack_bytes(pack, geometry), &blob);
     const Json *nodes = json_get(document, "nodes"), *meshes = json_get(document, "meshes");
-    Scene scene = scene_read(pack, geometry, level);
+    Scene scene = scene_read(pack, geometry);
     Lits lits = {0};
     for (size_t i = 0; i < 3 * scene.faces.count; i++) {
         const SceneFace *face = &scene.faces.items[i / 3];
-        if (face->moving) {
-            continue;
-        }
         const char *name = json_get_text(meshes->items[json_get_int(nodes->items[face->piece], "mesh")], "name");
         Vec color = painted(facts_lit(unit_vec(face->normal[i % 3]), rig), face->paint[i % 3]);
         PUSH(&lits, (Lit){number_after(name, "object"), face->piece, face->corner[i % 3], color});
@@ -145,38 +142,19 @@ static void add_textures(Json *facts, const Pack *pack, const char *geometry)
     }
 }
 
-static void add_lifts(Json *facts, const Json *lifts)
-{
-    for (size_t i = 0; i < lifts->count; i++) {
-        const Json *lift = lifts->items[i], *stops = json_get(lift, "stops"), *leaves = json_get(lift, "leaves");
-        long long number = json_get_int(lift, "instance");
-        NEED(stops->count == 2 && leaves->count == 2, "the lift %lld has not two stops", number);
-        Vec way = vec_minus(vec_of(stops->items[1]), vec_of(stops->items[0]));
-        double speed = json_get_number(lift, "speed");
-        NEED(speed > 0, "the lift %lld does not move", number);
-        json_set(facts, text("lift.travel.%lld", number), json_floats(way.v, 3));
-        json_set(facts, text("lift.seconds.%lld", number), json_float(vec_length(way) / speed));
-        json_set(facts, text("lift.rest.%lld", number), json_copy(json_get(lift, "rest")));
-        json_set(facts, text("lift.leaves.%lld", number), json_text(text("%s, %s", leaves->items[0]->text, leaves->items[1]->text)));
-    }
-}
-
 Json *facts_of(const Pack *pack, const char *base)
 {
     const char *path = text("%s/level.json", base);
     NEED(pack_find(pack, path), "the pack holds no %s: build the installer with -DMODINSTALLER_MAPS=ON", path);
-    const Json *level = pack_json(pack, path), *starts = json_get(level, "starts"), *lifts = json_find(level, "lifts");
+    const Json *level = pack_json(pack, path), *starts = json_get(level, "starts");
     const char *geometry = json_get_text(level, "geometry");
     Json *facts = json_object_of(nullptr, 0);
-    if (lifts) {
-        add_lifts(facts, lifts);
-    }
     for (size_t i = 0; i < starts->count; i++) {
         Vec at = vec_of(json_get(starts->items[i], "position"));
         double yaw = fabs(json_get_number(starts->items[i], "yaw"));
         json_set(facts, text("start.%zu", i), json_floats((double[]){at.v[0], at.v[1], at.v[2], yaw}, 4));
     }
     add_textures(facts, pack, geometry);
-    add_light(facts, pack, geometry, level, json_get(pack_json(pack, text("%s/lights.json", base)), "authentic"));
+    add_light(facts, pack, geometry, json_get(pack_json(pack, text("%s/lights.json", base)), "authentic"));
     return JSON_NEW({"schema", json_text("cakeunbake.witness/1")}, {"facts", facts});
 }

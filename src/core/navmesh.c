@@ -41,8 +41,10 @@ NavMesh nav_read_tile(Bytes tile)
     for (size_t i = 0; i < jumps; i++) {
         size_t row = at + LINK * i, poly = le16(tile, row + 28);
         NEED(poly >= base && poly < polys, "an off mesh link of the tile names no polygon");
-        out.links[i] = (NavLink){point_at(tile, row), point_at(tile, row + 12), (int)(u8(tile, rows + POLY * poly + 31) & 0x3F),
-                                 u8(tile, row + 30) & 1};
+        int kind = (int)(u8(tile, rows + POLY * poly + 31) & 0x3F);
+        NEED(kind == NAV_JUMP || kind == NAV_DROP || kind == NAV_SHORE || kind == NAV_DIVE,
+             "an off mesh link of the tile has the kind %d, and no arena has such a link", kind);
+        out.links[i] = (NavLink){point_at(tile, row), point_at(tile, row + 12), kind, u8(tile, row + 30) & 1};
     }
     return out;
 }
