@@ -12,7 +12,7 @@
  {"clip": "death", "trim": [0, 17], "speed": 0.425, "close": 0}
 ],
  "hold": {"keep": ["death", "move-0012"], "carried": "hand", "left": "barrel", "fingers": [[0.2, -0.1, 1], [-1, 0.2, 0.4]], "arms": "authored",
-  "authored": {"grip": [0.23, -0.51, 0.42], "foregrip": [0, 0.03, 0.56], "bends": [[-0.93, -0.4, 0], [0.3, -0.75, -0.6]], "blade": 25}},
+  "authored": {"grip": [0.08, -0.55, 0.76], "foregrip": [0, 0.03, 0.45], "bends": [[-0.93, -0.4, 0], [0.7, -0.6, -0.4]], "blade": 40}},
  "clips": [
  {"name": "jump", "over": "idle_breath", "frames": 11, "plant": [], "joints": {
   "thigh_r": [[0, 0, 0, 0], [4, -38, 0, 0], [10, -22, 0, 0]],

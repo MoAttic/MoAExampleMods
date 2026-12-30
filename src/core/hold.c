@@ -8,6 +8,7 @@ static const double HAND = 0.08; /* metres of a forearm mesh, from its far end, 
 static const double SWAY = 12 * (M_PI / 180); /* the most that a clip turns the chest away from the line of fire */
 static const double RISE = 0.03;     /* arm lengths that the left palm lies over the right one on a barrel */
 static const double STRAIGHT = 0.97; /* the share of its length that an arm stretches to for a barrel, so the elbow keeps a bend */
+static const double FOLDED = 0.85;   /* the least arm lengths from the shoulder to an authored grip, under which the arm looks tiny */
 
 /* The joints of one arm, from the shoulder to the wrist. */
 typedef struct {
@@ -190,6 +191,7 @@ static void arms_of_source(Hold *hold, const Bones *bones, const Place *idle)
 static void arms_of_author(Hold *hold, const Json *arms)
 {
     json_numbers(json_get(arms, "grip"), hold->grip.v, 3);
+    NEED(vec_length(hold->grip) >= FOLDED, "an authored grip %.2f arm lengths from the shoulder folds the arm", vec_length(hold->grip));
     json_numbers(json_get(arms, "foregrip"), hold->foregrip.v, 3);
     for (int side = RIGHT; side <= LEFT; side++) {
         json_numbers(json_get(arms, "bends")->items[side], hold->bends[side].v, 3);
@@ -201,18 +203,19 @@ Hold hold_read(const Json *spec, const Bones *bones, Bytes model, const Place *i
 {
     Hold out = {.on_forearm = !strcmp(json_get_text(spec, "carried"), "forearm"),
                 .free_left = !strcmp(json_get_text(spec, "left"), "free")};
+    bool authored = !strcmp(json_get_text(spec, "arms"), "authored");
+    const Json *arms = json_find(spec, "authored");
+    NEED(authored == (arms != nullptr), "a hold has the member authored with authored arms and only then");
+    if (authored) {
+        arms_of_author(&out, arms);
+    }
     Skinned skin = model_vertices(model);
     for (int side = RIGHT; side <= LEFT; side++) {
         Arm arm = arm_of(bones, side);
         json_numbers(json_get(spec, "fingers")->items[side], out.fingers[side].v, 3);
         out.palms[side] = palm_of(&skin, bones, &arm, out.on_forearm);
     }
-    bool authored = !strcmp(json_get_text(spec, "arms"), "authored");
-    const Json *arms = json_find(spec, "authored");
-    NEED(authored == (arms != nullptr), "a hold has the member authored with authored arms and only then");
-    if (authored) {
-        arms_of_author(&out, arms);
-    } else {
+    if (!authored) {
         arms_of_source(&out, bones, idle);
     }
     return out;

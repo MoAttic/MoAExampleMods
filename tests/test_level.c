@@ -407,6 +407,15 @@ static void a_held_weapon_stays_on_the_line_of_fire(void)
     CHECK(lean > 0 && lean <= 12);
 }
 
+static void an_authored_grip_that_folds_the_arm_is_refused(void)
+{
+    const Json *spec = json_read(bytes_text("{\"carried\": \"hand\", \"left\": \"barrel\", \"arms\": \"authored\", \"authored\": {"
+                                            "\"grip\": [0.23, -0.51, 0.42], \"foregrip\": [0, 0.03, 0.56], "
+                                            "\"bends\": [[-0.93, -0.4, 0], [0.3, -0.75, -0.6]], \"blade\": 25}}"),
+                                 "hold");
+    REFUSED("folds the arm", (void)hold_read(spec, nullptr, (Bytes){0}, nullptr));
+}
+
 TestList level_tests(void)
 {
     static const Test tests[] = {
@@ -426,6 +435,7 @@ TestList level_tests(void)
         {"a_wall_names_its_picture_and_water_runs_through_all", a_wall_names_its_picture_and_water_runs_through_all},
         {"an_arena_holds_the_pictures_of_its_own_set_alone", an_arena_holds_the_pictures_of_its_own_set_alone},
         {"a_held_weapon_stays_on_the_line_of_fire", a_held_weapon_stays_on_the_line_of_fire},
+        {"an_authored_grip_that_folds_the_arm_is_refused", an_authored_grip_that_folds_the_arm_is_refused},
     };
     return (TestList){tests, COUNT(tests)};
 }

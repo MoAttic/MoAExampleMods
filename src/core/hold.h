@@ -9,7 +9,7 @@
  * A game that draws its fighters armed shows in their idle clip how they carry a weapon, and a hold with the arms of the source takes
  * the grip, the foregrip, both elbows and the turn of the chest from there. Only the line of the barrel is made straight. A fighter whose
  * idle clip points no weapon ahead has authored arms. Numbers that are made up for a fighter that has a pose of its own fold its arms,
- * and folded arms look tiny.
+ * and folded arms look tiny, so a hold is refused whose grip lies too near to the shoulder.
  *
  * The left hand slides back along the barrel to where the arm reaches it. A fighter with a free left hand, such as a claw, keeps the
  * place and the facing that its clip gives that hand.
