@@ -5,6 +5,7 @@
 #include "core/catalog.h"
 #include "core/cues.h"
 #include "core/level.h"
+#include "core/light_rig.h"
 #include "core/n64music.h"
 #include "core/skin.h"
 #include "core/warps.h"
@@ -159,6 +160,14 @@ void platforms_add(Cart *cart, const Archive *archive, double metres, PlacedObje
 [[nodiscard]] bool ground_leads_on(const PlacedObject *door, const Triangles *floors);
 
 void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arenas);
+/* Every level archive as an arena of its own, with the report of those that are none. */
+void turok2_export_levels(Pack *pack, Cart *cart, Arenas *arenas);
+/* Refuses an archive whose scenery rows do not fill their bounds, for they are misread. */
+void turok2_check_rows(const Archive *archive, Cart *cart, const char *id, double metres);
+/* Everything that an arena draws, with its light. */
+[[nodiscard]] PlacedObjects turok2_stand(const Archive *archive, Cart *cart, double metres, const Triangles *floors);
+/* The light of the cartridge in one region of an archive. */
+[[nodiscard]] LevelLight turok2_region_light(const Archive *archive, Bytes region, double metres);
 /* An object where it stands, with the batches that can be drawn and the light of the cartridge on them. */
 [[nodiscard]] PlacedObject placed_of(Cart *cart, const Archive *archive, const Thing *thing, double metres);
 

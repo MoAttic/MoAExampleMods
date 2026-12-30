@@ -210,6 +210,14 @@ static Json *region_fog(Bytes region, bool under, double metres)
     return fog_of(region, under ? 4 : 0, be32(region, under ? 12 : 8), NEAR, be_float(region, under ? 24 : 16), metres);
 }
 
+LevelLight turok2_region_light(const Archive *archive, Bytes region, double metres)
+{
+    Json *above = region_fog(region, false, metres), *clear = json_get(above, "color");
+    Json *air = JSON_NEW({"fog", above}, {"underwater", region_fog(region, true, metres)}, {"sampling", json_text("three-point")},
+                         {"sky", JSON_NEW({"top", clear}, {"horizon", clear})});
+    return (LevelLight){byte_colour(archive->light, 13), byte_colour(archive->light, 10), vec_scaled(towards(archive), -1), air};
+}
+
 void turok2_lights(Pack *pack, const Overlay *overlay)
 {
     const Json *spec = json_read(overlay->data, overlay->file);
@@ -221,13 +229,10 @@ void turok2_lights(Pack *pack, const Overlay *overlay)
     NEED(number >= 0 && (size_t)number < archive.regions.count, "%s: %s has no region %lld", overlay->file, archive.name,
          (long long)number);
     Bytes region = archive.regions.items[number];
-    Json *rig = authentic_rig(byte_colour(archive.light, 13), byte_colour(archive.light, 10), vec_scaled(towards(&archive), -1));
-    double metres = arena_metres(arena);
-    Json *above = region_fog(region, false, metres), *clear = json_get(above, "color");
-    Json *air = JSON_NEW({"fog", above}, {"underwater", region_fog(region, true, metres)}, {"sampling", json_text("three-point")},
-                         {"sky", JSON_NEW({"top", clear}, {"horizon", clear})});
+    LevelLight light = turok2_region_light(&archive, region, arena_metres(arena));
+    Json *rig = authentic_rig(light.ambient, light.colour, light.travel);
     Json *sources = json_list();
     json_push(sources, overlay->row);
     json_push(sources, archive.source);
-    light_rig_add(pack, &files, json_get(spec, "dynamic"), rig, air, sources);
+    light_rig_add(pack, &files, json_get(spec, "dynamic"), rig, light.air, sources);
 }

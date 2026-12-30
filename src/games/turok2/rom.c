@@ -258,11 +258,14 @@ const ObjectModel *cart_model(Cart *cart, int object)
     if (out->source) {
         return out;
     }
-    out->source = SOURCE_SPAN(cart->source, span.start, span.end, {"slot", (int64_t)layout_slot(&TUROK2, "objects")},
+    /* The model is kept once all of it is read, so that a refusal refuses it again for the next level. */
+    ObjectModel read = {0};
+    read.source = SOURCE_SPAN(cart->source, span.start, span.end, {"slot", (int64_t)layout_slot(&TUROK2, "objects")},
                               {"index", object});
     BytesList parts = members(cut(cart->source->data, span.start, span.end)), geometry = members(member(&parts, 1));
     BytesList blocks = members(member(&geometry, 0));
     if (!blocks.count || plain(blocks.items[0]).size == 8) {
+        *out = read;
         return out;
     }
     /* The game would add the colours of part 1 to the light, and would keep the stored colour of a marked vertex. */
@@ -273,9 +276,9 @@ const ObjectModel *cart_model(Cart *cart, int object)
     }
     N64Vertices block = n64_vertices(plain(blocks.items[0]), true);
     BytesList variants = members(member(&geometry, 2)), commands = members(member(&variants, 0));
-    out->batches = n64_batches(&block, &commands, TUROK2.flag_word, TUROK2.colour_word, &cart->grey);
+    read.batches = n64_batches(&block, &commands, TUROK2.flag_word, TUROK2.colour_word, &cart->grey);
     if (object == SHIP) {
-        clothe_mast(&out->batches);
+        clothe_mast(&read.batches);
     }
     if (plain(member(&parts, 2)).size > 8) { /* a set of clips */
         BytesList nodes = members(member(&geometry, 3)), clips = members(member(&parts, 2)), clip = members(member(&clips, 0));
@@ -288,7 +291,8 @@ const ObjectModel *cart_model(Cart *cart, int object)
         size_t joints;
         const Place *rest = n64_rest(plain(member(&clip, 2)), &joints);
         NEED(joints == nodes.count, "object %d places %zu of its %zu nodes", object, joints, nodes.count);
-        level_pose(&out->batches, world_of(parents, rest, joints), joints);
+        level_pose(&read.batches, world_of(parents, rest, joints), joints);
     }
+    *out = read;
     return out;
 }

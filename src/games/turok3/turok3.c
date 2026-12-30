@@ -14,7 +14,7 @@ const Layout TUROK3 = {
     .title = "Turok 3",
     .sha256 = "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706",
     .root = 0xDD59A4,
-    .slots = {{"objects", 0}, {"actors", 1}, {"pictures", 3}, {"levels", 5}},
+    .slots = {{"objects", 0}, {"actors", 1}, {"pictures", 3}, {"levels", 5}, {"warps", 8}},
     .planes = false,
     .colour_word = 3,
     .flag_word = 1,
@@ -43,6 +43,7 @@ static void convert(Pack *pack)
         const Score score = {.bank = {0x1E0034, 0x800014, SAMPLES}, .start = SOUND_FILE, .region = 0x62,
                              .levels = levels, .level_count = COUNT(levels), .gains = GAINS, .gain_count = COUNT(GAINS)};
         music_add(pack, &TUROK3, &score, &arenas);
+        turok3_export_levels(pack, &arenas); /* behind the music, which names the arenas of the matches alone */
     }
     catalog_add(pack, "rompack", TUROK3.title, fighters, FIGHTER_COUNT, &arenas);
     turok3_weapons(pack, find_cue);
@@ -73,6 +74,6 @@ static const char *const SOURCES[] = {"26520b99cbadf6a2f095ec94d898907901a954170
 /* Its fighters idle armed. In the story the life force alone turns. A match turns all but the flags and gives them a sound as they come back. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 30, .story = {0, false}, .match = {PICKUP_SPIN, true}, .turning = "life_force"};
 
-const Converter turok3_converter = {.id = "turok3", .version = "24", .ending = "rompack", .sources = SOURCES,
+const Converter turok3_converter = {.id = "turok3", .version = "25", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

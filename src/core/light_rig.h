@@ -20,6 +20,14 @@ typedef struct {
 /* The place that a seed names, not rounded. The list nav holds the points of the nav graph of the source. */
 [[nodiscard]] Vec seed_place(const Json *level, const Json *seed);
 
+/* The light that a cartridge gives a level: the ambient and the one directional light of its authentic rig, the way that this light
+ * travels, and the fog and sky. */
+typedef struct {
+    Json *ambient, *colour;
+    Vec travel;
+    Json *air;
+} LevelLight;
+
 /* Adds lights.json and atmosphere.json: the authentic rig, then the live one with a sun with shadows, a fill, the lamps and one
  * light over each water. Answers the rigs. */
 Json *light_rig_add(Pack *pack, const LevelFiles *files, const Json *dynamic, Json *authentic, Json *atmosphere, Json *sources);

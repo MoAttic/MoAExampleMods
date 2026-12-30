@@ -38,6 +38,15 @@ The pack goes to `packs/<id>/` in the user folder, as `<id>.rompack`. The instal
 - `tools/`: the content gate, which the tests run.
 - `parity/`: the cases of `cakeunbake parity`, one file each, and `packfacts`, the program that says what a pack holds.
 
+## Every level archive
+
+A build with `-DMODINSTALLER_MAPS=ON` also holds every level archive of a Turok cartridge as it is stored, as the arenas `a000`
+and on. `data/<id>/levels.json` names each archive as an arena or with the reason of its refusal, and the scale of its units. A
+default build holds none of them.
+
+These arenas have no spawns and no navmesh, which the game needs to run a match on them. Their `level.json` holds the light of the
+cartridge in `lighting`. MonkeyWars refuses that member until its arena reader takes it.
+
 ## Build
 
 ```sh

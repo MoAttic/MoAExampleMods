@@ -13,7 +13,7 @@ static Matrix matrix_of(const Thing *thing, double metres)
     return level_placement(thing->at, thing->scale, thing->turn, metres);
 }
 
-static void check_rows(const Archive *archive, Cart *cart, const char *id, double metres)
+void turok2_check_rows(const Archive *archive, Cart *cart, const char *id, double metres)
 {
     size_t drawing = 0, fitting = 0;
     for (size_t i = 0; i < archive->scenery.count; i++) {
@@ -40,7 +40,7 @@ PlacedObject placed_of(Cart *cart, const Archive *archive, const Thing *thing, d
 }
 
 /* Everything that the arena draws. */
-static PlacedObjects stand(const Archive *archive, Cart *cart, double metres, const Triangles *floors)
+PlacedObjects turok2_stand(const Archive *archive, Cart *cart, double metres, const Triangles *floors)
 {
     PlacedObjects out = {0};
     for (size_t i = 0; i < archive->scenery.count + archive->instances.count; i++) {
@@ -95,12 +95,12 @@ void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arena
     cart->pictures.sets = SETS;
     cart->pictures.set = row->set;
     cart->pictures.list.count = 0;
-    check_rows(&archive, cart, row->id, metres);
+    turok2_check_rows(&archive, cart, row->id, metres);
     Warps warps = warps_read(&TUROK2, pack->source);
     Starts starts = turok2_starts(&warps, row->scene, row->archive);
     Json *surfaces, *sources = json_list(), *own = json_list();
     Triangles solid = ground_walked(&archive, row->pit, metres, &surfaces);
-    PlacedObjects placed = stand(&archive, cart, metres, &solid);
+    PlacedObjects placed = turok2_stand(&archive, cart, metres, &solid);
     ground_add_drawn(&solid, &placed, &cart->pictures, row->pit);
     const char *base = text("levels/%s/%s", pack->id, row->id), *path = text("%s/level.json", base);
     platforms_add(cart, &archive, metres, &placed, &solid);

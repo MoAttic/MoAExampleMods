@@ -44,7 +44,7 @@ add_custom_command(
     COMMENT "Embedding the schemas, the catalogs, the overlays and the light profiles"
     VERBATIM)
 
-file(GLOB core_sources CONFIGURE_DEPENDS src/core/*.c src/disc/*.c src/ps2/*.c)
+file(GLOB core_sources CONFIGURE_DEPENDS src/core/*.c src/core/levels/*.c src/disc/*.c src/ps2/*.c)
 file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS src/games/*.c)
 add_library(modinstaller STATIC ${core_sources} ${game_sources} src/install/install.c "${assets_c}")
 target_include_directories(modinstaller PUBLIC src)
@@ -110,7 +110,7 @@ if(MODINSTALLER_BAKE)
 endif()
 
 if(BUILD_TESTING)
-    file(GLOB test_sources CONFIGURE_DEPENDS tests/*.c)
+    file(GLOB test_sources CONFIGURE_DEPENDS tests/*.c tests/levels/*.c)
     add_executable(modinstaller_tests ${test_sources} parity/facts.c tools/clean_gate.c bake/falls.c bake/links.c)
     target_include_directories(modinstaller_tests PRIVATE tests tools bake parity)
     target_link_libraries(modinstaller_tests PRIVATE modinstaller)

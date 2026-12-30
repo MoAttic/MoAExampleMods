@@ -5,6 +5,7 @@
 #include "core/catalog.h"
 #include "core/cues.h"
 #include "core/level.h"
+#include "core/light_rig.h"
 #include "core/skin.h"
 
 extern const Layout TUROK3;
@@ -107,6 +108,10 @@ enum { WORLD_LIGHT_START = 0x00103F20, WORLD_LIGHT_END = 0x00103F38 };
 void ease_ramps(Triangles *solid);
 
 void turok3_add_arenas(Pack *pack, Arenas *arenas);
+/* Every level archive as an arena of its own, with the report of those that are none. */
+void turok3_export_levels(Pack *pack, Arenas *arenas);
+/* The light of the cartridge in one region of an archive. */
+[[nodiscard]] LevelLight turok3_region_light(const Source *source, const Archive *archive, Bytes region);
 
 /* A fighter of the matches, in the order of the table that the cartridge holds. */
 typedef struct {

@@ -1,0 +1,10 @@
+{"type": "object", "additionalProperties": false,
+ "required": ["schema", "arena_metres_per_unit", "archives", "arenas", "refused", "levels"], "properties": {
+ "schema": {"const": "modinstaller.levels/1"}, "arena_metres_per_unit": {"type": "number", "minimum": 0},
+ "player_collision_radius": {"type": "number", "minimum": 0}, "metres_per_unit": {"type": "number", "minimum": 0},
+ "archives": {"type": "integer", "minimum": 0}, "arenas": {"type": "integer", "minimum": 0}, "refused": {"type": "integer", "minimum": 0},
+ "levels": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["archive"], "properties": {
+  "archive": {"type": "integer", "minimum": 0}, "parts": {"type": "integer", "minimum": 0}, "title": {"type": "string", "pattern": ".{1,32}"},
+  "arena": {"$ref": "id"}, "reason": {"type": "string"}, "starts": {"type": "integer", "minimum": 0},
+  "notes": {"type": "array", "items": {"type": "string"}}}}}
+}}

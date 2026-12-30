@@ -12,6 +12,11 @@
  "pickups": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["object", "actor", "position", "radius"], "properties": {
   "object": {"type": "integer"}, "actor": {"type": "integer"}, "position": {"$ref": "vec3"}, "radius": {"type": "number", "minimum": 0}}}},
+ "lighting": {"type": "object", "additionalProperties": false,
+  "description": "The light of the cartridge by the normalization contract, in metres, y up, right handed, colours 0 to 1.",
+  "required": ["normals", "light_rig", "fog", "baked", "dynamic_hints"], "properties": {
+  "normals": {"type": "object"}, "light_rig": {"type": "object"}, "fog": {"type": "object"}, "baked": {"type": "object"},
+  "dynamic_hints": {"type": "object"}}},
  "nav": {"type": "object", "additionalProperties": false, "required": ["points", "links"],
   "description": "The nav graph of the source. A seeded overlay names a point by number.", "properties": {
   "points": {"type": "array", "items": {"$ref": "vec3"}},

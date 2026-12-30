@@ -1,5 +1,6 @@
-/* The pack of the first game: its fighters, its weapons and its pickups. The game has no matches, so the pack holds no arena. */
-#include "games/turok1/turok1.h"
+/* The pack of the first game: its fighters, its weapons and its pickups. The game has no matches, so only a build with maps holds
+ * arenas: the level archives as they are stored. */
+#include "games/turok1/stored.h"
 
 #include "core/audit.h"
 #include "core/clip_patch.h"
@@ -12,7 +13,7 @@ const Layout TUROK1 = {
     .title = "Turok: Dinosaur Hunter",
     .sha256 = "0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44",
     .root = 0x1F00,
-    .slots = {{"objects", 0}, {"pictures", 3}, {"sounds", 5}},
+    .slots = {{"objects", 0}, {"actors", 1}, {"pictures", 3}, {"sounds", 5}, {"levels", 6}, {"warps", 8}},
 };
 
 static CueSounds find_cue(Pack *pack, int64_t number);
@@ -21,7 +22,11 @@ static void convert(Pack *pack)
 {
     Fighter fighters[TUROK1_FIGHTERS];
     turok1_fighters(pack, fighters);
-    catalog_add(pack, "rompack", TUROK1.title, fighters, TUROK1_FIGHTERS, &(Arenas){0});
+    Arenas arenas = {0};
+    if (MODINSTALLER_MAPS) {
+        turok1_export_levels(pack, &arenas);
+    }
+    catalog_add(pack, "rompack", TUROK1.title, fighters, TUROK1_FIGHTERS, &arenas);
     turok1_weapons(pack, find_cue);
     turok1_pickups(pack, find_cue);
 }
@@ -62,6 +67,6 @@ static const char *const SOURCES[] = {"0b55834cd737391353c2359f225253e6a2e9bf212
  * All pickups turn, and none has a sound as it comes back. */
 static const AuditRules AUDIT = {.reach = 0.7, .story = {PICKUP_SPIN, false}, .match = {PICKUP_SPIN, false}};
 
-const Converter turok1_converter = {.id = "turok1", .version = "18", .ending = "rompack", .sources = SOURCES,
+const Converter turok1_converter = {.id = "turok1", .version = "19", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS), .audit = &AUDIT};
