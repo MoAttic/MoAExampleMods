@@ -15,7 +15,8 @@ that the slice was not done.
 
 Maps need `-DMODINSTALLER_MAPS=ON`. The default build stays without them. What each slice has to build first:
 
-- **Turok 1:** a reader of levels. Its fog, light rig, baked light and world axes are not read. Fighter and weapon have converters.
+- **Turok 1:** spawns, a navmesh and authored dynamic light for level 48. `src/games/turok1/levels.c` exports the level as it is stored,
+  with its fog and light rig. Its baked light and the handedness of its world are not proven.
 - **Turok 2:** the splash scale in `src/core/later_weapon.c`.
 - **Turok 3:** the health of the hero, the splash scale and whether level 113 stores vertex colors.
 - **TimeSplitters:** a converter, for `src/games/` has none. `src/disc/` and `src/ps2/` read the disc.

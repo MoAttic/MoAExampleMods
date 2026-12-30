@@ -34,10 +34,11 @@ A fact that nobody read is null or `unproven`. A reader that asks for a null num
 Authentic light shows what the original screen shows. It is normalized in units and axes and never in its look.
 
 - Colors stay as stored and are combined as stored, without a linear step, a tone curve or an exposure. A sum stops at white.
-- Fog keeps the depth curve of the console. `near_plane`, the start on the screen depth and the far plane give its two distances. In Turok 2
-  and 3 it starts at 995 of 1000 at the latest, and the sky has its color.
-- `sampling` is three-point on the cartridge of Turok 2 and 3. A smoother filter changes the look.
-- The first four keys of `lighting` say where each part stands: `normals`, `light_rig`, `fog` and `baked`.
+- Fog keeps the depth curve of the console. `near_plane`, the start on the screen depth and the far plane give its two distances. In all
+  three Turok games it starts at 995 of 1000 at the latest, and the sky has its color.
+- `sampling` is three-point on the cartridges. A smoother filter changes the look.
+- The first four keys of `lighting` say where each part stands: `normals`, `light_rig`, `fog` and `baked`. The export of every level writes
+  `baked` as absent for Turok 1 and 3. The decomp of Turok 3 finds vertex colors in four levels, so that is still to be settled.
 
 **Dynamic light** is authored in an overlay or a light profile on top of the same geometry. It starts from `light_rig`, `baked` and
 `dynamic_hints`, so lamps and suns stand where the original shows light, and it never changes the authentic files.
