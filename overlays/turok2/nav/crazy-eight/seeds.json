@@ -11,9 +11,9 @@
   {"list": "instances", "number": 2, "move": [0.9, 0.1, 2.2]},
   {"list": "instances", "number": 6, "move": [1.3, 0.1, 4.7]},
   {"list": "instances", "number": 7, "move": [1.3, 0.1, -4.7]},
-  {"list": "instances", "number": 4, "move": [-4.9, 6.3, -10.1]},
-  {"list": "starts", "number": 2, "move": [1.2, 6.3, -16.2]},
-  {"list": "instances", "number": 8, "move": [-11.6, 0.1, -7.4]}
+  {"list": "instances", "number": 8, "move": [-11.6, 0.1, -7.4]},
+  {"list": "instances", "number": 1, "move": [0.0, 0.1, -1.1]},
+  {"list": "instances", "number": 8, "move": [0.0, 0.1, 1.0]}
  ],
  "items": [
   {"list": "instances", "number": 1, "move": [0.0, 0.3, 0.0], "kind": "health", "seconds": 35},
@@ -39,10 +39,10 @@
   {"list": "instances", "number": 2, "move": [-1.7, 0.1, 1.7], "kind": "roam"},
   {"list": "instances", "number": 6, "move": [2.5, 0.1, -0.8], "kind": "sight"},
   {"list": "instances", "number": 0, "move": [2.9, 0.1, -12.1], "kind": "cover"},
-  {"list": "instances", "number": 4, "move": [-4.9, 6.3, -10.1], "kind": "roam"},
-  {"list": "instances", "number": 5, "move": [7.3, 6.3, 10.1], "kind": "sight"},
   {"list": "instances", "number": 8, "move": [1.2, 0.1, -1.3], "kind": "cover"},
   {"list": "starts", "number": 0, "move": [-1.8, 0.1, -1.3], "kind": "roam"},
-  {"list": "instances", "number": 6, "move": [0.9, 0.1, 13.1], "kind": "sight"}
+  {"list": "instances", "number": 6, "move": [0.9, 0.1, 13.1], "kind": "sight"},
+  {"list": "instances", "number": 7, "move": [-5.9, 0.1, -12.3], "kind": "roam"},
+  {"list": "instances", "number": 8, "move": [-4.5, 0.1, -10.7], "kind": "roam"}
  ]
 }

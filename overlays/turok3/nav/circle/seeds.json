@@ -16,7 +16,6 @@
   {"list": "nav", "number": 137}
  ],
  "items": [
-  {"list": "instances", "number": 4, "kind": "ammo", "seconds": 7},
   {"list": "instances", "number": 5, "kind": "weapon", "seconds": 30},
   {"list": "instances", "number": 6, "kind": "weapon", "seconds": 50},
   {"list": "instances", "number": 7, "kind": "weapon", "seconds": 30},
@@ -24,9 +23,10 @@
   {"list": "instances", "number": 9, "kind": "health", "seconds": 45},
   {"list": "instances", "number": 10, "kind": "health", "seconds": 45},
   {"list": "instances", "number": 11, "kind": "weapon", "seconds": 30},
-  {"list": "instances", "number": 12, "kind": "ammo", "seconds": 20},
   {"list": "instances", "number": 13, "kind": "weapon", "seconds": 30},
-  {"list": "instances", "number": 14, "kind": "weapon", "seconds": 30}
+  {"list": "instances", "number": 14, "kind": "weapon", "seconds": 30},
+  {"list": "instances", "number": 3, "move": [2.2, 0.2, -0.2], "kind": "ammo", "seconds": 7},
+  {"list": "instances", "number": 2, "move": [-1.3, 0.3, -0.1], "kind": "ammo", "seconds": 20}
  ],
  "flag": {"list": "instances", "number": 15},
  "bases": [
@@ -60,8 +60,6 @@
   {"list": "nav", "number": 56, "kind": "roam"},
   {"list": "nav", "number": 58, "kind": "roam"},
   {"list": "nav", "number": 62, "kind": "roam"},
-  {"list": "nav", "number": 63, "kind": "roam"},
-  {"list": "nav", "number": 67, "kind": "roam"},
   {"list": "nav", "number": 70, "kind": "roam"},
   {"list": "nav", "number": 73, "kind": "roam"},
   {"list": "nav", "number": 76, "kind": "roam"},
@@ -89,6 +87,8 @@
   {"list": "nav", "number": 129, "kind": "roam"},
   {"list": "nav", "number": 131, "kind": "roam"},
   {"list": "nav", "number": 133, "kind": "roam"},
-  {"list": "nav", "number": 134, "kind": "roam"}
+  {"list": "nav", "number": 134, "kind": "roam"},
+  {"list": "instances", "number": 16, "move": [-0.3, 0.2, -1.1], "kind": "roam"},
+  {"list": "instances", "number": 13, "move": [-7.1, 9.4, 7.5], "kind": "roam"}
  ]
 }
