@@ -348,7 +348,8 @@ static void set_corners(Batch *batch, const Window *window, const N64Vertices *b
         const N64Vertex *vertex = &block->items[source];
         batch->corners[i] = (Corner){.joint = window->joints[source], .position = vec_of(vertex->position),
                                      .normal = vec_of(vertex->normal), .uv = {uv[0], uv[1]}, .flags = vertex->flags,
-                                     .stored = {(uint8_t)vertex->normal[0], (uint8_t)vertex->normal[1], (uint8_t)vertex->normal[2]}};
+                                     .stored = {(uint8_t)vertex->normal[0], (uint8_t)vertex->normal[1], (uint8_t)vertex->normal[2]},
+                                     .added = {vertex->added[0], vertex->added[1], vertex->added[2]}};
     }
     for (size_t i = 0; i < 3 * faces.count; i++) {
         int *corner = &faces.items[i / 3].corner[i % 3];

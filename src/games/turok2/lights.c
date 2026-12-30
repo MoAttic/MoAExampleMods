@@ -10,8 +10,9 @@
  * That light falls on what moves. The scenery has another one: the cartridge gives each corner the sum of the light volumes that it lies in
  * while it loads the level. A volume is a box, turned about z, y and then x. Its strength falls from its middle to its rim, by its shape,
  * and rises over its edge. A part of it reaches each face, and the rest only one that looks to where the light comes from. Where no volume
- * reaches, a corner has the darkest colour, and a level may hold no volume at all. A vertex may keep its stored colour instead. A
- * volume that flickers is painted with its stored colour, and one with a side of no length holds no place.
+ * reaches, a corner has the darkest colour, and a level may hold no volume at all. An object may add a colour of its own to the light
+ * of a vertex, and a vertex may keep its stored colour instead. A volume that flickers is painted with its stored colour, and one with a
+ * side of no length holds no place.
  *
  * An instance, such as a platform, is lit as a whole: the volumes at one place in it become one ambient and one directional light. The
  * cartridge does so in each picture, and here a platform keeps the light of the place where it rests. */
@@ -196,7 +197,10 @@ void lights_paint(PlacedObject *placed, const Archive *archive, const Thing *thi
             Vec colour = corner->flags & VERTEX_KEEPS_COLOUR ? (Vec){{corner->stored[0], corner->stored[1], corner->stored[2]}}
                          : thing->whole                      ? whole_colour(&whole, normal)
                                                              : lights_colour(lights, at, normal);
-            Vec shown = along(&placed->matrix, (Vec){{drawn.items[3 * i], drawn.items[3 * i + 1], drawn.items[3 * i + 2]}});
+            for (size_t k = 0; k < 3 && !(corner->flags & VERTEX_KEEPS_COLOUR); k++) {
+                colour.v[k] = fmin(BRIGHTEST, colour.v[k] + corner->added[k]);
+            }
+            Vec shown = along(&placed->matrix,(Vec){{drawn.items[3 * i], drawn.items[3 * i + 1], drawn.items[3 * i + 2]}});
             double facing = fmax(0, vec_dot(unit_vec(shown), light));
             for (size_t k = 0; k < 3; k++) {
                 double rig = fmin(1, (u8(archive->light, 13 + k) + u8(archive->light, 10 + k) * facing) / BRIGHTEST);

@@ -92,7 +92,8 @@ LightVolume turok2_light_volume(Bytes row)
     NEED(out.shape < LIGHT_SHAPES, "a light volume has the unknown shape %d", out.shape);
     out.flickers = u8(row, 0x3B);
     for (size_t k = 0; k < 3; k++) {
-        NEED(out.size.v[k] >= 0, "a light volume has a negative size");
+        /* A ball takes only squares and products of two of its own ways, so the sign of a side drops out. */
+        NEED(out.size.v[k] >= 0 || out.shape == LIGHT_BALL, "a light volume that is no ball has a negative size");
         out.colour.v[k] = be32(row, 0x3C + 4 * k) * COLOUR;
     }
     return out;
@@ -142,6 +143,23 @@ void turok2_cell(Archive *out, Bytes cell)
         Bytes row = items.items[i];
         PUSH(&out->pickups, (Thing){.object = (int)be16(row, 20), .actor = (int)be16(row, 28), .at = floats_at(row, 4),
                                     .radius = be_float(row, 16)});
+    }
+}
+
+void turok2_own_colours(N64Vertices *block, Bytes part, size_t blocks)
+{
+    if (part.size <= 8) {
+        return;
+    }
+    BytesList sets = members(part);
+    NEED(sets.count == blocks, "an object has %zu colour tables for %zu vertex blocks", sets.count, blocks);
+    BytesList colours = table(plain(member(&sets, 0)), 4, false, 0);
+    NEED(colours.count == block->count, "an object has %zu colours for %zu vertices", colours.count, block->count);
+    for (size_t i = 0; i < colours.count; i++) {
+        NEED(!u8(colours.items[i], 3), "a colour of an object has a fourth byte");
+        for (size_t k = 0; k < 3; k++) {
+            block->items[i].added[k] = (uint8_t)u8(colours.items[i], k);
+        }
     }
 }
 
@@ -272,9 +290,8 @@ const ObjectModel *cart_model(Cart *cart, int object)
         *out = read;
         return out;
     }
-    /* The game would add the colours of part 1 to the light, and would keep the stored colour of a marked vertex. */
-    NEED(plain(member(&geometry, 1)).size <= 8, "object %d holds colours of its own", object);
     N64Vertices block = n64_vertices(plain(blocks.items[0]), true);
+    turok2_own_colours(&block, plain(member(&geometry, 1)), blocks.count);
     BytesList variants = members(member(&geometry, 2)), commands = members(member(&variants, 0));
     read.batches = n64_batches(&block, &commands, TUROK2.flag_word, TUROK2.colour_word, &cart->grey);
     for (size_t b = 0; b < read.batches.count; b++) {

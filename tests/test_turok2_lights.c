@@ -108,9 +108,43 @@ static void a_volume_of_an_unknown_kind_is_refused(void)
     uint8_t *row = row_of(&BALL);
     row[0x2F] = LIGHT_SHAPES;
     REFUSED("unknown shape 3", (void)turok2_light_volume((Bytes){row, VOLUME}));
-    row = row_of(&BALL);
-    row[0x18] = 0x80; /* a side below zero */
-    REFUSED("negative size", (void)turok2_light_volume((Bytes){row, VOLUME}));
+    Made box = BALL;
+    box.shape = LIGHT_BOX;
+    box.size.v[0] = -100;
+    row = row_of(&box);
+    REFUSED("no ball has a negative size", (void)turok2_light_volume((Bytes){row, VOLUME}));
+}
+
+static void a_ball_with_a_side_below_zero_lights_as_one_above(void)
+{
+    Made below = BALL;
+    below.size.v[0] = -below.size.v[0];
+    LightVolumes one = {0}, other = {0};
+    PUSH(&one, volume_of(BALL));
+    PUSH(&other, volume_of(below));
+    Vec at = {{150, 220, 310}}, normal = {{-100, -40, 20}};
+    CHECK(vec_apart(lights_colour(&one, at, normal), lights_colour(&other, at, normal)) == 0);
+    WholeLight first = lights_whole(&one, at), second = lights_whole(&other, at);
+    CHECK(vec_apart(first.ambient, second.ambient) == 0 && vec_apart(first.towards, second.towards) < 1e-9);
+}
+
+static Archive made_level(void);
+static PlacedObject made_placed(double x);
+
+static void an_object_adds_its_own_colour_to_the_light(void)
+{
+    static const uint8_t table_bytes[] = {0, 0, 0, 4, 0, 0, 0, 2, 10, 20, 30, 0, 40, 50, 60, 0};
+    N64Vertices block = {.items = mem(2, sizeof(N64Vertex)), .count = 2};
+    turok2_own_colours(&block, SET((Bytes){table_bytes, sizeof table_bytes}), 1);
+    CHECK(block.items[0].added[2] == 30 && block.items[1].added[0] == 40);
+    block.count = 3;
+    REFUSED("2 colours for 3 vertices", turok2_own_colours(&block, SET((Bytes){table_bytes, sizeof table_bytes}), 1));
+    Archive level = made_level();
+    PlacedObject lit = made_placed(1);
+    memcpy(lit.batches.items[0].corners[0].added, (uint8_t[]){10, 200, 0}, 3);
+    lights_paint(&lit, &level, &(Thing){0}, TUROK2_METRES);
+    const Vec *paint = lit.batches.items[0].paint;
+    CHECK(fabs(paint[0].v[0] * 255 - 210) <= 1 && fabs(paint[0].v[1] * 255 - 255) < 0.01 && fabs(paint[0].v[2] * 255 - 50) <= 1);
 }
 
 static void a_flickering_volume_has_the_colour_that_it_rests_on(void)
@@ -340,6 +374,8 @@ TestList turok2_lights_tests(void)
         {"a_flickering_volume_has_the_colour_that_it_rests_on", a_flickering_volume_has_the_colour_that_it_rests_on},
         {"a_volume_with_a_side_of_no_length_lights_nothing", a_volume_with_a_side_of_no_length_lights_nothing},
         {"a_vertex_that_keeps_its_colour_takes_no_light", a_vertex_that_keeps_its_colour_takes_no_light},
+        {"a_ball_with_a_side_below_zero_lights_as_one_above", a_ball_with_a_side_below_zero_lights_as_one_above},
+        {"an_object_adds_its_own_colour_to_the_light", an_object_adds_its_own_colour_to_the_light},
         {"a_ball_falls_off_with_the_root_of_the_way", a_ball_falls_off_with_the_root_of_the_way},
         {"a_box_shines_one_way_and_turns_with_its_row", a_box_shines_one_way_and_turns_with_its_row},
         {"a_cone_shines_along_its_axis", a_cone_shines_along_its_axis},
