@@ -149,7 +149,7 @@ static void a_figure_may_bring_its_own_stance(void)
     CHECK(vec_apart(at[5].at, (Vec){{0.76, 1.5, 0}}) < 1e-6 && vec_apart(at[8].at, (Vec){{-0.18, 0.92, 0}}) < 1e-6);
 }
 
-static const char AUTHORED[] = "\"arms\":\"authored\",\"authored\":{\"grip\":[0.08,-0.34,0.54],\"foregrip\":[0,0.03,0.44],"
+static const char AUTHORED[] = "\"arms\":\"authored\",\"authored\":{\"grip\":[0.08,-0.55,0.76],\"foregrip\":[0,0.03,0.45],"
                                "\"bends\":[[-0.2,-1,-0.6],[0.2,-1,-0.6]],\"blade\":18}";
 
 /* Puts a weapon into the hands of the figure, with the arms that a hold names. */
@@ -201,12 +201,13 @@ static void a_hold_with_the_arms_of_the_source_keeps_them(void)
     CHECK(json_get(audit_report(&pack, &source), "fighters")->count == 1);
 }
 
-/* The defect that made arms look tiny: right bones, folded until the hand lies beside the elbow. */
+/* The defect that made arms look tiny: right bones, folded until the hand lies beside the elbow. The grip is a good one and the
+ * foregrip lies at the left shoulder, so the audit alone can see it. */
 static void a_hold_that_folds_an_arm_is_refused(void)
 {
     Pack pack = ready_pack();
     const AuditFigures source = audit_figures(&pack);
-    arm_pack(&pack, "\"arms\":\"authored\",\"authored\":{\"grip\":[0,-0.2,0.2],\"foregrip\":[0.6,0.03,0.05],"
+    arm_pack(&pack, "\"arms\":\"authored\",\"authored\":{\"grip\":[0,-0.6,0.62],\"foregrip\":[0.6,0.5,-0.5],"
                     "\"bends\":[[-0.2,-1,-0.6],[0.2,-1,-0.6]],\"blade\":0}");
     REFUSED("folds the", audit_check(&pack, &source, &(AuditRules){.reach = 0.8}));
 }
