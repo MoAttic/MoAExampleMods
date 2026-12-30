@@ -594,7 +594,7 @@
   },
   {
    "file": "nav/basin/navmesh.bin",
-   "sha256": "f46352abf7695d2a6f2f2d0298fcafe8dce249f9d0abd57587c6ae3b2679cf3a",
+   "sha256": "ace7b8bbb1e3196e6eb39fdb15f59dae5579fde1deac87eaee9acafff28c1aa4",
    "kind": "place",
    "to": "levels/turok3/basin/navmesh.bin",
    "base": {
@@ -604,7 +604,7 @@
   },
   {
    "file": "nav/basin/seeds.json",
-   "sha256": "db8770a09203e5b3c18e9079f895b2a366a97edb8131200529e6ce8ce45181c0",
+   "sha256": "c7c7e6fd6d30b75ecfbfb56e32200d125b8afb3330a3f3b09f77ce6780c32d48",
    "kind": "seeded",
    "to": "levels/turok3/basin/spawns.json",
    "base": {
@@ -644,7 +644,7 @@
   },
   {
    "file": "nav/circle/navmesh.bin",
-   "sha256": "6f2a7efd4c45c798f8b21b1b7363f357445e1dcbe67e98820a5f38e20c3e7248",
+   "sha256": "a5b9580cd243d2bcda94b15aee70c7dc6957673f49a8da5d68e20a510a97f1fb",
    "kind": "place",
    "to": "levels/turok3/circle/navmesh.bin",
    "base": {
@@ -694,7 +694,7 @@
   },
   {
    "file": "nav/humper/navmesh.bin",
-   "sha256": "0943f8e82e7e54c9caeac349f5810e52d488d55664fa690ab8111487b81f582a",
+   "sha256": "8f8adadd77a1e25fffccf95990ab87306696724c70a47f0fe12e3cfd97eac874",
    "kind": "place",
    "to": "levels/turok3/humper/navmesh.bin",
    "base": {
@@ -744,7 +744,7 @@
   },
   {
    "file": "nav/over-under/navmesh.bin",
-   "sha256": "9b999cf5b04e2308cb3ee44b2853330345e0c78b5bab8428e0e2d0b81a43a80f",
+   "sha256": "6442359576c9de2eb09a05215c9e39bdec723ff322a144cb249ee4c5f11a5729",
    "kind": "place",
    "to": "levels/turok3/over-under/navmesh.bin",
    "base": {
@@ -794,7 +794,7 @@
   },
   {
    "file": "nav/spasm/navmesh.bin",
-   "sha256": "4fb8cc5f43f4d55a6e9762999e625602a91ffd06d186e241a18aed52db0914a4",
+   "sha256": "926f4d7208f412992a44b2a939870824369924d22fc5bffeb78e10cf1042e27a",
    "kind": "place",
    "to": "levels/turok3/spasm/navmesh.bin",
    "base": {
@@ -844,7 +844,7 @@
   },
   {
    "file": "nav/icu/navmesh.bin",
-   "sha256": "6ae9d75f0e43a86fbebd0b36cde5e1ff36033309d4764950b34cb47d7279a564",
+   "sha256": "a15a5665851a654c4a30775899ec0ed5e6821d7cf5cba3dbccec1a62e0ecfdae",
    "kind": "place",
    "to": "levels/turok3/icu/navmesh.bin",
    "base": {
@@ -894,7 +894,7 @@
   },
   {
    "file": "nav/ladders/navmesh.bin",
-   "sha256": "655a54596dc15e507db02ee6be6bbb4da2bb5c92e01248a253fd031fe41fcb85",
+   "sha256": "8df372a6aceb46e2ecc4e817867fb866dcf7a0286bcb70b8cc32888aae65ca94",
    "kind": "place",
    "to": "levels/turok3/ladders/navmesh.bin",
    "base": {
@@ -944,7 +944,7 @@
   },
   {
    "file": "nav/overlook/navmesh.bin",
-   "sha256": "0049cacd2609bb2b83d7bf74a2b803d7ac0f17371bf00c94f3dacbc6e90f830a",
+   "sha256": "367ab0e68cf5b25dbea85e2d3764d89717cb30023e66e3275ed945cb8785fb54",
    "kind": "place",
    "to": "levels/turok3/overlook/navmesh.bin",
    "base": {
@@ -994,7 +994,7 @@
   },
   {
    "file": "nav/where/navmesh.bin",
-   "sha256": "38f0401f09fb936b077a8f5cbccbd30ab9ab29b30788cc9c2f7bcb9767e9a3d6",
+   "sha256": "4d44ed785d05b22e81c8b118d31e87ca0569e7239fa2d5627bdc1fa98a23bed9",
    "kind": "place",
    "to": "levels/turok3/where/navmesh.bin",
    "base": {
@@ -1044,7 +1044,7 @@
   },
   {
    "file": "nav/springboard/navmesh.bin",
-   "sha256": "73c540c9463c060a3a21bb47cdeb88a0b84e0735a75e505637148a8ebb4e0a0e",
+   "sha256": "c6b256d911feb05d24726ba362ae292111fea29621620f5f4704bf6d55a0d0db",
    "kind": "place",
    "to": "levels/turok3/springboard/navmesh.bin",
    "base": {
@@ -1094,7 +1094,7 @@
   },
   {
    "file": "nav/giblet/navmesh.bin",
-   "sha256": "3fd2db195be366bd1ef462940cfe388c126b346f851560f260a5d2da614e43c0",
+   "sha256": "de45dc8dc84d0011909c0253f2227ac1edb452660ab922610c9c61fa3937e475",
    "kind": "place",
    "to": "levels/turok3/giblet/navmesh.bin",
    "base": {
@@ -1144,7 +1144,7 @@
   },
   {
    "file": "nav/weasel/navmesh.bin",
-   "sha256": "f9a37463a4f261439558bea87a1d6647ebc6a6a71f1365780195c95f7a80a33a",
+   "sha256": "f24a5b6c04dcfcc135825ddd3fc05437482e4dc23484c08060762da8454e3653",
    "kind": "place",
    "to": "levels/turok3/weasel/navmesh.bin",
    "base": {
@@ -1194,7 +1194,7 @@
   },
   {
    "file": "nav/keep/navmesh.bin",
-   "sha256": "80b806a56910dbf615b9fca2786b402c84d11bb0d565534275c281df86f09e5b",
+   "sha256": "5f773234675e3b6b5acc3b9d8407891ed3ec210eaf2ed0c8f47add93dd77209d",
    "kind": "place",
    "to": "levels/turok3/keep/navmesh.bin",
    "base": {
@@ -1244,7 +1244,7 @@
   },
   {
    "file": "nav/altar/navmesh.bin",
-   "sha256": "87f5357fc572ef854eca7ab01c140f0549eec6784e7dbb08d15c4302034bfdae",
+   "sha256": "71d036f84ffd5c810921a600e8c770ec72a58ede0e5d3dc786c2c37a8b42f8a0",
    "kind": "place",
    "to": "levels/turok3/altar/navmesh.bin",
    "base": {
@@ -1294,7 +1294,7 @@
   },
   {
    "file": "nav/walls/navmesh.bin",
-   "sha256": "11deaa36197a42c4a17a0d33569e3689ed58a3f1aa0058468b2cd81f5a67a51e",
+   "sha256": "4cebd2bfe847291350a4999f12d98a3ebc8478c71c555b03cf38d14cb9b4d22d",
    "kind": "place",
    "to": "levels/turok3/walls/navmesh.bin",
    "base": {
@@ -1344,7 +1344,7 @@
   },
   {
    "file": "nav/baron/navmesh.bin",
-   "sha256": "d98cd6de4940e740339a6d1a86f044a62348d7aa12ded952dbd0e3722be02d0f",
+   "sha256": "fd8ead6377993f65c93f184212a04bb478bebd4305c94bb2bc02f0f3f9a5df0c",
    "kind": "place",
    "to": "levels/turok3/baron/navmesh.bin",
    "base": {
@@ -1394,7 +1394,7 @@
   },
   {
    "file": "nav/who/navmesh.bin",
-   "sha256": "2a5af8a2c5eef1d03ab91be8d15b6a8e415730bf7a11bc6f00349a9103b75685",
+   "sha256": "c6b5c41c4eee0646ffe16ab322fa1afb028c7370172bf313a4b59360d410ed91",
    "kind": "place",
    "to": "levels/turok3/who/navmesh.bin",
    "base": {
@@ -1444,7 +1444,7 @@
   },
   {
    "file": "nav/shipping/navmesh.bin",
-   "sha256": "d93d5278098ff8676be10ddcba3d1fb0ebec1696a4ca0c16015c5b704cf6ceee",
+   "sha256": "3ec8efc1fa57ef271994f8516c46f010ae44960894ace2f66907ffb8ebe3d957",
    "kind": "place",
    "to": "levels/turok3/shipping/navmesh.bin",
    "base": {
@@ -1494,7 +1494,7 @@
   },
   {
    "file": "nav/jump/navmesh.bin",
-   "sha256": "9d77af9df11b5ecca4b9a09180904f89dc297a73a978564f61f992aa672004dc",
+   "sha256": "9e45b9629f75b43bda8275b99cc27382641dbb91543d6e479a694a1fbd14d97d",
    "kind": "place",
    "to": "levels/turok3/jump/navmesh.bin",
    "base": {
@@ -1544,7 +1544,7 @@
   },
   {
    "file": "nav/above-below/navmesh.bin",
-   "sha256": "72a5f555c7c6800a790dda0ad30ba83a0d9d8fa14b6dca434988c76593e101b1",
+   "sha256": "e3911a8d62e3663ca44dbc8fecb6f70fab52fa53521e1aa907a04b0ba55730a2",
    "kind": "place",
    "to": "levels/turok3/above-below/navmesh.bin",
    "base": {
@@ -1594,7 +1594,7 @@
   },
   {
    "file": "nav/rim/navmesh.bin",
-   "sha256": "0b18f3194988d225f07d7078da28360b9ca542c755965e6f4a03c2ec4c6d0cc3",
+   "sha256": "98fb0f5f8a966cac64f4c9bab99042ad2013734809d7a64af0409466cf2245b5",
    "kind": "place",
    "to": "levels/turok3/rim/navmesh.bin",
    "base": {
@@ -1644,7 +1644,7 @@
   },
   {
    "file": "nav/pool/navmesh.bin",
-   "sha256": "f421659ae32335e7c82d4fa51c108c1c7d9a2c15a67cde5c8f50866b69adc119",
+   "sha256": "6d5972c6b0aaa3295b76be2a9a3d7df9d62e26f6dce1c57808f08ded64cff402",
    "kind": "place",
    "to": "levels/turok3/pool/navmesh.bin",
    "base": {
@@ -1694,7 +1694,7 @@
   },
   {
    "file": "nav/catwalks/navmesh.bin",
-   "sha256": "e084b83da7acfc8d8a9ecdda9fff44a26144e00b73b3d022bacdde2591ed37d7",
+   "sha256": "4e4c510e728f31b88cdbff0d38bc756db98ebe7ed19c5be16643da5cc25d0a49",
    "kind": "place",
    "to": "levels/turok3/catwalks/navmesh.bin",
    "base": {
@@ -1744,7 +1744,7 @@
   },
   {
    "file": "nav/tier-drop/navmesh.bin",
-   "sha256": "d33e715d4426ee0706bbe6466e512b49ccc0202671330627497778c1b5a5e71a",
+   "sha256": "4198813f9029ab3e67fa0ddef63c8f33df944fd9b1d8d06ff6b872bc82b76ca2",
    "kind": "place",
    "to": "levels/turok3/tier-drop/navmesh.bin",
    "base": {
@@ -1794,7 +1794,7 @@
   },
   {
    "file": "nav/watervator/navmesh.bin",
-   "sha256": "c5f34cff0ef22af4418fad29a471815675c7665d31f46b4c80b93d7e0727022b",
+   "sha256": "1f84fce3e304c2493ff4c76e7f693807ea9b6a51d77e772a19ebf8a3bce23eee",
    "kind": "place",
    "to": "levels/turok3/watervator/navmesh.bin",
    "base": {
