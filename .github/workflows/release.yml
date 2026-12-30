@@ -103,8 +103,8 @@ jobs:
           [ "$(build/modinstaller --version)" = "modinstaller $VERSION" ]
           mkdir dist
           cp LICENSE build/LICENSE
-          cp build/_deps/shimmy-src/LICENSE build/LICENSE-Shimmy
-          tar -czf "dist/modinstaller-$VERSION-linux-x86_64.tar.gz" -C build modinstaller LICENSE LICENSE-Shimmy
+          cp build/_deps/shimmy-src/LICENSE build/LICENSE-library
+          tar -czf "dist/modinstaller-$VERSION-linux-x86_64.tar.gz" -C build modinstaller LICENSE LICENSE-library
       - uses: actions/upload-artifact@v7
         with:
           name: installer-linux
@@ -135,9 +135,9 @@ jobs:
           cmake --build build --parallel "$(nproc)" --target modinstaller
           mkdir dist
           cp LICENSE build/LICENSE
-          cp build/_deps/shimmy-src/LICENSE build/LICENSE-Shimmy
+          cp build/_deps/shimmy-src/LICENSE build/LICENSE-library
           cd build
-          cmake -E tar cf "../dist/modinstaller-$VERSION-windows-x64.zip" --format=zip -- modinstaller.exe LICENSE LICENSE-Shimmy
+          cmake -E tar cf "../dist/modinstaller-$VERSION-windows-x64.zip" --format=zip -- modinstaller.exe LICENSE LICENSE-library
       - uses: actions/upload-artifact@v7
         with:
           name: installer-windows
