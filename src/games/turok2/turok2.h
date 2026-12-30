@@ -88,6 +88,17 @@ typedef struct {
     int region, flags, corner[3], neighbour[3];
 } Walked;
 
+/* A cell of the grid, with its rectangle in source units. */
+typedef struct {
+    double low_x, low_z, high_x, high_z;
+    const LightVolumes *lights;
+} Cell;
+
+typedef struct {
+    Cell *items;
+    size_t count, room;
+} Cells;
+
 typedef struct {
     const char *name;
     Bytes light;
@@ -99,14 +110,21 @@ typedef struct {
     Things instances, scenery, pickups;
     LightVolumes lights; /* of all cells, each once */
     LightVolumes flat;   /* those with a side of no length, each once. They hold no place and light nothing */
+    Cells cells;         /* that hold tables, in the order of the grid */
     Json *source;
 } Archive;
 
 [[nodiscard]] Archive turok2_archive(const Source *source, size_t number);
-/* Adds the tables of a cell. The cartridge names a light volume in each cell that it reaches. */
-void turok2_cell(Archive *out, Bytes cell);
+/* Adds the tables of a cell. The cartridge names a light volume in each cell that it reaches. Answers those of this cell, in the order
+ * of its table. */
+[[nodiscard]] const LightVolumes *turok2_cell(Archive *out, Bytes cell);
+/* The volumes that light an object as a whole at a place: the first ten of its cell whose boxes hold the place. The cell is the first
+ * one of the grid whose rectangle holds it. */
+[[nodiscard]] LightVolumes lights_at(const Archive *archive, Vec at);
+/* The volumes that light the corners of an object in a box of low and high corner: the first 64 whose boxes reach into it. */
+[[nodiscard]] LightVolumes lights_within(const LightVolumes *lights, const double box[static 6]);
 /* Gives the vertices of the first block of an object the colours that its part 1 adds to their light: a set with one table of zero,
- * red, green and blue for each block. An empty part adds none. */
+ * red, green and blue for each block, each color a signed byte of half its value. An empty part adds none. */
 void turok2_own_colours(N64Vertices *block, Bytes part, size_t blocks);
 /* How far above its place an instance is lit, by the record of its actor. */
 [[nodiscard]] double actor_middle(Bytes record);
@@ -137,6 +155,7 @@ typedef struct {
     const Source *source;
     Spans objects;
     ObjectModel *models;
+    Batch *lit; /* of each object that was read: a corner for every vertex that takes light, in the order of the block */
     BytesList actors;
     Json *actor_source;
     Ints grey; /* the numbers of the grey textures */
@@ -226,8 +245,8 @@ typedef struct {
     Vec ambient, diffuse, towards;
 } WholeLight;
 [[nodiscard]] WholeLight lights_whole(const LightVolumes *lights, Vec at);
-/* Gives each corner of an object the paint that makes the authentic rig show the colour of the light volumes. The rig alone lights the
- * fighters. */
-void lights_paint(PlacedObject *placed, const Archive *archive, const Thing *thing, double metres);
+/* Gives each corner of an object the paint that makes the authentic rig show the colour of the light of the cartridge. The rig alone
+ * lights the fighters. lit holds a corner for every vertex of the object that takes light. */
+void lights_paint(PlacedObject *placed, const Archive *archive, const Thing *thing, const Batch *lit, double metres);
 
 #endif

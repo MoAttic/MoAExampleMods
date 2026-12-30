@@ -11,7 +11,7 @@
 typedef struct {
     int position[3], st[2], normal[3]; /* normal is also the colour of a vertex that holds one */
     unsigned flags;                    /* byte 7, whose bits only its game knows */
-    uint8_t added[3];                  /* a colour that its game adds to its light, 0 unless the game reads one */
+    int added[3];                      /* a colour that its game adds to its light, maybe below 0. 0 unless the game reads one */
 } N64Vertex;
 
 typedef struct {
@@ -35,7 +35,8 @@ typedef struct {
     double uv[2]; /* texels */
     unsigned flags;    /* of its vertex */
     uint8_t stored[3]; /* the bytes of the normal of its vertex, unsigned */
-    uint8_t added[3];  /* of its vertex */
+    int added[3];      /* of its vertex */
+    size_t vertex;     /* the number of its vertex in the block */
 } Corner;
 
 /* The colour of white, then of black, each as red, green, blue and alpha in one word. */

@@ -1,8 +1,8 @@
 /* The cartridge tables of a Turok 2 level archive and of the objects, actors and textures that it names.
  *
  * A level archive is a set of 9 parts. Part 0 is the light block, part 1 the walked mesh with its region records, part 3 the instances,
- * part 5 the grid cells and part 8 the name. A cell holds four tables: compact scenery, free scenery, pickups
- * and light volumes. Every table lies in byte planes. The walked mesh is the ground
+ * part 4 the grid, part 5 the grid cells and part 8 the name. A cell holds four tables: compact scenery, free scenery, pickups
+ * and light volumes. Every table lies in byte planes, but those of the grid. The walked mesh is the ground
  * that the game moves on, as in Turok 1. The scenery has no collision of its own. */
 #include <math.h>
 
@@ -110,10 +110,10 @@ static void add_once(LightVolumes *all, LightVolume volume)
     PUSH(all, volume);
 }
 
-void turok2_cell(Archive *out, Bytes cell)
+const LightVolumes *turok2_cell(Archive *out, Bytes cell)
 {
     if (plain(cell).size == 8) {
-        return;
+        return nullptr;
     }
     BytesList parts = members(cell);
     NEED(parts.count == 4, "a cell of the level holds %zu tables", parts.count);
@@ -144,6 +144,24 @@ void turok2_cell(Archive *out, Bytes cell)
         PUSH(&out->pickups, (Thing){.object = (int)be16(row, 20), .actor = (int)be16(row, 28), .at = floats_at(row, 4),
                                     .radius = be_float(row, 16)});
     }
+    return lights;
+}
+
+/* Gives the cells that hold tables their rectangles: the fifth member of part 4 has one row of 20 bytes for each cell of the grid, the
+ * low x and z, the high x and z, and a word that is set for a cell the game leaves out. */
+static void read_grid(Archive *out, Bytes grid, const BytesList *cells, size_t number)
+{
+    BytesList parts = members(grid);
+    NEED(parts.count == 5, "level %zu holds %zu tables of its grid", number, parts.count);
+    BytesList rects = table_rows(parts.items[4], 20, false);
+    NEED(rects.count == cells->count, "level %zu has %zu rectangles for %zu cells", number, rects.count, cells->count);
+    for (size_t i = 0; i < cells->count; i++) {
+        const LightVolumes *lights = turok2_cell(out, cells->items[i]);
+        Bytes row = rects.items[i];
+        if (lights && !be32(row, 16)) {
+            PUSH(&out->cells, (Cell){be_float(row, 0), be_float(row, 4), be_float(row, 8), be_float(row, 12), lights});
+        }
+    }
 }
 
 void turok2_own_colours(N64Vertices *block, Bytes part, size_t blocks)
@@ -158,7 +176,7 @@ void turok2_own_colours(N64Vertices *block, Bytes part, size_t blocks)
     for (size_t i = 0; i < colours.count; i++) {
         NEED(!u8(colours.items[i], 0), "a colour of an object does not start with zero");
         for (size_t k = 0; k < 3; k++) {
-            block->items[i].added[k] = (uint8_t)u8(colours.items[i], 1 + k);
+            block->items[i].added[k] = 2 * s8(colours.items[i], 1 + k);
         }
     }
 }
@@ -191,9 +209,7 @@ Archive turok2_archive(const Source *source, size_t number)
     read_walked(&out, parts.items[1], number);
     BytesList cells = members(parts.items[5]), instances = table_rows(parts.items[3], 40, true);
     BytesList actors = members(cut(source->data, ACTORS_START, ACTORS_END));
-    for (size_t i = 0; i < cells.count; i++) {
-        turok2_cell(&out, cells.items[i]);
-    }
+    read_grid(&out, parts.items[4], &cells, number);
     for (size_t i = 0; i < instances.count; i++) {
         Bytes row = instances.items[i];
         int yaw = be16s(row, 36);
@@ -251,6 +267,32 @@ static void clothe_mast(Batches *batches)
     NEED(found == 1, "the ship has %zu masts without a picture and not one", found);
 }
 
+/* The vertices of an object that take light, in the order of its block. Each has the node of a corner that draws it, or the first. */
+static Batch lit_vertices(const N64Vertices *block, const Batches *batches)
+{
+    int *joints = mem(block->count + 1, sizeof *joints);
+    for (size_t b = 0; b < batches->count; b++) {
+        for (size_t i = 0; i < batches->items[b].corner_count; i++) {
+            const Corner *corner = &batches->items[b].corners[i];
+            joints[corner->vertex] = corner->joint;
+        }
+    }
+    Batch out = {.corners = mem(block->count + 1, sizeof *out.corners)};
+    for (size_t i = 0; i < block->count; i++) {
+        const N64Vertex *vertex = &block->items[i];
+        if (vertex->flags & VERTEX_KEEPS_COLOUR) {
+            continue;
+        }
+        Corner *corner = &out.corners[out.corner_count++];
+        corner->joint = joints[i];
+        for (int k = 0; k < 3; k++) {
+            corner->position.v[k] = vertex->position[k];
+            corner->normal.v[k] = vertex->normal[k];
+        }
+    }
+    return out;
+}
+
 Cart cart_open(Pack *pack)
 {
     const Source *source = pack->source;
@@ -260,6 +302,7 @@ Cart cart_open(Pack *pack)
                 .pictures = {.pack = pack, .bank = layout_bank(&TUROK2, source, "pictures"),
                              .slot = (int64_t)layout_slot(&TUROK2, "pictures")}};
     out.models = mem(out.objects.count, sizeof *out.models);
+    out.lit = mem(out.objects.count, sizeof *out.lit);
     for (size_t i = 0; i < out.pictures.bank.count; i++) {
         Span span = out.pictures.bank.items[i];
         if (n64_is_grey(cut(source->data, span.start, span.end))) {
@@ -302,6 +345,7 @@ const ObjectModel *cart_model(Cart *cart, int object)
             }
         }
     }
+    Batch lit = lit_vertices(&block, &read.batches);
     if (object == SHIP) {
         clothe_mast(&read.batches);
     }
@@ -316,8 +360,11 @@ const ObjectModel *cart_model(Cart *cart, int object)
         size_t joints;
         const Place *rest = n64_rest(plain(member(&clip, 2)), &joints);
         NEED(joints == nodes.count, "object %d places %zu of its %zu nodes", object, joints, nodes.count);
-        level_pose(&read.batches, world_of(parents, rest, joints), joints);
+        const Place *world = world_of(parents, rest, joints);
+        level_pose(&read.batches, world, joints);
+        level_pose(&(Batches){.items = &lit, .count = 1}, world, joints);
     }
+    cart->lit[object] = lit;
     *out = read;
     return out;
 }

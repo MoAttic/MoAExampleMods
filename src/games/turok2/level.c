@@ -35,7 +35,7 @@ PlacedObject placed_of(Cart *cart, const Archive *archive, const Thing *thing, d
             PUSH(&out.batches, batches->items[i]);
         }
     }
-    lights_paint(&out, archive, thing, metres);
+    lights_paint(&out, archive, thing, &cart->lit[thing->object], metres);
     return out;
 }
 

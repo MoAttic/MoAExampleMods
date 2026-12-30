@@ -48,7 +48,9 @@ static void note_lights(const Archive *archive, Texts *notes)
     if (archive->flat.count) {
         PUSH(notes, text("%zu light volumes have no size and light nothing", archive->flat.count));
     }
-    if (!archive->lights.count) {
+    if (!archive->lights.count && !archive->flat.count) {
+        PUSH(notes, text("the level holds no light volume, so the sun lights it"));
+    } else if (!archive->lights.count) {
         PUSH(notes, text("the level holds no light volume that lights, so its ground takes the darkest colour"));
     }
 }

@@ -82,7 +82,7 @@ static void the_fourth_table_of_a_cell_holds_its_light(void)
                  .colour = {{538, 739, 764}}, .edge = 0.596, .flat = 0.298};
     uint8_t *rows[] = {row_of(&made), row_of(&BALL)};
     Archive level = {0};
-    turok2_cell(&level, cell_of(rows, COUNT(rows)));
+    (void)turok2_cell(&level, cell_of(rows, COUNT(rows)));
     CHECK(level.lights.count == 2 && level.scenery.count == 1 && level.scenery.items[0].lights->count == 2);
     const LightVolume *read = &level.lights.items[0];
     CHECK(read->shape == LIGHT_CONE && read->dark && fabs(read->edge - 0.596) < 1e-6 && fabs(read->flat - 0.298) < 1e-6);
@@ -96,9 +96,9 @@ static void a_volume_of_two_cells_counts_once_and_a_cell_lights_its_own_scenery(
     other.colour.v[2]++;
     uint8_t *first[] = {row_of(&BALL)}, *second[] = {row_of(&other), row_of(&BALL)};
     Archive level = {0};
-    turok2_cell(&level, cell_of(first, 1));
-    turok2_cell(&level, cell_of(second, 2));
-    turok2_cell(&level, cell_of(nullptr, 0));
+    (void)turok2_cell(&level, cell_of(first, 1));
+    (void)turok2_cell(&level, cell_of(second, 2));
+    (void)turok2_cell(&level, cell_of(nullptr, 0));
     CHECK(level.lights.count == 2 && level.scenery.count == 3);
     CHECK(level.scenery.items[0].lights->count == 1 && level.scenery.items[1].lights->count == 2 && !level.scenery.items[2].lights->count);
 }
@@ -130,21 +130,29 @@ static void a_ball_with_a_side_below_zero_lights_as_one_above(void)
 
 static Archive made_level(void);
 static PlacedObject made_placed(double x);
+static void paint_made(PlacedObject *placed, const Archive *level, const Thing *thing);
 
 static void an_object_adds_its_own_colour_to_the_light(void)
 {
-    static const uint8_t table_bytes[] = {0, 0, 0, 4, 0, 0, 0, 2, 0, 10, 20, 30, 0, 40, 50, 60};
+    static const uint8_t table_bytes[] = {0, 0, 0, 4, 0, 0, 0, 2, 0, 10, 20, 30, 0, 40, 50, 246};
     N64Vertices block = {.items = mem(2, sizeof(N64Vertex)), .count = 2};
     turok2_own_colours(&block, SET((Bytes){table_bytes, sizeof table_bytes}), 1);
-    CHECK(block.items[0].added[2] == 30 && block.items[1].added[0] == 40);
+    /* Each color is a signed byte of half its value. */
+    CHECK(block.items[0].added[2] == 60 && block.items[1].added[0] == 80 && block.items[1].added[2] == -20);
     block.count = 3;
     REFUSED("2 colours for 3 vertices", turok2_own_colours(&block, SET((Bytes){table_bytes, sizeof table_bytes}), 1));
     Archive level = made_level();
     PlacedObject lit = made_placed(1);
-    memcpy(lit.batches.items[0].corners[0].added, (uint8_t[]){10, 200, 0}, 3);
-    lights_paint(&lit, &level, &(Thing){0}, TUROK2_METRES);
+    memcpy(lit.batches.items[0].corners[0].added, (int[]){10, 200, -20}, sizeof(int[3]));
+    paint_made(&lit, &level, &(Thing){0});
     const Vec *paint = lit.batches.items[0].paint;
-    CHECK(fabs(paint[0].v[0] * 255 - 210) <= 1 && fabs(paint[0].v[1] * 255 - 255) < 0.01 && fabs(paint[0].v[2] * 255 - 50) <= 1);
+    CHECK(fabs(paint[0].v[0] * 255 - 210) <= 1 && fabs(paint[0].v[1] * 255 - 255) < 0.01 && fabs(paint[0].v[2] * 255 - 30) <= 1);
+    /* An instance takes none of them. */
+    PlacedObject platform = made_placed(1), plain_platform = made_placed(1);
+    memcpy(platform.batches.items[0].corners[0].added, (int[]){100, 100, 100}, sizeof(int[3]));
+    paint_made(&platform, &level, &(Thing){.whole = true});
+    paint_made(&plain_platform, &level, &(Thing){.whole = true});
+    CHECK(vec_apart(platform.batches.items[0].paint[0], plain_platform.batches.items[0].paint[0]) == 0);
 }
 
 static void a_flickering_volume_has_the_colour_that_it_rests_on(void)
@@ -161,8 +169,8 @@ static void a_volume_with_a_side_of_no_length_lights_nothing(void)
     memset(flat + 0x18, 0, 4);
     uint8_t *rows[] = {flat, row_of(&BALL)};
     Archive level = {0};
-    turok2_cell(&level, cell_of(rows, COUNT(rows)));
-    turok2_cell(&level, cell_of(rows, 1));
+    (void)turok2_cell(&level, cell_of(rows, COUNT(rows)));
+    (void)turok2_cell(&level, cell_of(rows, 1));
     CHECK(level.lights.count == 1 && level.flat.count == 1);
     CHECK(level.scenery.items[0].lights->count == 1 && !level.scenery.items[1].lights->count);
 }
@@ -249,10 +257,49 @@ static void an_instance_takes_one_light_for_all_its_corners(void)
     CHECK(near_vec(light.ambient, 5, 5, 5) && near_vec(light.diffuse, 5, 5, 5));
     light = lights_whole(&lights, (Vec){{500, 0, 0}});
     CHECK(near_vec(light.ambient, 5, 5, 5) && near_vec(light.diffuse, 5, 5, 5));
-    while (lights.count < 11) {
+}
+
+static void a_grid_cell_over(Archive *level, double low_x, double high_x, LightVolumes lights)
+{
+    LightVolumes *own = mem(1, sizeof *own);
+    *own = lights;
+    PUSH(&level->cells, (Cell){low_x, -1000, high_x, 1000, own});
+}
+
+static void an_instance_takes_the_first_ten_volumes_of_its_cell(void)
+{
+    Made far = BALL, near = {.shape = LIGHT_BALL, .size = {{100, 100, 100}}, .colour = {{1, 1, 1}}, .edge = 0.5};
+    LightVolumes first = {0}, second = {0};
+    PUSH(&first, volume_of(far)); /* its box does not hold the place */
+    for (int i = 0; i < 11; i++) {
+        near.colour.v[0] = i + 1;
+        PUSH(&first, volume_of(near));
+    }
+    PUSH(&second, volume_of(near));
+    Archive level = {0};
+    a_grid_cell_over(&level, -100, 10, first);
+    a_grid_cell_over(&level, 10, 200, second);
+    LightVolumes found = lights_at(&level, (Vec){{10, 0, 0}}); /* on the edge of both, so the first cell of the grid */
+    CHECK(found.count == 10 && fabs(found.items[0].colour.v[0] - 1) < 1e-3 && fabs(found.items[9].colour.v[0] - 10) < 1e-3);
+    CHECK(lights_at(&level, (Vec){{11, 0, 0}}).count == 1);
+    CHECK(!lights_at(&level, (Vec){{500, 0, 0}}).count);
+    /* A box holds its low side and not its high one. */
+    CHECK(lights_at(&level, (Vec){{-100, 0, 0}}).count == 10 && !lights_at(&level, (Vec){{100, 0, 0}}).count);
+}
+
+static void a_box_around_a_volume_turns_with_it(void)
+{
+    Made made = {.shape = LIGHT_CONE, .size = {{100, 10, 10}}, .turn = {{0, 0, M_PI / 2}}, .colour = {{1, 1, 1}}};
+    LightVolumes lights = {0};
+    PUSH(&lights, volume_of(made));
+    CHECK(lights_within(&lights, (double[]){-1, 50, -1, 1, 60, 1}).count == 1);
+    CHECK(!lights_within(&lights, (double[]){50, -1, -1, 60, 1, 1}).count);
+    lights.items[0].shape = LIGHT_BOX; /* the angles of a box turn its light alone */
+    CHECK(lights_within(&lights, (double[]){50, -1, -1, 60, 1, 1}).count == 1);
+    while (lights.count < 70) {
         PUSH(&lights, lights.items[0]);
     }
-    REFUSED("11 light volumes reach one object", (void)lights_whole(&lights, (Vec){{50, 0, 0}}));
+    CHECK(lights_within(&lights, (double[]){-1, -1, -1, 1, 1, 1}).count == 64);
 }
 
 static void an_instance_is_lit_where_its_actor_says(void)
@@ -274,7 +321,21 @@ static Archive made_level(void)
     Made ball = {.shape = LIGHT_BALL, .size = {{100, 100, 100}}, .colour = {{200, 100, 50}}, .flat = 1, .edge = 0.01};
     Archive level = {.name = "made", .light = {light, sizeof light}};
     PUSH(&level.lights, volume_of(ball));
+    a_grid_cell_over(&level, -1000, 1000, level.lights);
     return level;
+}
+
+/* Paints a made object, whose corners are its vertices. */
+static void paint_made(PlacedObject *placed, const Archive *level, const Thing *thing)
+{
+    Batch *batch = &placed->batches.items[0];
+    Batch lit = {.corners = mem(batch->corner_count, sizeof(Corner))};
+    for (size_t i = 0; i < batch->corner_count; i++) {
+        if (!(batch->corners[i].flags & VERTEX_KEEPS_COLOUR)) {
+            lit.corners[lit.corner_count++] = batch->corners[i];
+        }
+    }
+    lights_paint(placed, level, thing, &lit, TUROK2_METRES);
 }
 
 /* A triangle of 10 units on the ground, z up as an object is, some units along x. */
@@ -283,7 +344,7 @@ static PlacedObject made_placed(double x)
     static const Vec places[] = {{{0, 0, 0}}, {{0, 10, 0}}, {{10, 0, 0}}};
     Batch batch = {.skin = {.texture = NO_TEXTURE}, .colour = {255, 255, 255, 255}, .corners = mem(3, sizeof(Corner)), .corner_count = 3};
     for (size_t i = 0; i < 3; i++) {
-        batch.corners[i] = (Corner){.position = places[i], .normal = {{0, 0, 127}}};
+        batch.corners[i] = (Corner){.position = places[i], .normal = {{0, 0, 127}}, .vertex = i};
     }
     PUSH(&batch.faces, (Face){{0, 1, 2}});
     PlacedObject out = {.object = 7, .matrix = level_placement((Vec){{x, 0, 0}}, (Vec){{1, 1, 1}}, NO_TURN, TUROK2_METRES)};
@@ -295,29 +356,58 @@ static void the_paint_shows_the_light_of_the_volumes_under_the_rig(void)
 {
     Archive level = made_level();
     PlacedObject lit = made_placed(1);
-    lights_paint(&lit, &level, &(Thing){0}, TUROK2_METRES);
+    paint_made(&lit, &level, &(Thing){0});
     const Vec *paint = lit.batches.items[0].paint;
     /* The rig gives a floor all it has, which is cut to 1. */
     CHECK(fabs(paint[0].v[0] * 255 - 200) <= 1 && fabs(paint[0].v[1] * 255 - 100) <= 1 && fabs(paint[0].v[2] * 255 - 50) <= 1);
     PlacedObject wall = made_placed(1);
     wall.batches.items[0].corners[0].normal = (Vec){{127, 0, 0}};
-    lights_paint(&wall, &level, &(Thing){0}, TUROK2_METRES);
+    paint_made(&wall, &level, &(Thing){0});
     /* A wall has the ambient light alone, a fifth, so its paint is five times as strong. */
     CHECK(fabs(wall.batches.items[0].paint[0].v[0] * 51 - 200) <= 1 && wall.batches.items[0].paint[0].v[0] > 1);
     PlacedObject away = made_placed(1);
-    lights_paint(&away, &level, &(Thing){.lights = &(LightVolumes){0}}, TUROK2_METRES); /* a cell without a volume */
+    paint_made(&away, &level, &(Thing){.lights = &(LightVolumes){0}}); /* a cell without a volume */
     CHECK(fabs(away.batches.items[0].paint[0].v[0] * 255 - 5) < 0.01);
     PlacedObject platform = made_placed(1);
     level.lights.items[0].flat = 0;
-    lights_paint(&platform, &level, &(Thing){.at = {{0, 0, 0}}, .whole = true, .middle = 50}, TUROK2_METRES);
+    paint_made(&platform, &level, &(Thing){.at = {{0, 0, 0}}, .whole = true, .middle = 50});
     /* The light comes from below its middle, so its floor gets the least there is. All corners are alike. */
     CHECK(fabs(platform.batches.items[0].paint[0].v[0] * 255 - 5) < 0.01 && !memcmp(&platform.batches.items[0].paint[0], &platform.batches.items[0].paint[2], sizeof(Vec)));
-    lights_paint(&platform, &level, &(Thing){.at = {{0, 0, 0}}, .whole = true, .middle = -50}, TUROK2_METRES);
+    paint_made(&platform, &level, &(Thing){.at = {{0, 0, 0}}, .whole = true, .middle = -50});
     CHECK(fabs(platform.batches.items[0].paint[0].v[0] * 255 - 205) <= 1);
+}
+
+static void a_level_without_a_volume_is_lit_by_the_sun(void)
+{
+    Archive level = made_level();
     level.lights.count = 0;
-    PlacedObject dark = made_placed(1);
-    lights_paint(&dark, &level, &(Thing){0}, TUROK2_METRES); /* a level without a volume */
-    CHECK(fabs(dark.batches.items[0].paint[0].v[0] * 255 - 5) < 0.01);
+    level.cells.count = 0;
+    PlacedObject floor = made_placed(1), wall = made_placed(1), platform = made_placed(1);
+    paint_made(&floor, &level, &(Thing){0});
+    CHECK(fabs(floor.batches.items[0].paint[0].v[0] * 255 - 255) < 0.01);
+    wall.batches.items[0].corners[0].normal = (Vec){{127, 0, 0}};
+    memcpy(wall.batches.items[0].corners[0].added, (int[]){10, 0, 0}, sizeof(int[3]));
+    paint_made(&wall, &level, &(Thing){0});
+    /* A side that looks away from the sun is grey, with its own color on top. The rig gives it a fifth. */
+    CHECK(fabs(wall.batches.items[0].paint[0].v[0] * 51 - 66) <= 1 && fabs(wall.batches.items[0].paint[0].v[1] * 51 - 56) <= 1);
+    paint_made(&platform, &level, &(Thing){.whole = true});
+    double facing = 30 / sqrt(42.0 * 42 + 30 * 30 + 36 * 36);
+    CHECK(fabs(platform.batches.items[0].paint[0].v[0] * 255 - (56 + 255 * facing)) <= 1);
+}
+
+static void a_flicker_holds_every_corner_of_its_object(void)
+{
+    Archive level = made_level();
+    level.lights.items[0].flickers = true;
+    level.lights.items[0].colour = (Vec){{400, 10, 100}};
+    PlacedObject lit = made_placed(1);
+    Corner *kept = &lit.batches.items[0].corners[2];
+    kept->flags = VERTEX_KEEPS_COLOUR;
+    memcpy(kept->stored, (uint8_t[]){0, 250, 100}, sizeof kept->stored);
+    paint_made(&lit, &level, &(Thing){0});
+    const Vec *paint = lit.batches.items[0].paint;
+    CHECK(fabs(paint[0].v[0] * 255 - 225) < 0.01 && fabs(paint[0].v[1] * 255 - 30) < 0.01);
+    CHECK(fabs(paint[2].v[0] * 255 - 30) < 0.01 && fabs(paint[2].v[1] * 255 - 225) < 0.01);
 }
 
 static void a_vertex_that_keeps_its_colour_takes_no_light(void)
@@ -327,10 +417,11 @@ static void a_vertex_that_keeps_its_colour_takes_no_light(void)
     Corner *corner = &lit.batches.items[0].corners[0];
     corner->flags = VERTEX_KEEPS_COLOUR;
     memcpy(corner->stored, (uint8_t[]){10, 200, 255}, sizeof corner->stored);
-    lights_paint(&lit, &level, &(Thing){0}, TUROK2_METRES);
+    paint_made(&lit, &level, &(Thing){0});
     const Vec *paint = lit.batches.items[0].paint;
     CHECK(fabs(paint[0].v[0] * 255 - 10) < 0.01 && fabs(paint[0].v[1] * 255 - 200) < 0.01 && fabs(paint[0].v[2] * 255 - 255) < 0.01);
-    CHECK(fabs(paint[1].v[0] * 255 - 200) <= 1); /* its neighbours take the light */
+    /* The light of the second vertex that takes it lands on the second vertex, and none is left for the third. */
+    CHECK(fabs(paint[1].v[0] * 255 - 200) <= 1 && fabs(paint[2].v[0] * 255 - 5) < 0.01);
 }
 
 static void placements_of_one_object_share_all_but_their_paint(void)
@@ -341,7 +432,7 @@ static void placements_of_one_object_share_all_but_their_paint(void)
     static const double along[] = {1, 500};
     for (size_t i = 0; i < COUNT(along); i++) {
         PUSH(&placed, made_placed(along[i]));
-        lights_paint(&placed.items[i], &level, &(Thing){0}, TUROK2_METRES);
+        paint_made(&placed.items[i], &level, &(Thing){0});
     }
     Source source = made_source();
     Pack pack = pack_new("demo", &source, "demo", "1");
@@ -382,6 +473,10 @@ TestList turok2_lights_tests(void)
         {"volumes_add_up_and_a_dark_one_takes_away", volumes_add_up_and_a_dark_one_takes_away},
         {"an_instance_takes_one_light_for_all_its_corners", an_instance_takes_one_light_for_all_its_corners},
         {"an_instance_is_lit_where_its_actor_says", an_instance_is_lit_where_its_actor_says},
+        {"an_instance_takes_the_first_ten_volumes_of_its_cell", an_instance_takes_the_first_ten_volumes_of_its_cell},
+        {"a_box_around_a_volume_turns_with_it", a_box_around_a_volume_turns_with_it},
+        {"a_level_without_a_volume_is_lit_by_the_sun", a_level_without_a_volume_is_lit_by_the_sun},
+        {"a_flicker_holds_every_corner_of_its_object", a_flicker_holds_every_corner_of_its_object},
         {"the_paint_shows_the_light_of_the_volumes_under_the_rig", the_paint_shows_the_light_of_the_volumes_under_the_rig},
         {"placements_of_one_object_share_all_but_their_paint", placements_of_one_object_share_all_but_their_paint},
     };
