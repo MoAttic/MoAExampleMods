@@ -309,7 +309,9 @@ static void each_held_weapon_points_ahead(void)
         for (size_t k = 0; k < COUNT(others); k++) {
             barrel = strcmp(row->id, others[k].id) ? barrel : others[k].barrel;
         }
-        Vec ahead = quat_rotate(row->turn, barrel), top = quat_rotate(row->turn, (Vec){{0, 1, 0}});
+        bool bow = !strcmp(row->group, "arrows"); /* it lies before the eye, 20 degrees off level, and stands upright in a hand */
+        Vec up = bow ? (Vec){{-cos(20 * M_PI / 180), sin(20 * M_PI / 180), 0}} : (Vec){{0, 1, 0}};
+        Vec ahead = quat_rotate(row->turn, barrel), top = quat_rotate(row->turn, up);
         CHECK(fabs(ahead.v[2] - 1) < 1e-6 && fabs(top.v[1] - 1) < 1e-6);
     }
 }

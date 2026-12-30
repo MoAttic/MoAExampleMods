@@ -26,8 +26,10 @@ static const double EYE = 1 / 240.0; /* metres of a unit of a first person model
 /* Turns that lay a held model along +z. The other pickup models lie so on their own. */
 #define FROM_THE_RIGHT {{0, 0.7071068, 0, 0.7071068}} /* its barrel points to the right of the holder */
 #define BACKWARD {{0, 1, 0, 0}}                       /* its barrel points at the holder */
+#define LEANING {{0, 0, -0.5735764, 0.8191520}}       /* a bow that lies nearly level before the eye */
 
-static const Vec GRIP = {{0.5, 0.35, 0.25}}, HANDLE = {{0.5, 0.5, 0.15}};
+static const Vec GRIP = {{0.5, 0.35, 0.25}}, HANDLE = {{0.5, 0.5, 0.15}},
+                 NOCK = {{0.58, 0.28, 0.12}}; /* the end of the arrow, so that the bow stands in the left hand */
 static const WeaponBot CLOSE = {0, 4, 1, 0}, SHORT = {0, 25, 1, 0.3}, MIDDLE = {3, 60, 1.2, 0.5}, LONG = {8, 120, 1.2, 0.6},
                        BLAST = {8, 60, 1, 0.8};
 
@@ -48,13 +50,13 @@ static const Row ROWS_OF_THE_GAME[] = {
      .fire = CUT, .sounds = {44}},
     {.row = {.view = 102, .id = "bow", .title = "Bow", .pool = "arrows", .group = "arrows",
              .length = 1.2,
-             .turn = NO_TURN, .grip = GRIP, .colour = STEEL, .bot = LONG,
+             .turn = LEANING, .grip = NOCK, .colour = STEEL, .bot = LONG,
              .modes = {{.kind = "projectile", .trigger = "charge", .factor = 5, .interval = 0.6, .windup = 0.6, .speed = 90, .range = 150,
                         .flight_size = 0.9}}},
      .fire = SECOND_SHOT, .charge = SHOT, .effects = {1}, .sounds = {13}, .wind = 12, .found = 386},
     {.row = {.view = 102, .id = "tek_bow", .title = "Tek Bow", .pool = "arrows", .group = "arrows",
              .length = 1.2,
-             .turn = NO_TURN, .grip = GRIP, .colour = FLAME, .bot = LONG,
+             .turn = LEANING, .grip = NOCK, .colour = FLAME, .bot = LONG,
              .modes = {{.kind = "projectile", .trigger = "charge", .factor = 5, .interval = 0.6, .windup = 0.6, .speed = 90, .range = 150,
                         .flight_size = 0.9},
                        {.kind = "explosive", .trigger = "charge", .damage = 30, .interval = 0.6, .windup = 0.6, .splash = 60,
