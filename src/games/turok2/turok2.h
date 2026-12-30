@@ -224,6 +224,8 @@ typedef struct {
 
 /* The fighters in the order of the players. */
 [[nodiscard]] const FighterRow *turok2_roster(size_t *count);
+/* The name of a fighter from the catalog, or NULL past the last one. */
+[[nodiscard]] const char *turok2_character(size_t index);
 /* Reads the actor of a player. One of another number is refused. */
 [[nodiscard]] PlayerLook turok2_player(Bytes actor, size_t player);
 /* Gives the mesh of the ends of the feet, the head and the left hand to the joint above, so that every fighter carries its head, hands

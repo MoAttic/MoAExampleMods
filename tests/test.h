@@ -65,6 +65,9 @@ typedef struct {
 [[nodiscard]] TestList facts_tests(void);
 [[nodiscard]] TestList falls_tests(void);
 [[nodiscard]] TestList scope_tests(void);
+[[nodiscard]] TestList roms_tests(void);
+[[nodiscard]] TestList places_tests(void);
+[[nodiscard]] TestList wizard_tests(void);
 [[nodiscard]] TestList weapon_tests(void);
 [[nodiscard]] TestList pickup_tests(void);
 [[nodiscard]] TestList skin_tests(void);

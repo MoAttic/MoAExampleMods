@@ -15,7 +15,7 @@ typedef struct {
 
 /* One data row for a cartridge. Its banks are the slots of one root set, so a bank is a slot number. */
 typedef struct {
-    const char *pack, *title, *sha256;
+    const char *pack, *sha256;
     size_t root; /* offset of the root set */
     Slot slots[8];
     bool planes; /* the vertex rows lie in one plane for each byte */

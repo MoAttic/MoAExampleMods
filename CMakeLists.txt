@@ -9,6 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 include(CTest)
 
+option(MODINSTALLER_ITEMS "Make the weapons and the pickups of a pack" OFF)
 option(MODINSTALLER_MAPS "Make the arenas of a pack with their music, sounds and overlays" OFF)
 set(MODINSTALLER_VERSION "" CACHE STRING "The version that --version prints, the project version when empty")
 if(MODINSTALLER_VERSION STREQUAL "")
@@ -17,15 +18,15 @@ else()
     set(installer_version "${MODINSTALLER_VERSION}")
 endif()
 
-# Shimmy at one pinned commit brings the payload reader and the paths of an install. FETCHCONTENT_SOURCE_DIR_SHIMMY names a local
+# Shimmy at one pinned commit brings the payload reader and the windows of the wizard. FETCHCONTENT_SOURCE_DIR_SHIMMY names a local
 # checkout for an offline build.
 include(FetchContent)
 set(MODINSTALLER_TESTS ${BUILD_TESTING})
 set(BUILD_TESTING OFF)
-set(SHIMMY_BUILD_GUI OFF CACHE BOOL "The installer runs on the command line")
+set(SHIMMY_BUILD_GUI ON CACHE BOOL "The wizard needs a window" FORCE)
 FetchContent_Declare(shimmy
     GIT_REPOSITORY https://github.com/MoAttic/Shimmy.git
-    GIT_TAG 6ca65cd48794fc23451508026ac0dfc83b6670ed
+    GIT_TAG d838cf768746bcf115d054c3478fd5df7a21d87f
     EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(shimmy)
 set(BUILD_TESTING ${MODINSTALLER_TESTS})
@@ -46,9 +47,11 @@ add_custom_command(
 
 file(GLOB core_sources CONFIGURE_DEPENDS src/core/*.c src/core/levels/*.c src/disc/*.c src/ps2/*.c)
 file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS src/games/*.c)
-add_library(modinstaller_core STATIC ${core_sources} ${game_sources} src/install/install.c "${assets_c}")
+add_library(modinstaller_core STATIC ${core_sources} ${game_sources} src/install/browse.c src/install/install.c src/install/line.c
+    src/install/places.c src/install/roms.c src/install/view.c src/install/wizard.c src/install/work.c "${assets_c}")
 target_include_directories(modinstaller_core PUBLIC src)
-target_compile_definitions(modinstaller_core PUBLIC _GNU_SOURCE MODINSTALLER_MAPS=$<BOOL:${MODINSTALLER_MAPS}>)
+target_compile_definitions(modinstaller_core PUBLIC _GNU_SOURCE MODINSTALLER_ITEMS=$<BOOL:${MODINSTALLER_ITEMS}>
+    MODINSTALLER_MAPS=$<BOOL:${MODINSTALLER_MAPS}>)
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
 target_link_libraries(modinstaller_core PUBLIC shimmy Threads::Threads)
@@ -63,8 +66,14 @@ function(modinstaller_options target)
 endfunction()
 modinstaller_options(modinstaller_core)
 
-add_executable(modinstaller src/install/main.c)
+if(WIN32)
+    set(window_source src/install/window_windows.c)
+else()
+    set(window_source src/install/window_linux.c)
+endif()
+add_executable(modinstaller src/install/main.c ${window_source})
 target_link_libraries(modinstaller PRIVATE modinstaller_core)
+shimmy_add_win32_manifest_and_icon(TARGET modinstaller TITLE "MoAExampleMods" VERSION "${installer_version}")
 target_compile_definitions(modinstaller PRIVATE INSTALLER_VERSION="${installer_version}")
 modinstaller_options(modinstaller)
 

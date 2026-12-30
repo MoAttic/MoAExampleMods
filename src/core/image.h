@@ -16,6 +16,8 @@ typedef struct {
 [[nodiscard]] Bytes read_file(const char *path);
 /* A cartridge image, plain or as the one file of a ZIP archive, in any of the three dump orders. */
 [[nodiscard]] Source load_n64(const char *path);
+/* The same from the bytes of the file. */
+[[nodiscard]] Source open_n64(Bytes raw);
 [[nodiscard]] Source n64_source(Bytes raw);
 /* The cartridge image in big endian order. */
 [[nodiscard]] Bytes to_z64(Bytes raw);

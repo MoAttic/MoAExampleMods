@@ -83,6 +83,7 @@ static const Role ROLES[] = {
 static_assert(COUNT(ROLES) == TUROK1_FIGHTERS);
 
 const char *turok1_fighter_at(size_t index) { return index < COUNT(ROLES) ? ROLES[index].id : nullptr; }
+const char *turok1_character(size_t index) { return index < COUNT(ROLES) ? ROLES[index].title : nullptr; }
 
 /* One delta stream: a sample count, a 6 bit header for each block of 4 samples, then the steps of each channel. */
 static size_t read_stream(Bytes data, size_t channels, int **out)

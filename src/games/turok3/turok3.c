@@ -1,4 +1,4 @@
-/* The pack of the third game: its fighters, weapons and pickups and, in a build with maps, its arenas. */
+/* The pack of the third game: its fighters and, in a build with items or maps, its weapons with its pickups and its arenas. */
 #include "games/turok3/turok3.h"
 
 #include "core/audit.h"
@@ -11,7 +11,6 @@
 
 const Layout TUROK3 = {
     .pack = "turok3",
-    .title = "Turok 3",
     .sha256 = "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706",
     .root = 0xDD59A4,
     .slots = {{"objects", 0}, {"actors", 1}, {"pictures", 3}, {"levels", 5}, {"warps", 8}},
@@ -45,9 +44,11 @@ static void convert(Pack *pack)
         music_add(pack, &TUROK3, &score, &arenas);
         turok3_export_levels(pack, &arenas); /* behind the music, which names the arenas of the matches alone */
     }
-    catalog_add(pack, "rompack", TUROK3.title, fighters, FIGHTER_COUNT, &arenas);
-    turok3_weapons(pack, find_cue);
-    turok3_pickups(pack, find_cue);
+    catalog_add(pack, "rompack", turok3_converter.title, fighters, FIGHTER_COUNT, &arenas);
+    if (MODINSTALLER_ITEMS) {
+        turok3_weapons(pack, find_cue);
+        turok3_pickups(pack, find_cue);
+    }
 }
 
 /* A sound number is a key of the effect tables of the sound data file. Its layers name sounds of the one instrument of the second bank,
@@ -74,6 +75,6 @@ static const char *const SOURCES[] = {"26520b99cbadf6a2f095ec94d898907901a954170
 /* Its fighters idle armed. In the story the life force alone turns. A match turns all but the flags and gives them a sound as they come back. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 30, .story = {0, false}, .match = {PICKUP_SPIN, true}, .turning = "life_force"};
 
-const Converter turok3_converter = {.id = "turok3", .version = "25", .ending = "rompack", .sources = SOURCES,
-                                    .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
+const Converter turok3_converter = {.id = "turok3", .version = "26", .title = "Turok 3", .ending = "rompack", .sources = SOURCES,
+                                    .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .character = turok3_character, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

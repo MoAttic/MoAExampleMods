@@ -92,6 +92,8 @@ const FighterRow TUROK3_FIGHTERS[FIGHTER_COUNT] = {
     {"raptor", "Raptor", &RAPTOR, &BEAST, &RAPTOR_VIEW},
 };
 
+const char *turok3_character(size_t index) { return index < FIGHTER_COUNT ? TUROK3_FIGHTERS[index].title : nullptr; }
+
 FighterIds turok3_fighter_ids(Bytes image, size_t row)
 {
     NEED(row < FIGHTER_COUNT, "there is no fighter %zu", row);

@@ -1,14 +1,17 @@
-/* modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>] */
+/* Without an argument the wizard opens. With them one pack is made:
+ * modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>] */
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "core/parallel.h"
 #include "install/install.h"
+#include "install/window.h"
 
 static int usage(FILE *out)
 {
     (void)fprintf(out,
-            "Makes a MonkeyWars pack from your own ROM or disc.\n\n"
+            "Brings the characters of your own ROM or disc into MonkeyWars.\n\n"
+            "modinstaller opens the wizard. This makes one pack without it:\n"
             "modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]\n\n"
             "Packs: %s\n"
             "--jobs <number> sets how many threads bake the light of a pack, all cores when left out.\n",
@@ -43,6 +46,9 @@ static int work(const Asked *asked)
 
 int main(int count, char **arguments)
 {
+    if (count == 1) {
+        return window_run(INSTALLER_VERSION);
+    }
     Asked asked = {0};
     for (int i = 1; i < count; i++) {
         const char *name = arguments[i];

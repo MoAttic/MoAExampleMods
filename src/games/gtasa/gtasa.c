@@ -31,6 +31,9 @@ static const struct {
               {"hands", "hands", nullptr}};
 
 const char *const GTASA_FIGHTER_IDS[GTASA_FIGHTERS] = {"cj", "big_smoke"};
+static const char *const NAMES[GTASA_FIGHTERS] = {"Carl Johnson", "Big Smoke"};
+
+static const char *character(size_t index) { return index < GTASA_FIGHTERS ? NAMES[index] : nullptr; }
 
 /* The bay of character select for each fighter, read on the portrait that its clip overlay makes. */
 static const Preview PLAYER_VIEW = {.yaw = -4, .zoom = 1.12, .right = 0.04, .up = -0.044};
@@ -117,7 +120,7 @@ static Fighter add_player(Pack *pack)
         }
         textures[i] = figure_texture((int)i, picture);
     }
-    Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[0], "Carl Johnson", parts, numbers, COUNT(OUTFIT), textures, clips, COUNT(CLIPS) + 1);
+    Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[0], NAMES[0], parts, numbers, COUNT(OUTFIT), textures, clips, COUNT(CLIPS) + 1);
     Fighter out = figure_write(pack, &figure, reader.rows);
     out.preview = &PLAYER_VIEW;
     ride_write(pack, &ride, GTASA_FIGHTER_IDS[0], bike.rows);
@@ -131,7 +134,7 @@ static Fighter add_smoke(Pack *pack)
     const int number = COUNT(OUTFIT);
     SkinnedMesh mesh = mesh_read(reader_entry(&reader, MODELS, "smoke.dff"), nullptr);
     FigureTexture texture = figure_texture(number, read_texture(&reader, MODELS, "smoke"));
-    Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[1], "Big Smoke", &mesh, &number, 1, &texture, clips, COUNT(CLIPS));
+    Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[1], NAMES[1], &mesh, &number, 1, &texture, clips, COUNT(CLIPS));
     Fighter out = figure_write(pack, &figure, reader.rows);
     out.preview = &SMOKE_VIEW;
     return out;
@@ -140,7 +143,7 @@ static Fighter add_smoke(Pack *pack)
 static void convert(Pack *pack)
 {
     const Fighter fighters[] = {add_player(pack), add_smoke(pack)};
-    catalog_add(pack, "rompack", "San Andreas", fighters, COUNT(fighters), &(Arenas){0});
+    catalog_add(pack, "rompack", gtasa_converter.title, fighters, COUNT(fighters), &(Arenas){0});
 }
 
 /* Hashes the file and its data track, and checks the SHA-1 that the image holds of itself. */
@@ -163,6 +166,6 @@ static const char *const SOURCES[] = {"3327c6ac90120448e3514f00f54234dfa0232a557
 /* Its fighters idle armed, with the weapon across the body in both hands. The pack has no pickup. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 45};
 
-const Converter gtasa_converter = {.id = "gtasa", .version = "15", .ending = "rompack", .sources = SOURCES,
-                                   .source_count = COUNT(SOURCES), .read = read_source, .convert = convert, .handlers = HANDLERS,
+const Converter gtasa_converter = {.id = "gtasa", .version = "15", .title = "San Andreas", .ending = "rompack", .sources = SOURCES,
+                                   .source_count = COUNT(SOURCES), .read = read_source, .convert = convert, .character = character, .handlers = HANDLERS,
                                    .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

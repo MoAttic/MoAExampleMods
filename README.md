@@ -9,12 +9,34 @@ Private. Makes additive MonkeyWars packs from a ROM or disc that the user owns.
 No game content is ever tracked here: no mesh, texture, sound, geometry, clip or slice of a ROM or disc.
 Only code, schemas and authored overlays are.
 
+## The wizard
+
+Start `modinstaller` without an argument, or with a double click.
+
+1. **Choose ROMs.** Add your cartridge images (`z64`, `n64`, `v64`, or one of them in a `zip`) and your disc image (`chd`). Each file that
+   the program recognizes turns green and lists the characters that come from it. The SHA-256 of the image decides, never the name of the file.
+2. **Choose Destination.** The wizard lists every MonkeyWars that it finds, portable or installed. `Browse` takes the folder of any other one.
+3. **Install.** Each recognized ROM becomes one pack in the user folder of that MonkeyWars. A ROM that fails leaves the others in place.
+
+| MonkeyWars | Its user folder |
+|---|---|
+| Portable: `portable.txt` beside the program | `user/` beside the program |
+| Installed on Linux | `$XDG_DATA_HOME/monkeywars`, or `~/.local/share/monkeywars` |
+| Installed on Windows | `%APPDATA%\monkeywars` |
+
+A portable game is looked for beside `modinstaller`, one folder above it and where the setup of MonkeyWars puts its program. The game makes
+its user folder as it starts for the first time, so start it once before.
+
+`src/install/wizard.c` holds the steps and `view.c` draws them as one list of shapes, which `window_linux.c` and `window_windows.c` paint.
+
+## The command line
+
 ```sh
 modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]
 ```
 
-The packs are `turok1`, `turok2`, `turok3` and `gtasa`. Without `--user` the program finds the user folder itself.
-The program is one file, with the schemas and overlays inside it.
+The packs are `turok1`, `turok2`, `turok3` and `gtasa`. Without `--user` the program takes the one MonkeyWars of the machine, and refuses
+when there are more. The program is one file, with the schemas and overlays inside it.
 
 An imported level gets its light while its own pack is made. `--jobs <number>` limits the threads of that bake.
 
@@ -22,6 +44,7 @@ The pack goes to `packs/<id>/` in the user folder, as `<id>.rompack`. The instal
 
 ## Layout
 
+- `src/install/`: the wizard, the search for ROMs and for MonkeyWars, and the command line.
 - `src/core/`: readers, writers, the pack with its manifest, and overlay apply. It names no game.
 - `src/disc/`, `src/ps2/`: disc images with their codecs, and the forms of the console.
 - `src/games/<game>/`: one converter each, which uses no other game.
@@ -55,13 +78,17 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-A default build makes packs with fighters, weapons and pickup looks, with their sounds and clips: no arena, arena music or arena overlay.
+The wizard needs the headers of Wayland, xkbcommon, FreeType, Fontconfig, X11 and D-Bus on Linux. `.github/workflows/ci.yml` names the
+packages of Debian.
+
+A default build makes packs with characters alone, with their sounds and clips. `-DMODINSTALLER_ITEMS=ON` also makes the weapons and the pickup
+looks, and what the sections below say of those holds for such a build alone.
 The `gtasa` pack holds Carl Johnson, Big Smoke and the bike on which Carl Johnson leaves character select. `select_exit.json` of a fighter
 (`motech.select-exit/1`) names that move, the prop and the way. `-DMODINSTALLER_MAPS=ON` also makes the maps.
 What the sections below say of arenas holds for such a build alone. `-DMODINSTALLER_VERSION=<version>` sets what `--version` prints.
 
-`.github/workflows/release.yml` runs on GitHub alone, for a `v1.0.<patch>` tag or by hand. It builds Linux x86_64 and Windows x64 without
-maps and publishes them with `SHA256SUMS`. A push to `main` publishes nothing.
+`.github/workflows/release.yml` runs on GitHub alone, for a `v1.0.<patch>` tag or by hand. It builds Linux x86_64 and Windows x64 with
+characters alone and publishes them with `SHA256SUMS`. A push to `main` publishes nothing.
 
 `-DMODINSTALLER_BAKE=ON` adds `lightbake` and `navbake`. The tests build all their input in code.
 

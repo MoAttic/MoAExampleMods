@@ -1,4 +1,5 @@
-/* What a pack of a default build holds: the fighters and weapons of the three Turok games, Carl Johnson and Big Smoke, with the pickup looks of a pack and no map. */
+/* What a pack of a default build holds: the fighters of the three Turok games, Carl Johnson and Big Smoke, and nothing else. A build with
+ * items adds the weapons and the pickup looks, and one with maps the arenas. */
 #include "core/pack.h"
 #include "games/games.h"
 #include "games/turok2/turok2.h"
@@ -61,11 +62,11 @@ static void the_packs_hold_exactly_the_allowed_weapons(void)
                         "napalm_cannon cerebral_bore cerebral_burst cerebral_possessor psg claw"));
 }
 
-static Pack made_pack(const Source *source, const char *arenas)
+static Pack made_pack(const Source *source, const char *arenas, const char *weapons)
 {
     Pack pack = pack_new("demo", source, "demo", "1");
     Json *row = JSON_NEW({"made", json_text("test")});
-    PUSH(&pack, (PackFile){"data/demo/pack.json", bytes_text(text("{\"arenas\": [%s]}", arenas)), json_list()});
+    PUSH(&pack, (PackFile){"data/demo/pack.json", bytes_text(text("{\"arenas\": [%s], \"weapons\": [%s]}", arenas, weapons)), json_list()});
     PUSH(&pack, (PackFile){"models/demo/a.glb", bytes_text("fighter"), row});
     return pack;
 }
@@ -74,11 +75,10 @@ static void a_default_build_refuses_every_file_of_a_map(void)
 {
     static const char *const map[] = {"levels/demo/one/level.glb", "music/demo/a.mid", "data/demo/music.bin"};
     Source source = made_source();
-    Pack fighters = made_pack(&source, "");
-    PUSH(&fighters, (PackFile){"data/demo/pickups.json", bytes_text("looks"), json_list()});
+    Pack fighters = made_pack(&source, "", "");
     pack_check_scope(&fighters);
     for (size_t i = 0; i < COUNT(map); i++) {
-        Pack pack = made_pack(&source, "");
+        Pack pack = made_pack(&source, "", "");
         PUSH(&pack, (PackFile){map[i], bytes_text("map"), json_list()});
 #if MODINSTALLER_MAPS
         pack_check_scope(&pack);
@@ -86,7 +86,7 @@ static void a_default_build_refuses_every_file_of_a_map(void)
         REFUSED("belongs to a map", pack_check_scope(&pack));
 #endif
     }
-    Pack listed = made_pack(&source, "{\"id\": \"one\"}");
+    Pack listed = made_pack(&source, "{\"id\": \"one\"}", "");
 #if MODINSTALLER_MAPS
     pack_check_scope(&listed);
 #else
@@ -94,10 +94,32 @@ static void a_default_build_refuses_every_file_of_a_map(void)
 #endif
 }
 
+static void a_default_build_refuses_every_weapon_and_pickup(void)
+{
+    static const char *const items[] = {"data/demo/pickups.json", "data/demo/bow/weapon.json"};
+    Source source = made_source();
+    for (size_t i = 0; i < COUNT(items); i++) {
+        Pack pack = made_pack(&source, "", "");
+        PUSH(&pack, (PackFile){items[i], bytes_text("item"), json_list()});
+#if MODINSTALLER_ITEMS
+        pack_check_scope(&pack);
+#else
+        REFUSED("belongs to a weapon or a pickup", pack_check_scope(&pack));
+#endif
+    }
+    Pack listed = made_pack(&source, "", "{\"id\": \"bow\"}");
+#if MODINSTALLER_ITEMS
+    pack_check_scope(&listed);
+#else
+    REFUSED("lists a weapon", pack_check_scope(&listed));
+#endif
+}
+
 #define TEST(name) {#name, name}
 TestList scope_tests(void)
 {
     static const Test tests[] = {TEST(the_packs_hold_exactly_the_allowed_fighters), TEST(the_packs_hold_exactly_the_allowed_weapons),
-                                 TEST(a_default_build_refuses_every_file_of_a_map)};
+                                 TEST(a_default_build_refuses_every_file_of_a_map),
+                                 TEST(a_default_build_refuses_every_weapon_and_pickup)};
     return (TestList){tests, COUNT(tests)};
 }

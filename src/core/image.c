@@ -60,9 +60,8 @@ Source n64_source(Bytes raw)
     return out;
 }
 
-Source load_n64(const char *path)
+Source open_n64(Bytes raw)
 {
-    Bytes raw = read_file(path);
     if (raw.size > 4 && !memcmp(raw.data, "PK\3\4", 4)) {
         ZipFiles files = zip_read(raw);
         NEED(files.count == 1, "the archive holds %zu files and not one image", files.count);
@@ -70,6 +69,8 @@ Source load_n64(const char *path)
     }
     return n64_source(raw);
 }
+
+Source load_n64(const char *path) { return open_n64(read_file(path)); }
 
 Json *source_span_of(const Source *source, size_t start, size_t end, const Where *where, size_t count)
 {

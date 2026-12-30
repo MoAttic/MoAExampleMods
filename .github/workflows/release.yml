@@ -85,7 +85,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Tools
-        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates cmake make gcc libc6-dev
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates cmake make gcc libc6-dev pkgconf libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev \
+          libfreetype-dev libfontconfig-dev libx11-dev libdbus-1-dev
       - uses: actions/checkout@v6
         with:
           persist-credentials: false

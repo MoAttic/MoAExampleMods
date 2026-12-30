@@ -52,7 +52,8 @@ typedef struct {
 [[nodiscard]] Json *pack_overlays(const char *id);
 /* Lays the overlays of a folder on the converted files. An overlay made for another base is refused. */
 void pack_apply_overlays(Pack *pack, const Handler *handlers, size_t count);
-/* A build without maps refuses a pack that holds anything of one: a level, its music or an arena of the listing. */
+/* A build without maps refuses a pack that holds anything of one: a level, its music or an arena of the listing. One without items
+ * refuses a weapon and a pickup. */
 void pack_check_scope(const Pack *pack);
 /* Writes the manifest. It names no time, host, user or folder, so equal input gives an equal pack. */
 void pack_finish(Pack *pack);
@@ -65,11 +66,13 @@ typedef struct AuditRules AuditRules;
 /* What a game offers for one pack id. */
 typedef struct {
     const char *id, *version;
+    const char *title; /* of its game, as the pack and the wizard show it */
     const char *ending; /* rompack for a pack made from a cartridge or disc of the player, modpak for original work */
     const char *const *sources; /* SHA-256 of each source that it was proved on */
     size_t source_count;
     Source (*read)(const char *path);
     void (*convert)(Pack *pack);
+    const char *(*character)(size_t index); /* the name of a character in menu order, or NULL past the last one */
     const Handler *handlers;
     size_t handler_count;
     const AuditRules *audit;

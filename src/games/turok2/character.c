@@ -55,6 +55,12 @@ const FighterRow *turok2_roster(size_t *count)
     return ROSTER;
 }
 
+const char *turok2_character(size_t index)
+{
+    const Json *names = json_get(turok2_catalog(TUROK2.sha256), "characters");
+    return index < COUNT(ROSTER) ? json_get_text(names->items[index], "name") : nullptr;
+}
+
 PlayerLook turok2_player(Bytes actor, size_t player)
 {
     NEED(be32(actor, 0) == ACTOR_PLAYER && u8(actor, PLAYER_AT) == player, "an actor is not the player %zu", player);

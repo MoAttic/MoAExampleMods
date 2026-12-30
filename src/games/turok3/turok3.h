@@ -125,6 +125,8 @@ typedef struct {
 } FighterRow;
 enum { FIGHTER_COUNT = 17 };
 extern const FighterRow TUROK3_FIGHTERS[FIGHTER_COUNT];
+/* The name of a fighter, or NULL past the last one. */
+[[nodiscard]] const char *turok3_character(size_t index);
 
 typedef struct {
     unsigned actor, model;

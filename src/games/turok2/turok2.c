@@ -1,4 +1,4 @@
-/* The pack of the second game: its fighters and, in a build with maps, its arenas. */
+/* The pack of the second game: its fighters and, in a build with items or maps, its weapons with its pickups and its arenas. */
 #include "games/turok2/turok2.h"
 
 #include "core/audit.h"
@@ -11,7 +11,6 @@
 
 const Layout TUROK2 = {
     .pack = "turok2",
-    .title = "Turok 2",
     .sha256 = "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b",
     .root = 0xFCBFB4,
     .slots = {{"objects", 0}, {"pictures", 3}, {"levels", 5}, {"warps", 8}},
@@ -103,9 +102,11 @@ static void convert(Pack *pack)
         music_add(pack, &TUROK2, &TUROK2_SCORE, &arenas);
         turok2_export_levels(pack, &cart, &arenas); /* behind the music, which names the arenas of the matches alone */
     }
-    catalog_add(pack, "rompack", TUROK2.title, fighters.items, fighters.count, &arenas);
-    turok2_weapons(pack, find_cue);
-    turok2_pickups(pack, find_cue);
+    catalog_add(pack, "rompack", turok2_converter.title, fighters.items, fighters.count, &arenas);
+    if (MODINSTALLER_ITEMS) {
+        turok2_weapons(pack, find_cue);
+        turok2_pickups(pack, find_cue);
+    }
 }
 
 /* A sound number is a key of the effect tables of the sound data file. Its layers name sounds of the one instrument of the second bank,
@@ -132,6 +133,6 @@ static const char *const SOURCES[] = {"9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1b
 /* Its fighters idle armed. All pickups turn, and each has a sound as it comes back. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 30, .story = {PICKUP_SPIN, true}, .match = {PICKUP_SPIN, true}};
 
-const Converter turok2_converter = {.id = "turok2", .version = "22", .ending = "rompack", .sources = SOURCES,
-                                    .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .handlers = HANDLERS,
+const Converter turok2_converter = {.id = "turok2", .version = "23", .title = "Turok 2", .ending = "rompack", .sources = SOURCES,
+                                    .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .character = turok2_character, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

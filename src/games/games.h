@@ -8,6 +8,8 @@
 
 extern const Converter turok1_converter, turok2_converter, turok3_converter, gtasa_converter;
 
+/* The name of a fighter of the first game in menu order, or NULL past the last one. */
+[[nodiscard]] const char *turok1_character(size_t index);
 /* The id of a fighter of the first game in menu order, or NULL past the last one. */
 [[nodiscard]] const char *turok1_fighter_at(size_t index);
 /* The fighters of the third source. */

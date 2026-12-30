@@ -4,15 +4,22 @@
 #include <stdio.h>
 #include <sys/stat.h>
 
+#include "games/games.h"
+#include "install/places.h"
+
+/* Behind our own headers, for Windows defines the word near, which a cue has as a member. */
 #ifdef _WIN32
 #include <direct.h>
 #include <windows.h>
 #endif
 
-#include "games/games.h"
-#include "shimmy/paths.h"
-
 static const Converter *const CONVERTERS[] = {&turok1_converter, &turok2_converter, &turok3_converter, &gtasa_converter};
+
+const Converter *const *converters(size_t *count)
+{
+    *count = COUNT(CONVERTERS);
+    return CONVERTERS;
+}
 
 const Converter *converter_find(const char *id)
 {
@@ -35,12 +42,20 @@ const char *converter_names(void)
 
 const char *user_folder(const char *given)
 {
-    static const ShimmyGameDescriptor game = {.id = "monkeywars", .title = "MonkeyWars", .executable_name = "monkeywars"};
-    static ShimmyPaths paths;
-    char error[256];
-    NEED(shimmy_paths_resolve_user(&game, given, &paths, error, sizeof error), "the user folder of the game is not known: %s",
-         error);
-    return paths.user_dir;
+    if (given) {
+        return given;
+    }
+    Destination places[PLACES];
+    size_t count = places_find(machine_here(), places);
+    const char *found = "", *out = nullptr;
+    for (size_t i = 0; i < count; i++) {
+        if (places[i].ready) {
+            NEED(!out, "there is more than one MonkeyWars. Name the user folder of one with --user: %s, %s", found, places[i].folder);
+            found = out = text("%s", places[i].folder);
+        }
+    }
+    NEED(out, "no MonkeyWars was found that has run. Start the game once, or name its user folder with --user");
+    return out;
 }
 
 static bool is_folder(const char *path)
@@ -95,4 +110,19 @@ const char *pack_install(const Converter *converter, Bytes archive, const char *
     struct stat found;
     NEED(stat(other, &found) && errno == ENOENT, "%s is in the way of the new %s. Remove it and install again", other, converter->ending);
     return lay(text("%s/%s.%s", folder, converter->id, converter->ending), archive);
+}
+
+bool pack_make(const Converter *converter, const char *source, const char *user, char *message, size_t room)
+{
+    jmp_buf *const outer = fail_trap;
+    jmp_buf trap;
+    fail_trap = &trap;
+    if (setjmp(trap)) {
+        fail_trap = outer;
+        (void)line_put(message, room, "%s", fail_message);
+        return false;
+    }
+    (void)line_put(message, room, "%s", pack_install(converter, pack_build(converter, source), user));
+    fail_trap = outer;
+    return true;
 }
