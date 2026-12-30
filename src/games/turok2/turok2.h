@@ -105,8 +105,8 @@ typedef struct {
 [[nodiscard]] Archive turok2_archive(const Source *source, size_t number);
 /* Adds the tables of a cell. The cartridge names a light volume in each cell that it reaches. */
 void turok2_cell(Archive *out, Bytes cell);
-/* Gives the vertices of the first block of an object the colours that its part 1 adds to their light: a set with one table of red,
- * green, blue and zero for each block. An empty part adds none. */
+/* Gives the vertices of the first block of an object the colours that its part 1 adds to their light: a set with one table of zero,
+ * red, green and blue for each block. An empty part adds none. */
 void turok2_own_colours(N64Vertices *block, Bytes part, size_t blocks);
 /* How far above its place an instance is lit, by the record of its actor. */
 [[nodiscard]] double actor_middle(Bytes record);

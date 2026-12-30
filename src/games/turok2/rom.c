@@ -156,9 +156,9 @@ void turok2_own_colours(N64Vertices *block, Bytes part, size_t blocks)
     BytesList colours = table(plain(member(&sets, 0)), 4, false, 0);
     NEED(colours.count == block->count, "an object has %zu colours for %zu vertices", colours.count, block->count);
     for (size_t i = 0; i < colours.count; i++) {
-        NEED(!u8(colours.items[i], 3), "a colour of an object has a fourth byte");
+        NEED(!u8(colours.items[i], 0), "a colour of an object does not start with zero");
         for (size_t k = 0; k < 3; k++) {
-            block->items[i].added[k] = (uint8_t)u8(colours.items[i], k);
+            block->items[i].added[k] = (uint8_t)u8(colours.items[i], 1 + k);
         }
     }
 }

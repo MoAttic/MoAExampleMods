@@ -133,7 +133,7 @@ static PlacedObject made_placed(double x);
 
 static void an_object_adds_its_own_colour_to_the_light(void)
 {
-    static const uint8_t table_bytes[] = {0, 0, 0, 4, 0, 0, 0, 2, 10, 20, 30, 0, 40, 50, 60, 0};
+    static const uint8_t table_bytes[] = {0, 0, 0, 4, 0, 0, 0, 2, 0, 10, 20, 30, 0, 40, 50, 60};
     N64Vertices block = {.items = mem(2, sizeof(N64Vertex)), .count = 2};
     turok2_own_colours(&block, SET((Bytes){table_bytes, sizeof table_bytes}), 1);
     CHECK(block.items[0].added[2] == 30 && block.items[1].added[0] == 40);
