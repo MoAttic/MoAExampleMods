@@ -2,6 +2,7 @@
 #include <math.h>
 
 #include "core/assets.h"
+#include "core/normalization.h"
 #include "core/seeds.h"
 #include "games/turok3/turok3.h"
 #include "test.h"
@@ -182,9 +183,15 @@ static void the_pack_holds_exactly_the_allowed_fighters(void)
     }
 }
 
+static void a_level_has_the_unit_of_the_normalization(void)
+{
+    CHECK(fabs(normalization_level_unit(normalization(), "turok3") - TUROK3_METRES) < 1e-9);
+}
+
 TestList turok3_tests(void)
 {
     static const Test tests[] = {
+        {"a_level_has_the_unit_of_the_normalization", a_level_has_the_unit_of_the_normalization},
         {"the_pack_holds_exactly_the_allowed_fighters", the_pack_holds_exactly_the_allowed_fighters},
         {"every_arena_is_a_level_of_the_matches_with_a_name_of_its_own", every_arena_is_a_level_of_the_matches_with_a_name_of_its_own},
         {"every_arena_has_its_navmesh_its_light_and_its_tour", every_arena_has_its_navmesh_its_light_and_its_tour},
