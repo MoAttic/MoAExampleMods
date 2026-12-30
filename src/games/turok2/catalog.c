@@ -1,5 +1,5 @@
 /* The facts of the second game that the decomp catalog holds: catalogs/turok2.json (modinstaller.turok2-catalog/1), an extract
- * of the catalog of MoAttic/Turok2Decomp. It holds no coordinate, so of a level path only the count stands here.
+ * of the catalog of a Turok 2 decomp. It holds no coordinate, so of a level path only the count stands here.
  *
  * The fighters and weapons of a pack come from it. The bosses, the joint damage scales and the shared voice lines are read and checked,
  * and no pack field holds them. No fighter has a pain or death line of its own.
