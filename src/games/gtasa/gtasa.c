@@ -9,12 +9,12 @@ static const char SERIAL[] = "SLUS_209.46";
 static const char PLAYER[] = "MODELS/PLAYER.IMG", MODELS[] = "MODELS/GTA3.IMG", MOTIONS[] = "ANIM/PED.IFP";
 static const char SWIM[] = "swim.ifp"; /* the entry of MODELS that holds the swim clips */
 
-/* Clip of the pack to the animation of the game, the armed one where the game has it. The overlay makes climb and shoot. The disc has no
+/* Clip of the pack to the animation of the game, the armed one where the game has it. IDLE_HBHB and IDLE_stance let both arms hang. The overlay makes climb and shoot. The disc has no
  * jump: its glide pose tears a mesh that binds each vertex to one joint. */
 static const struct {
     const char *clip, *animation;
 } CLIPS[] = {
-    {"portrait", "IDLE_armed"},      {"idle_breath", "IDLE_HBHB"},    {"run", "run_armed"},         {"run_back", "GunMove_BWD"},
+    {"portrait", "IDLE_armed"},      {"idle_breath", "IDLE_armed"},   {"run", "run_armed"},         {"run_back", "GunMove_BWD"},
     {"strafe_left", "GunMove_L"},    {"strafe_right", "GunMove_R"},   {"swim_idle", "Swim_Tread"},  {"swim_forward", "Swim_Breast"},
     {"pain", "HIT_walk"},            {"death", "KO_shot_front"},
 };
@@ -134,9 +134,9 @@ static void apply_cues(Pack *pack, const Overlay *overlay) { cues_apply(pack, ov
 static const Handler HANDLERS[] = {{"cues", nullptr, apply_cues}, {"clip-patch", nullptr, clip_patch_apply}};
 static const char *const SOURCES[] = {"3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"};
 
-/* Its fighters idle armed. The pack has no pickup. */
+/* Its fighters idle armed, with the weapon across the body in both hands. The pack has no pickup. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 45};
 
-const Converter gtasa_converter = {.id = "gtasa", .version = "13", .ending = "rompack", .sources = SOURCES,
+const Converter gtasa_converter = {.id = "gtasa", .version = "14", .ending = "rompack", .sources = SOURCES,
                                    .source_count = COUNT(SOURCES), .read = read_source, .convert = convert, .handlers = HANDLERS,
                                    .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

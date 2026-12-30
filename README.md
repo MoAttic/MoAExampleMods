@@ -126,7 +126,7 @@ groundpack audit <pack> <your ROM or disc> <report.json>
 writes the measures of each fighter beside those of its source, also for a pack that the audit refuses.
 
 A fighter carries a weapon with the arms of its own idle clip where its game draws it armed. Only the fighters of Turok 1 and San Andreas have
-authored arms, for no hand of theirs points a weapon ahead. `src/core/hold.h` explains the hold.
+authored arms, for no hand of theirs points a weapon ahead: the idle clip of San Andreas carries it across the body. `src/core/hold.h` explains the hold.
 
 ## The weapons
 
