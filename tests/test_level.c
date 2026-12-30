@@ -212,15 +212,17 @@ static void a_flag_and_its_bases_stand_on_the_floor(void)
     REFUSED("would score at once", (void)place_capture_on(&mesh, seed_rows(10, 5), near));
 }
 
-/* A dry pit, and one with water 4 m deep. */
+/* A pit half dry and half under 4 m of water. The box of a seed in the dry half stays low. */
 static void a_kill_box_covers_the_water_over_its_floor(void)
 {
     static const char form[] = "{\"starts\": [{\"position\": [1, 0.2, 1], \"yaw\": 0}], \"surfaces\": [{\"solid\": true}, "
                                "{\"solid\": true, \"water_y\": 4}]}";
     const Json *level = json_read(bytes_text(form), "level"), *seeds = json_read(bytes_text("[{\"list\": \"starts\", \"number\": 0}]"), "seeds");
+    const Vec far[] = {{{4, 0, 0}}, {{0, 0, 4}}, {{4, 0, 4}}};
     for (int wet = 0; wet < 2; wet++) {
         Triangles pit = {0};
         PUSH(&pit, flat(0, 0, 0, wet));
+        PUSH(&pit, (Triangle){{far[0], far[1], far[2]}, !wet});
         Soup soup = collision_read(collision_write_triangles(&pit));
         double low[3], high[3];
         const Json *box = seeds_kill_boxes(level, &soup, seeds)->items[0];

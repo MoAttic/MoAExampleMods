@@ -17,7 +17,7 @@ typedef struct {
 [[nodiscard]] const Json *seeds_read(Bytes data);
 /* Makes both files. Every seed that fails is refused, and nothing is dropped. */
 [[nodiscard]] SeededLevel seeds_place(const Json *level, const NavMesh *mesh, const Soup *collision, const Json *seeds);
-/* The kill boxes of the kill seeds alone, as spawns.json holds them. Whoever falls into the water over such a floor dies too. */
+/* The kill boxes of the kill seeds alone, as spawns.json holds them. One in water reaches over its surface, so whoever falls in dies too. */
 [[nodiscard]] Json *seeds_kill_boxes(const Json *level, const Soup *soup, const Json *seeds);
 /* The faces of a collision mesh that join the floor face under a place by shared vertices, one byte for each. only marks the
  * faces that count, or is NULL for all. */

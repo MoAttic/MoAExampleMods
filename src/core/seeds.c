@@ -40,7 +40,8 @@ static void corners_of(const Soup *soup, size_t face, Vec out[static 3])
     }
 }
 
-uint8_t *soup_island(const Soup *soup, const uint8_t *only, Vec place)
+/* The number of the marked face under a place that lies nearest to it. */
+static int face_under(const Soup *soup, const uint8_t *only, Vec place)
 {
     int first = -1;
     double least = 0;
@@ -58,6 +59,12 @@ uint8_t *soup_island(const Soup *soup, const uint8_t *only, Vec place)
         }
     }
     NEED(first >= 0, "no floor lies under the island seed");
+    return first;
+}
+
+uint8_t *soup_island(const Soup *soup, const uint8_t *only, Vec place)
+{
+    int first = face_under(soup, only, place);
     uint8_t *joined = mem(soup->point_count, 1), *out = mem(soup->face_count, 1);
     for (int k = 0; k < 3; k++) {
         joined[soup->faces[first].corner[k]] = 1;
@@ -81,7 +88,8 @@ static Json *rounded_place(const double at[static 3])
     return json_floats((double[]){rounded(at[0], 4), rounded(at[1], 4), rounded(at[2], 4)}, 3);
 }
 
-/* For each kill seed the box over the piece of collision floor under it, from 1 m below to 1.5 m above it and above the water on it. */
+/* For each kill seed the box over the piece of collision floor under it, from 1 m below to 1.5 m above it, and above the water
+ * that the seed lies in. */
 Json *seeds_kill_boxes(const Json *level, const Soup *soup, const Json *seeds)
 {
     double slope = json_get_number(nav_settings(), "slope");
@@ -94,7 +102,11 @@ Json *seeds_kill_boxes(const Json *level, const Soup *soup, const Json *seeds)
     }
     Json *out = json_list();
     for (size_t i = 0; i < seeds->count; i++) {
-        const uint8_t *piece = soup_island(soup, floors, seed_place(level, seeds->items[i]));
+        Vec place = seed_place(level, seeds->items[i]);
+        const uint8_t *piece = soup_island(soup, floors, place);
+        size_t surface = (size_t)soup->surfaces[face_under(soup, floors, place)];
+        NEED(surface < surfaces->count, "a triangle names a surface that the level does not hold");
+        const Json *water = json_find(surfaces->items[surface], "water_y");
         double low[3] = {INFINITY, INFINITY, INFINITY}, high[3] = {-INFINITY, -INFINITY, -INFINITY};
         for (size_t f = 0; f < 9 * soup->face_count; f++) {
             if (piece[f / 9]) {
@@ -103,13 +115,8 @@ Json *seeds_kill_boxes(const Json *level, const Soup *soup, const Json *seeds)
                 high[f % 3] = fmax(high[f % 3], value);
             }
         }
-        for (size_t f = 0; f < soup->face_count; f++) {
-            NEED((size_t)soup->surfaces[f] < surfaces->count, "a triangle names a surface that the level does not hold");
-            const Json *water = piece[f] ? json_find(surfaces->items[soup->surfaces[f]], "water_y") : nullptr;
-            high[1] = water ? fmax(high[1], json_number(water)) : high[1];
-        }
         low[1] -= 1;
-        high[1] += 1.5;
+        high[1] = 1.5 + (water ? fmax(high[1], json_number(water)) : high[1]);
         json_push(out, JSON_NEW({"low", rounded_place(low)}, {"high", rounded_place(high)}));
     }
     return out;
