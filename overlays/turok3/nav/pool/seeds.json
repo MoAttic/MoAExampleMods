@@ -3,6 +3,7 @@
  "kill": [
   {"list": "instances", "number": 5, "move": [-3.1, -8.1, -2.8]},
   {"list": "instances", "number": 15, "move": [-10.1, 2.1, 6.0]},
+  {"list": "instances", "number": 6, "move": [9.6, 2.3, 3.9]},
   {"list": "instances", "number": 15, "move": [-10.1, 2.1, -6.1]}
  ],
  "starts": [

@@ -594,22 +594,22 @@
   },
   {
    "file": "nav/basin/navmesh.bin",
-   "sha256": "6c7c516d50f9b58df365d96de30963182a644b65d59e0c75f4f9d4076164c4af",
+   "sha256": "f46352abf7695d2a6f2f2d0298fcafe8dce249f9d0abd57587c6ae3b2679cf3a",
    "kind": "place",
    "to": "levels/turok3/basin/navmesh.bin",
    "base": {
     "path": "levels/turok3/basin/collision.bin",
-    "sha256": "63b5be272b75fc0cede15d56b60bb743d03e1e24eb1514e404c5feefbd1f11eb"
+    "sha256": "5134ab72c81f43fe1033fc2a7e9042ae00da10db7b4559955addce1ebb19510a"
    }
   },
   {
    "file": "nav/basin/seeds.json",
-   "sha256": "17a14e4b5cd7041d601dfe1f4d5db2be9e9eeb9bc9250ab7ec452f9c1d359325",
+   "sha256": "db8770a09203e5b3c18e9079f895b2a366a97edb8131200529e6ce8ce45181c0",
    "kind": "seeded",
    "to": "levels/turok3/basin/spawns.json",
    "base": {
     "path": "levels/turok3/basin/level.json",
-    "sha256": "85669f6e1edf9884b5c3b94e90d118a9bcd830f06d42cbb9ad1b223c30242382"
+    "sha256": "d35937a946f17b23c77e90b22c21877511ec1ead61f9890cde6624b5374524ba"
    }
   },
   {
@@ -644,22 +644,22 @@
   },
   {
    "file": "nav/circle/navmesh.bin",
-   "sha256": "b3336425f478253cea67bc42bde2b4d506caa1d0251f4b86f14414095c324450",
+   "sha256": "6f2a7efd4c45c798f8b21b1b7363f357445e1dcbe67e98820a5f38e20c3e7248",
    "kind": "place",
    "to": "levels/turok3/circle/navmesh.bin",
    "base": {
     "path": "levels/turok3/circle/collision.bin",
-    "sha256": "8d59401d55a9cef3902ba4fef936e65a0ed59eb43ec599e1668ed6382d065367"
+    "sha256": "c0552d09553cf4a0032f46822162110046ae92e85523b916e8d7b476dfea8d3a"
    }
   },
   {
    "file": "nav/circle/seeds.json",
-   "sha256": "7a47122b3e3474152828cf6352a0b95204137d513bbaaf31160cc5d626d1c354",
+   "sha256": "51685689bb1c326ca4823649858c2f0a4ec6b9d71b8e1604975f391bfcedb451",
    "kind": "seeded",
    "to": "levels/turok3/circle/spawns.json",
    "base": {
     "path": "levels/turok3/circle/level.json",
-    "sha256": "36783c84aad4f6a29b094d9130ffb19d7103ea5919cf978c111b9274778347f3"
+    "sha256": "bf95ef5061c5f6ced47e7f81981655a53fc7a5751716e14d27c70a3e566c4a81"
    }
   },
   {
@@ -694,22 +694,22 @@
   },
   {
    "file": "nav/humper/navmesh.bin",
-   "sha256": "819f17ebf4c115f0352e900bcae50b38c3c2e9a1256fbf1c1526f84c7fc95097",
+   "sha256": "0943f8e82e7e54c9caeac349f5810e52d488d55664fa690ab8111487b81f582a",
    "kind": "place",
    "to": "levels/turok3/humper/navmesh.bin",
    "base": {
     "path": "levels/turok3/humper/collision.bin",
-    "sha256": "be5a977f524d8ff59e3d2e78fa473acae131e94e21d0b22c0f872069852d72ad"
+    "sha256": "90b2181b99a25a2c461cc0d15a52c38b059a1c1c368de8a7b2272516e88cee5c"
    }
   },
   {
    "file": "nav/humper/seeds.json",
-   "sha256": "762b52880f1f56fc8031b5b43943e028e11b4f2010c9028d2eaed7e6b09e2a49",
+   "sha256": "8283213020d664e19b9959006499195c243698e62be0abdaa3f99ad6f1aebc2b",
    "kind": "seeded",
    "to": "levels/turok3/humper/spawns.json",
    "base": {
     "path": "levels/turok3/humper/level.json",
-    "sha256": "f2b5c727917c4f1bd5f96d8ccc2e431f4031a5ac27a98dfff9243dc0275fa5ff"
+    "sha256": "5a741d2c7773dee56a344fbbb17930b2d6485570910f28032e53981e3ac79bdb"
    }
   },
   {
@@ -719,7 +719,7 @@
    "to": "levels/turok3/humper/lights.json",
    "base": {
     "path": "levels/turok3/humper/level.glb",
-    "sha256": "a81704186b997614acdd558ed8a915a1244370fae04366f0483b0eaf3a1770f4"
+    "sha256": "74d122b1ac9c8b026c5f4550db2237d6823057a9f5d50175924193dffbc8066a"
    }
   },
   {
@@ -729,7 +729,7 @@
    "to": "levels/turok3/humper/camera-tour.json",
    "base": {
     "path": "levels/turok3/humper/level.glb",
-    "sha256": "a81704186b997614acdd558ed8a915a1244370fae04366f0483b0eaf3a1770f4"
+    "sha256": "74d122b1ac9c8b026c5f4550db2237d6823057a9f5d50175924193dffbc8066a"
    }
   },
   {
@@ -739,27 +739,27 @@
    "to": "levels/turok3/humper/light-profile.json",
    "base": {
     "path": "levels/turok3/humper/level.glb",
-    "sha256": "a81704186b997614acdd558ed8a915a1244370fae04366f0483b0eaf3a1770f4"
+    "sha256": "74d122b1ac9c8b026c5f4550db2237d6823057a9f5d50175924193dffbc8066a"
    }
   },
   {
    "file": "nav/over-under/navmesh.bin",
-   "sha256": "f1c58cec3161fad6a9dbf3956286196bfba76fdac434e7a92a15da4406045a7b",
+   "sha256": "9b999cf5b04e2308cb3ee44b2853330345e0c78b5bab8428e0e2d0b81a43a80f",
    "kind": "place",
    "to": "levels/turok3/over-under/navmesh.bin",
    "base": {
     "path": "levels/turok3/over-under/collision.bin",
-    "sha256": "389e40b6d5d6076cb593b4c15bcf03fb3ea9fa724366b6f3deaa2732467ca42a"
+    "sha256": "953fe5def845872c143129d930bb7a7bb2fc013d96bace7851f8c8df3c1ec623"
    }
   },
   {
    "file": "nav/over-under/seeds.json",
-   "sha256": "5a6b3b6ec974ede4dbd41435a0db1175bb1b9373c02bfe85a8bcab7816c09518",
+   "sha256": "1d232d6df3fda3ca9d5579c0b8d12f7bc4907b5a385411275744e9ecf92622ef",
    "kind": "seeded",
    "to": "levels/turok3/over-under/spawns.json",
    "base": {
     "path": "levels/turok3/over-under/level.json",
-    "sha256": "b749ea432b5bd8cfa12e62c7e1e313a9369b85d8a0db7000bac6e76af853f45f"
+    "sha256": "ab20fcc6bbdb342221a72269a9d74703bddfb81ed0a5f75857befd92bed93ad8"
    }
   },
   {
@@ -794,22 +794,22 @@
   },
   {
    "file": "nav/spasm/navmesh.bin",
-   "sha256": "828dcf9f5d8cd8475651cc706dce0eb0a3ac869982761becad4533902371f679",
+   "sha256": "4fb8cc5f43f4d55a6e9762999e625602a91ffd06d186e241a18aed52db0914a4",
    "kind": "place",
    "to": "levels/turok3/spasm/navmesh.bin",
    "base": {
     "path": "levels/turok3/spasm/collision.bin",
-    "sha256": "e23d5d91f94e1ca1ec242681f6f40f5ed90fa84f2d06098c6c067dd588f8444a"
+    "sha256": "2028b9324b0cbc8b7ed5a86c4380a4b816bbb96fb77c45e3f1cdb877cc080673"
    }
   },
   {
    "file": "nav/spasm/seeds.json",
-   "sha256": "b0f14ff255ac0801d914cc70e71d93d41a512610e608a4eee9421489c1656320",
+   "sha256": "72494dd4e7ee30efd85af35e860492fac17d5a546ee9a96379b3d151da447e74",
    "kind": "seeded",
    "to": "levels/turok3/spasm/spawns.json",
    "base": {
     "path": "levels/turok3/spasm/level.json",
-    "sha256": "627a497ba0035eee65c9e75ae98fbd3d663cd32506995f19e4a7932b37e6c7b1"
+    "sha256": "bd98b8462689bd70ed0c8659a8161ac29e537101fe0b1a6d04436a0dfc86398e"
    }
   },
   {
@@ -844,12 +844,12 @@
   },
   {
    "file": "nav/icu/navmesh.bin",
-   "sha256": "4df91f674702d7aebd8716c4125ca8e6b64866a36c800b85fb32546158b23b26",
+   "sha256": "6ae9d75f0e43a86fbebd0b36cde5e1ff36033309d4764950b34cb47d7279a564",
    "kind": "place",
    "to": "levels/turok3/icu/navmesh.bin",
    "base": {
     "path": "levels/turok3/icu/collision.bin",
-    "sha256": "893f8c9f53e8e54c658b2918259db0cab641d47521e18b771aef3a5760284e90"
+    "sha256": "53cdd4d5f1ea9e5cfc2a5552040751ab873b4e6f9532f47539914e39aba2917c"
    }
   },
   {
@@ -859,7 +859,7 @@
    "to": "levels/turok3/icu/spawns.json",
    "base": {
     "path": "levels/turok3/icu/level.json",
-    "sha256": "790598cc353059fc142705c6ad9a3367e330f5f8c4e4d963f4a123c46f2ae6ff"
+    "sha256": "e921040022968cfa5ea5d402e44f951f0e61285d6dffd0bc94ef02bfba8935ae"
    }
   },
   {
@@ -894,12 +894,12 @@
   },
   {
    "file": "nav/ladders/navmesh.bin",
-   "sha256": "528da60c4b5dcbc744b052c5ccd4945a4937808181d184788d4d97ad7f49de74",
+   "sha256": "655a54596dc15e507db02ee6be6bbb4da2bb5c92e01248a253fd031fe41fcb85",
    "kind": "place",
    "to": "levels/turok3/ladders/navmesh.bin",
    "base": {
     "path": "levels/turok3/ladders/collision.bin",
-    "sha256": "a1582948203d4be4d58c8bc230296d99a8a7e0aef6f8ee4a5bd9466ee4d163d1"
+    "sha256": "4584c1490982e4c1a07fb61d2449da3ba5636b50338dd12a4fb4c28b5c429851"
    }
   },
   {
@@ -909,7 +909,7 @@
    "to": "levels/turok3/ladders/spawns.json",
    "base": {
     "path": "levels/turok3/ladders/level.json",
-    "sha256": "b39653d7237c5448748937c94be7d4a9a0fcc4b006d8597b8df2695be3d33111"
+    "sha256": "658ee352940b5da5891f46054c3ee8d4008f03deb5f6dc5da04c821a65ed33f2"
    }
   },
   {
@@ -944,22 +944,22 @@
   },
   {
    "file": "nav/overlook/navmesh.bin",
-   "sha256": "7c285e64e99d76b325a086cce1c2fc2f8ec2d5ae49ea7ce257091859c124e1a6",
+   "sha256": "0049cacd2609bb2b83d7bf74a2b803d7ac0f17371bf00c94f3dacbc6e90f830a",
    "kind": "place",
    "to": "levels/turok3/overlook/navmesh.bin",
    "base": {
     "path": "levels/turok3/overlook/collision.bin",
-    "sha256": "6447346eccf74c1399b2a9f8a4614f5240451eaf3df90f929b13bcbd0d638358"
+    "sha256": "8436558f03c98b87adfa9c89c4dbdeb06aac45bd50eb46d62c79c3338d5723d3"
    }
   },
   {
    "file": "nav/overlook/seeds.json",
-   "sha256": "7cf8e8caf4f57777e20bc1a1add9e966e47b13b063397b3ae02a774fbbdbecc1",
+   "sha256": "33062845f0df0c93cd14e55029982f15daf5b17f05078ab969008c2cda554898",
    "kind": "seeded",
    "to": "levels/turok3/overlook/spawns.json",
    "base": {
     "path": "levels/turok3/overlook/level.json",
-    "sha256": "fd9dc1f7640ed19c337f13203beadb6d686d905d02048231b4be85333d447d61"
+    "sha256": "c37b81c241d9db122c042f92e65b81a0822f95d98265598fceb02428d8d39769"
    }
   },
   {
@@ -994,22 +994,22 @@
   },
   {
    "file": "nav/where/navmesh.bin",
-   "sha256": "8e3e8d2883a1816dff4ec6d7677de888f33d129885e49eab67f1078e7996a4c7",
+   "sha256": "38f0401f09fb936b077a8f5cbccbd30ab9ab29b30788cc9c2f7bcb9767e9a3d6",
    "kind": "place",
    "to": "levels/turok3/where/navmesh.bin",
    "base": {
     "path": "levels/turok3/where/collision.bin",
-    "sha256": "69461d9037f479a2b0cd995988462e9fa4aaa3dea32ebbe5a2e60205fc6b01a6"
+    "sha256": "98392d3a43325851e7ee4657d79f70c69017d9bf53de3b2a7ccf862e92eeb250"
    }
   },
   {
    "file": "nav/where/seeds.json",
-   "sha256": "f33bffae43833733d0f2ad12b4c8b221a1e0ee8101a80d0429d4347adf5d6843",
+   "sha256": "72e8a666d039b9f56969000abd60d47ffff556b59267fe176d7995f9695c4688",
    "kind": "seeded",
    "to": "levels/turok3/where/spawns.json",
    "base": {
     "path": "levels/turok3/where/level.json",
-    "sha256": "8e456ecb5d0d68ab691c425159c79136a5562b4fe2f6bb76bf48a2b965effedd"
+    "sha256": "e4c758d3fe849e5e3830e90eed1486fcbab3e6857a0fd2c2256f41228c0b5f32"
    }
   },
   {
@@ -1044,22 +1044,22 @@
   },
   {
    "file": "nav/springboard/navmesh.bin",
-   "sha256": "14bb7fe9e34e9ba63629efaeacc74ded842e47cc85851c7741e157edae971af3",
+   "sha256": "73c540c9463c060a3a21bb47cdeb88a0b84e0735a75e505637148a8ebb4e0a0e",
    "kind": "place",
    "to": "levels/turok3/springboard/navmesh.bin",
    "base": {
     "path": "levels/turok3/springboard/collision.bin",
-    "sha256": "fc3bf498cea36f5aea9597cf9f3cde936df667ba5fd4ba6585e5dae756ecab91"
+    "sha256": "d54781bc780c613c315b874d6175a4f442f10779c60b4d2c2d49634f6371d60f"
    }
   },
   {
    "file": "nav/springboard/seeds.json",
-   "sha256": "80dba717957ec71f39b7e1a41794b9a668ae6dc491e3810a9001d1f751d970c1",
+   "sha256": "97897cb5da5062158876d4b326db04988eb08e26b17ee4cb9f83fd33bc0747a8",
    "kind": "seeded",
    "to": "levels/turok3/springboard/spawns.json",
    "base": {
     "path": "levels/turok3/springboard/level.json",
-    "sha256": "c27cfe6d81d3123953607fa475a98cd9e3fa56bd242d4b3794a48562ba40a344"
+    "sha256": "349510c46fdcfe247c6923c445e7418ce34151b62bea9b64993d31f4526a798a"
    }
   },
   {
@@ -1069,7 +1069,7 @@
    "to": "levels/turok3/springboard/lights.json",
    "base": {
     "path": "levels/turok3/springboard/level.glb",
-    "sha256": "0590531d2014f6458487b401e53631c6782a4bd9bef74e61541c86eb9bb276c2"
+    "sha256": "dc73f40c496af4d6117f41bf38a6419c0fe7a829db02b684516cef51d533ca38"
    }
   },
   {
@@ -1079,7 +1079,7 @@
    "to": "levels/turok3/springboard/camera-tour.json",
    "base": {
     "path": "levels/turok3/springboard/level.glb",
-    "sha256": "0590531d2014f6458487b401e53631c6782a4bd9bef74e61541c86eb9bb276c2"
+    "sha256": "dc73f40c496af4d6117f41bf38a6419c0fe7a829db02b684516cef51d533ca38"
    }
   },
   {
@@ -1089,27 +1089,27 @@
    "to": "levels/turok3/springboard/light-profile.json",
    "base": {
     "path": "levels/turok3/springboard/level.glb",
-    "sha256": "0590531d2014f6458487b401e53631c6782a4bd9bef74e61541c86eb9bb276c2"
+    "sha256": "dc73f40c496af4d6117f41bf38a6419c0fe7a829db02b684516cef51d533ca38"
    }
   },
   {
    "file": "nav/giblet/navmesh.bin",
-   "sha256": "afc1feb942eec5f67577e269e87092ce835650334d69cc8c8e96946cfc1f5b05",
+   "sha256": "3fd2db195be366bd1ef462940cfe388c126b346f851560f260a5d2da614e43c0",
    "kind": "place",
    "to": "levels/turok3/giblet/navmesh.bin",
    "base": {
     "path": "levels/turok3/giblet/collision.bin",
-    "sha256": "e6b43ccd57585052bee5d5c4e317b573cf25c2826db4075e55765b074e7109e8"
+    "sha256": "d99ea9b6adee726b35008bcde0d4529f28159ae98e473d1d0c17c1ebd99b1b84"
    }
   },
   {
    "file": "nav/giblet/seeds.json",
-   "sha256": "2889bfe604803ffe0c3049fab07a2fffb0c98b863a5e1b644484a6ef6208e864",
+   "sha256": "744dec238d8ae8b4dc6e72a59ac6a646a4b35e0932ccc3aeb15eb897ad7d7092",
    "kind": "seeded",
    "to": "levels/turok3/giblet/spawns.json",
    "base": {
     "path": "levels/turok3/giblet/level.json",
-    "sha256": "7b5a5aab92c53da5adcc646164ab457ac5bb952f3691150b3d63ea8007d68aa8"
+    "sha256": "5bdd94daa0e81d1f9f2293589fb8e749d76d845a00744d8b8614dd95436c01c5"
    }
   },
   {
@@ -1144,22 +1144,22 @@
   },
   {
    "file": "nav/weasel/navmesh.bin",
-   "sha256": "73cbda378e768efaa5b35398e6b9790bd57662b71d9ac06f0328a72b9daa6581",
+   "sha256": "f9a37463a4f261439558bea87a1d6647ebc6a6a71f1365780195c95f7a80a33a",
    "kind": "place",
    "to": "levels/turok3/weasel/navmesh.bin",
    "base": {
     "path": "levels/turok3/weasel/collision.bin",
-    "sha256": "19767bc9b66fcc7d54ef601b2622db09fc8cc036d0b1618d36f1ec0cfebe2aba"
+    "sha256": "a82aa0b493087f3a88f878b929885d257615f71fce40adf960f1a02fb7fd6ddf"
    }
   },
   {
    "file": "nav/weasel/seeds.json",
-   "sha256": "8a1ab3d15da2d4bbc2b98d9a75f9134012ac370f6f132c6034ae6e12fb160b97",
+   "sha256": "47e083c229e9735c8b2773b53aff3cdc05ab8d75b74f6ce6bf507d2a5d634d44",
    "kind": "seeded",
    "to": "levels/turok3/weasel/spawns.json",
    "base": {
     "path": "levels/turok3/weasel/level.json",
-    "sha256": "d26cee6fe78edc4ec90cf8bec62a8becfb97862f388e938da257f75e6cb435ff"
+    "sha256": "e571a5655f54d1fb39e53c6f2e809e79cf487bf69ee00e3544417b603aee4e4c"
    }
   },
   {
@@ -1194,22 +1194,22 @@
   },
   {
    "file": "nav/keep/navmesh.bin",
-   "sha256": "89b32b637e408fef31f1580a3e82245c19ce6f69ca32a6605f8a668fa9404624",
+   "sha256": "80b806a56910dbf615b9fca2786b402c84d11bb0d565534275c281df86f09e5b",
    "kind": "place",
    "to": "levels/turok3/keep/navmesh.bin",
    "base": {
     "path": "levels/turok3/keep/collision.bin",
-    "sha256": "6d9f55512fd3be0cdb7bbe3ab5d6e5c9d0cc5e56033850b42cd712fadf6a78b2"
+    "sha256": "ebdcea15745e25ccb3310e26f0e5ba943644fe5d7f117bdc585e5dead4cb088c"
    }
   },
   {
    "file": "nav/keep/seeds.json",
-   "sha256": "ecd499a2daf0752ece71883791fe8da94d7e19529cfc69cdd8bf7a856604aefc",
+   "sha256": "204a9ec8e8737560e059cf5a160e07fde21368edb5061f2a7aaede562e038b9a",
    "kind": "seeded",
    "to": "levels/turok3/keep/spawns.json",
    "base": {
     "path": "levels/turok3/keep/level.json",
-    "sha256": "0a04eb5ba90a1cdb0e1b6fdfef7e0b37f30a41bb29777d60754374c1b3628240"
+    "sha256": "5d0647dd2ccd990dff55939545b2b3dc89cb579b8e81095921ffcc004c1c9d25"
    }
   },
   {
@@ -1244,22 +1244,22 @@
   },
   {
    "file": "nav/altar/navmesh.bin",
-   "sha256": "8a08f4c798111bc1c393fafda272c700656b8bf04a24760a20061b8780f58454",
+   "sha256": "87f5357fc572ef854eca7ab01c140f0549eec6784e7dbb08d15c4302034bfdae",
    "kind": "place",
    "to": "levels/turok3/altar/navmesh.bin",
    "base": {
     "path": "levels/turok3/altar/collision.bin",
-    "sha256": "2e1e776487e0123e7507c96254a02f687308bf77feea89196d7aaee6d59cde4e"
+    "sha256": "498dc4a20b5fa9a3f7b78f947acd86cd5537ae8dcc199b9e797e55c8cd56f9db"
    }
   },
   {
    "file": "nav/altar/seeds.json",
-   "sha256": "8133a6cb6aa97a1440d0cdcb34899d446336dd685bc91cb0d717f03042c3bfdb",
+   "sha256": "4eb92b042d9d74b5dd32d7aaf47f225867fbf64db8e8bd3640e87209ee205927",
    "kind": "seeded",
    "to": "levels/turok3/altar/spawns.json",
    "base": {
     "path": "levels/turok3/altar/level.json",
-    "sha256": "50dc1fd558deb3be9b70b80619e715fbb2937b85ee1128fc2a096350a65417a0"
+    "sha256": "7740a9d868329b33c34997b523cc4ab228c642ac2b779df2dc5cff134e965b21"
    }
   },
   {
@@ -1294,22 +1294,22 @@
   },
   {
    "file": "nav/walls/navmesh.bin",
-   "sha256": "3012947680aa0d2356adc3ee9d71272c5f62fb34c3383f84dbaf8038d6c1ea79",
+   "sha256": "11deaa36197a42c4a17a0d33569e3689ed58a3f1aa0058468b2cd81f5a67a51e",
    "kind": "place",
    "to": "levels/turok3/walls/navmesh.bin",
    "base": {
     "path": "levels/turok3/walls/collision.bin",
-    "sha256": "1d168ad66caf3c26bfa52f114a243e4432a32d696e80593d2b374bf10b8414e1"
+    "sha256": "a1dd2e996bf3df8062f1852a7686677b606e81619427503a211db15a4a60e1fc"
    }
   },
   {
    "file": "nav/walls/seeds.json",
-   "sha256": "dcab772c2a3760dbeb3f0f331af9c6b5aee599cdeb1f75a12cdce8f6673fa5f8",
+   "sha256": "b80f363c46266c085c088a5b3126084b2cac6cbabeb544db7a0441590e34e1cc",
    "kind": "seeded",
    "to": "levels/turok3/walls/spawns.json",
    "base": {
     "path": "levels/turok3/walls/level.json",
-    "sha256": "b1e023b8eab94b71c442dd04b6eb4c20217d674c3f28d2146f45644117774fc5"
+    "sha256": "bebb1c3d231d453a1c300ee2342bddd5089abbc10ce66828f9bcd448a418a2d1"
    }
   },
   {
@@ -1319,7 +1319,7 @@
    "to": "levels/turok3/walls/lights.json",
    "base": {
     "path": "levels/turok3/walls/level.glb",
-    "sha256": "334fe5607dda534a021f1d0316f70e4fe775ab002f5f57a4568775b629f7c59f"
+    "sha256": "99495bb93aa8eecbe392ce09a74833be784ef11c04ba8213cd71524646eb395c"
    }
   },
   {
@@ -1329,7 +1329,7 @@
    "to": "levels/turok3/walls/camera-tour.json",
    "base": {
     "path": "levels/turok3/walls/level.glb",
-    "sha256": "334fe5607dda534a021f1d0316f70e4fe775ab002f5f57a4568775b629f7c59f"
+    "sha256": "99495bb93aa8eecbe392ce09a74833be784ef11c04ba8213cd71524646eb395c"
    }
   },
   {
@@ -1339,12 +1339,12 @@
    "to": "levels/turok3/walls/light-profile.json",
    "base": {
     "path": "levels/turok3/walls/level.glb",
-    "sha256": "334fe5607dda534a021f1d0316f70e4fe775ab002f5f57a4568775b629f7c59f"
+    "sha256": "99495bb93aa8eecbe392ce09a74833be784ef11c04ba8213cd71524646eb395c"
    }
   },
   {
    "file": "nav/baron/navmesh.bin",
-   "sha256": "407f8e7ad15070c1d8d774b728736f8920e3c549a3c015de5ba501b1e52d6160",
+   "sha256": "d98cd6de4940e740339a6d1a86f044a62348d7aa12ded952dbd0e3722be02d0f",
    "kind": "place",
    "to": "levels/turok3/baron/navmesh.bin",
    "base": {
@@ -1359,7 +1359,7 @@
    "to": "levels/turok3/baron/spawns.json",
    "base": {
     "path": "levels/turok3/baron/level.json",
-    "sha256": "21ef93aeffd37fd3db857c8c0a5521dac58f02e9fe798dc002762f954ebff088"
+    "sha256": "2af8524a8d21f5dda3ae6c54f0667d1984bf9171ca617d14e9f3a73947458354"
    }
   },
   {
@@ -1394,22 +1394,22 @@
   },
   {
    "file": "nav/who/navmesh.bin",
-   "sha256": "a871f94d8e75c9b77621773585689e7dc461b9e21de155e86c530a5a7fe1d278",
+   "sha256": "2a5af8a2c5eef1d03ab91be8d15b6a8e415730bf7a11bc6f00349a9103b75685",
    "kind": "place",
    "to": "levels/turok3/who/navmesh.bin",
    "base": {
     "path": "levels/turok3/who/collision.bin",
-    "sha256": "0acea3f839c6465258ec5a3cdd494bb477fb0f46c3eb4d448a26437071646750"
+    "sha256": "283cf02bd5834e9075631440de264ea83bf1033005fa4b29131b7e92cfe7257e"
    }
   },
   {
    "file": "nav/who/seeds.json",
-   "sha256": "805ded5f0ec528373bd50f983ca7cfdcaaa546787691f9898b92de02de76e282",
+   "sha256": "c50d5b69c83c973f4e018089fd9ae6e0e342c29f832e2245615ef504f77f409e",
    "kind": "seeded",
    "to": "levels/turok3/who/spawns.json",
    "base": {
     "path": "levels/turok3/who/level.json",
-    "sha256": "c292c91836f2f6cbf97ef37d521411b837ffa216774657891c740d3a15fb84c2"
+    "sha256": "307d981a063d9f293d4670d36698d60057705863beb88be609f855e83f728625"
    }
   },
   {
@@ -1419,7 +1419,7 @@
    "to": "levels/turok3/who/lights.json",
    "base": {
     "path": "levels/turok3/who/level.glb",
-    "sha256": "57c9b0ca4477c9ffebc7ecfeda9ced2b0fdf995c4b15ffcfb397b199f3b7482d"
+    "sha256": "f1db1656d207a601f69aabfee1f2df4a2529aaf45bd5a45dcdd1452e18c5aae3"
    }
   },
   {
@@ -1429,7 +1429,7 @@
    "to": "levels/turok3/who/camera-tour.json",
    "base": {
     "path": "levels/turok3/who/level.glb",
-    "sha256": "57c9b0ca4477c9ffebc7ecfeda9ced2b0fdf995c4b15ffcfb397b199f3b7482d"
+    "sha256": "f1db1656d207a601f69aabfee1f2df4a2529aaf45bd5a45dcdd1452e18c5aae3"
    }
   },
   {
@@ -1439,27 +1439,27 @@
    "to": "levels/turok3/who/light-profile.json",
    "base": {
     "path": "levels/turok3/who/level.glb",
-    "sha256": "57c9b0ca4477c9ffebc7ecfeda9ced2b0fdf995c4b15ffcfb397b199f3b7482d"
+    "sha256": "f1db1656d207a601f69aabfee1f2df4a2529aaf45bd5a45dcdd1452e18c5aae3"
    }
   },
   {
    "file": "nav/shipping/navmesh.bin",
-   "sha256": "0df18a26421439601806a944566908fd8f158ea475c9f98361f8bad1240cf56c",
+   "sha256": "d93d5278098ff8676be10ddcba3d1fb0ebec1696a4ca0c16015c5b704cf6ceee",
    "kind": "place",
    "to": "levels/turok3/shipping/navmesh.bin",
    "base": {
     "path": "levels/turok3/shipping/collision.bin",
-    "sha256": "19b3ff44748b25926d1297a888c59bba1415acf5d58de6048fe84536b8521f4d"
+    "sha256": "bd03e7fef17a67b87ead6d974c29be41c402aa6348b6232b54f3eb542bc2c76f"
    }
   },
   {
    "file": "nav/shipping/seeds.json",
-   "sha256": "ae728fbbc35d086c72a6dd6a5e7a29cd239fe02618f44fb28cc03bee14b2e869",
+   "sha256": "5d2a6d70c4233f0a112d112c5595262806d88a5e419d9a77bb2581716f172387",
    "kind": "seeded",
    "to": "levels/turok3/shipping/spawns.json",
    "base": {
     "path": "levels/turok3/shipping/level.json",
-    "sha256": "3095bdea0ddaa8af18bb2a442927a1cfc9f875c469d7006bce1fd001a76cc519"
+    "sha256": "a97f079d54b4b1780234d4fdab80581fad02af1c489641f6b26f88c784b729da"
    }
   },
   {
@@ -1494,22 +1494,22 @@
   },
   {
    "file": "nav/jump/navmesh.bin",
-   "sha256": "c048ecba6e82f7b736d2056a402ff9a0a2049a66841537c18e2cc2c14b56566c",
+   "sha256": "9d77af9df11b5ecca4b9a09180904f89dc297a73a978564f61f992aa672004dc",
    "kind": "place",
    "to": "levels/turok3/jump/navmesh.bin",
    "base": {
     "path": "levels/turok3/jump/collision.bin",
-    "sha256": "f1a5de6e49e4dc866304154f9d3d009d4bcccebb5b3a47fb61acf3733ac8ca6a"
+    "sha256": "cc93254abcb5cd66e8ce8d70ef08efb58f4944710e726a7a4b41f57882abd7c4"
    }
   },
   {
    "file": "nav/jump/seeds.json",
-   "sha256": "b626b5ac7f1f41c44727c96ec4dae962029d46df7fd23bc77e27b218a1822e22",
+   "sha256": "87e5f05b6acccfa31ead040242b59797b7660880b5fa0e3c18b07615f8571157",
    "kind": "seeded",
    "to": "levels/turok3/jump/spawns.json",
    "base": {
     "path": "levels/turok3/jump/level.json",
-    "sha256": "7ef43a87a9aaa29cbd70581607577e6844f88e198f658384f74133aea2047914"
+    "sha256": "bee6f5f4e6773176517d1d97121ec8e0d41ca3086b2af7a78f5d72328f8477db"
    }
   },
   {
@@ -1544,12 +1544,12 @@
   },
   {
    "file": "nav/above-below/navmesh.bin",
-   "sha256": "90dc165b92900360f6092c0c79869e3238ad53cc591f45c58a4ebbaf20326b5e",
+   "sha256": "72a5f555c7c6800a790dda0ad30ba83a0d9d8fa14b6dca434988c76593e101b1",
    "kind": "place",
    "to": "levels/turok3/above-below/navmesh.bin",
    "base": {
     "path": "levels/turok3/above-below/collision.bin",
-    "sha256": "d67b0c3d83f22bcf2c0372be96b89a61d9e9a4d0daf6433a9be2752a61e9234c"
+    "sha256": "a456e77e175226643a4e72d3620c0883554a4ca9a0895c63d849ea5018d7da91"
    }
   },
   {
@@ -1559,7 +1559,7 @@
    "to": "levels/turok3/above-below/spawns.json",
    "base": {
     "path": "levels/turok3/above-below/level.json",
-    "sha256": "a9693f31f986ec9ae766cb215879796afb6b0b91de1127254336dafb7d7f18e1"
+    "sha256": "64d622a71685e28719cca850684fccebb22dc4efd5dfa52f4e60366e9ac20c0c"
    }
   },
   {
@@ -1594,12 +1594,12 @@
   },
   {
    "file": "nav/rim/navmesh.bin",
-   "sha256": "21cee0fa42b6a4feacaa9718596003bb157d98dbf4dff3e9cb9a970868df49f6",
+   "sha256": "0b18f3194988d225f07d7078da28360b9ca542c755965e6f4a03c2ec4c6d0cc3",
    "kind": "place",
    "to": "levels/turok3/rim/navmesh.bin",
    "base": {
     "path": "levels/turok3/rim/collision.bin",
-    "sha256": "543f3e90b9bcf478a02ae2c6b21adb7f27899f6a343099e89e3eef180519cb57"
+    "sha256": "4fbabcc41ac402a0b43af665c785d4d40281704f6a92540f74a6e56504cdc5bb"
    }
   },
   {
@@ -1609,7 +1609,7 @@
    "to": "levels/turok3/rim/spawns.json",
    "base": {
     "path": "levels/turok3/rim/level.json",
-    "sha256": "f5410d2e7415f73ba88742e3318677dedbcd96b0862428cda84f9dd82ee94b28"
+    "sha256": "c38d0c9226e1696b831eacceaf7bff69e5d11957990f85a9e00eb72955be63af"
    }
   },
   {
@@ -1644,22 +1644,22 @@
   },
   {
    "file": "nav/pool/navmesh.bin",
-   "sha256": "8e428e2be8da6b96bf18afb9a2c8a44c8a392a572de977df0577af455f832601",
+   "sha256": "f421659ae32335e7c82d4fa51c108c1c7d9a2c15a67cde5c8f50866b69adc119",
    "kind": "place",
    "to": "levels/turok3/pool/navmesh.bin",
    "base": {
     "path": "levels/turok3/pool/collision.bin",
-    "sha256": "833a3ab67f7545294a70aa0472fde1ba34954d4c774c79cb4476121c05a6aaa7"
+    "sha256": "17a6a66fdd0e0cb18f6e1a5dab55fa03bff734e079a8377960f6c3ccdfbc2b4e"
    }
   },
   {
    "file": "nav/pool/seeds.json",
-   "sha256": "7bd0af82cc2cc3d2944f1970c8777e4eda82d2d18aabd92e8bf9fd9cc08c9e20",
+   "sha256": "8842d5a03c96e42a0b48c88b392e00f711dfe36b84adfef90a1b34844afbd650",
    "kind": "seeded",
    "to": "levels/turok3/pool/spawns.json",
    "base": {
     "path": "levels/turok3/pool/level.json",
-    "sha256": "f18844eccaa727485f50c4dbb7d03f73116e1728c4436eee208d22055ed9c9b2"
+    "sha256": "8cd237bf776336722d36c5a9728c125a4dede18c1b2515d8e0c9fd6b744c6baf"
    }
   },
   {
@@ -1694,22 +1694,22 @@
   },
   {
    "file": "nav/catwalks/navmesh.bin",
-   "sha256": "542ecef4fb94d4e148d87b7d5c0d6ff6967ee85f35c502d521498fd57aae8022",
+   "sha256": "e084b83da7acfc8d8a9ecdda9fff44a26144e00b73b3d022bacdde2591ed37d7",
    "kind": "place",
    "to": "levels/turok3/catwalks/navmesh.bin",
    "base": {
     "path": "levels/turok3/catwalks/collision.bin",
-    "sha256": "a243daa231d73af1943af0d893b84cebc4c0567c6f1c8991088c5ff599a2d449"
+    "sha256": "570afbd0906dfde9b46b7b74619f3c42f00620c80dcf91d234540fce75bc6f0c"
    }
   },
   {
    "file": "nav/catwalks/seeds.json",
-   "sha256": "bff01c66b5f1e71fc739ddadff1cb49e304556a2dbda64f83799986ed184ae5d",
+   "sha256": "e23bbe773d2a147b684f1daed6d74118457e9a2bcf85a584103eb7e8e1c6f58d",
    "kind": "seeded",
    "to": "levels/turok3/catwalks/spawns.json",
    "base": {
     "path": "levels/turok3/catwalks/level.json",
-    "sha256": "655b9f4707a677704fce170062d1e9a68f073b8061d445e869ffd94a442597a9"
+    "sha256": "041f3ef2e8703bcdc6da5165caf9190af947fdedc688e4b5f618811672a10f75"
    }
   },
   {
@@ -1744,12 +1744,12 @@
   },
   {
    "file": "nav/tier-drop/navmesh.bin",
-   "sha256": "28e3a9b0d52de3d76b95c0975b0f618803af1069d8c992a1563ab63085dfcd27",
+   "sha256": "d33e715d4426ee0706bbe6466e512b49ccc0202671330627497778c1b5a5e71a",
    "kind": "place",
    "to": "levels/turok3/tier-drop/navmesh.bin",
    "base": {
     "path": "levels/turok3/tier-drop/collision.bin",
-    "sha256": "d17dd1768e28bc547b242d9bc64121f4fdda4da4623b4cb6996c4325e263cb1e"
+    "sha256": "b1e52733407aea638612279f66b378f218a909cd3157e9b5515cba61c7c669a0"
    }
   },
   {
@@ -1759,7 +1759,7 @@
    "to": "levels/turok3/tier-drop/spawns.json",
    "base": {
     "path": "levels/turok3/tier-drop/level.json",
-    "sha256": "39199bae5ab080fa1f6027b0f38f5408831e7be859d7039d7888e2e94b27a7eb"
+    "sha256": "f2a634f045bd52a575b5dc206a7fd6e4ff6cbf54348a3550f98bb2dcde9c5a50"
    }
   },
   {
@@ -1794,22 +1794,22 @@
   },
   {
    "file": "nav/watervator/navmesh.bin",
-   "sha256": "aeb6f8ca9e8aacb073168bcba1c5759c0f612e9b13a197754e1a437bdb797fb2",
+   "sha256": "c5f34cff0ef22af4418fad29a471815675c7665d31f46b4c80b93d7e0727022b",
    "kind": "place",
    "to": "levels/turok3/watervator/navmesh.bin",
    "base": {
     "path": "levels/turok3/watervator/collision.bin",
-    "sha256": "40509e4d9c838a0d6d541cd36f5495924856030651c7a6a0053ed1892cfeaea9"
+    "sha256": "d2e87404017b7c870ceae8e25509b060ef610616041bf8c5a864c7739605a156"
    }
   },
   {
    "file": "nav/watervator/seeds.json",
-   "sha256": "06460e6f6ac6553b5d53dba21f4f92c7282097da7f9a67f89a1aa410f0768982",
+   "sha256": "aa95eac5476065d6dda9cea9e69ef4c7791314f2b2667efe52e9da943507f852",
    "kind": "seeded",
    "to": "levels/turok3/watervator/spawns.json",
    "base": {
     "path": "levels/turok3/watervator/level.json",
-    "sha256": "3cf9179948948c61ad7fe5af37cae9d526da81123ced2f03f33e86f030c0f215"
+    "sha256": "edc5ca87eaa2fa3f65aa2d8adc1adb5969d9962ac68ce80c9ec4e19f39ed84ed"
    }
   },
   {
