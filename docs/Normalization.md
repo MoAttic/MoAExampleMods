@@ -1,72 +1,82 @@
 # Normalization
 
-Normalization turns what a converter extracts from a ROM into the sizes, axes and light of a MonkeyWars pack. It belongs to this
-repository. `catalogs/normalization.json` holds the numbers under the schema `modinstaller.normalization/1`, `src/core/normalization.h`
-reads them, and a test holds the constants of the converters to them.
+Normalization turns what a converter extracts from a game into the sizes, light, sounds, damage and bodies of a MonkeyWars pack. It belongs
+to this repository. `catalogs/normalization.json` holds the facts of each game under the schema `modinstaller.normalization/1`,
+`src/core/normalization.h` reads them, and tests hold the constants of the converters to them. [VerticalSlices](VerticalSlices.md) proves
+them against an emulator, one slice for each game.
 
 ## Layers
 
-- **Decomp:** states raw facts that its ROM proves, in its own catalog. It knows no metre and no gain.
+- **Decomp:** states raw facts that its image proves, in its own catalog. It knows no metre and no gain.
 - **Converter:** `src/games/<game>/` alone knows the offsets of its game. What all games share stands in `src/core/`.
 - **MoTech:** takes metres with y up and right handed axes. It knows no source game.
 
 A fact that nobody read is null or `unproven`. A reader that asks for a null number is refused.
 
-## World scale
+## Size
 
-A player has a collision radius of 0.4096 m in every source game, so a source unit is 0.4096 m over that radius. MonkeyWars draws a level
-at twice its true size.
-
-| Game | Player radius | True unit | `world_gain` | Unit in a pack | Constant |
-| --- | --- | --- | --- | --- | --- |
-| Turok 1 | 20.48 | 0.02 m | 2 | 0.04 m | `TUROK1_METRES` |
-| Turok 2 | 40.96 | 0.01 m | 2 | 0.02 m | `TUROK2_METRES` |
-| Turok 3 | 40.96 | 0.01 m | 2 | 0.02 m | `TUROK3_METRES` |
-| Rage Wars | 40.96 | 0.01 m | 2 | 0.02 m | `METRES` of `join.c`, which no test reads |
-
-The radius of Turok 3 was read from its dump. The others come from the notes in `turok1.h` and `turok2.h`. The `size` of an arena row of
-Turok 2 is one more gain, for that arena alone.
-
-## Item scale
-
-A model in a level measures `model units * draw_scale * true unit * world_gain`. A figure and what it holds take no `world_gain`.
-
-- `draw_scale` is the number that the game draws the model with. For a pickup it is 0.35 in all three Turok games, `PICKUP_SCALE`.
-- The sizes of figures, view models and held weapons are authored here. Their `draw_scale` is not read, so it is null.
-- **Splash radius:** `splash_radius_scale` is the world units for each stored unit. The damage routine of Turok 2 at `0x80239e28`
-  multiplies the stored halfword by 0.04, the constant at `0x800a92e4`, and adds the collision radius of the target. Its grenade reaches
-  409.6 world units, ten player radii, which is 4.096 m. In the other games the scale is not read and is null.
-- `src/core/later_weapon.c` does not use that scale. It takes the high byte of the halfword as world units, so for Turok 2 it gives a
-  radius 10.24 times too small. A mode with a `splash_radius` of its own does not depend on that.
-
-## Light
-
-| Key | Turok 1 | Turok 2 | Turok 3 | Rage Wars |
+| Game | Hero height | Player radius | `metres_per_unit` | Unit in a pack |
 | --- | --- | --- | --- | --- |
-| `normals` | vertex | vertex | vertex | unproven |
-| `light_rig` | unproven | level | game | unproven |
-| `fog` | unproven | region | region | unproven |
-| `baked` | unproven | light volumes | vertex colors | vertex colors |
-| `dynamic_hints` | effects | effects | effects | unproven |
+| Turok 1 | 89 | 20.48 | 0.02 | 0.04 m |
+| Turok 2 | 184.32 | 40.96 | 0.01 | 0.02 m |
+| Turok 3 | 184.32 | 40.96 | 0.01 | 0.02 m |
+| Rage Wars | 184.32 | 40.96 | 0.01 | 0.02 m |
+| TimeSplitters | 1.8 | 0.5 | 1 | 2 m |
 
-- **Authentic light** is what the cartridge holds: the first four keys. It goes into `authentic` of `motech.lights/1` and into
-  `motech.atmosphere/1`.
-- **Dynamic light** is authored in an overlay or a light profile, and goes into `dynamic`. No converter reads the lights of effects.
+- A unit is right when the hero stands from 1.7 to 1.9 m tall. The check refuses another one.
+- The first four games share an engine, and their player has a radius of 0.4096 m. TimeSplitters does not, so that radius is no rule for it.
+- `world_gain` is 2, since MonkeyWars draws a level at twice its true size. A figure and what it holds take no gain.
+- A model measures `model units * draw_scale * metres_per_unit`. A pickup has 0.35 in all three Turok games, a view model 0.1 in the later
+  two, a figure 1.5 in Turok 3 and 1.05 in TimeSplitters.
 
-## Rows
+## Authentic light
 
-The catalogs of the three Turok decomps share these columns. A decomp may state more.
+Authentic light shows what the original screen shows. It is normalized in units and axes and never in its look.
 
-| Kind | Section | Columns |
+- Colors stay as stored and are combined as stored, without a linear step, a tone curve or an exposure. A sum stops at white.
+- Fog keeps the depth curve of the console. `near_plane`, the start on the screen depth and the far plane give its two distances. In Turok 2
+  and 3 it starts at 995 of 1000 at the latest, and the sky has its color.
+- `sampling` is three-point on the cartridge of Turok 2 and 3. A smoother filter changes the look.
+- The first four keys of `lighting` say where each part stands: `normals`, `light_rig`, `fog` and `baked`.
+
+**Dynamic light** is authored in an overlay or a light profile on top of the same geometry. It starts from `light_rig`, `baked` and
+`dynamic_hints`, so lamps and suns stand where the original shows light, and it never changes the authentic files.
+
+## Sound
+
+- **Rate:** the synthesizer of all three Turok games runs at 22050. The rate in a bank is not the one that plays. Pitch stays in cents.
+- **Loudness:** a song gets the gain that brings it to `music_dbfs`. An effect plays at gain 1, and `full_volume` is null, so the balance
+  between effects is not proven for any game.
+- **Attenuation:** `hearing_range` is null for every game. A converter picks `steep` or `plain` by hand today.
+
+## Damage and ammunition
+
+- **Damage:** a hurt takes the same share of 100 points as it takes of the health of the hero. The hero has 100 in Turok 2 and 1.0 in
+  TimeSplitters. The later fighters of Turok 2 start with 60 to 140, which a pack does not hold.
+- **Splash radius:** Turok 2 multiplies the stored halfword by 0.04, at `0x80239e28` with the constant at `0x800a92e4`, and adds the
+  collision radius of the target. Its grenade reaches ten player radii, 4.096 m. `src/core/later_weapon.c` takes the high byte as world
+  units instead, 10.24 times too small. A mode with a `splash_radius` of its own does not depend on that.
+- **Kind:** each weapon draws on one store: `bullets`, `energy`, `explosives`, a pool of `src/core/ammo_pool.c` or `none`. The kind number
+  of a game never goes into a pack.
+- **Rounds:** `ammo_record` names what the record of a weapon states. `motech.weapon/1` has `cost` and no field for the rounds that a shot
+  needs at least. The Mag 60 of Turok 3 spends 3 and needs 1 in the story, so a pack cannot say that.
+
+## Bodies
+
+- **Limbs:** each converter names the joints of its skeleton: `pelvis`, `chest`, `head`, and on both sides `upper_arm`, `forearm`, `hand`,
+  `thigh`, `shin` and `foot`. A joint without a counterpart keeps a name of its own.
+- **Pivots:** a joint stands where the skeleton of the game has it. A bone keeps one length in all clips, within 1 percent of the source.
+- **Hit zones:** Turok 2 scales damage by joint, from 0.25 to 10. Turok 3 gives a joint a hit class. A weapon of a pack has `head` and `limb`
+  factors alone.
+- **Gib zones:** head, torso, two arms and two legs. `src/core/gibs.c` cuts them from the skin, and no game states them.
+- **Motion:** a clip has its own rate in Turok 2 and 3. Effects count 15 ticks a second, and a pickup turns by 75 degrees a second.
+
+## Columns of a catalog
+
+| Kind | Section | Columns that the three Turok catalogs share |
 | --- | --- | --- |
 | Models | `characters` | id, name, actor, object, object_id, variant, joint_parents, clips |
 | Weapons | `weapons` | id, name, number, family, first_person, held, pickup, dropped, menu_model |
 | Bosses | `bosses` | id, name, level, level_name, forms, minions, arena, music, phases |
 | Levels | `arenas` | id, name, level, level_name, group, modes, arena, music, player_starts, nav_points, nav_links, weapon_spawns, other_spawns |
 | Pickups | `pickup` of a weapon | object, object_id |
-
-## Gaps
-
-- `motech.weapon/1` has `cost` and no field for the rounds that a shot needs at least. The Mag 60 of Turok 3 spends 3 and needs 1 in the
-  story, so a pack cannot say that.
-- TimeSplitters has no converter here and no row in the file.

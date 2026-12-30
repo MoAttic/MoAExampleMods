@@ -3,9 +3,19 @@
 #include "core/assets.h"
 #include "core/schema.h"
 
-static const char *const MODELS[] = {"figure", "view_model", "held", "pickup"};
+/* The numbers that may be null. A schema has no form for them, so they are checked here. */
+static const struct {
+    const char *group, *key;
+} NUMBERS[] = {
+    {"draw_scale", "figure"},    {"draw_scale", "view_model"},      {"draw_scale", "held"},
+    {"draw_scale", "pickup"},    {"authentic_light", "near_plane"}, {"authentic_light", "fog_last_start"},
+    {"sound", "sample_rate"},    {"sound", "full_volume"},          {"sound", "hearing_range"},
+    {"combat", "player_health"}, {"combat", "splash_radius_scale"}, {"body", "player_height"},
+    {"body", "player_radius"},   {"motion", "effect_ticks"},        {"motion", "pickup_spin"},
+};
+/* Metres of the hero of any game. A unit outside of it was read wrong. */
+static const double SHORTEST = 1.7, TALLEST = 1.9;
 
-/* A schema has no form for a number that may be null, so that is checked here. */
 static void number_or_null(const Json *value, const char *id, const char *key)
 {
     NEED(value->kind == JSON_NULL || (json_is_number(value) && json_number(value) > 0), "%s of %s is neither null nor above 0", key, id);
@@ -16,12 +26,15 @@ void normalization_check(const Json *file)
     schema_check(file, schema_load("modinstaller.normalization/1"), "normalization");
     const Json *games = json_get(file, "games");
     for (size_t i = 0; i < games->count; i++) {
-        const char *id = json_get_text(games->items[i], "id");
-        NEED(normalization_game(file, id) == games->items[i], "the normalization lists %s twice", id);
-        number_or_null(json_get(games->items[i], "player_collision_radius"), id, "player_collision_radius");
-        number_or_null(json_get(games->items[i], "splash_radius_scale"), id, "splash_radius_scale");
-        for (size_t k = 0; k < COUNT(MODELS); k++) {
-            number_or_null(json_get(json_get(games->items[i], "draw_scale"), MODELS[k]), id, MODELS[k]);
+        const Json *game = games->items[i], *height = json_get(json_get(game, "body"), "player_height");
+        const char *id = json_get_text(game, "id");
+        NEED(normalization_game(file, id) == game, "the normalization lists %s twice", id);
+        for (size_t k = 0; k < COUNT(NUMBERS); k++) {
+            number_or_null(json_get(json_get(game, NUMBERS[k].group), NUMBERS[k].key), id, NUMBERS[k].key);
+        }
+        if (height->kind != JSON_NULL) {
+            double metres = json_number(height) * normalization_unit(file, id);
+            NEED(SHORTEST <= metres && metres <= TALLEST, "the hero of %s stands %.2f m tall", id, metres);
         }
     }
 }
@@ -44,12 +57,14 @@ const Json *normalization_game(const Json *file, const char *id)
     return games->items[i];
 }
 
-double normalization_unit(const Json *file, const char *id)
+double normalization_fact(const Json *file, const char *id, const char *group, const char *key)
 {
-    const Json *radius = json_get(normalization_game(file, id), "player_collision_radius");
-    NEED(radius->kind != JSON_NULL, "nobody read the player radius of %s", id);
-    return json_get_number(file, "player_radius_metres") / json_number(radius);
+    const Json *value = json_get(json_get(normalization_game(file, id), group), key);
+    NEED(value->kind != JSON_NULL, "nobody read the %s of %s", key, id);
+    return json_number(value);
 }
+
+double normalization_unit(const Json *file, const char *id) { return json_get_number(normalization_game(file, id), "metres_per_unit"); }
 
 double normalization_level_unit(const Json *file, const char *id)
 {
@@ -58,14 +73,10 @@ double normalization_level_unit(const Json *file, const char *id)
 
 double normalization_splash_radius(const Json *file, const char *id, int stored)
 {
-    const Json *scale = json_get(normalization_game(file, id), "splash_radius_scale");
-    NEED(scale->kind != JSON_NULL, "nobody read the splash radius scale of %s", id);
-    return stored * json_number(scale) * normalization_unit(file, id);
+    return stored * normalization_fact(file, id, "combat", "splash_radius_scale") * normalization_unit(file, id);
 }
 
-double normalization_draw_scale(const Json *file, const char *id, const char *model)
+double normalization_damage(const Json *file, const char *id, double hurt)
 {
-    const Json *scale = json_get(json_get(normalization_game(file, id), "draw_scale"), model);
-    NEED(scale->kind != JSON_NULL, "nobody read the draw scale %s of %s", model, id);
-    return json_number(scale);
+    return hurt * json_get_number(file, "player_health") / normalization_fact(file, id, "combat", "player_health");
 }

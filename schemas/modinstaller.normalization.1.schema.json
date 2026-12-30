@@ -1,17 +1,19 @@
-{"type": "object", "additionalProperties": false, "required": ["schema", "player_radius_metres", "games"],
- "description": "The size, axes and light of each source game, with the gain of MonkeyWars",
+{"type": "object", "additionalProperties": false, "required": ["schema", "player_health", "music_dbfs", "games"],
+ "description": "How the size, light, sound, damage and bodies of each source game become those of MonkeyWars",
  "properties": {
  "schema": {"const": "modinstaller.normalization/1"},
- "player_radius_metres": {"type": "number", "minimum": 0.1, "maximum": 1, "description": "the collision radius of a player in every game"},
+ "player_health": {"type": "number", "minimum": 1, "maximum": 1000, "description": "the health of a fighter in MonkeyWars"},
+ "music_dbfs": {"type": "number", "minimum": -60, "maximum": 0, "description": "the loudness that the gain of a song brings it to"},
  "games": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false,
-  "required": ["id", "player_collision_radius", "world_gain", "splash_radius_scale", "draw_scale", "source_axes", "lighting"], "properties": {
+  "required": ["id", "metres_per_unit", "world_gain", "draw_scale", "source_axes", "lighting", "authentic_light", "sound", "combat",
+   "ammo_record", "body", "motion", "field_of_view"], "properties": {
   "id": {"$ref": "id"},
-  "player_collision_radius": {"description": "in source units, null where nobody read it"},
-  "world_gain": {"type": "number", "minimum": 0.01, "maximum": 100, "description": "times the true size of a level, as MonkeyWars wants it"},
-  "splash_radius_scale": {"description": "world units for each stored unit of a splash radius, null where nobody read it"},
-  "draw_scale": {"type": "object", "additionalProperties": false, "required": ["figure", "view_model", "held", "pickup"], "properties": {
-   "figure": {"description": "null where it is not read or differs by figure"}, "view_model": {"description": "null where it is not read"},
-   "held": {"description": "null where it is not read"}, "pickup": {"description": "null where it is not read"}}},
+  "metres_per_unit": {"type": "number", "minimum": 0.0001, "maximum": 100, "description": "a source unit at the true size of the game"},
+  "world_gain": {"type": "number", "minimum": 0.01, "maximum": 100, "description": "how many times its true size a level has in MonkeyWars"},
+  "draw_scale": {"type": "object", "additionalProperties": false, "required": ["figure", "view_model", "held", "pickup"],
+   "description": "the number that the game draws a model with", "properties": {
+   "figure": {"description": "a number or null"}, "view_model": {"description": "a number or null"},
+   "held": {"description": "a number or null"}, "pickup": {"description": "a number or null"}}},
   "source_axes": {"type": "object", "additionalProperties": false, "required": ["world", "figure"], "properties": {
    "world": {"type": "string", "enum": ["unproven", "y-up-left", "y-up-right", "z-up-left", "z-up-right"]},
    "figure": {"type": "string", "enum": ["unproven", "y-up-left", "y-up-right", "z-up-left", "z-up-right"]}}},
@@ -20,4 +22,26 @@
    "light_rig": {"type": "string", "enum": ["unproven", "absent", "game", "level"]},
    "fog": {"type": "string", "enum": ["unproven", "absent", "game", "level", "region"]},
    "baked": {"type": "string", "enum": ["unproven", "absent", "vertex-colors", "light-volumes", "lightmap"]},
-   "dynamic_hints": {"type": "string", "enum": ["unproven", "absent", "effects", "lights"]}}}}}}}}
+   "dynamic_hints": {"type": "string", "enum": ["unproven", "absent", "effects", "lights"]}}},
+  "authentic_light": {"type": "object", "additionalProperties": false, "required": ["near_plane", "fog_last_start", "sky", "sampling"], "properties": {
+   "near_plane": {"description": "source units or null"},
+   "fog_last_start": {"description": "the deepest start of the fog on the screen depth of 0 to 1000 or null"},
+   "sky": {"type": "string", "enum": ["unproven", "fog-color", "own"]},
+   "sampling": {"type": "string", "enum": ["unproven", "three-point", "bilinear", "nearest"]}}},
+  "sound": {"type": "object", "additionalProperties": false, "required": ["sample_rate", "full_volume", "hearing_range"], "properties": {
+   "sample_rate": {"description": "samples in a second at the synthesizer or null"},
+   "full_volume": {"description": "the stored volume that plays at gain 1 or null"},
+   "hearing_range": {"description": "source units at which an effect falls silent or null"}}},
+  "combat": {"type": "object", "additionalProperties": false, "required": ["player_health", "splash_radius_scale", "hit_zones"], "properties": {
+   "player_health": {"description": "the health of the hero or null"},
+   "splash_radius_scale": {"description": "world units for each stored unit of a splash radius or null"},
+   "hit_zones": {"type": "string", "enum": ["unproven", "absent", "joint-scales", "joint-classes"]}}},
+  "ammo_record": {"type": "array", "items": {"type": "string", "enum": ["kind", "capacity", "per_shot", "needed"]},
+   "description": "what the ammunition record of a weapon states"},
+  "body": {"type": "object", "additionalProperties": false, "required": ["player_height", "player_radius"], "properties": {
+   "player_height": {"description": "source units or null"}, "player_radius": {"description": "source units or null"}}},
+  "motion": {"type": "object", "additionalProperties": false, "required": ["clip_rate", "effect_ticks", "pickup_spin"], "properties": {
+   "clip_rate": {"type": "string", "enum": ["unproven", "clip", "game"]},
+   "effect_ticks": {"description": "ticks in a second that count the life of an effect or null"},
+   "pickup_spin": {"description": "degrees in a second or null"}}},
+  "field_of_view": {"type": "string", "enum": ["unproven", "game", "level", "region"]}}}}}}

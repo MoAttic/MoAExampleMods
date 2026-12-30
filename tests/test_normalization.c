@@ -1,35 +1,51 @@
-/* The size of each source game, held against the constants that the converters use. */
+/* The facts of each source game, held against the constants that the converters use. */
 #include <math.h>
 
+#include "core/n64audio.h"
 #include "core/normalization.h"
 #include "core/pickup.h"
 #include "games/turok1/turok1.h"
 #include "games/turok2/turok2.h"
 #include "test.h"
 
+static const char *const TUROKS[] = {"turok1", "turok2", "turok3"};
+
 static bool near(double a, double b) { return fabs(a - b) < 1e-9; }
 
-/* The row of a game in a copy, to break it. */
+/* A copy of the file down to its last value, to break it. json_copy shares what lies deeper. */
+static Json *whole_copy(void) { return json_read(json_write(normalization(), true), "copy"); }
+
 static Json *row_of(Json *file, size_t number) { return json_get(file, "games")->items[number]; }
 
-static void one_player_radius_gives_the_unit_of_each_game(void)
+/* The three Turok games and Rage Wars share an engine, whose player has one collision radius at the true size. */
+static void one_engine_has_one_player_radius(void)
 {
+    static const char *const family[] = {"turok1", "turok2", "turok3", "ragewars"};
     const Json *file = normalization();
-    CHECK(near(normalization_unit(file, "turok1"), 0.02));
-    CHECK(near(normalization_unit(file, "turok2"), 0.01));
-    CHECK(near(normalization_unit(file, "turok3"), 0.01));
-    CHECK(near(normalization_unit(file, "ragewars"), 0.01));
+    for (size_t i = 0; i < COUNT(family); i++) {
+        CHECK(near(normalization_fact(file, family[i], "body", "player_radius") * normalization_unit(file, family[i]), 0.4096));
+    }
+    CHECK(near(normalization_unit(file, "timesplitters"), 1));
 }
 
-static void the_converters_use_the_unit_with_its_gain(void)
+static void the_converters_use_the_facts_of_the_file(void)
 {
     const Json *file = normalization();
     CHECK(near(normalization_level_unit(file, "turok1"), TUROK1_METRES));
     CHECK(near(normalization_level_unit(file, "turok2"), TUROK2_METRES));
-    static const char *const turoks[] = {"turok1", "turok2", "turok3"};
-    for (size_t i = 0; i < COUNT(turoks); i++) {
-        CHECK(near(normalization_draw_scale(file, turoks[i], "pickup"), PICKUP_SCALE));
+    for (size_t i = 0; i < COUNT(TUROKS); i++) {
+        CHECK(near(normalization_fact(file, TUROKS[i], "draw_scale", "pickup"), PICKUP_SCALE));
+        CHECK(near(normalization_fact(file, TUROKS[i], "motion", "pickup_spin"), PICKUP_SPIN));
+        CHECK(near(normalization_fact(file, TUROKS[i], "sound", "sample_rate"), SYNTH_RATE));
     }
+}
+
+static void a_hurt_takes_the_same_share_of_health(void)
+{
+    const Json *file = normalization();
+    CHECK(near(normalization_damage(file, "turok2", 7), 7));
+    CHECK(near(normalization_damage(file, "timesplitters", 0.25), 25));
+    REFUSED("nobody read the player_health of turok3", (void)normalization_damage(file, "turok3", 1));
 }
 
 /* The grenade of Turok 2 stores 10240, which is ten times the radius of a player. */
@@ -37,46 +53,44 @@ static void a_stored_splash_radius_becomes_metres(void)
 {
     const Json *file = normalization();
     CHECK(near(normalization_splash_radius(file, "turok2", 10240), 4.096));
-    REFUSED("nobody read the splash radius scale of turok3", (void)normalization_splash_radius(file, "turok3", 1));
+    REFUSED("nobody read the splash_radius_scale of turok3", (void)normalization_splash_radius(file, "turok3", 1));
 }
 
 static void a_fact_that_nobody_read_is_refused(void)
 {
-    Json *file = json_copy(normalization());
-    json_set(row_of(file, 0), "player_collision_radius", json_null());
-    normalization_check(file);
-    REFUSED("nobody read the player radius of turok1", (void)normalization_unit(file, "turok1"));
-    REFUSED("nobody read the draw scale held of turok1", (void)normalization_draw_scale(file, "turok1", "held"));
+    const Json *file = normalization();
+    REFUSED("nobody read the held of turok1", (void)normalization_fact(file, "turok1", "draw_scale", "held"));
     REFUSED("no game doom", (void)normalization_unit(file, "doom"));
 }
 
 static void a_broken_file_is_refused(void)
 {
-    Json *file = json_copy(normalization());
+    Json *file = whole_copy();
     json_set(file, "schema", json_text("modinstaller.normalization/2"));
     REFUSED("schema", normalization_check(file));
-    file = json_copy(normalization());
-    json_set(row_of(file, 0), "player_collision_radius", json_int(0));
-    REFUSED("player_collision_radius of turok1 is neither null nor above 0", normalization_check(file));
-    file = json_copy(normalization());
-    json_set(json_get(row_of(file, 1), "draw_scale"), "held", json_text("big"));
-    REFUSED("held of turok2 is neither null nor above 0", normalization_check(file));
-    file = json_copy(normalization());
+    file = whole_copy();
+    json_set(row_of(file, 0), "metres_per_unit", json_float(0.04));
+    REFUSED("the hero of turok1 stands 3.56 m tall", normalization_check(file));
+    file = whole_copy();
+    json_set(json_get(row_of(file, 1), "sound"), "sample_rate", json_text("fast"));
+    REFUSED("sample_rate of turok2 is neither null nor above 0", normalization_check(file));
+    file = whole_copy();
     json_set(row_of(file, 1), "id", json_text("turok1"));
     REFUSED("lists turok1 twice", normalization_check(file));
-    file = json_copy(normalization());
+    file = whole_copy();
     json_set(json_get(row_of(file, 0), "lighting"), "fog", json_text("cloud"));
     REFUSED("fog", normalization_check(file));
-    file = json_copy(normalization());
-    json_drop(json_get(row_of(file, 0), "lighting"), "baked");
-    REFUSED("baked is missing", normalization_check(file));
+    file = whole_copy();
+    json_drop(json_get(row_of(file, 0), "combat"), "hit_zones");
+    REFUSED("hit_zones is missing", normalization_check(file));
 }
 
 TestList normalization_tests(void)
 {
     static const Test tests[] = {
-        {"one_player_radius_gives_the_unit_of_each_game", one_player_radius_gives_the_unit_of_each_game},
-        {"the_converters_use_the_unit_with_its_gain", the_converters_use_the_unit_with_its_gain},
+        {"one_engine_has_one_player_radius", one_engine_has_one_player_radius},
+        {"the_converters_use_the_facts_of_the_file", the_converters_use_the_facts_of_the_file},
+        {"a_hurt_takes_the_same_share_of_health", a_hurt_takes_the_same_share_of_health},
         {"a_stored_splash_radius_becomes_metres", a_stored_splash_radius_becomes_metres},
         {"a_fact_that_nobody_read_is_refused", a_fact_that_nobody_read_is_refused},
         {"a_broken_file_is_refused", a_broken_file_is_refused},
