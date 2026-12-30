@@ -486,22 +486,104 @@ static void draw_face(Canvas *canvas, const Part *part, const int *face)
     }
 }
 
-/* The parts seen from the front, framed on the head and lit by their normals. */
-static Bytes icon_file(const Figure *figure, const Part *parts)
+static Canvas canvas_of(double scale, double x, double y)
 {
-    Cloud focus = cloud_of(figure, parts, joint_index(figure->joints, figure->joint_count, figure->head));
+    Canvas out = {mem(ICON * ICON, 4), mem(ICON * ICON, sizeof(double)), scale, {x, y}};
+    for (size_t i = 0; i < ICON * ICON; i++) {
+        out.depth[i] = -INFINITY;
+    }
+    return out;
+}
+
+/* From the first to behind the last line that holds the share of what the fullest one holds. */
+static void full_lines(const int counts[static ICON], double share, int out[static 2])
+{
+    int most = 0;
+    for (int i = 0; i < ICON; i++) {
+        most = counts[i] > most ? counts[i] : most;
+    }
+    NEED(most > 0, "the head to frame shows nothing");
+    out[0] = ICON;
+    for (int i = 0; i < ICON; i++) {
+        if (counts[i] >= share * most) {
+            out[0] = i < out[0] ? i : out[0];
+            out[1] = i + 1;
+        }
+    }
+}
+
+/* The frame of the face. A column counts as the head when it holds half as much of it as the fullest one, which leaves out feathers,
+ * braids and rims. The frame is a little wider than those columns and stands on the chin, so a tall hat or crown runs out of it. */
+static Canvas face_canvas(const Figure *figure, const Part *parts, int head)
+{
+    static const double SIDE = 0.5, CHIN = 0.25; /* shares of the fullest column and row */
+    static const double WIDTH = 0.8, UNDER = 0.03; /* the head and the room under the chin in shares of the frame */
+    static const Framing plain = {.zoom = 1};
+    const Framing *face = figure->face ? figure->face : &plain;
+    Cloud cloud = cloud_of(figure, parts, head);
     double low[3], high[3];
-    cloud_box(&focus, low, high);
+    cloud_box(&cloud, low, high);
     double extent = fmax(high[0] - low[0], high[1] - low[1]);
     NEED(extent > 0, "the points to frame have no size");
-    Canvas canvas = {mem(ICON * ICON, 4), mem(ICON * ICON, sizeof(double)), ICON * 0.9 / extent,
-                     {(low[0] + high[0]) / 2, (low[1] + high[1]) / 2}};
-    for (size_t i = 0; i < ICON * ICON; i++) {
-        canvas.depth[i] = -INFINITY;
-    }
+    Canvas whole = canvas_of(ICON / extent, (low[0] + high[0]) / 2, (low[1] + high[1]) / 2);
     for (size_t i = 0; i < figure->batches.count; i++) {
-        for (size_t f = 0; f < parts[i].batch->faces.count; f++) {
-            draw_face(&canvas, &parts[i], parts[i].batch->faces.items[f].corner);
+        const Batch *batch = parts[i].batch;
+        for (size_t f = 0; f < batch->faces.count; f++) {
+            const int *corner = batch->faces.items[f].corner;
+            if (batch->corners[corner[0]].joint == head && batch->corners[corner[1]].joint == head &&
+                batch->corners[corner[2]].joint == head) {
+                draw_face(&whole, &parts[i], corner);
+            }
+        }
+    }
+    int columns[ICON] = {0}, rows[ICON] = {0}, across[2], down[2];
+    for (int i = 0; i < ICON * ICON; i++) {
+        columns[i % ICON] += whole.rgba[4 * i + 3] > 0;
+    }
+    full_lines(columns, SIDE, across);
+    for (int i = 0; i < ICON * ICON; i++) {
+        rows[i / ICON] += i % ICON >= across[0] && i % ICON < across[1] && whole.rgba[4 * i + 3] > 0;
+    }
+    full_lines(rows, CHIN, down);
+    double side = (across[1] - across[0]) / WIDTH;
+    double x = (across[0] + across[1]) / 2.0 + face->right * side;
+    double y = fmax((down[0] + down[1]) / 2.0, down[1] + (UNDER - 0.5) * side) - face->up * side;
+    return canvas_of(whole.scale * ICON / side * face->zoom, whole.middle[0] + (x - ICON / 2.0) / whole.scale,
+                     whole.middle[1] - (y - ICON / 2.0) / whole.scale);
+}
+
+/* Whether each joint belongs to an arm with its shoulder. */
+static const bool *arms_of(const Figure *figure)
+{
+    bool *out = mem(figure->joint_count, sizeof *out);
+    for (size_t i = 0; i < figure->joint_count; i++) {
+        const char *name = figure->joints[i];
+        out[i] = !strncmp(name, "clavicle_", strlen("clavicle_")) || !strncmp(name, "upper_arm_", strlen("upper_arm_")) ||
+                 (figure->parents[i] >= 0 && out[figure->parents[i]]);
+    }
+    return out;
+}
+
+/* The parts seen from the front, framed on the face and lit by their normals. An arm that the pose holds before the face is left out. */
+static Bytes icon_file(const Figure *figure, const Part *parts)
+{
+    int head = joint_index(figure->joints, figure->joint_count, figure->head);
+    Canvas canvas = face_canvas(figure, parts, head);
+    Cloud cloud = cloud_of(figure, parts, head);
+    const bool *arms = arms_of(figure);
+    double front = box_centre(&cloud).v[2];
+    for (size_t i = 0; i < figure->batches.count; i++) {
+        const Batch *batch = parts[i].batch;
+        for (size_t f = 0; f < batch->faces.count; f++) {
+            const int *corner = batch->faces.items[f].corner;
+            bool arm = false, before = false;
+            for (int k = 0; k < 3; k++) {
+                arm = arm || arms[batch->corners[corner[k]].joint];
+                before = before || parts[i].positions[corner[k]].v[2] > front;
+            }
+            if (!arm || !before) {
+                draw_face(&canvas, &parts[i], corner);
+            }
         }
     }
     return png_write(ICON, ICON, canvas.rgba);

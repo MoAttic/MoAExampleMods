@@ -37,6 +37,12 @@ typedef struct {
     Poses frames;
 } FigureClip;
 
+/* How the portrait shows a face, beside the frame that the head gives it. */
+typedef struct {
+    double zoom;      /* 1 for the frame of the head, more comes closer */
+    double right, up; /* a move of the frame in shares of its side */
+} Framing;
+
 typedef struct {
     const char *id, *title;
     double metres; /* for one unit of the source */
@@ -62,6 +68,7 @@ typedef struct {
     const char *stray;     /* a joint whose pivot lies away from its limb, or NULL */
     const char *twin;      /* the joint of the other side that shows where the stray one belongs */
     const char *shoulder;  /* the side whose upper arm ring stays on the torso, r or l, or NULL */
+    const Framing *face;   /* NULL leaves the frame of the head as it is */
 } Figure;
 
 /* Adds the files of the figure to the pack and answers its entry for pack.json. */

@@ -79,17 +79,29 @@ static const struct Build RAPTOR = {
  * the snout of the Raptor. */
 static const Preview SPAWN_VIEW = {.zoom = 1.3}, LEGIONNAIRE_VIEW = {.yaw = 30, .zoom = 0.9}, RAPTOR_VIEW = {.yaw = -25, .zoom = 0.75};
 
+/* The portraits. The collar of Danielle belongs to her head, and the others have a high brow or a long snout. */
+static const Framing DANIELLE_FACE = {.zoom = 0.9, .right = -0.05, .up = 0.68}, SPAWN_FACE = {.zoom = 0.95, .up = 0.12},
+                     SPAWN_GRUNT_FACE = {.zoom = 0.95, .up = 0.08}, LEGIONNAIRE_FACE = {.zoom = 0.85, .up = 0.15},
+                     RAPTOR_FACE = {.zoom = 0.95, .up = -0.08};
+
 const FighterRow TUROK3_FIGHTERS[FIGHTER_COUNT] = {
-    {"danielle", "Danielle", &HUMAN, &LIGHT, nullptr},       {"joseph", "Joseph", &HUMAN, &LIGHT, nullptr},
-    {"joshua", "Joshua", &HUMAN, &HEAVY, nullptr},           {"adon", "Adon", &HUMAN, &LIGHT, nullptr},
-    {"spawn", "Spawn", &HUMAN, &HEAVY, &SPAWN_VIEW},         {"spawn_grunt", "Spawn Grunt", &HUMAN, &HEAVY, nullptr},
-    {"guard", "Guard", &HUMAN, &HEAVY, nullptr},             {"warrior", "Warrior", &HUMAN, &HEAVY, nullptr},
-    {"ancient", "Ancient", &HUMAN, &HEAVY, nullptr},         {"scientist", "Scientist", &HUMAN, &HEAVY, nullptr},
-    {"legionnaire", "Legionnaire", &HUMAN, &HEAVY, &LEGIONNAIRE_VIEW},
-    {"magmite", "Magmite", &HUMAN, &HEAVY, nullptr},
-    {"lost_one", "Lost One", &HUMAN, &HEAVY, nullptr},       {"infestoid", "Infestoid", &HUMAN, &HEAVY, nullptr},
-    {"slave", "Slave", &HUMAN, &HEAVY, nullptr},             {"swat", "SWAT", &HUMAN, &HEAVY, nullptr},
-    {"raptor", "Raptor", &RAPTOR, &BEAST, &RAPTOR_VIEW},
+    {"danielle", "Danielle", &HUMAN, &LIGHT, nullptr, &DANIELLE_FACE},
+    {"joseph", "Joseph", &HUMAN, &LIGHT, nullptr, nullptr},
+    {"joshua", "Joshua", &HUMAN, &HEAVY, nullptr, nullptr},
+    {"adon", "Adon", &HUMAN, &LIGHT, nullptr, nullptr},
+    {"spawn", "Spawn", &HUMAN, &HEAVY, &SPAWN_VIEW, &SPAWN_FACE},
+    {"spawn_grunt", "Spawn Grunt", &HUMAN, &HEAVY, nullptr, &SPAWN_GRUNT_FACE},
+    {"guard", "Guard", &HUMAN, &HEAVY, nullptr, nullptr},
+    {"warrior", "Warrior", &HUMAN, &HEAVY, nullptr, nullptr},
+    {"ancient", "Ancient", &HUMAN, &HEAVY, nullptr, nullptr},
+    {"scientist", "Scientist", &HUMAN, &HEAVY, nullptr, nullptr},
+    {"legionnaire", "Legionnaire", &HUMAN, &HEAVY, &LEGIONNAIRE_VIEW, &LEGIONNAIRE_FACE},
+    {"magmite", "Magmite", &HUMAN, &HEAVY, nullptr, nullptr},
+    {"lost_one", "Lost One", &HUMAN, &HEAVY, nullptr, nullptr},
+    {"infestoid", "Infestoid", &HUMAN, &HEAVY, nullptr, nullptr},
+    {"slave", "Slave", &HUMAN, &HEAVY, nullptr, nullptr},
+    {"swat", "SWAT", &HUMAN, &HEAVY, nullptr, nullptr},
+    {"raptor", "Raptor", &RAPTOR, &BEAST, &RAPTOR_VIEW, &RAPTOR_FACE},
 };
 
 const char *turok3_character(size_t index) { return index < FIGHTER_COUNT ? TUROK3_FIGHTERS[index].title : nullptr; }
@@ -229,7 +241,8 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
                      .hand = "hand_r", .head = "head", .chest = "chest", .upper = build->names + build->chest,
                      .upper_count = build->joints - build->chest, .lower = build->names + 1, .lower_count = build->chest - 1,
                      .stray = build->stray, .twin = build->twin, .shoulder = build->shoulder, .bodies = human_bodies(row->masses),
-                     .body_count = BODY_COUNT, .faces_back = build->faces_back, .cuts = CUTS_FLESH};
+                     .body_count = BODY_COUNT, .faces_back = build->faces_back, .cuts = CUTS_FLESH,
+                     .face = row->face};
     limbs_check_arms(&figure);
     stand_in_place(figure.clips, figure.clip_count);
     figure.textures = skin_textures(cast, &figure.batches, (size_t)skin, &figure.texture_count, rows);

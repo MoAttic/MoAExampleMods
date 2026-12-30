@@ -122,6 +122,7 @@ typedef struct {
     const struct Build *build;
     const Masses *masses;
     const Preview *preview;
+    const Framing *face; /* of the portrait, NULL for the frame of the head */
 } FighterRow;
 enum { FIGHTER_COUNT = 17 };
 extern const FighterRow TUROK3_FIGHTERS[FIGHTER_COUNT];

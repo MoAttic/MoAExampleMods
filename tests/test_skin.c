@@ -234,6 +234,70 @@ static void authored_arms_stand_with_their_numbers_alone(void)
     REFUSED("only then", arm_pack(&pack, text("\"arms\":\"source\",%s", strstr(AUTHORED, "\"authored\":{"))));
 }
 
+/* Adds a square of one colour, which a joint carries, by its left, its bottom and its size in the units of the source. */
+static void add_square(Figure *figure, int joint, const double from[static 2], const double size[static 2], double front,
+                       const uint8_t colour[static 3])
+{
+    Batch batch = {.skin = {.texture = NO_TEXTURE}, .colour = {colour[0], colour[1], colour[2], 255}, .corners = mem(4, sizeof(Corner)),
+                   .corner_count = 4};
+    for (int k = 0; k < 4; k++) {
+        double x = from[0] + (k == 1 || k == 2 ? size[0] : 0), z = from[1] + (k > 1 ? size[1] : 0);
+        batch.corners[k] = (Corner){.joint = joint, .position = {{x, -front, z}}, .normal = {{0, -1, 0}}};
+    }
+    PUSH(&batch.faces, ((Face){{0, 1, 2}}));
+    PUSH(&batch.faces, ((Face){{0, 2, 3}}));
+    PUSH(&figure->batches, batch);
+}
+
+/* The portrait of a red face of 20 by 25 with a green crown over it, blue feathers at one side and a white arm before it. */
+static Picture made_portrait(const Framing *framing)
+{
+    Figure figure = made_figure();
+    figure.batches = (Batches){0};
+    figure.face = framing;
+    add_square(&figure, 2, (double[]){-10, 0}, (double[]){20, 25}, 5, (uint8_t[]){200, 0, 0});
+    add_square(&figure, 2, (double[]){-10, 25}, (double[]){20, 35}, 5, (uint8_t[]){0, 200, 0});
+    add_square(&figure, 2, (double[]){10, 40}, (double[]){40, 5}, 0, (uint8_t[]){0, 0, 200});
+    for (int joint = 0; joint < JOINTS; joint++) {
+        if (joint != 2) {
+            add_square(&figure, joint, (double[]){-1, -1}, (double[]){2, 2}, 0, (uint8_t[]){90, 90, 90});
+        }
+    }
+    add_square(&figure, 3, (double[]){-60, 0}, (double[]){80, 120}, 40, (uint8_t[]){250, 250, 250});
+    Pack pack = written(&figure);
+    return png_read(pack_bytes(&pack, "images/demo/made.png"));
+}
+
+/* The share of the columns and of the rows of a portrait that hold a colour, 0 for red to 2 for blue. */
+static void shares_of(const Picture *picture, int colour, double out[static 2])
+{
+    size_t lines[2] = {0};
+    for (size_t way = 0; way < 2; way++) {
+        for (size_t a = 0; a < 128; a++) {
+            bool found = false;
+            for (size_t b = 0; b < 128; b++) {
+                const uint8_t *pixel = picture->rgba + 4 * (way ? a * 128 + b : b * 128 + a);
+                found = found || (pixel[3] && pixel[colour] > 100 && !pixel[(colour + 1) % 3] && !pixel[(colour + 2) % 3]);
+            }
+            lines[way] += found;
+        }
+        out[way] = (double)lines[way] / 128;
+    }
+}
+
+static void a_face_fills_its_portrait_under_a_crown_and_behind_an_arm(void)
+{
+    const Picture tight = made_portrait(nullptr), wide = made_portrait(&(Framing){.zoom = 0.5});
+    CHECK(tight.width == 128 && tight.height == 128);
+    double face[2], crown[2], far[2];
+    shares_of(&tight, 0, face);
+    shares_of(&tight, 1, crown);
+    shares_of(&wide, 0, far);
+    CHECK(fabs(face[0] - 0.8) < 0.03 && face[1] > 0.9);
+    CHECK(crown[1] < 0.05);
+    CHECK(fabs(far[0] - 0.4) < 0.03);
+}
+
 /* A pack with one pickup of each kind that a game may have. */
 static Pack found_pack(double spin, const char *missing, const char *id)
 {
@@ -428,6 +492,7 @@ TestList skin_tests(void)
         {"a_hold_that_folds_an_arm_is_refused", a_hold_that_folds_an_arm_is_refused},
         {"an_arm_of_another_length_or_clip_is_refused", an_arm_of_another_length_or_clip_is_refused},
         {"authored_arms_stand_with_their_numbers_alone", authored_arms_stand_with_their_numbers_alone},
+        {"a_face_fills_its_portrait_under_a_crown_and_behind_an_arm", a_face_fills_its_portrait_under_a_crown_and_behind_an_arm},
         {"a_pickup_turns_and_sounds_as_in_its_game", a_pickup_turns_and_sounds_as_in_its_game},
     };
     return (TestList){tests, COUNT(tests)};

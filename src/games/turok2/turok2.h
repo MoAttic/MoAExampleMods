@@ -209,6 +209,7 @@ typedef struct {
     const char *id;
     const Masses *masses;
     const Preview *preview; /* NULL leaves the crop of the game as it is */
+    const Framing *face;    /* of the portrait, NULL for the frame of the head */
 } FighterRow;
 
 typedef struct {

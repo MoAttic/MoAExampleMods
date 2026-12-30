@@ -35,18 +35,22 @@ static const Preview PURR_LIN_VIEW = {.yaw = 14, .zoom = 1.5, .right = 0, .up = 
 static const Preview END_TRAIL_VIEW = {.yaw = 8, .zoom = 1.1, .right = 0, .up = 0};
 static const Preview FIREBORN_VIEW = {.yaw = 8, .zoom = 1.1, .right = 0, .up = 0};
 
+/* The portraits of a low snout under a crest, of a high brow and of eyes at the sides of a skull. */
+static const Framing GANT_FACE = {.zoom = 0.95, .up = -0.1}, FLESH_EATER_FACE = {.zoom = 0.9, .up = 0.15},
+                     END_TRAIL_FACE = {.zoom = 0.9, .up = 0.12};
+
 /* In the order of the players. The catalog names each. */
 static const FighterRow ROSTER[] = {
-    {"turok", &MAN, nullptr},
-    {"adon", &WOMAN, nullptr},
-    {"gant", &BRUTE, nullptr},
-    {"flesh_eater", &BRUTE, &FLESH_EATER_VIEW},
-    {"purr_lin", &BRUTE, &PURR_LIN_VIEW},
-    {"end_trail", &BRUTE, &END_TRAIL_VIEW},
-    {"fireborn", &BRUTE, &FIREBORN_VIEW},
-    {"iggy", &MAN, nullptr},
-    {"campaigner", &MAN, nullptr},
-    {"telset", &MAN, nullptr},
+    {"turok", &MAN, nullptr, nullptr},
+    {"adon", &WOMAN, nullptr, nullptr},
+    {"gant", &BRUTE, nullptr, &GANT_FACE},
+    {"flesh_eater", &BRUTE, &FLESH_EATER_VIEW, &FLESH_EATER_FACE},
+    {"purr_lin", &BRUTE, &PURR_LIN_VIEW, nullptr},
+    {"end_trail", &BRUTE, &END_TRAIL_VIEW, &END_TRAIL_FACE},
+    {"fireborn", &BRUTE, &FIREBORN_VIEW, nullptr},
+    {"iggy", &MAN, nullptr, nullptr},
+    {"campaigner", &MAN, nullptr, nullptr},
+    {"telset", &MAN, nullptr, nullptr},
 };
 
 const FighterRow *turok2_roster(size_t *count)
@@ -193,7 +197,7 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
                      .clips = later_clips(member(&parts, 2), CLIPS, COUNT(CLIPS)), .clip_count = COUNT(CLIPS), .hand = "hand_r",
                      .head = "head", .chest = "chest", .upper = NAMES + 10, .upper_count = JOINTS - 10, .lower = NAMES + 2,
                      .lower_count = 8, .stray = "hand_r", .twin = "hand_l", .bodies = human_bodies(row->masses),
-                     .body_count = BODY_COUNT, .cuts = CUTS_FLESH};
+                     .body_count = BODY_COUNT, .cuts = CUTS_FLESH, .face = row->face};
     limbs_check_arms(&figure);
     turok2_fold_ends(&figure);
     turok2_face_out(&figure);
