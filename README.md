@@ -1,13 +1,40 @@
 # MoAExampleMods
 
-Private. Makes additive MonkeyWars packs from a ROM or disc that the user owns.
+Brings the characters of your own ROM or disc into [MonkeyWars](https://github.com/MoAttic/MonkeyWars) 1.1. Its program `modinstaller` runs
+on Linux and Windows and makes each pack on your machine:
 
-1. **Extract** the game's own data on the user's machine.
+1. **Extract** the game's own data from the image that you own.
 2. **Convert** it to plain MoTech pack files.
 3. **Apply** the overlays of this repository on top.
 
 No game content is ever tracked here: no mesh, texture, sound, geometry, clip or slice of a ROM or disc.
 Only code, schemas and authored overlays are.
+
+## Install
+
+Take the archive of your system and `SHA256SUMS` from the [releases](https://github.com/MoAttic/MoAExampleMods/releases).
+
+| System | Archive | Program |
+|---|---|---|
+| Linux x86_64 | `modinstaller-<version>-linux-x86_64.tar.gz` | `modinstaller` |
+| Windows x64 | `modinstaller-<version>-windows-x64.zip` | `modinstaller.exe` |
+
+1. Check the archive on Linux with `sha256sum --ignore-missing -c SHA256SUMS`, or on Windows with `Get-FileHash <archive>`.
+2. Unpack it into any folder. The program needs no setup.
+3. Start MonkeyWars once, so that it makes its user folder.
+4. Start `modinstaller`.
+
+The Linux program is built on Debian 13 and needs its glibc 2.41 or a newer one.
+
+One release of each game is recognized. The digest of a cartridge is that of its `z64` image, and the program turns `n64` and `v64` into it.
+The digest of the disc is that of the `chd` file.
+
+| Pack | Game | SHA-256 |
+|---|---|---|
+| `turok1` | Turok: Dinosaur Hunter | `0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44` |
+| `turok2` | Turok 2 | `9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b` |
+| `turok3` | Turok 3 | `26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706` |
+| `gtasa` | San Andreas for PlayStation 2 | `3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7` |
 
 ## The wizard
 
@@ -35,6 +62,19 @@ its user folder as it starts for the first time, so start it once before.
 modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]
 ```
 
+On Linux and on Windows:
+
+```sh
+./modinstaller --pack turok2 --source ~/roms/turok2.z64
+```
+
+```bat
+modinstaller.exe --pack turok2 --source C:\ROMs\turok2.z64 --user %APPDATA%\monkeywars
+```
+
+`--help` lists the arguments and `--version` prints the version. The exit code is 0 for an installed pack, 1 for a refusal and 2 for a wrong
+argument.
+
 The packs are `turok1`, `turok2`, `turok3` and `gtasa`. Without `--user` the program takes the one MonkeyWars of the machine, and refuses
 when there are more. The program is one file, with the schemas and overlays inside it.
 
@@ -49,7 +89,7 @@ The pack goes to `packs/<id>/` in the user folder, as `<id>.rompack`. The instal
 - `src/disc/`, `src/ps2/`: disc images with their codecs, and the forms of the console.
 - `src/games/<game>/`: one converter each, which uses no other game.
 - `catalogs/`: the facts of a decomp catalog that a converter reads. It holds no coordinate. `turok2.json` (`modinstaller.turok2-catalog/1`)
-  is an extract of the catalog of MoAttic/Turok2Decomp, and no other schema is read.
+  is an extract of the catalog of a Turok 2 decomp, and no other schema is read.
 - `src/games/ragewars/`: no converter. It reads the pack of the game and bakes the light of its levels.
 - `profiles/ragewars/`: the light profile of each level: its lamps, how fine the bake is and how it shall look.
 - `overlays/<pack>/`: `overlay.json` lists each overlay with its digest and the digest of its base. A seeded overlay names
@@ -72,14 +112,28 @@ cartridge in `lighting`. MonkeyWars refuses that member until its arena reader t
 
 ## Build
 
+The build needs CMake 3.25, a C23 compiler such as GCC 14 or Clang 23, and git. CMake fetches
+[Shimmy](https://github.com/MoAttic/Shimmy) at one pinned commit.
+
+On Linux the wizard also needs the headers of Wayland, xkbcommon, FreeType, Fontconfig, X11 and D-Bus. On Debian 13:
+
 ```sh
-CC=clang-23 cmake -S . -B build
-cmake --build build
+sudo apt-get install git ca-certificates cmake make gcc libc6-dev pkgconf libwayland-dev libwayland-bin wayland-protocols \
+    libxkbcommon-dev libfreetype-dev libfontconfig-dev libx11-dev libdbus-1-dev
+cmake -S . -B build
+cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The wizard needs the headers of Wayland, xkbcommon, FreeType, Fontconfig, X11 and D-Bus on Linux. `.github/workflows/ci.yml` names the
-packages of Debian.
+The Windows program is built on Linux with MinGW-w64, from the Debian package `gcc-mingw-w64-x86-64-posix`:
+
+```sh
+cmake -S . -B build-windows -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Windows \
+    -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_EXE_LINKER_FLAGS=-static -DBUILD_TESTING=OFF
+cmake --build build-windows --parallel --target modinstaller
+```
+
+`CC=gcc ci/build` runs what CI runs: a default build and one with items and maps, each with the unit tests and the content gate.
 
 A default build makes packs with characters alone, with their sounds and clips. `-DMODINSTALLER_ITEMS=ON` also makes the weapons and the pickup
 looks, and what the sections below say of those holds for such a build alone.
@@ -88,7 +142,8 @@ The `gtasa` pack holds Carl Johnson, Big Smoke and the bike on which Carl Johnso
 What the sections below say of arenas holds for such a build alone. `-DMODINSTALLER_VERSION=<version>` sets what `--version` prints.
 
 `.github/workflows/release.yml` runs on GitHub alone, for a `v1.0.<patch>` tag or by hand. It builds Linux x86_64 and Windows x64 with
-characters alone and publishes them with `SHA256SUMS`. A push to `main` publishes nothing.
+characters alone and publishes both archives with `SHA256SUMS`. Each archive holds the program and the licenses. A push to `main` publishes
+nothing.
 
 `-DMODINSTALLER_BAKE=ON` adds `lightbake` and `navbake`. The tests build all their input in code.
 
@@ -99,7 +154,7 @@ in an emulator. `parity/turok2-teleportastic.toml` compares the starts, textures
 needs CakeUnbake with its N64 plugin and a pack of a build with `-DMODINSTALLER_MAPS=ON`.
 
 ```sh
-cakeunbake parity parity/turok2-teleportastic.toml --out <empty folder> --input rom=<ROM> --input decomp=<checkout of Turok2Decomp> \
+cakeunbake parity parity/turok2-teleportastic.toml --out <empty folder> --input rom=<ROM> --input decomp=<checkout of the Turok 2 decomp> \
     --input core=<mupen64plus_next_libretro.so> --input packfacts=build/packfacts --input pack=<rompack>
 ```
 
@@ -266,3 +321,7 @@ Each catalog in `overlays/<pack>/audio/` names the ten cues of a character: `foo
 - Write no time, host, user or folder name. Two runs must give the same pack.
 - Write each cartridge sample at 22050 Hz, the rate of its synthesizer, and give each song its measured gain.
 - Refuse any surprise with `NEED`. Never guess and never fall back.
+
+## License
+
+[GPL-3.0-or-later](LICENSE). Shimmy, which the program holds, is under the MIT license.

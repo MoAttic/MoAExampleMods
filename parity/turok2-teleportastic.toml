@@ -5,7 +5,7 @@ title = "Turok 2 Teleportastic: lifts, starts, textures and light"
 
 [inputs]
 rom = "the cartridge NT2X revision 0"
-decomp = "a checkout of MoAttic/Turok2Decomp"
+decomp = "a checkout of the Turok 2 decomp"
 core = "the libretro core mupen64plus_next"
 packfacts = "the program packfacts of a build of this repository"
 pack = "a pack of a build with -DMODINSTALLER_MAPS=ON"
