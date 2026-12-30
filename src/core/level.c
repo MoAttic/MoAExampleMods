@@ -46,7 +46,7 @@ Matrix level_placement(Vec at, Vec scale, Quat turn, double unit)
     return out;
 }
 
-bool level_fits(const Matrix *matrix, const double bounds[static 6], double slack, const Batches *batches, double unit)
+bool level_holds(const Matrix *matrix, const double bounds[static 6], double slack, const Batches *batches, double unit)
 {
     double found[6] = {INFINITY, INFINITY, INFINITY, -INFINITY, -INFINITY, -INFINITY};
     for (size_t b = 0; b < batches->count; b++) {
@@ -61,7 +61,8 @@ bool level_fits(const Matrix *matrix, const double bounds[static 6], double slac
     }
     bool out = batches->count > 0;
     for (int k = 0; k < 6; k++) {
-        out = out && fabs(found[k] - bounds[k]) <= fabs(bounds[k]) / 100 + slack;
+        double past = k < 3 ? bounds[k] - found[k] : found[k] - bounds[k]; /* how far the mesh sticks out of this side */
+        out = out && past <= fabs(bounds[k]) / 100 + slack;
     }
     return out;
 }

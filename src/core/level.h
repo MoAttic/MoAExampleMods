@@ -30,10 +30,11 @@ typedef struct {
 [[nodiscard]] double level_heading(int yaw);
 /* The matrix of an object from its row. */
 [[nodiscard]] Matrix level_placement(Vec at, Vec scale, Quat turn, double unit);
-/* Whether a placed mesh fills the bounds that its row stores around its position, in source units: the low corner, then the high
- * one. This proves the row and the placement. Each side may differ by slack and one part in 100, since the rows cut their
- * numbers. */
-[[nodiscard]] bool level_fits(const Matrix *matrix, const double bounds[static 6], double slack, const Batches *batches, double unit);
+/* Whether the box that a row of scenery stores around its position holds the placed mesh, in source units: the low corner, then the high
+ * one. The game culls by this box, which its maker rounds or pads outward, so it may be far larger than the mesh. A mesh that stays
+ * inside proves the row and the placement. Each side may stick out by slack and one part in 100, since the rows cut their numbers. A row
+ * that draws nothing holds nothing. */
+[[nodiscard]] bool level_holds(const Matrix *matrix, const double bounds[static 6], double slack, const Batches *batches, double unit);
 /* The batches with each vertex moved from the space of its node to the space of the object. */
 void level_pose(Batches *batches, const Place *pose, size_t joints);
 

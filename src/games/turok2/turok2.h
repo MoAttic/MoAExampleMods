@@ -189,7 +189,7 @@ void platforms_add(Cart *cart, const Archive *archive, double metres, PlacedObje
 void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arenas);
 /* Every level archive as an arena of its own, with the report of those that are none. */
 void turok2_export_levels(Pack *pack, Cart *cart, Arenas *arenas);
-/* Refuses an archive whose scenery rows do not fill their bounds, for they are misread. */
+/* Refuses an archive whose scenery rows do not hold their meshes, for they are misread. */
 void turok2_check_rows(const Archive *archive, Cart *cart, const char *id, double metres);
 /* Everything that an arena draws, with its light. */
 [[nodiscard]] PlacedObjects turok2_stand(const Archive *archive, Cart *cart, double metres, const Triangles *floors);

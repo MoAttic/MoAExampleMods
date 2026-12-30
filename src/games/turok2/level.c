@@ -5,7 +5,7 @@
 #include "core/number.h"
 #include "games/turok2/turok2.h"
 
-static const double FITTING = 0.9; /* of the scenery rows that draw, at least this share fills its bounds, else the rows are misread */
+static const double HOLDING = 0.9; /* of the scenery rows that draw, at least this share holds its mesh, else the rows are misread */
 static const double SLACK = 13;    /* source units, a step of a byte box and what the rows cut off */
 
 static Matrix matrix_of(const Thing *thing, double metres)
@@ -15,15 +15,15 @@ static Matrix matrix_of(const Thing *thing, double metres)
 
 void turok2_check_rows(const Archive *archive, Cart *cart, const char *id, double metres)
 {
-    size_t drawing = 0, fitting = 0;
+    size_t drawing = 0, holding = 0;
     for (size_t i = 0; i < archive->scenery.count; i++) {
         const Thing *thing = &archive->scenery.items[i];
         const Batches *batches = &cart_model(cart, thing->object)->batches;
         Matrix matrix = matrix_of(thing, metres);
         drawing += batches->count > 0;
-        fitting += level_fits(&matrix, thing->bounds, SLACK, batches, metres);
+        holding += level_holds(&matrix, thing->bounds, SLACK, batches, metres);
     }
-    NEED((double)fitting >= FITTING * (double)drawing, "%s: only %zu of %zu scenery rows fill their bounds", id, fitting, drawing);
+    NEED((double)holding >= HOLDING * (double)drawing, "%s: only %zu of %zu scenery rows hold their mesh", id, holding, drawing);
 }
 
 PlacedObject placed_of(Cart *cart, const Archive *archive, const Thing *thing, double metres)

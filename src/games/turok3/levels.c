@@ -14,7 +14,7 @@ enum {
     THROWS_WORD = 0x54, /* of a region record */
     THROWS = 0x1000,
 };
-static const double FITTING = 0.9; /* of the scenery rows, at least this share fills its stored bounds, else the rows are misread */
+static const double HOLDING = 0.9; /* of the scenery rows that draw, at least this share holds its mesh, else the rows are misread */
 
 typedef struct {
     Pack *pack;
@@ -77,16 +77,16 @@ static void add_thing(Export *game, Built *built, const Thing *thing, const Matr
 
 static void add_scenery(Export *game, Built *built, const Archive *archive)
 {
-    size_t fitting = 0;
+    size_t drawing = 0, holding = 0;
     for (size_t i = 0; i < archive->scenery.count; i++) {
         const Thing *thing = &archive->scenery.items[i];
         const SolidModel *model = model_of(game, thing->object);
         Matrix matrix = level_placement(thing->at, thing->scale, thing->turn, TUROK3_METRES);
-        fitting += level_fits(&matrix, thing->bounds, 3, &model->model.batches, TUROK3_METRES);
+        drawing += model->model.batches.count > 0;
+        holding += level_holds(&matrix, thing->bounds, 3, &model->model.batches, TUROK3_METRES);
         add_thing(game, built, thing, &matrix);
     }
-    NEED((double)fitting >= FITTING * (double)archive->scenery.count, "only %zu of %zu scenery rows fill their bounds", fitting,
-         archive->scenery.count);
+    NEED((double)holding >= HOLDING * (double)drawing, "only %zu of %zu scenery rows hold their mesh", holding, drawing);
 }
 
 /* The source points with their links. A link to a point that does not exist is left out. */

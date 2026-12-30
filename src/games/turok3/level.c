@@ -35,7 +35,7 @@ const ArenaRow TUROK3_ARENAS[ARENA_ROWS] = {
     {"tier-drop", "Tier Drop", 124, 0},
     {"watervator", "Watervator", 123, 10},
 };
-static const double FITTING = 0.9; /* of the scenery rows, at least this share fills its stored bounds, else the rows are misread */
+static const double HOLDING = 0.9; /* of the scenery rows that draw, at least this share holds its mesh, else the rows are misread */
 
 static bool same_thing(const Thing *a, const Thing *b)
 {
@@ -141,13 +141,14 @@ static Triangle placed_triangle(const Matrix *matrix, const Vec *corner, int sur
 
 static void add_scenery(JoinedArena *arena)
 {
-    size_t fitting = 0;
+    size_t drawing = 0, holding = 0;
     double size;
     for (size_t i = 0; i < arena->scenery.count; i++) {
         const Thing *thing = &arena->scenery.items[i];
         const SolidModel *model = model_of(arena, thing->object);
         Matrix matrix = level_placement(thing->at, thing->scale, thing->turn, TUROK3_METRES);
-        fitting += level_fits(&matrix, thing->bounds, 3, &model->model.batches, TUROK3_METRES);
+        drawing += model->model.batches.count > 0;
+        holding += level_holds(&matrix, thing->bounds, 3, &model->model.batches, TUROK3_METRES);
         if (model->model.batches.count && !actor_at(&arena->actors, thing->actor).hidden) {
             int variation = actor_variation(&arena->actors, thing->actor);
             PUSH(&arena->placed, (PlacedObject){thing->object, variation, matrix, model->model.batches});
@@ -163,8 +164,7 @@ static void add_scenery(JoinedArena *arena)
             PUSH(&arena->walls, wall);
         }
     }
-    NEED((double)fitting >= FITTING * (double)arena->scenery.count, "only %zu of %zu scenery rows fill their bounds", fitting,
-         arena->scenery.count);
+    NEED((double)holding >= HOLDING * (double)drawing, "only %zu of %zu scenery rows hold their mesh", holding, drawing);
 }
 
 static void add_platform(JoinedArena *arena, const Thing *thing)

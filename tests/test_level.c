@@ -290,6 +290,36 @@ static Batch made_batch(void)
     return (Batch){.corners = corners, .corner_count = COUNT(corners), .faces = {&face, 1, 1}, .colour = {255, 255, 255, 255}};
 }
 
+/* The triangle runs from 0 to 100 along x and up, and lies flat on z. Its box may be any larger one and never a smaller one. */
+static void a_row_holds_its_mesh_in_a_box_of_any_size(void)
+{
+    Batch batch = made_batch();
+    Batches batches = {&batch, 1, 1};
+    Matrix matrix = level_placement((Vec){{100, 50, 10}}, (Vec){{100, 100, 100}}, NO_TURN, 0.02);
+    double low[3] = {INFINITY, INFINITY, INFINITY}, high[3] = {-INFINITY, -INFINITY, -INFINITY};
+    for (size_t i = 0; i < batch.corner_count; i++) {
+        Vec at = matrix_apply(&matrix, batch.corners[i].position);
+        for (int k = 0; k < 3; k++) {
+            double value = (at.v[k] - matrix.v[k][3]) / 0.02 * (k == 2 ? -1 : 1);
+            low[k] = fmin(low[k], value);
+            high[k] = fmax(high[k], value);
+        }
+    }
+    const double tight[] = {low[0], low[1], low[2], high[0], high[1], high[2]};
+    CHECK(level_holds(&matrix, tight, 1, &batches, 0.02));
+    for (int k = 0; k < 6; k++) {
+        double box[6];
+        memcpy(box, tight, sizeof box);
+        box[k] += k < 3 ? -500 : 500;
+        CHECK(level_holds(&matrix, box, 1, &batches, 0.02));
+        box[k] = tight[k] + (k < 3 ? 5 : -5);
+        CHECK(!level_holds(&matrix, box, 1, &batches, 0.02));
+        CHECK(level_holds(&matrix, box, 7, &batches, 0.02));
+    }
+    Batches none = {0};
+    CHECK(!level_holds(&matrix, tight, 1, &none, 0.02));
+}
+
 /* Four stone pictures whose header names two game frames for each, on a wall that stands still and on water that runs. */
 static void a_wall_names_its_picture_and_water_runs_through_all(void)
 {
@@ -392,6 +422,7 @@ TestList level_tests(void)
         {"a_flag_and_its_bases_stand_on_the_floor", a_flag_and_its_bases_stand_on_the_floor},
         {"a_place_that_the_game_does_not_find_is_refused", a_place_that_the_game_does_not_find_is_refused},
         {"a_placed_object_turns_z_over", a_placed_object_turns_z_over},
+        {"a_row_holds_its_mesh_in_a_box_of_any_size", a_row_holds_its_mesh_in_a_box_of_any_size},
         {"a_wall_names_its_picture_and_water_runs_through_all", a_wall_names_its_picture_and_water_runs_through_all},
         {"an_arena_holds_the_pictures_of_its_own_set_alone", an_arena_holds_the_pictures_of_its_own_set_alone},
         {"a_held_weapon_stays_on_the_line_of_fire", a_held_weapon_stays_on_the_line_of_fire},
