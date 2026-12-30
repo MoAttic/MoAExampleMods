@@ -2,7 +2,7 @@
  *
  * The game keeps its liquids apart from the ground: planes over the ground plan say where one stands, and how high at most. The game that
  * takes the arena asks each floor for the liquid over it instead. So a floor whose corners all lie in the pools takes their surface. A sill
- * that only reaches into a pool stays dry. */
+ * that only reaches into a pool stays dry, and so does a part of a floor over which the pools end. */
 #include <math.h>
 
 #include "core/number.h"
@@ -185,6 +185,38 @@ static Triangles cut_under_roofs(Triangles pieces, const Triangles *solid, doubl
     return pieces;
 }
 
+/* Whether no other pool has the edge from a to b, so the liquid ends there. */
+static bool is_outline(const Wet *wets, size_t count, size_t pool, const double a[static 2], const double b[static 2])
+{
+    for (size_t i = 0; i < count; i++) {
+        int shared = 0;
+        for (int c = 0; i != pool && c < 3; c++) {
+            shared += one_place(wets[i].at[c], a) || one_place(wets[i].at[c], b);
+        }
+        if (shared == 2) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Cuts a piece of a floor along each edge of the outline of the liquid that reaches into it. */
+static Triangles cut_at_outline(const Triangle *piece, const Wet *wets, size_t count)
+{
+    Triangles out = {0};
+    PUSH(&out, *piece);
+    for (size_t i = 0; i < 3 * count; i++) {
+        const double *a = wets[i / 3].at[i % 3], *b = wets[i / 3].at[(i + 1) % 3];
+        Triangle edge = {{{{a[0], 0, a[1]}}, {{b[0], 0, b[1]}}, {{a[0], 0, a[1]}}}, SURFACE_GROUND};
+        if (may_overlap(piece, &edge) && is_outline(wets, count, i / 3, a, b)) {
+            out = cut_along(&out, a, b);
+        }
+    }
+    return out;
+}
+
+static Vec middle_of(const Triangle *t) { return vec_scaled(vec_add(vec_add(t->corner[0], t->corner[1]), t->corner[2]), 1 / 3.0); }
+
 /* A liquid in a tunnel fills it up to the roof. The height of its pool lies over the roof, where the bake would find a lake in the void. */
 static double under_roof(const Triangles *solid, Vec floor, double height)
 {
@@ -215,6 +247,36 @@ static int surface_of(Json *surfaces, const Wet *wet)
     return (int)surfaces->count - 1;
 }
 
+/* Adds a piece of a floor with the surface of the liquid over its middle. A piece under none stays as it is. */
+static void add_marked(Triangles *out, Triangle piece, const Wet *wets, size_t count, const Triangles *solid, Json *surfaces)
+{
+    Vec middle = middle_of(&piece);
+    const Wet *wet = over(wets, count, middle);
+    if (wet) {
+        Wet capped = *wet;
+        capped.height = under_roof(solid, middle, wet->height);
+        piece.surface = surface_of(surfaces, &capped);
+    }
+    PUSH(out, piece);
+}
+
+/* Adds a piece of a floor. Where the liquid ends within it, its dry part is cut off, else it stays whole. */
+static void add_piece(Triangles *out, const Triangle *piece, const Wet *wets, size_t count, const Triangles *solid, Json *surfaces)
+{
+    Triangles parts = cut_at_outline(piece, wets, count);
+    bool dry = false;
+    for (size_t i = 0; i < parts.count; i++) {
+        dry = dry || !over(wets, count, middle_of(&parts.items[i]));
+    }
+    if (!dry) {
+        add_marked(out, *piece, wets, count, solid, surfaces);
+        return;
+    }
+    for (size_t i = 0; i < parts.count; i++) {
+        add_marked(out, parts.items[i], wets, count, solid, surfaces);
+    }
+}
+
 void liquid_mark(Triangles *solid, const Pools *pools, const Doubles *faces, double metres, Json *surfaces)
 {
     const Wet *wets = wets_of(pools, faces, metres);
@@ -237,14 +299,7 @@ void liquid_mark(Triangles *solid, const Pools *pools, const Doubles *faces, dou
         }
         Triangles pieces = cut_under_roofs(cut_floor(t, wets, pools->count), solid, highest);
         for (size_t k = 0; k < pieces.count; k++) {
-            Triangle piece = pieces.items[k];
-            Vec middle = vec_scaled(vec_add(vec_add(piece.corner[0], piece.corner[1]), piece.corner[2]), 1 / 3.0);
-            const Wet *wet = over(wets, pools->count, middle);
-            NEED(wet, "the floor at %g, %g, %g has liquid at its corners and none in its middle", middle.v[0], middle.v[1], middle.v[2]);
-            Wet capped = *wet;
-            capped.height = under_roof(solid, middle, wet->height);
-            piece.surface = surface_of(surfaces, &capped);
-            PUSH(&out, piece);
+            add_piece(&out, &pieces.items[k], wets, pools->count, solid, surfaces);
         }
     }
     *solid = out;

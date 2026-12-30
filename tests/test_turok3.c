@@ -88,6 +88,19 @@ static void only_floors_that_lie_in_a_pool_are_wet(void)
     CHECK(water_of(surfaces, &solid.items[0]) == 3 && !json_find(surfaces->items[1], "damage"));
 }
 
+static void a_floor_is_dry_where_the_pools_end_within_it(void)
+{
+    Triangles solid = {0};
+    Pools pools = {0};
+    add_sheet(&solid, 0, 10, 0, 10, 0); /* every corner lies in a pool, and a bay from x 4 to 6 reaches in from one side */
+    add_pool(&pools, 0, 4, 0, 10, 3, 0);
+    add_pool(&pools, 6, 10, 0, 10, 3, 0);
+    Json *surfaces = dry_surface();
+    liquid_mark(&solid, &pools, &(Doubles){0}, 1, surfaces);
+    CHECK(surfaces->count == 2);
+    CHECK(fabs(area_at(&solid, surfaces, 3) - 80) < 1e-9 && fabs(area_at(&solid, surfaces, -1) - 20) < 1e-9);
+}
+
 static void a_liquid_stands_as_high_as_its_drawn_face(void)
 {
     Triangles solid = {0};
@@ -216,6 +229,7 @@ TestList turok3_tests(void)
         {"every_arena_is_a_level_of_the_matches_with_a_name_of_its_own", every_arena_is_a_level_of_the_matches_with_a_name_of_its_own},
         {"every_arena_has_its_navmesh_its_light_and_its_tour", every_arena_has_its_navmesh_its_light_and_its_tour},
         {"only_floors_that_lie_in_a_pool_are_wet", only_floors_that_lie_in_a_pool_are_wet},
+        {"a_floor_is_dry_where_the_pools_end_within_it", a_floor_is_dry_where_the_pools_end_within_it},
         {"a_liquid_stands_as_high_as_its_drawn_face", a_liquid_stands_as_high_as_its_drawn_face},
         {"a_bed_under_two_heights_is_cut", a_bed_under_two_heights_is_cut},
         {"a_liquid_ends_under_a_roof", a_liquid_ends_under_a_roof},
