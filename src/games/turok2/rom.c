@@ -9,7 +9,6 @@
 #include "games/turok2/turok2.h"
 
 enum { PARTS = 9, ACTORS_START = 0x0171BB84, ACTORS_END = 0x0171F88C, NEGATIVE_X = 16, NEGATIVE_Z = 32, VARIATION = 18 };
-enum { KEEPS_COLOUR = 0x80 }; /* a flag of a vertex */
 enum { HEIGHT = 0x1C };       /* of a prop, in the record of its actor */
 static const double FIXED = 0.029296875; /* source units for one step of a vertex of the walked mesh */
 static const double LENGTH = 2.384185791015625e-05, ANGLE = 9.313225746154785e-09; /* source units and radians of a step of a light volume */
@@ -91,9 +90,9 @@ LightVolume turok2_light_volume(Bytes row)
                        .size = steps_at(row, 0x18, LENGTH), .turn = steps_at(row, 0x0C, ANGLE), .edge = be32s(row, 0x24) * SHARE,
                        .flat = be32s(row, 0x28) * SHARE};
     NEED(out.shape < LIGHT_SHAPES, "a light volume has the unknown shape %d", out.shape);
-    NEED(!u8(row, 0x3B), "a light volume flickers, which no arena of the matches does");
+    out.flickers = u8(row, 0x3B);
     for (size_t k = 0; k < 3; k++) {
-        NEED(out.size.v[k] > 0, "a light volume has no size");
+        NEED(out.size.v[k] >= 0, "a light volume has a negative size");
         out.colour.v[k] = be32(row, 0x3C + 4 * k) * COLOUR;
     }
     return out;
@@ -121,8 +120,13 @@ void turok2_cell(Archive *out, Bytes cell)
               items = table_rows(parts.items[2], 32, true), volumes = table_rows(parts.items[3], 72, true);
     LightVolumes *lights = mem(1, sizeof *lights);
     for (size_t i = 0; i < volumes.count; i++) {
-        PUSH(lights, turok2_light_volume(volumes.items[i]));
-        add_once(&out->lights, lights->items[i]);
+        LightVolume volume = turok2_light_volume(volumes.items[i]);
+        if (!volume.size.v[0] || !volume.size.v[1] || !volume.size.v[2]) {
+            add_once(&out->flat, volume);
+            continue;
+        }
+        PUSH(lights, volume);
+        add_once(&out->lights, volume);
     }
     size_t first = out->scenery.count;
     for (size_t i = 0; i < small.count; i++) {
@@ -270,13 +274,17 @@ const ObjectModel *cart_model(Cart *cart, int object)
     }
     /* The game would add the colours of part 1 to the light, and would keep the stored colour of a marked vertex. */
     NEED(plain(member(&geometry, 1)).size <= 8, "object %d holds colours of its own", object);
-    BytesList stored = table(plain(blocks.items[0]), 16, true, 0);
-    for (size_t i = 0; i < stored.count; i++) {
-        NEED(!(u8(stored.items[i], 7) & KEEPS_COLOUR), "object %d holds a vertex that takes no light", object);
-    }
     N64Vertices block = n64_vertices(plain(blocks.items[0]), true);
     BytesList variants = members(member(&geometry, 2)), commands = members(member(&variants, 0));
     read.batches = n64_batches(&block, &commands, TUROK2.flag_word, TUROK2.colour_word, &cart->grey);
+    for (size_t b = 0; b < read.batches.count; b++) {
+        for (size_t i = 0; i < read.batches.items[b].corner_count; i++) {
+            Corner *corner = &read.batches.items[b].corners[i];
+            if (corner->flags & VERTEX_KEEPS_COLOUR) {
+                corner->normal = (Vec){0}; /* its bytes are a colour, so the faces give its normal */
+            }
+        }
+    }
     if (object == SHIP) {
         clothe_mast(&read.batches);
     }

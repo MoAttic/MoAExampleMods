@@ -35,6 +35,24 @@ static Ints pads_of(const Export *game, const Archive *archive, size_t number, T
     return out;
 }
 
+/* Names what of the light of the cartridge the arena holds in another form. */
+static void note_lights(const Archive *archive, Texts *notes)
+{
+    size_t flickering = 0;
+    for (size_t i = 0; i < archive->lights.count; i++) {
+        flickering += archive->lights.items[i].flickers;
+    }
+    if (flickering) {
+        PUSH(notes, text("%zu light volumes flicker and are painted at rest", flickering));
+    }
+    if (archive->flat.count) {
+        PUSH(notes, text("%zu light volumes have no size and light nothing", archive->flat.count));
+    }
+    if (!archive->lights.count) {
+        PUSH(notes, text("the level holds no light volume that lights, so its ground takes the darkest colour"));
+    }
+}
+
 static ArchiveLevel read_level(void *context, size_t number)
 {
     Export *game = context;
@@ -74,6 +92,7 @@ static ArchiveLevel read_level(void *context, size_t number)
     }
     out.light = turok2_region_light(&archive, archive.regions.items[levels_most(&regions)], frame.metres);
     out.baked = "light_volumes";
+    note_lights(&archive, &out.notes);
     Ints objects = {0};
     for (size_t i = 0; i < placed.count; i++) {
         PUSH(&objects, placed.items[i].object);

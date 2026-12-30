@@ -64,6 +64,7 @@ static void a_batch_runs_its_commands_over_one_ring(void)
     CHECK(batch->corners[2].position.v[0] == 1 && batch->corners[2].uv[0] == 2 && batch->corners[2].uv[1] == 3);
     CHECK(batch->corners[1].position.v[0] == 2 && batch->corners[1].uv[0] == 1 && batch->corners[1].uv[1] == 0.5);
     CHECK(batch->corners[0].joint == 5 && same_face(&batch->faces.items[0], 0, 2, 1));
+    CHECK(batch->corners[0].flags == 0 && batch->corners[0].stored[2] == 0x7F);
     block = n64_vertices(vertex_block(4), false);
     REFUSED("load 3 of 4", (void)n64_batches(&block, &commands, 2, 3, nullptr));
 }

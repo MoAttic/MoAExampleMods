@@ -38,6 +38,7 @@ N64Vertices n64_vertices(Bytes block, bool planes)
             vertex->position[k] = be16s(row, 2 * k);
             vertex->normal[k] = s8(row, 12 + k);
         }
+        vertex->flags = u8(row, 7);
         vertex->st[0] = be16s(row, 8);
         vertex->st[1] = be16s(row, 10);
     }
@@ -345,8 +346,9 @@ static void set_corners(Batch *batch, const Window *window, const N64Vertices *b
             uv[1] = copy->st[1] / 32.0;
         }
         const N64Vertex *vertex = &block->items[source];
-        batch->corners[i] =
-            (Corner){window->joints[source], vec_of(vertex->position), vec_of(vertex->normal), {uv[0], uv[1]}};
+        batch->corners[i] = (Corner){.joint = window->joints[source], .position = vec_of(vertex->position),
+                                     .normal = vec_of(vertex->normal), .uv = {uv[0], uv[1]}, .flags = vertex->flags,
+                                     .stored = {(uint8_t)vertex->normal[0], (uint8_t)vertex->normal[1], (uint8_t)vertex->normal[2]}};
     }
     for (size_t i = 0; i < 3 * faces.count; i++) {
         int *corner = &faces.items[i / 3].corner[i % 3];

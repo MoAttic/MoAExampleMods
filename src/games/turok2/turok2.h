@@ -17,6 +17,9 @@ extern const Layout TUROK2;
  * for that fighter is made larger by the size of its row. */
 static const double TUROK2_METRES = 0.02;
 
+/* A flag of a vertex of an object: it keeps its stored colour and takes no light. */
+enum { VERTEX_KEEPS_COLOUR = 0x80 };
+
 /* The sets of textures of the matches, in the order of the menu and of the pictures. The last two, paintball and Mr. Happy, are jokes that
  * no arena here shows. */
 enum { SET_CASTLE, SET_STEEL_MILL, SET_OAK_FORT, SET_CATACOMBS, SET_JAILHOUSE, SET_BIG_CITY, SET_RED_DRAGON, SETS = 9 };
@@ -53,6 +56,7 @@ typedef struct {
     Bytes row;
     int shape;
     bool dark;           /* it takes its light away */
+    bool flickers;       /* the game moves it around its stored colour */
     Vec at, size, turn;  /* its middle, half its sides, and radians about x, y and z. A box stands straight and turns its light alone */
     Vec colour;          /* 255 is full, and it may be more */
     double edge, flat;   /* the part of the way in from its rim over which it fades, and the share that reaches a face turned away */
@@ -94,6 +98,7 @@ typedef struct {
     size_t triangle_count;
     Things instances, scenery, pickups;
     LightVolumes lights; /* of all cells, each once */
+    LightVolumes flat;   /* those with a side of no length, each once. They hold no place and light nothing */
     Json *source;
 } Archive;
 
@@ -102,7 +107,7 @@ typedef struct {
 void turok2_cell(Archive *out, Bytes cell);
 /* How far above its place an instance is lit, by the record of its actor. */
 [[nodiscard]] double actor_middle(Bytes record);
-/* A row of 72 bytes of the fourth table of a cell. */
+/* A row of 72 bytes of the fourth table of a cell. A flickering one has the colour that it rests on. */
 [[nodiscard]] LightVolume turok2_light_volume(Bytes row);
 
 enum { ACTOR_PLATFORM = 2, ACTOR_DOOR = 6, ACTOR_PROP = 10, ACTOR_PLAYER = 11, OPEN_EDGE = 0xFFFF };

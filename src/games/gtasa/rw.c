@@ -148,9 +148,9 @@ static size_t read_plain(SkinnedMesh *out, Bytes info, Bytes skin)
         for (size_t k = 1; k < 4; k++) {
             best = le_float(skin, weights + 16 * i + 4 * k) > le_float(skin, weights + 16 * i + 4 * best) ? k : best;
         }
-        PUSH(out, (Corner){(int)u8(skin, picks + 4 * i + best), float_vec(info, points + 12 * i),
-                           float_vec(info, points + 12 * (vertices + i)),
-                           {le_float(info, 16 + 8 * i), le_float(info, 20 + 8 * i)}});
+        PUSH(out, (Corner){.joint = (int)u8(skin, picks + 4 * i + best), .position = float_vec(info, points + 12 * i),
+                           .normal = float_vec(info, points + 12 * (vertices + i)),
+                           .uv = {le_float(info, 16 + 8 * i), le_float(info, 20 + 8 * i)}});
     }
     for (size_t i = 0; i < faces; i++) {
         size_t row = at + 8 * i;

@@ -109,11 +109,28 @@ static void a_volume_of_an_unknown_kind_is_refused(void)
     row[0x2F] = LIGHT_SHAPES;
     REFUSED("unknown shape 3", (void)turok2_light_volume((Bytes){row, VOLUME}));
     row = row_of(&BALL);
+    row[0x18] = 0x80; /* a side below zero */
+    REFUSED("negative size", (void)turok2_light_volume((Bytes){row, VOLUME}));
+}
+
+static void a_flickering_volume_has_the_colour_that_it_rests_on(void)
+{
+    uint8_t *row = row_of(&BALL);
     row[0x3B] = 1;
-    REFUSED("flickers", (void)turok2_light_volume((Bytes){row, VOLUME}));
-    row = row_of(&BALL);
-    memset(row + 0x18, 0, 4);
-    REFUSED("has no size", (void)turok2_light_volume((Bytes){row, VOLUME}));
+    LightVolume read = turok2_light_volume((Bytes){row, VOLUME});
+    CHECK(read.flickers && vec_apart(read.colour, BALL.colour) < 1e-3 && !volume_of(BALL).flickers);
+}
+
+static void a_volume_with_a_side_of_no_length_lights_nothing(void)
+{
+    uint8_t *flat = row_of(&BALL);
+    memset(flat + 0x18, 0, 4);
+    uint8_t *rows[] = {flat, row_of(&BALL)};
+    Archive level = {0};
+    turok2_cell(&level, cell_of(rows, COUNT(rows)));
+    turok2_cell(&level, cell_of(rows, 1));
+    CHECK(level.lights.count == 1 && level.flat.count == 1);
+    CHECK(level.scenery.items[0].lights->count == 1 && !level.scenery.items[1].lights->count);
 }
 
 static void a_ball_falls_off_with_the_root_of_the_way(void)
@@ -264,7 +281,22 @@ static void the_paint_shows_the_light_of_the_volumes_under_the_rig(void)
     lights_paint(&platform, &level, &(Thing){.at = {{0, 0, 0}}, .whole = true, .middle = -50}, TUROK2_METRES);
     CHECK(fabs(platform.batches.items[0].paint[0].v[0] * 255 - 205) <= 1);
     level.lights.count = 0;
-    REFUSED("holds no light volume", lights_paint(&away, &level, &(Thing){0}, TUROK2_METRES));
+    PlacedObject dark = made_placed(1);
+    lights_paint(&dark, &level, &(Thing){0}, TUROK2_METRES); /* a level without a volume */
+    CHECK(fabs(dark.batches.items[0].paint[0].v[0] * 255 - 5) < 0.01);
+}
+
+static void a_vertex_that_keeps_its_colour_takes_no_light(void)
+{
+    Archive level = made_level();
+    PlacedObject lit = made_placed(1);
+    Corner *corner = &lit.batches.items[0].corners[0];
+    corner->flags = VERTEX_KEEPS_COLOUR;
+    memcpy(corner->stored, (uint8_t[]){10, 200, 255}, sizeof corner->stored);
+    lights_paint(&lit, &level, &(Thing){0}, TUROK2_METRES);
+    const Vec *paint = lit.batches.items[0].paint;
+    CHECK(fabs(paint[0].v[0] * 255 - 10) < 0.01 && fabs(paint[0].v[1] * 255 - 200) < 0.01 && fabs(paint[0].v[2] * 255 - 255) < 0.01);
+    CHECK(fabs(paint[1].v[0] * 255 - 200) <= 1); /* its neighbours take the light */
 }
 
 static void placements_of_one_object_share_all_but_their_paint(void)
@@ -305,6 +337,9 @@ TestList turok2_lights_tests(void)
         {"the_fourth_table_of_a_cell_holds_its_light", the_fourth_table_of_a_cell_holds_its_light},
         {"a_volume_of_two_cells_counts_once_and_a_cell_lights_its_own_scenery", a_volume_of_two_cells_counts_once_and_a_cell_lights_its_own_scenery},
         {"a_volume_of_an_unknown_kind_is_refused", a_volume_of_an_unknown_kind_is_refused},
+        {"a_flickering_volume_has_the_colour_that_it_rests_on", a_flickering_volume_has_the_colour_that_it_rests_on},
+        {"a_volume_with_a_side_of_no_length_lights_nothing", a_volume_with_a_side_of_no_length_lights_nothing},
+        {"a_vertex_that_keeps_its_colour_takes_no_light", a_vertex_that_keeps_its_colour_takes_no_light},
         {"a_ball_falls_off_with_the_root_of_the_way", a_ball_falls_off_with_the_root_of_the_way},
         {"a_box_shines_one_way_and_turns_with_its_row", a_box_shines_one_way_and_turns_with_its_row},
         {"a_cone_shines_along_its_axis", a_cone_shines_along_its_axis},

@@ -9,7 +9,8 @@
 #include "core/space.h"
 
 typedef struct {
-    int position[3], st[2], normal[3];
+    int position[3], st[2], normal[3]; /* normal is also the colour of a vertex that holds one */
+    unsigned flags;                    /* byte 7, whose bits only its game knows */
 } N64Vertex;
 
 typedef struct {
@@ -31,6 +32,8 @@ typedef struct {
     Vec position; /* whole numbers as stored, any number once a rest pose moved them */
     Vec normal;
     double uv[2]; /* texels */
+    unsigned flags;    /* of its vertex */
+    uint8_t stored[3]; /* the bytes of the normal of its vertex, unsigned */
 } Corner;
 
 /* The colour of white, then of black, each as red, green, blue and alpha in one word. */
