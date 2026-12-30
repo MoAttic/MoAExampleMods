@@ -38,7 +38,8 @@ Authentic light shows what the original screen shows. It is normalized in units 
   three Turok games it starts at 995 of 1000 at the latest, and the sky has its color.
 - `sampling` is three-point on the cartridges. A smoother filter changes the look.
 - The first four keys of `lighting` say where each part stands: `normals`, `light_rig`, `fog` and `baked`. The export of every level writes
-  `baked` as absent for Turok 1 and 3. The decomp of Turok 3 finds vertex colors in four levels, so that is still to be settled.
+  `baked` as absent for Turok 1, as `light_volumes` for Turok 2, and as `vertex_colors` for a level of Turok 3 whose placed objects hold
+  colors, else absent. The export does not paint those colors of Turok 3 yet, and its report says so.
 
 **Dynamic light** is authored in an overlay or a light profile on top of the same geometry. It starts from `light_rig`, `baked` and
 `dynamic_hints`, so lamps and suns stand where the original shows light, and it never changes the authentic files.

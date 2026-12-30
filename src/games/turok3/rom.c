@@ -10,6 +10,8 @@
 
 enum {
     PARTS = 15,
+    COLOURS = 14,     /* the part of the vertex colours of the placed objects */
+    COLOUR_KINDS = 2, /* the last kind of a colour record. Kind 0 holds one set of colours, kinds 1 and 2 hold two */
     ACTORS_START = 0x016FFD4C, /* one packed set */
     ACTORS_END = 0x017041DC,
     HIDDEN = 0x1000, /* the flag of an actor that the game leaves out when it lists what to draw. Level makers stretched crates and beams
@@ -111,6 +113,25 @@ Archive turok3_archive(const Source *source, int number)
     out.link_count = links.count;
     for (size_t i = 0; i < links.count; i++) {
         out.links[i] = (NavPointLink){(int)be16(links.items[i], 0), (int)be16(links.items[i], 2), (int)u8(links.items[i], 4)};
+    }
+    return out;
+}
+
+size_t turok3_coloured(const BytesList *parts, size_t placed)
+{
+    BytesList held = members(member(parts, COLOURS));
+    NEED(held.count == placed, "a level has %zu colour members for %zu placed objects", held.count, placed);
+    size_t out = 0;
+    for (size_t i = 0; i < held.count; i++) {
+        if (plain(held.items[i]).size == 8) {
+            continue;
+        }
+        BytesList records = members(held.items[i]);
+        for (size_t k = 0; k < records.count; k++) {
+            unsigned kind = (unsigned)be32(records.items[k], 0);
+            NEED(kind <= COLOUR_KINDS, "a colour record has the unknown kind %u", kind);
+        }
+        out++;
     }
     return out;
 }

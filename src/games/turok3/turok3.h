@@ -107,6 +107,9 @@ enum { WORLD_LIGHT_START = 0x00103F20, WORLD_LIGHT_END = 0x00103F38 };
  * than 45, and the matches have many ramps right on that edge. */
 void ease_ramps(Triangles *solid);
 
+/* How many placed objects of a level hold vertex colours, by part 14 of its archive: one member for each placed object. */
+[[nodiscard]] size_t turok3_coloured(const BytesList *parts, size_t placed);
+
 void turok3_add_arenas(Pack *pack, Arenas *arenas);
 /* Every level archive as an arena of its own, with the report of those that are none. */
 void turok3_export_levels(Pack *pack, Arenas *arenas);

@@ -188,7 +188,11 @@ static ArchiveLevel read_level(void *context, size_t number)
     out.model = level_glb(&built.placed, &game->pictures);
     out.collision = collision_write_triangles(&built.solid);
     out.light = turok3_region_light(game->pack->source, &archive, main_region(game, &archive, number, &out.notes));
-    out.baked = "absent";
+    size_t coloured = turok3_coloured(&parts, archive.instances.count);
+    out.baked = coloured ? "vertex_colors" : "absent";
+    if (coloured) {
+        PUSH(&out.notes, text("%zu placed objects hold vertex colors that the arena does not paint", coloured));
+    }
     ints_unique(&built.objects);
     json_push(out.own, archive.source);
     json_push(out.own, game->actors.source);

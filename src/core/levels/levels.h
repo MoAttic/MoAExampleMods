@@ -17,7 +17,7 @@ typedef struct {
     Json *sources;    /* of the model and the collision */
     Json *own;        /* of level.json */
     LevelLight light; /* of the cartridge */
-    const char *baked; /* how the cartridge stores light in the level: absent or light_volumes */
+    const char *baked; /* how the cartridge stores light in the level: absent, light_volumes or vertex_colors */
     Texts notes;      /* what of the archive the level does not hold, for the report */
 } ArchiveLevel;
 

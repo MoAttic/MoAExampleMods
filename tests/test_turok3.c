@@ -171,6 +171,25 @@ static void an_arena_without_a_pool_stays_as_it_is(void)
     CHECK(solid.count == 2 && surfaces->count == 1 && solid.items[0].surface == SURFACE_GROUND);
 }
 
+/* A level of 15 parts whose part 14 is the given set, the other parts empty. */
+static BytesList level_of(Bytes colours)
+{
+    BytesList out = {.items = mem(15, sizeof *out.items), .count = 15};
+    out.items[14] = colours;
+    return out;
+}
+
+static void the_colours_of_a_level_are_counted_by_placed_object(void)
+{
+    static const uint8_t empty[8] = {0, 0, 0, 0, 0, 0, 0, 8}, record[8] = {0, 0, 0, 0, 1, 2, 3}, strange[8] = {0, 0, 0, 3};
+    Bytes none = {empty, sizeof empty}, one = SET((Bytes){record, sizeof record});
+    BytesList coloured = level_of(SET(none, one, none)), plain_one = level_of(SET(none, none));
+    CHECK(turok3_coloured(&coloured, 3) == 1 && turok3_coloured(&plain_one, 2) == 0);
+    REFUSED("3 colour members for 2 placed objects", (void)turok3_coloured(&coloured, 2));
+    BytesList bad = level_of(SET(SET((Bytes){strange, sizeof strange})));
+    REFUSED("unknown kind 3", (void)turok3_coloured(&bad, 1));
+}
+
 /* The fighters of this pack, and no other one. test_scope.c holds the lists of the other packs. */
 static void the_pack_holds_exactly_the_allowed_fighters(void)
 {
@@ -193,6 +212,7 @@ TestList turok3_tests(void)
     static const Test tests[] = {
         {"a_level_has_the_unit_of_the_normalization", a_level_has_the_unit_of_the_normalization},
         {"the_pack_holds_exactly_the_allowed_fighters", the_pack_holds_exactly_the_allowed_fighters},
+        {"the_colours_of_a_level_are_counted_by_placed_object", the_colours_of_a_level_are_counted_by_placed_object},
         {"every_arena_is_a_level_of_the_matches_with_a_name_of_its_own", every_arena_is_a_level_of_the_matches_with_a_name_of_its_own},
         {"every_arena_has_its_navmesh_its_light_and_its_tour", every_arena_has_its_navmesh_its_light_and_its_tour},
         {"only_floors_that_lie_in_a_pool_are_wet", only_floors_that_lie_in_a_pool_are_wet},
