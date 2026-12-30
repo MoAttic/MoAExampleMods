@@ -4,7 +4,8 @@
 
 static const char *const KNOWN[] = {
     "type", "properties", "required", "additionalProperties", "items",   "minItems", "maxItems",
-    "enum", "const",      "pattern",  "minimum",              "maximum", "$ref",     "description", /* read by people only */
+    "enum", "const",      "pattern",  "minimum",              "maximum", "$ref",     "maxBytes",
+    "description", /* read by people only */
 };
 
 /* The JSON files of a pack: folder, pack id, then the file. It is named after its schema, but for a list, which names its schema here.
@@ -97,6 +98,9 @@ void schema_check(const Json *value, const Json *schema, const char *at)
     NEED(listed, "%s: %s is not allowed", at, value->kind == JSON_TEXT ? value->text : "the value");
     rule = json_find(schema, "pattern");
     NEED(!rule || pattern_fits(rule->text, value->text), "%s: %.60s does not have the form %s", at, value->text, rule->text);
+    rule = json_find(schema, "maxBytes");
+    NEED(!rule || strlen(value->text) <= (size_t)json_number(rule), "%s: %.60s has more than %g bytes", at, value->text,
+         json_number(rule));
     if (kind && json_is_number(value)) {
         double number = json_number(value);
         NEED(limit(schema, "minimum", number) <= number && number <= limit(schema, "maximum", number), "%s: %g is out of range",

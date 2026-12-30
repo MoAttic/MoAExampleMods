@@ -264,6 +264,25 @@ static void schemas_name_the_first_break(void)
     REFUSED("no schema covers", schema_check_file("data/pack/other.json", bytes_text("{}")));
 }
 
+#define PERSON(title, more)                                                                                                    \
+    "{\"schema\": \"motech.pack/1\", \"id\": \"mod\", \"kind\": \"modpak\", \"title\": \"Mod\", \"arenas\": [], \"weapons\": [], "      \
+    "\"ammo_pools\": [], \"characters\": [{\"id\": \"a\", \"title\": \"" title "\", \"order\": 1, \"model\": \"models/mod/a.glb\", "      \
+    "\"moves\": [\"run\"]" more "}]}"
+#define TEN "\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9" /* five letters in ten bytes */
+
+/* The game counts the bytes of a title and takes a boss, a part of a preview and cuts without a skin. */
+static void a_pack_fits_what_the_game_takes(void)
+{
+    static const char file[] = "data/mod/pack.json";
+    schema_check_file(file, bytes_text(PERSON(TEN TEN TEN "123456789", "")));
+    REFUSED("more than 39 bytes", schema_check_file(file, bytes_text(PERSON(TEN TEN TEN TEN, ""))));
+    schema_check_file(file, bytes_text(PERSON("A", ", \"boss\": true, \"preview\": {\"zoom\": 2}")));
+    REFUSED("no boolean", schema_check_file(file, bytes_text(PERSON("A", ", \"boss\": 1"))));
+    const Json *skin = json_get(json_get(schema_load("motech.gibs/1"), "properties"), "skin");
+    schema_check(json_read(bytes_text("{\"texture\": \"textures/gibs/ember.png\"}"), "skin"), skin, "skin");
+    schema_check(json_read(bytes_text("{}"), "skin"), skin, "skin");
+}
+
 /* A schema is found by the text that its files carry, and each file of the folder but the shared parts carries one of version 1. */
 static void every_schema_is_named_by_its_text(void)
 {
@@ -356,6 +375,7 @@ TestList core_tests(void)
         {"json_reads_and_writes_the_same_values", json_reads_and_writes_the_same_values},
         {"patterns_fit_whole_texts", patterns_fit_whole_texts},
         {"schemas_name_the_first_break", schemas_name_the_first_break},
+        {"a_pack_fits_what_the_game_takes", a_pack_fits_what_the_game_takes},
         {"every_schema_is_named_by_its_text", every_schema_is_named_by_its_text},
         {"a_glb_holds_what_was_added", a_glb_holds_what_was_added},
         {"a_png_holds_its_pixels", a_png_holds_its_pixels},
