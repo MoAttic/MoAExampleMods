@@ -7,15 +7,21 @@
 #include "install/install.h"
 #include "install/window.h"
 
+/* Only a build with maps bakes light, so only that one takes a number of threads. */
+#if MODINSTALLER_MAPS
+static const char JOBS[] = "--jobs", JOBS_USAGE[] = "--jobs <number> sets how many threads bake the light of a pack, all cores when left out.\n";
+#else
+static const char JOBS[] = "", JOBS_USAGE[] = "";
+#endif
+
 static int usage(FILE *out)
 {
     (void)fprintf(out,
             "Brings the characters of your own ROM or disc into MonkeyWars.\n\n"
             "modinstaller opens the wizard. This makes one pack without it:\n"
             "modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]\n\n"
-            "Packs: %s\n"
-            "--jobs <number> sets how many threads bake the light of a pack, all cores when left out.\n",
-            converter_names());
+            "Packs: %s\n%s",
+            converter_names(), JOBS_USAGE);
     return out == stdout ? 0 : 2;
 }
 
@@ -62,7 +68,7 @@ int main(int count, char **arguments)
         const char **value = !strcmp(name, "--pack")     ? &asked.pack
                              : !strcmp(name, "--source") ? &asked.source
                              : !strcmp(name, "--user")   ? &asked.user
-                             : !strcmp(name, "--jobs")   ? &asked.jobs
+                             : *JOBS && !strcmp(name, JOBS) ? &asked.jobs
                                                          : nullptr;
         if (!value || i + 1 == count) {
             (void)fprintf(stderr, "install: %s is no argument, or its value is missing\n", name);

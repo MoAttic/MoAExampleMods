@@ -78,8 +78,6 @@ argument.
 The packs are `turok1`, `turok2`, `turok3` and `gtasa`. Without `--user` the program takes the one MonkeyWars of the machine, and refuses
 when there are more. The program is one file, with the schemas and overlays inside it.
 
-An imported level gets its light while its own pack is made. `--jobs <number>` limits the threads of that bake.
-
 The pack goes to `packs/<id>/` in the user folder, as `<id>.rompack`. The install is refused while that folder holds `<id>.modpak`.
 
 ## Layout
@@ -109,6 +107,9 @@ default build holds none of them.
 
 These arenas have no spawns and no navmesh, which the game needs to run a match on them. Their `level.json` holds the light of the
 cartridge in `lighting`. MonkeyWars refuses that member until its arena reader takes it.
+
+An imported level gets its light while its own pack is made. `--jobs <number>` limits the threads of that bake, and only a build with maps
+takes it.
 
 ## Build
 
