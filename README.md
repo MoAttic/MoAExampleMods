@@ -97,7 +97,8 @@ Build the installer again after that, for it holds the overlays inside.
 The bake refuses a start with no way to another one, water with no way out, and a fall that nobody comes back from.
 
 An arena of MonkeyWars has no moving part and nothing to climb. A `level.json` with `lifts`, `ladders`, `teleporters`, `springs` or a
-surface with `climb` is refused there and by the schema here, and so is a navmesh with a lift link.
+surface with `climb` is refused there and by the schema here, and so is a navmesh with a lift link. So the seeds of an arena use the one
+part of its floor whose places all have a way to each other, and a pit under it that nobody leaves has a kill box, up to over its water.
 
 ## The arenas
 
