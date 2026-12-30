@@ -13,7 +13,9 @@ static ArchiveLevel made_level(void *context, size_t archive)
 {
     (void)context;
     NEED(archive != 1, "level %zu draws nothing", archive);
-    Json *air = JSON_NEW({"fog", json_object_of(nullptr, 0)}, {"sampling", json_text("three-point")});
+    Json *black = json_floats((double[]){0, 0, 0}, 3);
+    Json *fog = JSON_NEW({"color", black}, {"near", json_float(1)}, {"far", json_float(9)});
+    Json *air = JSON_NEW({"fog", fog}, {"sky", JSON_NEW({"top", black}, {"horizon", black})}, {"sampling", json_text("three-point")});
     ArchiveLevel out = {.name = archive == 2 ? "DM-made#The Yard" : nullptr, .surfaces = json_list(), .starts = json_list(),
                         .instances = json_list(), .pickups = json_list(), .sources = json_list(), .own = json_list(),
                         .model = bytes_text("glb"), .collision = bytes_text("mtlm"), .baked = "absent",

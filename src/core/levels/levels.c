@@ -2,6 +2,7 @@
 
 #include "core/level.h"
 #include "core/number.h"
+#include "core/schema.h"
 
 /* The most bytes of a JSON document that the game parses, and of the files of a level that it reads. */
 static const size_t DOCUMENT = 1u << 20, MODEL = 64u << 20, COLLISION = 32u << 20;
