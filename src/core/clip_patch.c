@@ -87,6 +87,31 @@ static Place *between(const Poses *poses, double at, bool loop, size_t joints)
     return blend(picked, weights, 4, joints);
 }
 
+/* How far the joints turn from one pose to another, all together. */
+static double turned(const Place *from, const Place *to, size_t joints)
+{
+    double out = 0;
+    for (size_t j = 0; j < joints; j++) {
+        double same[4];
+        for (int k = 0; k < 4; k++) {
+            same[k] = from[j].turn.v[k] * to[j].turn.v[k];
+        }
+        out += 2 * acos(fmin(fabs(total(same, 4)), 1));
+    }
+    return out;
+}
+
+/* Whether a loop ends on the pose it starts with. Its feet would stand still for that frame while the ground goes on. */
+static bool repeats(const Poses *poses, size_t joints)
+{
+    double way = 0;
+    for (size_t i = 1; i < poses->count; i++) {
+        way += turned(poses->items[i - 1], poses->items[i], joints);
+    }
+    double step = poses->count > 1 ? way / (double)(poses->count - 1) : 0;
+    return step > 1e-3 && turned(poses->items[poses->count - 1], poses->items[0], joints) < 0.1 * step;
+}
+
 /* The frames of a clip after its trim, its speed and its close. */
 static Poses timed(const Clip *clip, const Json *spec, size_t joints)
 {
@@ -97,6 +122,8 @@ static Poses timed(const Clip *clip, const Json *spec, size_t joints)
     NEED(first <= last && last < clip->frames.count, "%s: a trim of %zu to %zu does not lie in its %zu frames", clip->name, first,
          last, clip->frames.count);
     Poses kept = {.items = clip->frames.items + first, .count = last - first + 1}, out = {0};
+    NEED(!round_trip || !repeats(&kept, joints), "%s: the last frame of its trim repeats the first, so the loop stands still for a frame",
+         clip->name);
     size_t span = round_trip ? kept.count : kept.count - 1, steps = (size_t)whole((double)span / speed);
     NEED(!span || steps, "%s: at speed %g no frame of it is left", clip->name, speed);
     for (size_t i = 0; i < (round_trip ? steps : steps + 1); i++) {

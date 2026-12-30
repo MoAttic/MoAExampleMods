@@ -3,7 +3,7 @@
  {"clip": "portrait", "trim": [0, 0], "speed": 1, "close": 59},
  {"clip": "idle_breath", "trim": [0, 44], "speed": 0.75, "close": 0},
  {"clip": "run", "trim": [0, 20], "speed": 1.1667, "close": 0},
- {"clip": "run_back", "trim": [0, 30], "speed": 1.9375, "close": 0},
+ {"clip": "run_back", "trim": [0, 29], "speed": 1.875, "close": 0},
  {"clip": "strafe_left", "trim": [0, 29], "speed": 1.875, "close": 0},
  {"clip": "strafe_right", "trim": [0, 29], "speed": 1.875, "close": 0},
  {"clip": "swim_idle", "trim": [0, 38], "speed": 0.975, "close": 0},

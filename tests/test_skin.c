@@ -152,13 +152,13 @@ static void a_figure_may_bring_its_own_stance(void)
 static const char AUTHORED[] = "\"arms\":\"authored\",\"authored\":{\"grip\":[0.08,-0.55,0.76],\"foregrip\":[0,0.03,0.45],"
                                "\"bends\":[[-0.2,-1,-0.6],[0.2,-1,-0.6]],\"blade\":18}";
 
-/* Puts a weapon into the hands of the figure, with the arms that a hold names. */
-static void arm_pack(Pack *pack, const char *arms)
+/* Times the clips of the figure and puts a weapon into its hands, with the arms that a hold names. */
+static void arm_pack(Pack *pack, const char *timing, const char *arms)
 {
-    const char *spec = text("{\"schema\":\"modinstaller.clip-patch/1\",\"timing\":[],\"adjust\":[],\"hold\":{\"keep\":[],\"carried\":\"hand\","
+    const char *spec = text("{\"schema\":\"modinstaller.clip-patch/1\",\"timing\":[%s],\"adjust\":[],\"hold\":{\"keep\":[],\"carried\":\"hand\","
                             "\"left\":\"barrel\",\"fingers\":[[0.2,-0.1,1],[-1,0.2,0.4]],%s},\"clips\":[{\"name\":\"run\","
                             "\"over\":\"idle_breath\",\"frames\":1,\"plant\":[],\"joints\":{}}]}",
-                            arms);
+                            timing, arms);
     const char *clips = "data/demo/made/clips.bin";
     Overlay overlay = {.file = "made", .to = clips, .base = clips, .data = bytes_text(spec),
                        .row = JSON_NEW({"overlay", json_text("overlays/demo/hold")})};
@@ -170,7 +170,7 @@ static Pack armed_pack(void)
 {
     Figure figure = made_figure();
     Pack pack = written(&figure);
-    arm_pack(&pack, AUTHORED);
+    arm_pack(&pack, "", AUTHORED);
     return pack;
 }
 
@@ -190,7 +190,7 @@ static void a_hold_with_the_arms_of_the_source_keeps_them(void)
 {
     Pack pack = ready_pack();
     const AuditFigures source = audit_figures(&pack);
-    arm_pack(&pack, "\"arms\":\"source\"");
+    arm_pack(&pack, "", "\"arms\":\"source\"");
     const AuditFigures held = audit_figures(&pack);
     CHECK(source.count == 1 && held.count == 1 && held.items[0].clip_count == 2);
     for (int side = 0; side < 2; side++) {
@@ -201,13 +201,45 @@ static void a_hold_with_the_arms_of_the_source_keeps_them(void)
     CHECK(json_get(audit_report(&pack, &source), "fighters")->count == 1);
 }
 
+/* A game ends a loop on the pose it starts with. Kept as a frame, it stops the feet for a moment in each stride. */
+static void a_loop_that_ends_on_its_first_pose_is_refused(void)
+{
+    enum { STEPS = 4 };
+    for (int last = STEPS - 1; last <= STEPS; last++) {
+        Figure figure = made_figure();
+        const Place *idle = figure.clips[0].frames.items[0];
+        FigureClip *clips = mem(2, sizeof *clips);
+        clips[0] = figure.clips[0];
+        clips[1] = (FigureClip){.name = "strafe_left"};
+        for (int i = 0; i <= STEPS; i++) {
+            Place *pose = mem(JOINTS, sizeof *pose);
+            memcpy(pose, idle, JOINTS * sizeof *pose);
+            double angle = 0.4 * sin(2 * M_PI * i / STEPS + 0.5);
+            pose[9].turn = (Quat){{sin(angle / 2), 0, 0, cos(angle / 2)}};
+            pose[12].turn = (Quat){{-sin(angle / 2), 0, 0, cos(angle / 2)}};
+            PUSH(&clips[1].frames, pose);
+        }
+        figure.clips = clips;
+        figure.clip_count = 2;
+        Pack pack = written(&figure);
+        const char *timing = text("{\"clip\":\"strafe_left\",\"trim\":[0,%d],\"speed\":0.5,\"close\":0}", last);
+        if (last == STEPS) {
+            REFUSED("repeats the first", arm_pack(&pack, timing, AUTHORED));
+            continue;
+        }
+        arm_pack(&pack, timing, AUTHORED);
+        const Json *listing = pack_json(&pack, "data/demo/made/clips.json"), *rows = json_get(listing, "clips");
+        CHECK(json_get_int(rows->items[1], "frames") == 2 * STEPS);
+    }
+}
+
 /* The defect that made arms look tiny: right bones, folded until the hand lies beside the elbow. The grip is a good one and the
  * foregrip lies at the left shoulder, so the audit alone can see it. */
 static void a_hold_that_folds_an_arm_is_refused(void)
 {
     Pack pack = ready_pack();
     const AuditFigures source = audit_figures(&pack);
-    arm_pack(&pack, "\"arms\":\"authored\",\"authored\":{\"grip\":[0,-0.6,0.62],\"foregrip\":[0.6,0.5,-0.5],"
+    arm_pack(&pack, "", "\"arms\":\"authored\",\"authored\":{\"grip\":[0,-0.6,0.62],\"foregrip\":[0.6,0.5,-0.5],"
                     "\"bends\":[[-0.2,-1,-0.6],[0.2,-1,-0.6]],\"blade\":0}");
     REFUSED("folds the", audit_check(&pack, &source, &(AuditRules){.reach = 0.8}));
 }
@@ -230,8 +262,8 @@ static void an_arm_of_another_length_or_clip_is_refused(void)
 static void authored_arms_stand_with_their_numbers_alone(void)
 {
     Pack pack = ready_pack();
-    REFUSED("only then", arm_pack(&pack, "\"arms\":\"authored\""));
-    REFUSED("only then", arm_pack(&pack, text("\"arms\":\"source\",%s", strstr(AUTHORED, "\"authored\":{"))));
+    REFUSED("only then", arm_pack(&pack, "", "\"arms\":\"authored\""));
+    REFUSED("only then", arm_pack(&pack, "", text("\"arms\":\"source\",%s", strstr(AUTHORED, "\"authored\":{"))));
 }
 
 /* Adds a square of one colour, which a joint carries, by its left, its bottom and its size in the units of the source. */
@@ -489,6 +521,7 @@ TestList skin_tests(void)
         {"both_arms_of_a_figure_are_as_long", both_arms_of_a_figure_are_as_long},
         {"a_stray_pivot_is_no_end_of_a_bone", a_stray_pivot_is_no_end_of_a_bone},
         {"a_hold_with_the_arms_of_the_source_keeps_them", a_hold_with_the_arms_of_the_source_keeps_them},
+        {"a_loop_that_ends_on_its_first_pose_is_refused", a_loop_that_ends_on_its_first_pose_is_refused},
         {"a_hold_that_folds_an_arm_is_refused", a_hold_that_folds_an_arm_is_refused},
         {"an_arm_of_another_length_or_clip_is_refused", an_arm_of_another_length_or_clip_is_refused},
         {"authored_arms_stand_with_their_numbers_alone", authored_arms_stand_with_their_numbers_alone},
