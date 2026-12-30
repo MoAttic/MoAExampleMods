@@ -504,6 +504,7 @@ static void full_lines(const int counts[static ICON], double share, int out[stat
     }
     NEED(most > 0, "the head to frame shows nothing");
     out[0] = ICON;
+    out[1] = 0;
     for (int i = 0; i < ICON; i++) {
         if (counts[i] >= share * most) {
             out[0] = i < out[0] ? i : out[0];
