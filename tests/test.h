@@ -43,6 +43,7 @@ typedef struct {
 } TestList;
 
 [[nodiscard]] TestList core_tests(void);
+[[nodiscard]] TestList gtasa_tests(void);
 [[nodiscard]] TestList media_tests(void);
 [[nodiscard]] TestList level_tests(void);
 [[nodiscard]] TestList warps_tests(void);

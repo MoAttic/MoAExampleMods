@@ -11,7 +11,8 @@
 
 /* The kinds of a chunk. */
 enum {
-    PLAIN = 0x01, EXTENSION = 0x03, FRAMES = 0x0E, GEOMETRY = 0x0F, CLUMP = 0x10, TEXTURE = 0x15, DICTIONARY = 0x16, GEOMETRIES = 0x1A,
+    PLAIN = 0x01, WORDS = 0x02, EXTENSION = 0x03, PICTURE_NAME = 0x06, MATERIAL = 0x07, MATERIALS = 0x08, FRAMES = 0x0E,
+    GEOMETRY = 0x0F, CLUMP = 0x10, ATOMIC = 0x14, TEXTURE = 0x15, DICTIONARY = 0x16, GEOMETRIES = 0x1A,
     SKIN = 0x116, HIERARCHY = 0x11E, MESHES = 0x50E, NATIVE_DATA = 0x510, NAME = 0x0253F2FE,
 };
 enum { PLATFORM = 4, CHUNK_HEAD = 12 };
@@ -197,15 +198,16 @@ static bool same_place(const SkinnedMesh *mesh, int a, int b)
 }
 
 /* One batch of the console form, which is one strip. A place is three numbers over 1024, a texture place two over 4096, a normal three over
- * 127. The fourth number of a place is -32768 where no triangle ends. The rows past the weights only fill the last quadword. */
-static void read_strip(SkinnedMesh *out, const VifUnpack parts[static 4])
+ * 127. The fourth number of a place is -32768 where no triangle ends. The rows past the weights only fill the last quadword. A rigid
+ * mesh has no weights, and all of it follows bone 0. */
+static void read_strip(SkinnedMesh *out, const VifUnpack parts[static 4], bool rigid)
 {
     int base = (int)out->count;
-    size_t count = parts[3].count;
+    size_t count = parts[rigid ? 0 : 3].count;
     NEED(count <= parts[0].count && count <= parts[1].count && count <= parts[2].count, "a batch holds more weights than vertices");
     for (size_t i = 0; i < count; i++) {
         const int64_t *place = parts[0].rows[i], *uv = parts[1].rows[i], *normal = parts[2].rows[i];
-        Corner corner = {.joint = heaviest_bone(parts[3].rows[i]), .uv = {(double)uv[0] / 4096, (double)uv[1] / 4096}};
+        Corner corner = {.joint = rigid ? 0 : heaviest_bone(parts[3].rows[i]), .uv = {(double)uv[0] / 4096, (double)uv[1] / 4096}};
         for (int k = 0; k < 3; k++) {
             corner.position.v[k] = (double)place[k] / 1024;
             corner.normal.v[k] = (double)normal[k] / 127;
@@ -232,7 +234,7 @@ static void read_native(SkinnedMesh *out, Bytes native, size_t meshes)
             NEED(parts.items[i].address == i % 4, "a batch does not hold places, texture places, normals and weights");
         }
         for (size_t i = 0; i < parts.count; i += 4) {
-            read_strip(out, parts.items + i);
+            read_strip(out, parts.items + i, false);
         }
     }
 }
@@ -302,10 +304,116 @@ SkinnedMesh mesh_read(Bytes data, const char *build)
     return out;
 }
 
+/* The colour and the texture of a material by its number. */
+static PropSurface read_material(Bytes geometry, size_t number)
+{
+    Bytes body, picture;
+    PropSurface out = {0};
+    NEED(find_chunk(chunk(geometry, MATERIALS), MATERIAL, number, &body), "the geometry has no material %zu", number);
+    memcpy(out.colour, cut(chunk(body, PLAIN), 4, 8).data, sizeof out.colour);
+    if (find_chunk(body, PICTURE_NAME, 0, &picture)) {
+        Bytes name = chunk(picture, WORDS);
+        out.texture = short_text(name, 0, name.size);
+    }
+    return out;
+}
+
+/* The console form of a geometry without a skin: one chain for each material, and three blocks for each batch. */
+static PropSurfaces read_rigid(Bytes geometry)
+{
+    enum { BLOCKS = 3 };
+    PropSurfaces out = {0};
+    uint32_t flags = le32(chunk(geometry, PLAIN), 0);
+    NEED(flags & NATIVE && !(flags & (PRELIT | TEXTURED_TWICE)) && flags & TEXTURED && flags & NORMALS,
+         "the geometry flags %#x do not give a rigid mesh of this console", flags);
+    Bytes extension = chunk(geometry, EXTENSION), native = chunk(extension, NATIVE_DATA), meshes = chunk(extension, MESHES);
+    NEED(le32(native, 12) == PLATFORM, "the native geometry is not of this console");
+    for (size_t m = 0, at = 16; m < le32(meshes, 4); m++) {
+        PropSurface surface = read_material(geometry, le32(meshes, 16 + 8 * m));
+        size_t size = le32(native, at);
+        VifUnpacks parts = vif_unpack(chain_stream(cut(native, at + 8, at + 8 + size)));
+        at += 8 + size;
+        NEED(parts.count && parts.count % BLOCKS == 0, "a batch does not hold places, texture places and normals");
+        for (size_t i = 0; i < parts.count; i++) {
+            NEED(parts.items[i].address == i % BLOCKS, "a batch does not hold places, texture places and normals");
+        }
+        for (size_t i = 0; i < parts.count; i += BLOCKS) {
+            const VifUnpack blocks[4] = {parts.items[i], parts.items[i + 1], parts.items[i + 2]};
+            read_strip(&surface.mesh, blocks, true);
+        }
+        PUSH(&out, surface);
+    }
+    return out;
+}
+
+/* The way of a frame into the space of the vehicle, with its rows right, up, at and position. */
+typedef struct {
+    Vec rows[4];
+} FramePlace;
+
+static Vec frame_turned(const FramePlace *frame, Vec v)
+{
+    Vec out = {0};
+    for (int row = 0; row < 3; row++) {
+        out = vec_add(out, vec_scaled(frame->rows[row], v.v[row]));
+    }
+    return out;
+}
+
+static FramePlace read_frame(Bytes info, size_t number, const FramePlace *above)
+{
+    FramePlace out;
+    for (size_t row = 0; row < 4; row++) {
+        out.rows[row] = float_vec(info, 4 + 56 * number + 12 * row);
+        out.rows[row] = above ? frame_turned(above, out.rows[row]) : out.rows[row];
+    }
+    out.rows[3] = above ? vec_add(out.rows[3], above->rows[3]) : out.rows[3];
+    return out;
+}
+
 static bool ends(const char *name, const char *ending)
 {
     size_t size = strlen(name), tail = strlen(ending);
     return size >= tail && !strcmp(name + size - tail, ending);
+}
+
+/* Puts the mesh of an atomic on its part, turned as the frame of the part is. */
+static void place_mesh(PropPart *part, const FramePlace *frame, Bytes geometry)
+{
+    PropSurfaces surfaces = read_rigid(geometry);
+    for (size_t s = 0; s < surfaces.count; s++) {
+        SkinnedMesh *mesh = &surfaces.items[s].mesh;
+        for (size_t i = 0; i < mesh->count; i++) {
+            mesh->items[i].position = frame_turned(frame, mesh->items[i].position);
+            mesh->items[i].normal = frame_turned(frame, mesh->items[i].normal);
+        }
+        PUSH(&part->surfaces, surfaces.items[s]);
+    }
+}
+
+PropParts prop_read(Bytes data)
+{
+    Bytes clump = chunk(data, CLUMP), list = chunk(clump, FRAMES), info = chunk(list, PLAIN), body;
+    PropParts out = {0};
+    size_t count = le32(info, 0);
+    FramePlace *places = mem(count, sizeof *places);
+    for (size_t i = 0; i < count; i++) {
+        int parent = (int)le32(info, 4 + 56 * i + 48);
+        NEED(parent < (int)i, "a frame of the clump comes before its parent");
+        places[i] = read_frame(info, i, parent < 0 ? nullptr : &places[parent]);
+        bool named = find_chunk(list, EXTENSION, i, &body) && find_chunk(body, NAME, 0, &body);
+        PUSH(&out, (PropPart){.name = named ? short_text(body, 0, body.size) : text("part_%zu", i), .parent = parent,
+                              .at = places[i].rows[3]});
+    }
+    for (size_t i = 0; find_chunk(clump, ATOMIC, i, &body); i++) {
+        Bytes row = chunk(body, PLAIN), geometry;
+        size_t frame = le32(row, 0);
+        NEED(frame < count && find_chunk(chunk(clump, GEOMETRIES), GEOMETRY, le32(row, 4), &geometry), "an atomic names no geometry");
+        if (!ends(out.items[frame].name, "_vlo")) {
+            place_mesh(&out.items[frame], &places[frame], geometry);
+        }
+    }
+    return out;
 }
 
 /* The largest level of one texture of the console. */
@@ -336,15 +444,33 @@ static Picture read_picture(Bytes body, const char *name)
     return (Picture){width, height, rgba};
 }
 
+/* The name of a texture of a dictionary. */
+static const char *texture_name(Bytes body)
+{
+    size_t first = CHUNK_HEAD + le32(body, 4);
+    const char *own = short_text(body, first + CHUNK_HEAD, le32(body, first + 4));
+    NEED(!memcmp(cut(body, CHUNK_HEAD, CHUNK_HEAD + 4).data, "PS2", 4), "the texture %s is not of this console", own);
+    return own;
+}
+
+Picture texture_named(Bytes data, const char *name)
+{
+    Bytes dictionary = chunk(data, DICTIONARY), body;
+    for (size_t i = 0; find_chunk(dictionary, TEXTURE, i, &body); i++) {
+        if (same_name(texture_name(body), name)) {
+            return read_picture(body, name);
+        }
+    }
+    fail("the dictionary holds no texture %s", name);
+}
+
 Picture texture_read(Bytes data, const char *name)
 {
     Bytes dictionary = chunk(data, DICTIONARY), body;
     Picture out = {0};
     size_t found = 0;
     for (size_t i = 0; find_chunk(dictionary, TEXTURE, i, &body); i++) {
-        size_t first = CHUNK_HEAD + le32(body, 4);
-        NEED(!memcmp(cut(body, CHUNK_HEAD, CHUNK_HEAD + 4).data, "PS2", 4), "a texture of %s is not of this console", name);
-        const char *own = short_text(body, first + CHUNK_HEAD, le32(body, first + 4));
+        const char *own = texture_name(body);
         if (!ends(own, "_fat") && !ends(own, "_ripped")) {
             out = read_picture(body, own);
             found++;

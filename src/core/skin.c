@@ -6,6 +6,7 @@
 #include "core/number.h"
 
 enum { ICON = 128 };
+static const char NUMBERED[] = "move-";
 
 const char *const CLIP_NAMES[13] = {"portrait", "idle_breath", "run",          "run_back", "strafe_left", "strafe_right", "jump",
                                     "climb",    "swim_idle",   "swim_forward", "shoot",    "pain",        "death"};
@@ -383,6 +384,7 @@ static Json *ragdoll_file(const Figure *figure, const Part *parts)
     return JSON_NEW({"schema", json_text("motech.ragdoll/1")}, {"joints", joints});
 }
 
+/* The clips with a name in their order, then those that go by the number of their source. */
 static Bytes clips_file(const Figure *figure, const char *tracks, Json **listing, Texts *moves)
 {
     Buffer out = {0};
@@ -391,10 +393,10 @@ static Bytes clips_file(const Figure *figure, const char *tracks, Json **listing
     put_le32(&out, 1);
     put_le32(&out, (uint32_t)figure->joint_count);
     put_le32(&out, (uint32_t)figure->clip_count);
-    for (size_t n = 0; n < COUNT(CLIP_NAMES); n++) {
+    for (size_t n = 0; n <= COUNT(CLIP_NAMES); n++) {
         for (size_t i = 0; i < figure->clip_count; i++) {
             const FigureClip *clip = &figure->clips[i];
-            if (strcmp(clip->name, CLIP_NAMES[n])) {
+            if (n < COUNT(CLIP_NAMES) ? strcmp(clip->name, CLIP_NAMES[n]) : strncmp(clip->name, NUMBERED, strlen(NUMBERED))) {
                 continue;
             }
             PUSH(moves, clip->name);

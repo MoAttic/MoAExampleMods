@@ -38,6 +38,35 @@ typedef struct {
 
 /* The clump of a DFF file. A body part of the player has one clump for each build, named by its root bone. build may be NULL. */
 [[nodiscard]] SkinnedMesh mesh_read(Bytes data, const char *build);
+/* The triangles of a rigid part that share one material. texture is NULL for a plain one. */
+typedef struct {
+    const char *texture;
+    uint8_t colour[4];
+    SkinnedMesh mesh; /* in metres from the origin of the part, without bones */
+} PropSurface;
+
+typedef struct {
+    PropSurface *items;
+    size_t count, room;
+} PropSurfaces;
+
+/* A named part of a vehicle. */
+typedef struct {
+    const char *name;
+    int parent; /* the number of a lower part, -1 for the first one */
+    Vec at;     /* its origin in the space of the vehicle */
+    PropSurfaces surfaces; /* none for a mere place, such as a seat */
+} PropPart;
+
+typedef struct {
+    PropPart *items;
+    size_t count, room;
+} PropParts;
+
+/* The parts of a vehicle near the eye. The mesh for afar is left out. */
+[[nodiscard]] PropParts prop_read(Bytes data);
+/* One texture of a dictionary by its name. */
+[[nodiscard]] Picture texture_named(Bytes data, const char *name);
 /* The one texture of a dictionary that is not made for a fat or a muscular build. */
 [[nodiscard]] Picture texture_read(Bytes data, const char *name);
 
@@ -80,7 +109,22 @@ void animations_add(Animations *out, Bytes package);
 typedef struct {
     const char *name;
     const Animation *animation;
+    double seat; /* how high the seat is that the root counts from, in metres, or 0 for a clip on foot */
 } ClipSource;
+
+/* What a fighter leaves character select on. */
+typedef struct {
+    const char *name;
+    const char *clip; /* the name of the riding clip in the pack */
+    const Animation *animation;
+    const PropParts *vehicle;
+    Bytes dictionary; /* with the pictures of the vehicle */
+} Ride;
+
+/* The height of the seat of a vehicle over the ground. */
+[[nodiscard]] double ride_seat(const PropParts *vehicle);
+/* Adds the model and the pictures of the vehicle and the select_exit.json of the fighter to the pack. */
+void ride_write(Pack *pack, const Ride *ride, const char *fighter, Json *sources);
 
 /* A figure in metres from the parts, each with the number of its texture. All parts share one skeleton. */
 [[nodiscard]] Figure gtasa_figure(const char *id, const char *title, const SkinnedMesh *parts, const int *numbers, size_t count,

@@ -4,7 +4,7 @@
  "files": [
   {
    "file": "audio/cj.json",
-   "sha256": "3a1f9c24811e199abd0d0df8476a240bde57b6db5c2d9f4f97d4d7901c8ce5a5",
+   "sha256": "3b99232ebb591ff708912405af0d46a5db618945dbdb9769fda7caba3dcad84b",
    "kind": "cues",
    "to": "data/gtasa/cues.json",
    "base": {
@@ -24,7 +24,7 @@
   },
   {
    "file": "anims/cj.json",
-   "sha256": "cb27d7dcf3fde63bb152413c226f14e861673a36f4e6df1147ffd9acb0cead9d",
+   "sha256": "46451dc4d592880c3f163e3ded0302f4f85686d7ee86192dcec6338aec2d90c7",
    "kind": "clip-patch",
    "to": "data/gtasa/cj/clips.bin",
    "base": {

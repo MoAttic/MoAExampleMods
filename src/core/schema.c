@@ -16,6 +16,7 @@ static const struct {
     {"data/[a-z0-9_.-]+/pickups\\.json", "motech", "pickup"},
     {"data/[a-z0-9_.-]+/(extract-manifest|levels)\\.json", "modinstaller", nullptr},
     {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|gibs|weapon)\\.json", "motech", nullptr},
+    {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/select_exit\\.json", "motech", "select-exit"},
     {"levels/[a-z0-9_.-]+/[a-z0-9_.-]+/(level|spawns|waypoints|lights|light-profile|baked-light|atmosphere|camera-tour)\\.json", "motech",
      nullptr},
 };

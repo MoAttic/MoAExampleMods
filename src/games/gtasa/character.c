@@ -122,7 +122,8 @@ static Place *pose_at(const Bone *bones, size_t count, const Place *under, const
     return out;
 }
 
-/* A clip at the rate of the pack. A loop loses the way that its root walks, so it runs on the spot. lift stands the feet at 0. */
+/* A clip at the rate of the pack. A loop loses the way that its root walks, so it runs on the spot. lift stands the feet at 0. A
+ * rider counts from its seat instead, whose wheels stand there. */
 static Poses clip_frames(const Bone *bones, size_t count, const Place *under, const ClipSource *clip, double lift)
 {
     Poses out = {0};
@@ -137,7 +138,7 @@ static Poses clip_frames(const Bone *bones, size_t count, const Place *under, co
             at[0] -= (last.v[0] - first.v[0]) * share;
             at[1] -= (last.v[1] - first.v[1]) * share;
         }
-        at[2] += lift;
+        at[2] += clip->seat > 0 ? clip->seat : lift;
     }
     if (!strcmp(clip->name, "portrait")) {
         out.count = 1;

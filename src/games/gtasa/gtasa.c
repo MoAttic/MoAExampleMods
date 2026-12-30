@@ -8,6 +8,7 @@
 static const char SERIAL[] = "SLUS_209.46";
 static const char PLAYER[] = "MODELS/PLAYER.IMG", MODELS[] = "MODELS/GTA3.IMG", MOTIONS[] = "ANIM/PED.IFP";
 static const char SWIM[] = "swim.ifp"; /* the entry of MODELS that holds the swim clips */
+static const char BIKE[] = "bmx", PEDAL[] = "BMX_pedal"; /* what the player leaves character select on */
 
 /* Clip of the pack to the animation of the game, the armed one where the game has it. IDLE_HBHB and IDLE_stance let both arms hang. The overlay makes climb and shoot. The disc has no
  * jump: its glide pose tears a mesh that binds each vertex to one joint. */
@@ -34,18 +35,38 @@ const char *const GTASA_FIGHTER_IDS[GTASA_FIGHTERS] = {"cj", "big_smoke"};
 static const Preview PLAYER_VIEW = {.yaw = -4, .zoom = 1.12, .right = 0.04, .up = -0.044};
 static const Preview SMOKE_VIEW = {.yaw = -4, .zoom = 0.96, .right = -0.025, .up = -0.044};
 
-static ClipSource *read_clips(DiscReader *reader)
+/* The bike of the player and the clip of riding it. */
+static Ride read_ride(DiscReader *reader)
+{
+    PropParts *parts = mem(1, sizeof *parts);
+    Animations moves = {0};
+    *parts = prop_read(reader_entry(reader, MODELS, text("%s.dff", BIKE)));
+    animations_add(&moves, reader_entry(reader, MODELS, text("%s.ifp", BIKE)));
+    for (size_t i = 0; i < moves.count; i++) {
+        if (!strcmp(moves.items[i].name, PEDAL)) {
+            return (Ride){.name = BIKE, .clip = text("move-%04d", moves.items[i].number), .animation = &moves.items[i], .vehicle = parts,
+                          .dictionary = reader_entry(reader, MODELS, text("%s.txd", BIKE))};
+        }
+    }
+    fail("the clips of the bike do not hold %s", PEDAL);
+}
+
+/* The clips of a fighter, and at the end the one of its ride if it has one. */
+static ClipSource *read_clips(DiscReader *reader, const Ride *ride)
 {
     Animations *all = mem(1, sizeof *all);
     animations_add(all, reader_file(reader, MOTIONS));
     animations_add(all, reader_entry(reader, MODELS, SWIM));
-    ClipSource *out = mem(COUNT(CLIPS), sizeof *out);
+    ClipSource *out = mem(COUNT(CLIPS) + 1, sizeof *out);
     for (size_t i = 0; i < COUNT(CLIPS); i++) {
         out[i].name = CLIPS[i].clip;
         for (size_t k = 0; k < all->count; k++) {
             out[i].animation = !strcmp(all->items[k].name, CLIPS[i].animation) ? &all->items[k] : out[i].animation;
         }
         NEED(out[i].animation, "the animation packages do not hold %s", CLIPS[i].animation);
+    }
+    if (ride) {
+        out[COUNT(CLIPS)] = (ClipSource){ride->clip, ride->animation, ride_seat(ride->vehicle)};
     }
     return out;
 }
@@ -79,7 +100,9 @@ static FigureTexture figure_texture(int number, Picture picture)
 static Fighter add_player(Pack *pack)
 {
     DiscReader reader = {pack->source->disc, json_list()};
-    const ClipSource *clips = read_clips(&reader);
+    DiscReader bike = {pack->source->disc, json_list()};
+    const Ride ride = read_ride(&bike);
+    const ClipSource *clips = read_clips(&reader, &ride);
     SkinnedMesh parts[COUNT(OUTFIT)];
     FigureTexture textures[COUNT(OUTFIT)];
     int numbers[COUNT(OUTFIT)];
@@ -92,16 +115,17 @@ static Fighter add_player(Pack *pack)
         }
         textures[i] = figure_texture((int)i, picture);
     }
-    Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[0], "Carl Johnson", parts, numbers, COUNT(OUTFIT), textures, clips, COUNT(CLIPS));
+    Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[0], "Carl Johnson", parts, numbers, COUNT(OUTFIT), textures, clips, COUNT(CLIPS) + 1);
     Fighter out = figure_write(pack, &figure, reader.rows);
     out.preview = &PLAYER_VIEW;
+    ride_write(pack, &ride, GTASA_FIGHTER_IDS[0], bike.rows);
     return out;
 }
 
 static Fighter add_smoke(Pack *pack)
 {
     DiscReader reader = {pack->source->disc, json_list()};
-    const ClipSource *clips = read_clips(&reader);
+    const ClipSource *clips = read_clips(&reader, nullptr);
     const int number = COUNT(OUTFIT);
     SkinnedMesh mesh = mesh_read(reader_entry(&reader, MODELS, "smoke.dff"), nullptr);
     FigureTexture texture = figure_texture(number, read_texture(&reader, MODELS, "smoke"));
@@ -137,6 +161,6 @@ static const char *const SOURCES[] = {"3327c6ac90120448e3514f00f54234dfa0232a557
 /* Its fighters idle armed, with the weapon across the body in both hands. The pack has no pickup. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 45};
 
-const Converter gtasa_converter = {.id = "gtasa", .version = "14", .ending = "rompack", .sources = SOURCES,
+const Converter gtasa_converter = {.id = "gtasa", .version = "15", .ending = "rompack", .sources = SOURCES,
                                    .source_count = COUNT(SOURCES), .read = read_source, .convert = convert, .handlers = HANDLERS,
                                    .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

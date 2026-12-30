@@ -7,7 +7,7 @@
   "close": {"type": "integer", "minimum": 0, "maximum": 240}}}},
  "hold": {"type": "object", "additionalProperties": false,
   "required": ["keep", "carried", "left", "fingers", "arms"], "properties": {
-  "keep": {"type": "array", "items": {"$ref": "clip"}},
+  "keep": {"type": "array", "items": {"$ref": "move"}},
   "carried": {"type": "string", "enum": ["hand", "forearm"]},
   "left": {"type": "string", "enum": ["barrel", "free"]},
   "fingers": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "vec3"}},

@@ -15,7 +15,7 @@
 
 enum { CLIP_RATE = 30 };
 
-/* The names that a clip can have, in the order of a file. */
+/* The names that a clip can have, in the order of a file. A clip of another use is called move- and its number. */
 extern const char *const CLIP_NAMES[13];
 [[nodiscard]] bool clip_loops(const char *name);
 
