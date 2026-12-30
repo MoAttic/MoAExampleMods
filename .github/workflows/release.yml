@@ -96,10 +96,10 @@ jobs:
           set -eu
           CC=gcc ci/build
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DMODINSTALLER_VERSION="$VERSION"
-          cmake --build build --parallel "$(nproc)" --target monkeywars-modinstaller
-          [ "$(build/monkeywars-modinstaller --version)" = "MonkeyWars mod installer $VERSION" ]
+          cmake --build build --parallel "$(nproc)" --target modinstaller
+          [ "$(build/modinstaller --version)" = "modinstaller $VERSION" ]
           mkdir dist
-          tar -czf "dist/MonkeyWarsModInstaller-$VERSION-linux-x86_64.tar.gz" -C build monkeywars-modinstaller
+          tar -czf "dist/modinstaller-$VERSION-linux-x86_64.tar.gz" -C build modinstaller
       - uses: actions/upload-artifact@v7
         with:
           name: installer-linux
@@ -127,10 +127,10 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Windows \
             -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_EXE_LINKER_FLAGS=-static -DBUILD_TESTING=OFF \
             -DMODINSTALLER_VERSION="$VERSION"
-          cmake --build build --parallel "$(nproc)" --target monkeywars-modinstaller
+          cmake --build build --parallel "$(nproc)" --target modinstaller
           mkdir dist
           cd build
-          cmake -E tar cf "../dist/MonkeyWarsModInstaller-$VERSION-windows-x64.zip" --format=zip -- monkeywars-modinstaller.exe
+          cmake -E tar cf "../dist/modinstaller-$VERSION-windows-x64.zip" --format=zip -- modinstaller.exe
       - uses: actions/upload-artifact@v7
         with:
           name: installer-windows
@@ -165,9 +165,9 @@ jobs:
         run: |
           set -eu
           cd dist
-          linux="MonkeyWarsModInstaller-$VERSION-linux-x86_64.tar.gz"
-          windows="MonkeyWarsModInstaller-$VERSION-windows-x64.zip"
+          linux="modinstaller-$VERSION-linux-x86_64.tar.gz"
+          windows="modinstaller-$VERSION-windows-x64.zip"
           sha256sum -- "$linux" "$windows" > SHA256SUMS
           sha256sum --strict -c SHA256SUMS
           gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "MonkeyWarsModInstaller $VERSION" --generate-notes "$linux" "$windows" SHA256SUMS
+            --title "MoAExampleMods $VERSION" --generate-notes "$linux" "$windows" SHA256SUMS

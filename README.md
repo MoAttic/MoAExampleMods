@@ -1,4 +1,4 @@
-# MonkeyWarsModInstaller
+# MoAExampleMods
 
 Private. Makes additive MonkeyWars packs from a ROM or disc that the user owns.
 
@@ -10,7 +10,7 @@ No game content is ever tracked here: no mesh, texture, sound, geometry, clip or
 Only code, schemas and authored overlays are.
 
 ```sh
-monkeywars-modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]
+modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]
 ```
 
 The packs are `turok1`, `turok2`, `turok3` and `gtasa`. Without `--user` the program finds the user folder itself.

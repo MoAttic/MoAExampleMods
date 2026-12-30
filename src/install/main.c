@@ -1,4 +1,4 @@
-/* monkeywars-modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>] */
+/* modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>] */
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -9,7 +9,7 @@ static int usage(FILE *out)
 {
     (void)fprintf(out,
             "Makes a MonkeyWars pack from your own ROM or disc.\n\n"
-            "monkeywars-modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]\n\n"
+            "modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]\n\n"
             "Packs: %s\n"
             "--jobs <number> sets how many threads bake the light of a pack, all cores when left out.\n",
             converter_names());
@@ -50,7 +50,7 @@ int main(int count, char **arguments)
             return usage(stdout);
         }
         if (!strcmp(name, "--version")) {
-            (void)printf("MonkeyWars mod installer %s\n", INSTALLER_VERSION);
+            (void)printf("modinstaller %s\n", INSTALLER_VERSION);
             return 0;
         }
         const char **value = !strcmp(name, "--pack")     ? &asked.pack
