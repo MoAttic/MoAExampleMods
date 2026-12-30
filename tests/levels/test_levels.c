@@ -40,7 +40,9 @@ static void every_archive_is_an_arena_or_has_a_reason(void)
     LevelBank bank = {.count = 4, .metres = 0.04, .radius = 20.48, .source = JSON_NEW({"slot", json_int(5)}), .parts = made_parts,
                       .read = made_level};
     levels_export(&pack, &bank, &arenas);
-    CHECK(arenas.count == 2 && !strcmp(arenas.items[0].id, "a000") && !strcmp(arenas.items[0].title, "000 Archive"));
+    NEED(arenas.count == 2, "the report is %.*s", (int)pack_bytes(&pack, "data/demo/levels.json").size,
+         (const char *)pack_bytes(&pack, "data/demo/levels.json").data);
+    CHECK(!strcmp(arenas.items[0].id, "a000") && !strcmp(arenas.items[0].title, "000 Archive"));
     CHECK(!strcmp(arenas.items[1].title, "002 The Yard"));
     const Json *report = pack_json(&pack, "data/demo/levels.json"), *rows = json_get(report, "levels");
     CHECK(json_get_int(report, "archives") == 4 && json_get_int(report, "arenas") == 2 && json_get_int(report, "refused") == 2);

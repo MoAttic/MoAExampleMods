@@ -15,8 +15,9 @@
  "lighting": {"type": "object", "additionalProperties": false,
   "description": "The light of the cartridge by the normalization contract, in metres, y up, right handed, colours 0 to 1.",
   "required": ["normals", "light_rig", "fog", "baked", "dynamic_hints"], "properties": {
-  "normals": {"type": "object"}, "light_rig": {"type": "object"}, "fog": {"type": "object"}, "baked": {"type": "object"},
-  "dynamic_hints": {"type": "object"}}},
+  "normals": {"type": "object", "additionalProperties": {}}, "light_rig": {"type": "object", "additionalProperties": {}},
+  "fog": {"type": "object", "additionalProperties": {}}, "baked": {"type": "object", "additionalProperties": {}},
+  "dynamic_hints": {"type": "object", "additionalProperties": {}}}},
  "nav": {"type": "object", "additionalProperties": false, "required": ["points", "links"],
   "description": "The nav graph of the source. A seeded overlay names a point by number.", "properties": {
   "points": {"type": "array", "items": {"$ref": "vec3"}},
