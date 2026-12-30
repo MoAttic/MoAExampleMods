@@ -5,8 +5,8 @@
 #include "games/turok2/turok2.h"
 #include "test.h"
 
-enum { DRY, LAVA, POOL, REGIONS };
-static const double WATER = 300;
+enum { DRY, LAVA, POOL, POND, REGIONS };
+static const double WATER = 300, POND_WATER = 400;
 
 static void put_float_be(uint8_t *at, float value)
 {
@@ -17,7 +17,7 @@ static void put_float_be(uint8_t *at, float value)
     }
 }
 
-/* A level with three regions: a dry one, one whose floor does 5 of damage and one with water up to WATER. */
+/* A level with four regions: a dry one, one whose floor does 5 of damage and two with water up to WATER and POND_WATER. */
 static Archive made_level(void)
 {
     Bytes *regions = mem(REGIONS, sizeof *regions);
@@ -25,7 +25,7 @@ static Archive made_level(void)
         uint8_t *row = mem(100, 1);
         row[69] = i == LAVA ? 0x08 : 0;
         row[81] = 5;
-        put_float_be(row + 32, i == POOL ? (float)WATER : 0);
+        put_float_be(row + 32, i == POOL ? (float)WATER : i == POND ? (float)POND_WATER : 0);
         regions[i] = (Bytes){row, 100};
     }
     return (Archive){.name = "made", .regions = {regions, REGIONS}, .points = mem(256, sizeof(Vec)), .triangles = mem(256, sizeof(Walked))};
@@ -114,8 +114,40 @@ static void water_lies_once_over_each_place(void)
     add_floor(&level, 200, 400, 200, 400, 280, POOL, WALKED_WET);
     Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
     CHECK(count_of(&solid, SURFACES) == 2 && count_of(&solid, SURFACE_GROUND) == 2 && number_of(surfaces, SURFACES, "water_y") == 6);
-    add_floor(&level, 900, 1500, 500, 900, 280, POOL, WALKED_WET);
-    REFUSED("with a part of it", (void)ground_walked(&level, 0, TUROK2_METRES, &surfaces));
+}
+
+/* The square metres of a surface, seen from above. */
+static double area_of(const Triangles *solid, int surface)
+{
+    double out = 0;
+    for (size_t i = 0; i < solid->count; i++) {
+        if (solid->items[i].surface == surface) {
+            out += fabs(triangle_normal(solid->items[i].corner).v[1]) / 2;
+        }
+    }
+    return out;
+}
+
+/* A floor from x 900 to 1500 hangs over a pool that ends at x 1000, so its first 100 units lie over that water. */
+static void a_floor_that_hangs_over_with_a_part_keeps_its_water_where_no_other_one_lies(void)
+{
+    static const int regions[] = {POOL, POND};
+    static const double metre = TUROK2_METRES * TUROK2_METRES;
+    for (size_t i = 0; i < COUNT(regions); i++) {
+        Archive level = made_level();
+        Json *surfaces;
+        add_floor(&level, 0, 1000, 0, 1000, 0, POOL, WALKED_WET);
+        add_floor(&level, 900, 1500, 500, 900, 280, regions[i], WALKED_WET);
+        Triangles solid = ground_walked(&level, 0, TUROK2_METRES, &surfaces);
+        if (regions[i] == POOL) {
+            CHECK(surfaces->count == SURFACES + 1 && solid.count == 4 && count_of(&solid, SURFACES) == 4);
+            continue;
+        }
+        CHECK(surfaces->count == SURFACES + 2 && number_of(surfaces, SURFACES + 1, "water_y") == 8);
+        CHECK(fabs(area_of(&solid, SURFACES) - 1000 * 1000 * metre) < 1e-6);
+        CHECK(fabs(area_of(&solid, SURFACES + 1) - 500 * 400 * metre) < 1e-6);
+        CHECK(fabs(area_of(&solid, SURFACE_GROUND) - 100 * 400 * metre) < 1e-6);
+    }
 }
 
 /* The flag without a water plane over the floor, at the floor and under it. */
@@ -214,6 +246,8 @@ TestList turok2_tests(void)
         {"the_arenas_are_those_of_the_matches", the_arenas_are_those_of_the_matches},
         {"a_floor_that_hurts_lies_under_a_thin_layer", a_floor_that_hurts_lies_under_a_thin_layer},
         {"water_lies_once_over_each_place", water_lies_once_over_each_place},
+        {"a_floor_that_hangs_over_with_a_part_keeps_its_water_where_no_other_one_lies",
+         a_floor_that_hangs_over_with_a_part_keeps_its_water_where_no_other_one_lies},
         {"a_wet_floor_with_no_water_over_it_is_dry", a_wet_floor_with_no_water_over_it_is_dry},
         {"a_flooded_room_ends_under_its_ceiling", a_flooded_room_ends_under_its_ceiling},
         {"an_arena_of_a_larger_size_grows_with_its_water_and_lava", an_arena_of_a_larger_size_grows_with_its_water_and_lava},

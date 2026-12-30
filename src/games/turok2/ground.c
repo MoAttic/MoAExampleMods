@@ -61,12 +61,18 @@ static bool is_wet(const Archive *archive, size_t number)
     return archive->triangles[number].flags & WALKED_WET && water_height(archive, number) > lowest(corner);
 }
 
-/* A corner of the walked mesh in metres, on whole source units of 2 cm from above. The source has edges that lean by a few millimetres.
- * The game cuts the ground around water into slabs at every corner and takes two pieces of water in a slab that thin for one over the
- * other. */
-static Vec on_grid(Vec point, double metres)
+/* A walked triangle in source units, with its corners on whole units of 2 cm from above. The source has edges that lean by a few
+ * millimetres. The game cuts the ground around water into slabs at every corner and takes two pieces of water in a slab that thin for one
+ * over the other. */
+static Triangle on_grid(const Archive *archive, size_t number)
 {
-    return level_metres((Vec){{(double)whole(point.v[0]), point.v[1], (double)whole(point.v[2])}}, metres);
+    Triangle out = {0};
+    corners_of(archive, number, out.corner);
+    for (int k = 0; k < 3; k++) {
+        out.corner[k].v[0] = (double)whole(out.corner[k].v[0]);
+        out.corner[k].v[2] = (double)whole(out.corner[k].v[2]);
+    }
+    return out;
 }
 
 static const double INSIDE = 0.1; /* the part of the way from a corner to the middle of its triangle */
@@ -78,9 +84,8 @@ static Vec look_from(const Vec corner[static 3], int k)
     return k < 3 ? vec_add(corner[k], vec_scaled(vec_minus(middle, corner[k]), INSIDE)) : middle;
 }
 
-/* Whether a wet floor hangs whole over another one. The game takes one piece of water for each place on the plan, from the lowest bed up, so
- * the higher floor is a shelf in that water. */
-static bool is_shelf(const Archive *archive, size_t number, double metres)
+/* How many of the four places that a wet floor is looked at from lie over another wet floor. */
+static int places_over_water(const Archive *archive, size_t number, double metres)
 {
     Vec corner[3], below[3];
     corners_of(archive, number, corner);
@@ -98,8 +103,7 @@ static bool is_shelf(const Archive *archive, size_t number, double metres)
             }
         }
     }
-    NEED(covered == 0 || covered == 4, "%s: the wet floor %zu hangs over another one with a part of it", archive->name, number);
-    return covered == 4;
+    return covered;
 }
 
 /* Whether a triangle is the floor of a region that hurts. */
@@ -117,7 +121,7 @@ static bool layer_over(const Archive *archive, size_t number, double metres, Lay
     corners_of(archive, number, corner);
     Bytes region = region_of(archive, number);
     bool hurts = be32(region, 68) & HURTS, wet = is_wet(archive, number), floor = faces_up(corner);
-    if (wet ? floor && is_shelf(archive, number, metres) : !hurts || !floor) {
+    if (!wet && (!hurts || !floor)) {
         return false;
     }
     /* The drawn lava grows with the level. */
@@ -127,6 +131,108 @@ static bool layer_over(const Archive *archive, size_t number, double metres, Lay
 }
 
 static bool lies_under(Layer a, Layer b) { return a.height < b.height || (a.height == b.height && a.damage < b.damage); }
+
+/* Twice the area of a triangle seen from above, positive or negative by the order of its corners. */
+static double side_of(Vec a, Vec b, Vec p) { return (b.v[0] - a.v[0]) * (p.v[2] - a.v[2]) - (b.v[2] - a.v[2]) * (p.v[0] - a.v[0]); }
+
+/* A convex part of a triangle. Three cuts add at most one corner each. */
+typedef struct {
+    Vec at[6];
+    int count;
+} Part;
+
+/* The part on one side of the line from a to b, seen from above. */
+static Part cut_off(const Part *part, Vec a, Vec b, double sign)
+{
+    Part out = {0};
+    for (int i = 0; i < part->count; i++) {
+        Vec here = part->at[i], next = part->at[(i + 1) % part->count];
+        double from = sign * side_of(a, b, here), to = sign * side_of(a, b, next);
+        if (from >= 0) {
+            out.at[out.count++] = here;
+        }
+        if ((from > 0 && to < 0) || (from < 0 && to > 0)) {
+            out.at[out.count++] = vec_add(here, vec_scaled(vec_minus(next, here), from / (from - to)));
+        }
+    }
+    return out;
+}
+
+/* A part as triangles, without those that have no area from above. */
+static void add_part(Triangles *out, const Part *part)
+{
+    for (int i = 2; i < part->count; i++) {
+        if (fabs(side_of(part->at[0], part->at[i - 1], part->at[i])) >= 1) {
+            PUSH(out, (Triangle){.corner = {part->at[0], part->at[i - 1], part->at[i]}});
+        }
+    }
+}
+
+/* Cuts a piece of a floor by the floor of another water under it: the part over that floor goes to dry, and the rest to wet. */
+static void cut_piece(const Triangle *piece, const Triangle *bed, double floor, double metres, Triangles *wet, Triangles *dry)
+{
+    double turn = side_of(bed->corner[0], bed->corner[1], bed->corner[2]) < 0 ? -1 : 1, height;
+    Part over = {{piece->corner[0], piece->corner[1], piece->corner[2]}, 3};
+    Part around[3];
+    for (int k = 0; k < 3; k++) {
+        Vec a = bed->corner[k], b = bed->corner[(k + 1) % 3];
+        around[k] = cut_off(&over, a, b, -turn);
+        over = cut_off(&over, a, b, turn);
+    }
+    Triangles shared = {0};
+    add_part(&shared, &over);
+    bool below = false;
+    for (size_t i = 0; i < shared.count; i++) {
+        Vec middle = look_from(shared.items[i].corner, 3);
+        below = below || (triangle_over(bed->corner, middle.v[0], middle.v[2], 1e-4, &height) && (floor - height) * metres > STEP);
+    }
+    if (!below) {
+        PUSH(wet, *piece);
+        return;
+    }
+    for (int k = 0; k < 3; k++) {
+        add_part(wet, &around[k]);
+    }
+    add_part(dry, &over);
+}
+
+/* The pieces of a walked triangle that carry its layer and those that stay dry. The game takes one piece of water for each place on the
+ * plan, from the lowest bed up. So a wet floor that hangs whole over another one is a shelf in that water. One that hangs over with a part
+ * keeps its water, which may lie over more beds of the same water, and is dry where it lies over another water. */
+static void divide(const Archive *archive, size_t number, double metres, Triangles *layered, Triangles *dry)
+{
+    Triangle all = on_grid(archive, number);
+    Layer mine, theirs;
+    Vec corner[3], below[3];
+    corners_of(archive, number, corner);
+    if (!layer_over(archive, number, metres, &mine)) {
+        PUSH(dry, all);
+        return;
+    }
+    int covered = is_wet(archive, number) && faces_up(corner) ? places_over_water(archive, number, metres) : 0;
+    if (covered == 4) {
+        PUSH(dry, all);
+        return;
+    }
+    Triangles wet = {0};
+    PUSH(&wet, all);
+    for (size_t i = 0; covered && i < archive->triangle_count; i++) {
+        corners_of(archive, i, below);
+        if (!is_wet(archive, i) || !faces_up(below) || !layer_over(archive, i, metres, &theirs) ||
+            (!lies_under(mine, theirs) && !lies_under(theirs, mine))) {
+            continue;
+        }
+        Triangle bed = on_grid(archive, i);
+        Triangles rest = {0};
+        for (size_t k = 0; k < wet.count; k++) {
+            cut_piece(&wet.items[k], &bed, lowest(corner), metres, &rest, dry);
+        }
+        wet = rest;
+    }
+    for (size_t k = 0; k < wet.count; k++) {
+        PUSH(layered, wet.items[k]);
+    }
+}
 
 static size_t layer_index(const Layers *layers, Layer layer)
 {
@@ -218,8 +324,12 @@ Triangles ground_walked(const Archive *archive, double pit, double metres, Json 
     Layers layers = {0};
     Layer layer;
     for (size_t i = 0; i < archive->triangle_count; i++) {
+        Triangles layered = {0}, dry = {0};
         if (!(pit > 0 && is_lava(archive, i)) && layer_over(archive, i, metres, &layer)) {
-            add_layer(&layers, layer);
+            divide(archive, i, metres, &layered, &dry);
+            if (layered.count) {
+                add_layer(&layers, layer);
+            }
         }
     }
     *surfaces = surface_rows(&layers);
@@ -233,14 +343,24 @@ Triangles ground_walked(const Archive *archive, double pit, double metres, Json 
         if (pit > 0 && is_lava(archive, i)) {
             continue;
         }
-        Vec corner[3];
-        corners_of(archive, i, corner);
-        /* The z of the level turns over, so the corners change their order for a floor to face up. */
-        Triangle triangle = {.corner = {on_grid(corner[0], metres), on_grid(corner[2], metres), on_grid(corner[1], metres)}};
-        if (!(archive->triangles[i].flags & WALKED_LADDER) && layer_over(archive, i, metres, &layer)) {
-            triangle.surface = SURFACES + (int)layer_index(&layers, layer);
+        Triangles layered = {0}, dry = {0};
+        if (archive->triangles[i].flags & WALKED_LADDER) {
+            PUSH(&dry, on_grid(archive, i));
+        } else {
+            divide(archive, i, metres, &layered, &dry);
         }
-        PUSH(&out, triangle);
+        int surface = SURFACE_GROUND;
+        if (layered.count) {
+            NEED(layer_over(archive, i, metres, &layer), "%s: the triangle %zu has lost its layer", archive->name, i);
+            surface = SURFACES + (int)layer_index(&layers, layer);
+        }
+        for (size_t k = 0; k < layered.count + dry.count; k++) {
+            const Triangle *piece = k < layered.count ? &layered.items[k] : &dry.items[k - layered.count];
+            /* The z of the level turns over, so the corners change their order for a floor to face up. */
+            PUSH(&out, (Triangle){.corner = {level_metres(piece->corner[0], metres), level_metres(piece->corner[2], metres),
+                                             level_metres(piece->corner[1], metres)},
+                                  .surface = k < layered.count ? surface : SURFACE_GROUND});
+        }
     }
     return out;
 }
