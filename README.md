@@ -56,7 +56,8 @@ ctest --test-dir build --output-on-failure
 ```
 
 A default build makes packs with fighters, weapons and pickup looks, with their sounds and clips: no arena, arena music or arena overlay.
-The `gtasa` pack holds Carl Johnson and Big Smoke and nothing else. `-DMODINSTALLER_MAPS=ON` also makes the maps.
+The `gtasa` pack holds Carl Johnson, Big Smoke and the bike on which Carl Johnson leaves character select. `select_exit.json` of a fighter
+(`motech.select-exit/1`) names that move, the prop and the way. `-DMODINSTALLER_MAPS=ON` also makes the maps.
 What the sections below say of arenas holds for such a build alone. `-DMODINSTALLER_VERSION=<version>` sets what `--version` prints.
 
 `.github/workflows/release.yml` runs on GitHub alone, for a `v1.0.<patch>` tag or by hand. It builds Linux x86_64 and Windows x64 without
