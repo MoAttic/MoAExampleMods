@@ -8,7 +8,7 @@ build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 # The first pass names no switch, so it proves what a build makes by default.
 for more in "" "-DMODINSTALLER_ITEMS=ON -DMODINSTALLER_MAPS=ON"; do
-    CC=${CC:-clang-23} cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=RelWithDebInfo $more
+    CC=${CC:-clang-23} cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=Release $more
     [ -n "$more" ] || [ "$(grep -cxE 'MODINSTALLER_(ITEMS|MAPS):BOOL=OFF' "$build/CMakeCache.txt")" = 2 ]
     cmake --build "$build" --parallel "${JOBS:-$(getconf _NPROCESSORS_ONLN)}"
     ctest --test-dir "$build" --output-on-failure --no-tests=error
