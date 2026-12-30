@@ -1,0 +1,50 @@
+# Building
+
+## The programs
+
+The build needs CMake 3.25, a C23 compiler such as GCC 14 or Clang 23, and git. CMake fetches the
+library of the window at the commit that `CMakeLists.txt` pins.
+
+On Linux the wizard also needs the headers of Wayland, xkbcommon, FreeType, Fontconfig, X11 and D-Bus. On Debian 13:
+
+```sh
+sudo apt-get install git ca-certificates cmake make gcc libc6-dev pkgconf libwayland-dev libwayland-bin wayland-protocols \
+    libxkbcommon-dev libfreetype-dev libfontconfig-dev libx11-dev libdbus-1-dev
+cmake -S . -B build
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+The Windows program is built on Linux with MinGW-w64, from the Debian package `gcc-mingw-w64-x86-64-posix`:
+
+```sh
+cmake -S . -B build-windows -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Windows \
+    -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_EXE_LINKER_FLAGS=-static -DBUILD_TESTING=OFF
+cmake --build build-windows --parallel --target modinstaller
+```
+
+`CC=gcc ci/build` runs what CI runs: a default build and one with items and maps, each with the unit tests and the content gate.
+
+A default build makes packs with characters alone, with their sounds and clips. `-DMODINSTALLER_ITEMS=ON` also makes the weapons and the pickup
+looks, and what [Items](Items.md) says of those holds for such a build alone.
+The `gtasa` pack holds Carl Johnson, Big Smoke and the bike on which Carl Johnson leaves character select. `select_exit.json` of a fighter
+(`motech.select-exit/1`) names that move, the prop and the way. `-DMODINSTALLER_MAPS=ON` also makes the maps.
+What [Arenas](Arenas.md) says holds for such a build alone. `-DMODINSTALLER_VERSION=<version>` sets what `--version` prints.
+
+`.github/workflows/release.yml` runs on GitHub alone, for a `v1.0.<patch>` tag or by hand. It builds Linux x86_64 and Windows x64 with
+characters alone and publishes both archives with `SHA256SUMS`. Each archive holds the program and the licenses. A push to `main` publishes
+nothing.
+
+`-DMODINSTALLER_BAKE=ON` adds `lightbake` and `navbake`. The tests build all their input in code.
+
+## Every level archive
+
+A build with `-DMODINSTALLER_MAPS=ON` also holds every level archive of a Turok cartridge as it is stored, as the arenas `a000`
+and on. `data/<id>/levels.json` names each archive as an arena or with the reason of its refusal, and the scale of its units. A
+default build holds none of them.
+
+These arenas have no spawns and no navmesh, which the game needs to run a match on them. Their `level.json` holds the light of the
+cartridge in `lighting`. MonkeyWars refuses that member until its arena reader takes it.
+
+An imported level gets its light while its own pack is made. `--jobs <number>` limits the threads of that bake, and only a build with maps
+takes it.

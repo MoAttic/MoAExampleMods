@@ -1,0 +1,30 @@
+# Layout
+
+## Folders
+
+- `src/install/`: the wizard, the search for ROMs and for MonkeyWars, and the command line. `wizard.c` holds the steps and `view.c` draws
+  them as one list of shapes, which `window_linux.c` and `window_windows.c` paint.
+- `src/core/`: readers, writers, the pack with its manifest, and overlay apply. It names no game.
+- `src/disc/`, `src/ps2/`: disc images with their codecs, and the forms of the console.
+- `src/games/<game>/`: one converter each, which uses no other game.
+- `catalogs/`: the facts of a decomp catalog that a converter reads. It holds no coordinate. `turok2.json` (`modinstaller.turok2-catalog/1`)
+  is an extract of the catalog of a Turok 2 decomp, and no other schema is read.
+- `src/games/ragewars/`: no converter. It reads the pack of the game and bakes the light of its levels.
+- `profiles/ragewars/`: the light profile of each level: its lamps, how fine the bake is and how it shall look.
+- `overlays/<pack>/`: `overlay.json` lists each overlay with its digest and the digest of its base. A seeded overlay names
+  source placements by number, so no extracted coordinate is tracked.
+- `schemas/`: one schema for each JSON file, named by the text of its field `schema`: `motech.rig/1` stands in
+  `motech.rig.1.schema.json`. `motech.*` is what the game reads and `modinstaller.*` stays in here. A JSON file of a pack is
+  named after its schema, but for `pickups.json` with its `motech.pickup/1`. One that no schema covers is refused.
+- `bake/`: the light bake and the navmesh bake of the author. The navmesh bake alone needs C++, for Recast.
+- `tools/`: the content gate, which the tests run.
+- `parity/`: the cases of `cakeunbake parity`, one file each, and `packfacts`, the program that says what a pack holds.
+
+## Rules for a converter
+
+- Take every byte range through `SOURCE_SPAN`, so the manifest shows where each file came from.
+- Name the SHA-256 of each source that the converter was proved on. Any other source is refused.
+- Every path is folder, pack id, then the file.
+- Write no time, host, user or folder name. Two runs must give the same pack.
+- Write each cartridge sample at 22050 Hz, the rate of its synthesizer, and give each song its measured gain.
+- Refuse any surprise with `NEED`. Never guess and never fall back.

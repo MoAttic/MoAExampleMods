@@ -1,4 +1,4 @@
-# The case of `cakeunbake parity` for the Turok 2 arena Teleportastic. See README.md.
+# The case of `cakeunbake parity` for the Turok 2 arena Teleportastic. See docs/Baking.md.
 schema = "cakeunbake.case/1"
 name = "turok2-teleportastic"
 title = "Turok 2 Teleportastic: lifts, starts, textures and light"
