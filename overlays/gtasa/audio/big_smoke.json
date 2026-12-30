@@ -2,6 +2,7 @@
  "schema": "modinstaller.cues/1",
  "owner": {"kind": "character", "id": "big_smoke"},
  "source_sha256": "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7",
+ "quip": {"chance": 0.35, "cooldown": 20},
  "cues": [
   {"cue": "footstep", "source": {"bank": "sfx", "key": 1}, "gain": 1.0, "falloff": "plain", "pick": "random"},
   {"cue": "footstep", "source": {"bank": "sfx", "key": 2}, "gain": 1.0, "falloff": "plain", "pick": "random"},
@@ -88,7 +89,19 @@
   {"cue": "attack", "source": {"bank": "sfx", "key": 670076}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
   {"cue": "attack", "source": {"bank": "sfx", "key": 670077}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
   {"cue": "attack", "source": {"bank": "sfx", "key": 670078}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "attack", "source": {"bank": "sfx", "key": 670079}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"}
+  {"cue": "attack", "source": {"bank": "sfx", "key": 670079}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "quip", "source": {"bank": "sfx", "key": 670042}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "quip", "source": {"bank": "sfx", "key": 670043}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "quip", "source": {"bank": "sfx", "key": 670044}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "quip", "source": {"bank": "sfx", "key": 670048}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "quip", "source": {"bank": "sfx", "key": 670049}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "quip", "source": {"bank": "sfx", "key": 670050}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "quip", "source": {"bank": "sfx", "key": 670085}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 670055}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 670060}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 670081}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 670082}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
+  {"cue": "enemy_spot", "source": {"bank": "sfx", "key": 670095}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"}
  ],
  "missing": ["jump", "gib"]
 }

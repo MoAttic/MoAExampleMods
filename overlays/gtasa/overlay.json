@@ -14,7 +14,7 @@
   },
   {
    "file": "audio/big_smoke.json",
-   "sha256": "f33c0e3b0289752e095e8c5b65c68f6c346d492177f0037ee6600be2555c2e2c",
+   "sha256": "b9559548c18ced83a425520f624261d4c0883ead5c4e79414ce0455e136b0c50",
    "kind": "cues",
    "to": "data/gtasa/cues.json",
    "base": {

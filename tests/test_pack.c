@@ -280,25 +280,38 @@ static void a_character_may_speak_at_the_sight_of_an_enemy(void)
     REFUSED("needs a quip with its lines", cues_apply(&pack, &wrong, one_sound));
 }
 
-/* The catalog of Carl Johnson that goes into the program gives him lines at the sight of an enemy, each once and picked at random. */
-static void carl_johnson_speaks_at_the_sight_of_an_enemy(void)
+/* Each catalog of San Andreas that goes into the program gives its fighter quips and lines at the sight of an enemy, each once per cue
+ * and picked at random. Every one comes from a speech bank of that fighter. */
+static void the_fighters_of_san_andreas_speak_at_the_sight_of_an_enemy(void)
 {
-    const Json *catalog = asset_json("overlays/gtasa/audio/cj.json"), *cues = json_get(catalog, "cues");
-    schema_check(catalog, schema_load("modinstaller.cues/1"), "cj.json");
-    size_t lines = 0;
-    for (size_t i = 0; i < cues->count; i++) {
-        const Json *cue = cues->items[i];
-        if (strcmp(json_get_text(cue, "cue"), "enemy_spot")) {
-            continue;
-        }
-        lines++;
-        CHECK(!strcmp(json_get_text(cue, "pick"), "random") && !strcmp(json_get_text(cue, "tag"), "tag_head"));
-        for (size_t k = 0; k < i; k++) {
-            CHECK(strcmp(json_get_text(cues->items[k], "cue"), "enemy_spot") ||
-                  json_get_int(json_get(cues->items[k], "source"), "key") != json_get_int(json_get(cue, "source"), "key"));
+    static const struct {
+        const char *file;
+        int64_t bank;
+    } fighters[] = {{"overlays/gtasa/audio/cj.json", 698}, {"overlays/gtasa/audio/big_smoke.json", 670}};
+    static const char *const spoken[] = {"quip", "enemy_spot"};
+    for (size_t f = 0; f < COUNT(fighters); f++) {
+        const Json *catalog = asset_json(fighters[f].file), *cues = json_get(catalog, "cues");
+        schema_check(catalog, schema_load("modinstaller.cues/1"), fighters[f].file);
+        CHECK(json_find(catalog, "quip"));
+        for (size_t s = 0; s < COUNT(spoken); s++) {
+            size_t lines = 0;
+            for (size_t i = 0; i < cues->count; i++) {
+                const Json *cue = cues->items[i];
+                if (strcmp(json_get_text(cue, "cue"), spoken[s])) {
+                    continue;
+                }
+                lines++;
+                int64_t key = json_get_int(json_get(cue, "source"), "key");
+                CHECK(key / 1000 == fighters[f].bank);
+                CHECK(!strcmp(json_get_text(cue, "pick"), "random") && !strcmp(json_get_text(cue, "tag"), "tag_head"));
+                for (size_t k = 0; k < i; k++) {
+                    CHECK(strcmp(json_get_text(cues->items[k], "cue"), spoken[s]) ||
+                          json_get_int(json_get(cues->items[k], "source"), "key") != key);
+                }
+            }
+            CHECK(lines > 1);
         }
     }
-    CHECK(lines > 1 && json_find(catalog, "quip"));
 }
 
 /* Every fighter of every pack can be heard to die, and to be hurt. The Magmite alone has no pain, for the cartridge has none. */
@@ -440,7 +453,7 @@ TestList pack_tests(void)
         {"a_catalog_names_every_cue_of_its_owner", a_catalog_names_every_cue_of_its_owner},
         {"a_character_may_have_a_quip_with_its_chance", a_character_may_have_a_quip_with_its_chance},
         {"a_character_may_speak_at_the_sight_of_an_enemy", a_character_may_speak_at_the_sight_of_an_enemy},
-        {"carl_johnson_speaks_at_the_sight_of_an_enemy", carl_johnson_speaks_at_the_sight_of_an_enemy},
+        {"the_fighters_of_san_andreas_speak_at_the_sight_of_an_enemy", the_fighters_of_san_andreas_speak_at_the_sight_of_an_enemy},
         {"every_fighter_has_a_pain_and_a_death", every_fighter_has_a_pain_and_a_death},
         {"the_program_holds_every_overlay_that_its_packs_list", the_program_holds_every_overlay_that_its_packs_list},
         {"a_build_lays_the_overlays_of_the_arenas_only_with_maps", a_build_lays_the_overlays_of_the_arenas_only_with_maps},
