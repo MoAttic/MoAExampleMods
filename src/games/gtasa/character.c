@@ -128,6 +128,12 @@ static Poses clip_frames(const Bone *bones, size_t count, const Place *under, co
 {
     Poses out = {0};
     size_t frames = animation_frames(clip->animation);
+    if (clip->seat > 0) { /* a rider sits on its seat where the clip does not move it */
+        Place *seated = mem(count, sizeof *seated);
+        memcpy(seated, under, count * sizeof *seated);
+        seated[0].at = (Vec){0};
+        under = seated;
+    }
     for (size_t i = 0; i < frames; i++) {
         PUSH(&out, pose_at(bones, count, under, clip->animation, (double)i * frame_ticks()));
     }

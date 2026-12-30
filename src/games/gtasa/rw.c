@@ -199,11 +199,11 @@ static bool same_place(const SkinnedMesh *mesh, int a, int b)
 
 /* One batch of the console form, which is one strip. A place is three numbers over 1024, a texture place two over 4096, a normal three over
  * 127. The fourth number of a place is -32768 where no triangle ends. The rows past the weights only fill the last quadword. A rigid
- * mesh has no weights, and all of it follows bone 0. */
-static void read_strip(SkinnedMesh *out, const VifUnpack parts[static 4], bool rigid)
+ * batch has no weights, so its caller counts it, and all of it follows bone 0. rigid is that count, or 0 for a skin. */
+static void read_strip(SkinnedMesh *out, const VifUnpack parts[static 4], size_t rigid)
 {
     int base = (int)out->count;
-    size_t count = parts[rigid ? 0 : 3].count;
+    size_t count = rigid ? rigid : parts[3].count;
     NEED(count <= parts[0].count && count <= parts[1].count && count <= parts[2].count, "a batch holds more weights than vertices");
     for (size_t i = 0; i < count; i++) {
         const int64_t *place = parts[0].rows[i], *uv = parts[1].rows[i], *normal = parts[2].rows[i];
@@ -234,7 +234,7 @@ static void read_native(SkinnedMesh *out, Bytes native, size_t meshes)
             NEED(parts.items[i].address == i % 4, "a batch does not hold places, texture places, normals and weights");
         }
         for (size_t i = 0; i < parts.count; i += 4) {
-            read_strip(out, parts.items + i, false);
+            read_strip(out, parts.items + i, 0);
         }
     }
 }
@@ -318,10 +318,32 @@ static PropSurface read_material(Bytes geometry, size_t number)
     return out;
 }
 
-/* The console form of a geometry without a skin: one chain for each material, and three blocks for each batch. */
+/* The batches of one material of a rigid mesh. Each is a strip of places, texture places and normals, and the place of painted colours
+ * stays empty between the last two. A strip goes on in the next batch with its last two corners again. What the last batch holds past
+ * the corners of the mesh fills a quadword. */
+static void read_batches(SkinnedMesh *out, const VifUnpacks *parts, size_t corners)
+{
+    enum { BLOCKS = 3, AGAIN = 2 };
+    static const unsigned addresses[BLOCKS] = {0, 1, 3};
+    NEED(parts->count && parts->count % BLOCKS == 0, "a batch does not hold places, texture places and normals");
+    for (size_t i = 0; i < parts->count; i += BLOCKS) {
+        VifUnpack blocks[4] = {0};
+        for (size_t k = 0; k < BLOCKS; k++) {
+            blocks[k] = parts->items[i + k];
+            NEED(blocks[k].address == addresses[k], "a batch does not hold places, texture places and normals");
+        }
+        size_t again = i ? AGAIN : 0, held = blocks[0].count;
+        NEED(held > again, "a batch holds no corner of its own");
+        size_t fresh = held - again < corners ? held - again : corners;
+        read_strip(out, blocks, again + fresh);
+        corners -= fresh;
+    }
+    NEED(!corners, "the batches lack %zu corners of their mesh", corners);
+}
+
+/* The console form of a geometry without a skin: one chain for each material. */
 static PropSurfaces read_rigid(Bytes geometry)
 {
-    enum { BLOCKS = 3 };
     PropSurfaces out = {0};
     uint32_t flags = le32(chunk(geometry, PLAIN), 0);
     NEED(flags & NATIVE && !(flags & (PRELIT | TEXTURED_TWICE)) && flags & TEXTURED && flags & NORMALS,
@@ -333,14 +355,7 @@ static PropSurfaces read_rigid(Bytes geometry)
         size_t size = le32(native, at);
         VifUnpacks parts = vif_unpack(chain_stream(cut(native, at + 8, at + 8 + size)));
         at += 8 + size;
-        NEED(parts.count && parts.count % BLOCKS == 0, "a batch does not hold places, texture places and normals");
-        for (size_t i = 0; i < parts.count; i++) {
-            NEED(parts.items[i].address == i % BLOCKS, "a batch does not hold places, texture places and normals");
-        }
-        for (size_t i = 0; i < parts.count; i += BLOCKS) {
-            const VifUnpack blocks[4] = {parts.items[i], parts.items[i + 1], parts.items[i + 2]};
-            read_strip(&surface.mesh, blocks, true);
-        }
+        read_batches(&surface.mesh, &parts, le32(meshes, 12 + 8 * m));
         PUSH(&out, surface);
     }
     return out;
@@ -453,15 +468,16 @@ static const char *texture_name(Bytes body)
     return own;
 }
 
-Picture texture_named(Bytes data, const char *name)
+bool texture_find(Bytes data, const char *name, Picture *out)
 {
     Bytes dictionary = chunk(data, DICTIONARY), body;
     for (size_t i = 0; find_chunk(dictionary, TEXTURE, i, &body); i++) {
         if (same_name(texture_name(body), name)) {
-            return read_picture(body, name);
+            *out = read_picture(body, name);
+            return true;
         }
     }
-    fail("the dictionary holds no texture %s", name);
+    return false;
 }
 
 Picture texture_read(Bytes data, const char *name)

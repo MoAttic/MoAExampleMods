@@ -32,22 +32,24 @@ static void put_words(Buffer *out, uint32_t kind, const uint32_t *words, size_t 
     put_chunk(out, kind, &body);
 }
 
-/* One batch: a strip of four corners with their texture places and normals, each sent to its own address. */
-static Buffer made_chain(unsigned blocks)
+/* A strip of five corners in two batches: places, texture places and normals, each sent to its own address. The second batch has the last
+ * two corners of the first one again, then the fifth corner, and then a row of left over bytes. */
+static Buffer made_chain(unsigned normals)
 {
-    static const int places[4][4] = {{0, -256, 0, -32768}, {0, 0, 256, -32768}, {0, 0, -256, 0}, {0, 256, 0, 0}};
+    static const int places[8][4] = {{0, -256, 0, -32768}, {0, 0, 256, -32768}, {0, 0, -256, 0}, {0, 256, 0, 0},
+                                     {0, 0, -256, -32768}, {0, 256, 0, -32768}, {64, 0, 256, 0}, {9999, 9999, 9999, 0}};
     Buffer stream = {0}, out = {0};
-    put_le32(&stream, 0x6D040000); /* four rows of four 16 bit numbers to address 0 */
-    for (size_t i = 0; i < 16; i++) {
-        put_le16(&stream, (uint16_t)places[i / 4][i % 4]);
-    }
-    put_le32(&stream, 0x65040001); /* four of two */
-    for (unsigned i = 0; i < 4; i++) {
-        put_le16(&stream, 4096 * (i & 1));
-        put_le16(&stream, 4096 * (i >> 1));
-    }
-    for (unsigned block = 2; block < blocks; block++) {
-        put_le32(&stream, 0x6E040000 | block); /* four of four 8 bit ones */
+    for (size_t batch = 0; batch < 2; batch++) {
+        put_le32(&stream, 0x6D040000); /* four rows of four 16 bit numbers to address 0 */
+        for (size_t i = 0; i < 16; i++) {
+            put_le16(&stream, (uint16_t)places[4 * batch + i / 4][i % 4]);
+        }
+        put_le32(&stream, 0x65040001); /* four of two */
+        for (unsigned i = 0; i < 4; i++) {
+            put_le16(&stream, 4096 * (i & 1));
+            put_le16(&stream, 4096 * (i >> 1));
+        }
+        put_le32(&stream, 0x6E040000 | normals); /* four of four 8 bit ones */
         for (unsigned i = 0; i < 4; i++) {
             put_le32(&stream, 127);
         }
@@ -59,16 +61,16 @@ static Buffer made_chain(unsigned blocks)
     return out;
 }
 
-static Buffer made_geometry(uint32_t flags, unsigned blocks)
+static Buffer made_geometry(uint32_t flags, unsigned normals, uint32_t corners)
 {
     Buffer out = {0}, material = {0}, materials = {0}, extension = {0}, native = {0};
-    Buffer chain = made_chain(blocks);
+    Buffer chain = made_chain(normals);
     put_words(&out, 0x01, (const uint32_t[]){flags, 2, 4, 1}, 4);
-    put_words(&material, 0x01, (const uint32_t[]){0, 0xFF336699, 0, 0}, 4);
+    put_words(&material, 0x01, (const uint32_t[]){0, 0xFF00FF3C, 0, 0}, 4);
     put_words(&materials, 0x01, (const uint32_t[]){1, UINT32_MAX}, 2);
     put_chunk(&materials, 0x07, &material);
     put_chunk(&out, 0x08, &materials);
-    put_words(&extension, 0x50E, (const uint32_t[]){1, 1, 4, 4, 0}, 5);
+    put_words(&extension, 0x50E, (const uint32_t[]){1, 1, corners, corners, 0}, 5);
     put_words(&native, 0x01, nullptr, 0);
     put_le32(&native, 4);
     put_le32(&native, (uint32_t)chain.size);
@@ -79,10 +81,10 @@ static Buffer made_geometry(uint32_t flags, unsigned blocks)
     return out;
 }
 
-static Bytes made_vehicle(uint32_t flags, unsigned blocks)
+static Bytes made_vehicle(uint32_t flags, unsigned normals, uint32_t corners)
 {
     Buffer out = {0}, clump = {0}, frames = {0}, rows = {0}, names = {0}, shapes = {0}, atomics = {0};
-    const Buffer shape = made_geometry(flags, blocks);
+    const Buffer shape = made_geometry(flags, normals, corners);
     put_le32(&rows, COUNT(PARTS));
     for (size_t i = 0; i < COUNT(PARTS); i++) {
         Buffer name = {0}, plugin = {0};
@@ -120,31 +122,38 @@ static bool near(double a, double b) { return fabs(a - b) < 1e-5; }
 
 static void a_vehicle_gives_its_parts(void)
 {
-    const PropParts parts = prop_read(made_vehicle(RIGID, 3));
+    PropParts parts = prop_read(made_vehicle(RIGID, 3, 5));
     CHECK(parts.count == COUNT(PARTS));
     const PropPart *wheel = &parts.items[2];
     CHECK(!strcmp(wheel->name, "wheel_front") && wheel->parent == 0 && near(wheel->at.v[1], 0.5) && near(wheel->at.v[2], -0.1));
     CHECK(wheel->surfaces.count == 1 && parts.items[1].surfaces.count == 0);
     CHECK(parts.items[5].surfaces.count == 0); /* the mesh for afar */
     const PropSurface *surface = &wheel->surfaces.items[0];
-    CHECK(!surface->texture && surface->colour[0] == 0x99 && surface->colour[2] == 0x33);
-    CHECK(surface->mesh.count == 4 && surface->mesh.faces.count == 2);
+    CHECK(!surface->texture && surface->colour[0] == 60 && surface->colour[1] == 255);
+    /* Four corners, then two again and the fifth. The left over row is no corner. */
+    CHECK(surface->mesh.count == 7 && surface->mesh.faces.count == 3);
+    CHECK(near(surface->mesh.items[6].position.v[0], 0.0625));
+    vehicle_paint(&parts, bytes_text("# paints\ncol\n1,2,3\t# 0 dark\n40.50,60 # 1 blue\nend\ncar\nbikes, 0,0\nbike, 1,0, 0,0\nend\n"), "bike");
+    CHECK(surface->colour[0] == 40 && surface->colour[2] == 60);
+    REFUSED("has no vehicle", vehicle_paint(&parts, bytes_text("col\n1,2,3\nend\ncar\nend\n"), "bike"));
+    REFUSED("are not in the list", vehicle_paint(&parts, bytes_text("col\n1,2,3\nend\ncar\nbike, 0,7\nend\n"), "bike"));
     CHECK(near(surface->mesh.items[1].position.v[2], 0.25) && near(surface->mesh.items[3].uv[1], 1));
     CHECK(near(ride_seat(&parts), 0.85));
 }
 
 static void a_vehicle_of_another_form_is_refused(void)
 {
-    REFUSED("a batch does not hold", (void)prop_read(made_vehicle(RIGID, 4)));
-    REFUSED("do not give a rigid mesh", (void)prop_read(made_vehicle(RIGID | 0x08, 3)));
-    REFUSED("do not give a rigid mesh", (void)prop_read(made_vehicle(0x77, 3)));
+    REFUSED("a batch does not hold", (void)prop_read(made_vehicle(RIGID, 2, 5)));
+    REFUSED("lack 1 corners", (void)prop_read(made_vehicle(RIGID, 3, 7)));
+    REFUSED("do not give a rigid mesh", (void)prop_read(made_vehicle(RIGID | 0x08, 3, 5)));
+    REFUSED("do not give a rigid mesh", (void)prop_read(made_vehicle(0x77, 3, 5)));
 }
 
 static void a_ride_leaves_on_its_wheels(void)
 {
     const Source source = {.sha256 = "0"};
     Pack pack = pack_new("made", &source, "made", "1");
-    PropParts parts = prop_read(made_vehicle(RIGID, 3));
+    PropParts parts = prop_read(made_vehicle(RIGID, 3, 5));
     TrackKey keys[] = {{.time = 0, .place = {.turn = {{0, 0, 0, 1}}}}, {.time = 60, .place = {.turn = {{0, 0, 0, 1}}}}};
     BoneTrack track = {.keys = keys, .count = 2};
     const Animation pedal = {.name = "pedal", .number = 12, .tracks = &track, .count = 1};

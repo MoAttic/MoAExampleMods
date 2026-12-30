@@ -43,6 +43,74 @@ double ride_seat(const PropParts *vehicle)
     return part_named(vehicle, "ped_frontseat")->at.v[2] - (wheel->at.v[2] - wheel_radius(wheel));
 }
 
+enum { PAINTS = 256, PAINT_LINE = 256 };
+
+/* The numbers at the start of a line, whatever stands between them. */
+static size_t line_numbers(const char *line, unsigned *out, size_t room)
+{
+    size_t count = 0;
+    while (count < room && *line && *line != '#') {
+        if (*line >= '0' && *line <= '9') {
+            unsigned value = 0;
+            for (; *line >= '0' && *line <= '9'; line++) {
+                value = value * 10 + (unsigned)(*line - '0');
+            }
+            out[count++] = value;
+        } else {
+            line++;
+        }
+    }
+    return count;
+}
+
+/* The two paints of a vehicle. The section col lists the colours in the order of their numbers, and the section car the pairs of each
+ * vehicle behind its name. */
+static void read_paints(Bytes list, const char *name, uint8_t out[static 2][3])
+{
+    uint8_t colours[PAINTS][3];
+    size_t count = 0, end = 0;
+    char section = 0;
+    for (size_t at = 0; at < list.size; at = end + 1) {
+        for (end = at; end < list.size && list.data[end] != '\n'; end++) {
+        }
+        const char *line = text("%.*s", (int)(end - at < PAINT_LINE ? end - at : PAINT_LINE), (const char *)list.data + at);
+        unsigned numbers[3];
+        if (!strncmp(line, "col", 3) || !strncmp(line, "car", 3) || !strncmp(line, "end", 3)) {
+            section = line[0] == 'e' || line[3] == '4' ? 0 : line[2];
+        } else if (section == 'l' && line_numbers(line, numbers, 3) == 3) {
+            NEED(count < PAINTS && numbers[0] < 256 && numbers[1] < 256 && numbers[2] < 256, "the list of paints has a colour that is none");
+            for (int k = 0; k < 3; k++) {
+                colours[count][k] = (uint8_t)numbers[k];
+            }
+            count++;
+        } else if (section == 'r' && !strncmp(line, name, strlen(name)) && line[strlen(name)] == ',') {
+            NEED(line_numbers(line + strlen(name), numbers, 2) == 2 && numbers[0] < count && numbers[1] < count,
+                 "the paints of %s are not in the list", name);
+            memcpy(out[0], colours[numbers[0]], 3);
+            memcpy(out[1], colours[numbers[1]], 3);
+            return;
+        }
+    }
+    fail("the list of paints has no vehicle %s", name);
+}
+
+void vehicle_paint(PropParts *vehicle, Bytes list, const char *name)
+{
+    static const uint8_t marks[2][3] = {{60, 255, 0}, {255, 0, 175}};
+    uint8_t paints[2][3];
+    read_paints(list, name, paints);
+    for (size_t i = 0; i < vehicle->count; i++) {
+        PropSurfaces *surfaces = &vehicle->items[i].surfaces;
+        for (size_t s = 0; s < surfaces->count; s++) {
+            uint8_t *colour = surfaces->items[s].colour;
+            const uint8_t *paint = !memcmp(colour, marks[0], 3) ? paints[0] : !memcmp(colour, marks[1], 3) ? paints[1] : nullptr;
+            if (paint) {
+                memcpy(colour, paint, 3);
+            }
+        }
+    }
+}
+
 static void push_vec(Doubles *out, Vec v)
 {
     for (int k = 0; k < 3; k++) {
@@ -183,7 +251,10 @@ void ride_write(Pack *pack, const Ride *ride, const char *fighter, Json *sources
     Texts pictures = {0};
     pack_add(pack, model, vehicle_model(pack, ride->vehicle, &pictures), json_copy(sources));
     for (size_t i = 0; i < pictures.count; i++) {
-        Picture picture = texture_named(ride->dictionary, pictures.items[i]);
+        Picture picture;
+        NEED(texture_find(ride->dictionaries[0], pictures.items[i], &picture) ||
+                 texture_find(ride->dictionaries[1], pictures.items[i], &picture),
+             "no dictionary holds the texture %s of the vehicle", pictures.items[i]);
         pack_add(pack, text("textures/%s/%s.png", pack->id, pictures.items[i]), png_write(picture.width, picture.height, picture.rgba),
                  json_copy(sources));
     }

@@ -9,6 +9,7 @@ static const char SERIAL[] = "SLUS_209.46";
 static const char PLAYER[] = "MODELS/PLAYER.IMG", MODELS[] = "MODELS/GTA3.IMG", MOTIONS[] = "ANIM/PED.IFP";
 static const char SWIM[] = "swim.ifp"; /* the entry of MODELS that holds the swim clips */
 static const char BIKE[] = "bmx", PEDAL[] = "BMX_pedal"; /* what the player leaves character select on */
+static const char PAINTS[] = "DATA/CARCOLS.DAT", VEHICLES[] = "MODELS/GENERIC/VEHICLE.TXD";
 
 /* Clip of the pack to the animation of the game, the armed one where the game has it. IDLE_HBHB and IDLE_stance let both arms hang. The overlay makes climb and shoot. The disc has no
  * jump: its glide pose tears a mesh that binds each vertex to one joint. */
@@ -41,11 +42,12 @@ static Ride read_ride(DiscReader *reader)
     PropParts *parts = mem(1, sizeof *parts);
     Animations moves = {0};
     *parts = prop_read(reader_entry(reader, MODELS, text("%s.dff", BIKE)));
+    vehicle_paint(parts, reader_file(reader, PAINTS), BIKE);
     animations_add(&moves, reader_entry(reader, MODELS, text("%s.ifp", BIKE)));
     for (size_t i = 0; i < moves.count; i++) {
         if (!strcmp(moves.items[i].name, PEDAL)) {
             return (Ride){.name = BIKE, .clip = text("move-%04d", moves.items[i].number), .animation = &moves.items[i], .vehicle = parts,
-                          .dictionary = reader_entry(reader, MODELS, text("%s.txd", BIKE))};
+                          .dictionaries = {reader_entry(reader, MODELS, text("%s.txd", BIKE)), reader_file(reader, VEHICLES)}};
         }
     }
     fail("the clips of the bike do not hold %s", PEDAL);

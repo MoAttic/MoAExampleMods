@@ -65,8 +65,8 @@ typedef struct {
 
 /* The parts of a vehicle near the eye. The mesh for afar is left out. */
 [[nodiscard]] PropParts prop_read(Bytes data);
-/* One texture of a dictionary by its name. */
-[[nodiscard]] Picture texture_named(Bytes data, const char *name);
+/* One texture of a dictionary by its name. False when there is none. */
+[[nodiscard]] bool texture_find(Bytes data, const char *name, Picture *out);
 /* The one texture of a dictionary that is not made for a fat or a muscular build. */
 [[nodiscard]] Picture texture_read(Bytes data, const char *name);
 
@@ -118,9 +118,12 @@ typedef struct {
     const char *clip; /* the name of the riding clip in the pack */
     const Animation *animation;
     const PropParts *vehicle;
-    Bytes dictionary; /* with the pictures of the vehicle */
+    Bytes dictionaries[2]; /* with the pictures of the vehicle: its own, then those that all vehicles share */
 } Ride;
 
+/* Paints a vehicle in the first pair of colours that the list of the disc has for it. A model marks its painted parts by two colours that
+ * stand for the pair. */
+void vehicle_paint(PropParts *vehicle, Bytes list, const char *name);
 /* The height of the seat of a vehicle over the ground. */
 [[nodiscard]] double ride_seat(const PropParts *vehicle);
 /* Adds the model and the pictures of the vehicle and the select_exit.json of the fighter to the pack. */
