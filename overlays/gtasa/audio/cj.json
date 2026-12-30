@@ -2,7 +2,7 @@
  "schema": "modinstaller.cues/1",
  "owner": {"kind": "character", "id": "cj"},
  "source_sha256": "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7",
- "quip": {"chance": 0.35, "cooldown": 20},
+ "quip": {"chance": 0.7, "cooldown": 8},
  "cues": [
   {"cue": "footstep", "source": {"bank": "sfx", "key": 1}, "gain": 1.0, "falloff": "plain", "pick": "random"},
   {"cue": "footstep", "source": {"bank": "sfx", "key": 2}, "gain": 1.0, "falloff": "plain", "pick": "random"},
