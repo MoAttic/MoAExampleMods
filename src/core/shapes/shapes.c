@@ -43,11 +43,13 @@ static void add_picture(Pack *pack, const Layout *layout, Span span, size_t numb
     size_t pixels = texture.width * texture.height;
     Json *sources = member_source(pack, layout, "pictures", span, number), *files = json_list();
     for (size_t i = 0; i < texture.count; i++) {
-        const char *path = text("textures/%s/pictures/%04zu_%02zu.png", pack->id, number, i);
+        MemMark mark = mem_mark();
         Bytes file = png_write(texture.width, texture.height, texture.frames[i]);
         Picture back = png_read(file);
         NEED(back.width == texture.width && back.height == texture.height && !memcmp(back.rgba, texture.frames[i], 4 * pixels),
              "picture %zu reads back other pixels than the cartridge holds", number);
+        file = mem_free_but(mark, file);
+        const char *path = text("textures/%s/pictures/%04zu_%02zu.png", pack->id, number, i);
         pack_add(pack, path, file, sources);
         held->holes = held->holes || has_holes(texture.frames[i], pixels);
         held->path = i ? held->path : path;
@@ -196,9 +198,12 @@ static void read_back(Bytes file, const Batches *batches, size_t object, size_t 
     NEED(at == primitives->count, "shape %zu_%zu reads back more parts than the cartridge holds", object, variant);
 }
 
-/* Writes one shape and answers whether it draws anything. */
-static bool add_shape(Pack *pack, const Batches *batches, const Pictures *pictures, Json *sources, size_t object, size_t variant,
-                      Json *row)
+typedef struct {
+    Bytes file; /* of no bytes for a shape that draws nothing */
+    int64_t triangles, vertices;
+} Shape;
+
+static Shape shape_of(const Batches *batches, const Pictures *pictures, size_t object, size_t variant)
 {
     Glb glb = glb_new();
     Json *materials = json_list(), *primitives = json_list();
@@ -214,7 +219,7 @@ static bool add_shape(Pack *pack, const Batches *batches, const Pictures *pictur
         vertices += (int64_t)batch->corner_count;
     }
     if (!primitives->count) {
-        return false;
+        return (Shape){0};
     }
     Json *nodes = json_list(), *roots = json_list(), *scenes = json_list(), *meshes = json_list();
     json_push(meshes, JSON_NEW({"primitives", primitives}));
@@ -224,11 +229,26 @@ static bool add_shape(Pack *pack, const Batches *batches, const Pictures *pictur
     Bytes file = glb_finish(&glb, JSON_NEW({"scene", json_int(0)}, {"scenes", scenes}, {"nodes", nodes}, {"meshes", meshes},
                                            {"materials", materials}));
     read_back(file, batches, object, variant);
+    return (Shape){file, triangles, vertices};
+}
+
+/* Adds one shape and answers whether it draws anything. All that the reading and the writing took is freed again but the file. */
+static bool add_shape(Pack *pack, const ShapeReader *reader, const Pictures *pictures, Bytes data, Json *sources, size_t object,
+                      size_t variant, Json *row)
+{
+    MemMark mark = mem_mark();
+    Batches batches = shapes_blank(data) ? (Batches){0} : reader->read(data, variant, &pictures->grey);
+    Shape shape = shape_of(&batches, pictures, object, variant);
+    if (!shape.file.size) {
+        mem_free_since(mark);
+        return false;
+    }
+    Bytes file = mem_free_but(mark, shape.file);
     const char *path = text("models/%s/shapes/%04zu_%02zu.glb", pack->id, object, variant);
     pack_add(pack, path, file, sources);
     json_set(row, "file", json_text(path));
-    json_set(row, "triangles", json_int(triangles));
-    json_set(row, "vertices", json_int(vertices));
+    json_set(row, "triangles", json_int(shape.triangles));
+    json_set(row, "vertices", json_int(shape.vertices));
     return true;
 }
 
@@ -245,8 +265,7 @@ static void export_shapes(Pack *pack, const Layout *layout, const ShapeReader *r
         Json *sources = blank ? nullptr : member_source(pack, layout, "objects", span, object);
         for (size_t variant = 0; variant < variants; variant++) {
             Json *row = JSON_NEW({"object", json_int((int64_t)object)}, {"variant", json_int((int64_t)variant)});
-            Batches batches = blank ? (Batches){0} : reader->read(data, variant, &pictures->grey);
-            if (add_shape(pack, &batches, pictures, sources, object, variant, row)) {
+            if (add_shape(pack, reader, pictures, data, sources, object, variant, row)) {
                 written++;
             } else {
                 json_set(row, "empty", json_bool(true));
