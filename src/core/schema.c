@@ -17,6 +17,7 @@ static const struct {
     {"data/[a-z0-9_.-]+/pickups\\.json", "monkeywars", "pickup"},
     {"data/[a-z0-9_.-]+/(extract-manifest|levels|sounds|pictures|shapes|figures)\\.json", "modinstaller", nullptr},
     {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|skins)\\.json", "motech", nullptr},
+    {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/preview_clips\\.json", "motech", "clips"},
     {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/(gibs|weapon)\\.json", "monkeywars", nullptr},
     {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/select_exit\\.json", "motech", "select-exit"},
     {"levels/[a-z0-9_.-]+/[a-z0-9_.-]+/mechanisms\\.json", "modinstaller", nullptr},

@@ -54,7 +54,7 @@ The bodies that were not chosen stay as further looks. A body whose own clips sh
 name, for then its own clips have to be read and no retrofit is right.
 
 `preview_model` in an entry of `pack.json` names a second model on the same rig that the menus alone show, and `preview_clips` names
-clips for it. An export needs them only where the best body cannot be worn in a match. No fighter here is such a case, so each entry
+clips for it in `data/<pack>/<fighter>/preview_clips.json`. An export needs them only where the best body cannot be worn in a match. No fighter here is such a case, so each entry
 holds one model.
 
 ## Further looks

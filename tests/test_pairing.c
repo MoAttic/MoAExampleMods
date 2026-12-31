@@ -103,16 +103,23 @@ static void the_moves_of_an_object_are_counted_by_the_numbers_of_its_clips(void)
     REFUSED("portrait is the clip 0 of 0", (void)later_moves(&none, &story, rows, COUNT(rows)));
 }
 
+/* A clips document of one clip. */
+#define CLIPS_OF(tracks) \
+    "{\"schema\": \"motech.clips/1\", \"tracks\": \"data/demo/hero/" tracks ".bin\", \"joints\": 1, \"clips\": [{\"name\": \"portrait\"," \
+    " \"source_clip\": 0, \"frames\": 1, \"rate\": 30, \"loop\": true, \"offset\": 16}]}"
+
 /* A pack with one fighter, whose listing names the files of its preview. */
 static Pack shown_pack(const Source *source, const char *model, const char *clips)
 {
     static const char *const files[][2] = {{"models/demo/hero.glb", "glb"}, {"models/demo/hero_high.glb", "glb"},
-                                           {"data/demo/hero/show.json", "{}"}, {"data/demo/hero/clips.json", "{\"clips\": []}"}};
+                                           {"data/demo/hero/preview_clips.json", CLIPS_OF("preview_clips")},
+                                           {"data/demo/hero/clips.json", CLIPS_OF("clips")}};
     Pack pack = pack_new("demo", source, "demo", "1");
     for (size_t i = 0; i < COUNT(files); i++) {
         pack_add_from(&pack, files[i][0], bytes_text(files[i][1]), source_span_of(source, 0, 4, nullptr, 0));
     }
-    const Fighter hero = {.id = "hero", .title = "Hero", .model = "models/demo/hero.glb", .preview_model = model, .preview_clips = clips};
+    Fighter hero = {.id = "hero", .title = "Hero", .model = "models/demo/hero.glb", .preview_model = model, .preview_clips = clips};
+    PUSH(&hero.moves, "portrait");
     catalog_add(&pack, "rompack", "Demo", &hero, 1, &(Arenas){0});
     return pack;
 }
@@ -126,16 +133,16 @@ static void a_listing_names_the_preview_model_only_where_there_is_one(void)
 {
     const Source source = made_source();
     const Pack plain_pack = shown_pack(&source, nullptr, nullptr);
-    const Pack high = shown_pack(&source, "models/demo/hero_high.glb", "data/demo/hero/show.json");
+    const Pack high = shown_pack(&source, "models/demo/hero_high.glb", "data/demo/hero/preview_clips.json");
     const Json *single = shown_entry(&plain_pack), *both = shown_entry(&high);
     CHECK(!json_find(single, "preview_model") && !json_find(single, "preview_clips"));
     CHECK(!strcmp(json_get_text(both, "preview_model"), "models/demo/hero_high.glb"));
-    CHECK(!strcmp(json_get_text(both, "preview_clips"), "data/demo/hero/show.json"));
+    CHECK(!strcmp(json_get_text(both, "preview_clips"), "data/demo/hero/preview_clips.json"));
     catalog_check(&plain_pack);
     catalog_check(&high);
     const Pack lost = shown_pack(&source, "models/demo/absent.glb", nullptr);
     REFUSED("absent.glb, which the pack does not hold", catalog_check(&lost));
-    const Pack bare = shown_pack(&source, nullptr, "data/demo/hero/show.json");
+    const Pack bare = shown_pack(&source, nullptr, "data/demo/hero/preview_clips.json");
     REFUSED("hero has preview_clips and no preview_model", catalog_check(&bare));
 }
 
