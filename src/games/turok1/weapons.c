@@ -7,7 +7,8 @@
  *
  * The motions 39 and 40 are the walk, 41 is idle, 42 to 44 the cuts of the knife, 45 and 46 the shot, 47 the raise, 48 the lower and 49 a
  * shot that is held. A clip plays 15 frames in a second. The cartridge has no picture of a weapon, so each one is drawn from its model.
- * Number 101 is the bow of the program without a model of its own: it is weapon 102 with plain arrows, and so is its row here. */
+ * Number 101 is the bow of the program without a model of its own: it is weapon 102 with plain arrows, and so is its row here.
+ * The game has no split screen and a number has one first person model, so no weapon has a view in low detail. */
 #include <math.h>
 
 #include "core/weapon.h"

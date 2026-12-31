@@ -411,12 +411,55 @@ static void add_cues(const LaterArsenal *arsenal, Weapon *weapon, const Raw *raw
     }
 }
 
+int later_low_model(int full, int light) { return full > 0 && light != full ? light : -1; }
+
+/* The clip of an object that a weapon calls by a name, or -1. */
+static int clip_named(const Raw *raw, const char *name)
+{
+    if (!strcmp(name, "idle")) {
+        return clip_with(raw, IDLE, IDLE);
+    }
+    if (!strcmp(name, "raise")) {
+        return clip_with(raw, RAISE, RAISE);
+    }
+    if (!strcmp(name, "lower")) {
+        return lower_clip(raw);
+    }
+    if (!strcmp(name, "empty")) {
+        return clip_with(raw, DRY, DRY);
+    }
+    if (!strcmp(name, "charge")) {
+        return clip_with(raw, CHARGE, CHARGE);
+    }
+    return clip_with(raw, FIRE, FIRE_LAST); /* fire and alt_fire */
+}
+
+/* The second model of a weapon with its own joints and its own motions, under the names of the clips of the first. It has fewer of them,
+ * and its idle stands for one that it lacks. */
+static void add_low_view(LaterArsenal *arsenal, const LaterRecord *record, Weapon *weapon)
+{
+    Raw raw = read_object(arsenal, later_object(arsenal, record->low), weapon->sources);
+    int idle = clip_named(&raw, "idle");
+    NEED(idle >= 0, "the model %d in low detail has no idle clip", record->low);
+    weapon->low = weapon_mesh(text("%s_low", weapon->row->id), &raw.batches, raw.joints, raw.parents, raw.joint_count,
+                              raw_rest(&raw, idle), EYE, &arsenal->pictures);
+    for (size_t i = 0; i < weapon->clips.count; i++) {
+        const char *name = weapon->clips.items[i].name;
+        int clip = clip_named(&raw, name);
+        clip = clip >= 0 ? clip : idle;
+        PUSH(&weapon->low_clips, (WeaponClip){name, read_clip(&raw, clip, EYE), clip_rate(&raw, clip)});
+    }
+}
+
 void later_stand(Weapon *weapon, const double shift[static 3])
 {
     if (!weapon->held.batches.count) { /* a weapon without a pickup is held as the program keeps it */
         weapon->held = weapon_still(&weapon->view, &weapon->arms);
     }
     weapon_mirror(&weapon->view); /* the record shifts it to the right along +x, and +x of a view is to the left */
+    if (weapon->low.batches.count) {
+        weapon_mirror(&weapon->low);
+    }
     weapon->eye = (Vec){{-shift[0] * SHIFT * EYE, -shift[1] * SHIFT * EYE, shift[2] * SHIFT * EYE}};
 }
 
@@ -442,6 +485,9 @@ Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const Weap
     out.arms = (WeaponArms){row->hands, arsenal->arms, arsenal->arm_count};
     if (!row->holds_view && has_object(arsenal, record->pickup)) {
         out.held = later_still(arsenal, row->id, later_object(arsenal, record->pickup), LATER_METRES, out.sources);
+    }
+    if (has_object(arsenal, record->low)) {
+        add_low_view(arsenal, record, &out);
     }
     later_stand(&out, record->shift);
     out.icon = later_hud_path(arsenal, record->icon);

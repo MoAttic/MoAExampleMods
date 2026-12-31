@@ -64,6 +64,19 @@ static Weapon made_weapon(const WeaponRow *row, LevelPictures *pictures)
     Weapon out = {.row = row, .view = made_view(pictures), .arms = {.joints = row->hands}, .eye = {{-0.2, -0.3, 0.4}},
                   .sources = json_list()};
     json_push(out.sources, made_row());
+    if (row->view == 2) { /* a source with a second model, which has one joint and shorter clips */
+        static const char *const joints[] = {"hand"};
+        static const int parents[] = {-1};
+        static const Place rest[] = {{{{0, 0, 0}}, {{0, 0, 0, 1}}}};
+        Batches batches = {0};
+        PUSH(&batches, made_quad(0, -30, 0, 0));
+        out.low = weapon_mesh("demo_low", &batches, joints, parents, 1, rest, 0.1, pictures);
+        for (size_t i = 0; i < COUNT(clips); i++) {
+            Poses frames = {0};
+            PUSH(&frames, (Place *)out.low.rest);
+            PUSH(&out.low_clips, (WeaponClip){clips[i], frames, 15});
+        }
+    }
     for (size_t i = 0; i < COUNT(clips); i++) {
         Poses frames = {0};
         for (size_t f = 0; f < i + 2; f++) {
@@ -253,6 +266,29 @@ static void a_shift_to_the_right_lands_on_the_right(void)
     CHECK(weapon.eye.v[0] < 0 && weapon.eye.v[1] < 0 && weapon.eye.v[2] > 0); /* +x of a view is to the left */
     CHECK(x != 0 && weapon.view.batches.items[1].corners[0].position.v[0] == -x);
     CHECK(weapon.held.batches.items[0].corners[0].position.v[0] == x); /* what is held stays as it was */
+    WeaponRow two = LAUNCHER;
+    two.view = 2;
+    weapon = made_weapon(&two, &pictures);
+    later_stand(&weapon, (const double[]){1, 2, 3});
+    CHECK(weapon.low.batches.items[0].corners[0].position.v[0] > 0); /* it stood at a negative x */
+}
+
+static void a_second_model_is_the_view_in_low_detail(void)
+{
+    static const char path[] = "data/demo/launcher/weapon.json", low_model[] = "models/demo/launcher_low.glb";
+    Source source = made_source();
+    WeaponRow two = LAUNCHER;
+    two.view = 2;
+    Pack one = made_pack(&source), both = made_pack_of(&source, &two, 3);
+    CHECK(!json_find(pack_json(&one, path), "low") && !pack_find(&one, low_model));
+    catalog_check(&both);
+    const Json *weapon = pack_json(&both, path), *low = json_get(weapon, "low");
+    CHECK(!strcmp(json_get_text(low, "model"), low_model) && pack_find(&both, low_model));
+    const Json *moves = json_get(low, "clips");
+    CHECK(!strcmp(json_get_text(moves, "tracks"), "data/demo/launcher/clips_low.bin"));
+    CHECK(json_get(json_get(low, "rig"), "joints")->count == 1 && json_get(json_get(json_get(weapon, "high"), "rig"), "joints")->count == 2);
+    CHECK(pack_bytes(&both, "data/demo/launcher/clips_low.bin").size == 16 + 5 * 28);
+    CHECK(later_low_model(1208, 6208) == 6208 && later_low_model(-1, 6223) == -1 && later_low_model(1208, -1) == -1);
 }
 
 static void a_cue_without_a_sound_is_missing(void)
@@ -642,6 +678,7 @@ TestList weapon_tests(void)
         {"each_part_of_the_view_names_its_joint", each_part_of_the_view_names_its_joint},
         {"a_mirrored_view_is_the_mirror_image", a_mirrored_view_is_the_mirror_image},
         {"a_cue_without_a_sound_is_missing", a_cue_without_a_sound_is_missing},
+        {"a_second_model_is_the_view_in_low_detail", a_second_model_is_the_view_in_low_detail},
         {"a_burst_of_the_second_game_takes_its_whole_half_word", a_burst_of_the_second_game_takes_its_whole_half_word},
         {"a_click_before_the_shot_is_not_its_sound", a_click_before_the_shot_is_not_its_sound},
         {"a_shift_to_the_right_lands_on_the_right", a_shift_to_the_right_lands_on_the_right},

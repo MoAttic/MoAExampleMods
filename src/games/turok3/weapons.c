@@ -1,7 +1,7 @@
 /* The weapons of the third game.
  *
  * The program lists 27 records of 100 bytes. The half words at byte 12 are the numbers of the first person model, of a light one for a split
- * screen, of the store and of the HUD picture. Bytes 22 and 24 name the pickup and the crosshair. The words at bytes 40 and 44 point at the
+ * screen, which is its view in low detail, of the store and of the HUD picture. Bytes 22 and 24 name the pickup and the crosshair. The words at bytes 40 and 44 point at the
  * ammunition of the story and of a match: the store, the most rounds, the effect of a shot, the shots of a burst and the rounds that it takes.
  * The match counts on a fighter with 100 points of health, as this pack does, so its numbers hold here as they are.
  *
@@ -168,7 +168,7 @@ static LaterRecord read_record(const Source *source, int view)
         if (full != view && (full >= 0 || light != view)) {
             continue;
         }
-        LaterRecord out = {.view = view, .icon = number_at(record, 18), .pickup = number_at(record, 22), .crosshair = number_at(record, 24),
+        LaterRecord out = {.view = view, .low = later_low_model(full, light), .icon = number_at(record, 18), .pickup = number_at(record, 22), .crosshair = number_at(record, 24),
                            .effect = -1, .alt_effect = -1, .found = FOUND,
                            .shift = {be_float(record, 48), be_float(record, 52), be_float(record, 56)}};
         uint32_t story = be32(record, 40), match = be32(record, 44), at = match ? match : story;

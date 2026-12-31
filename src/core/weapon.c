@@ -62,34 +62,34 @@ static Json *trail_json(const uint8_t colour[static 3], double width, double sec
 static bool stands_in(const char *clip) { return !strcmp(clip, "reload") || !strcmp(clip, "empty"); }
 
 /* The clips that a weapon names. Two of them may show the same keys, and the head of the file counts both. */
-static size_t named_clips(const Weapon *weapon)
+static size_t named_clips(const WeaponClips *held)
 {
     size_t out = 0;
     for (size_t n = 0; n < COUNT(CLIPS); n++) {
-        out += stands_in(CLIPS[n]) || weapon_clip(&weapon->clips, CLIPS[n]);
+        out += stands_in(CLIPS[n]) || weapon_clip(held, CLIPS[n]);
     }
     return out;
 }
 
 /* The clips as one MTCL file. A clip that is missing here shows the keys of idle, and no key is written twice. */
-static Json *clips_json(const Weapon *weapon, const char *tracks, Buffer *out)
+static Json *clips_json(const char *id, const WeaponClips *held_clips, size_t joints, const char *tracks, Buffer *out)
 {
-    size_t joints = weapon->view.joint_count, offsets[COUNT(CLIPS)] = {0};
+    size_t offsets[COUNT(CLIPS)] = {0};
     Json *rows = json_list();
     put_text(out, "MTCL");
     put_le32(out, 1);
     put_le32(out, (uint32_t)joints);
-    put_le32(out, (uint32_t)named_clips(weapon));
+    put_le32(out, (uint32_t)named_clips(held_clips));
     for (size_t n = 0; n < COUNT(CLIPS); n++) {
-        const WeaponClip *clip = weapon_clip(&weapon->clips, CLIPS[n]);
+        const WeaponClip *clip = weapon_clip(held_clips, CLIPS[n]);
         size_t held = n;
         if (!clip) {
-            NEED(n >= NEEDED_CLIPS || stands_in(CLIPS[n]), "%s has no clip %s", weapon->row->id, CLIPS[n]);
+            NEED(n >= NEEDED_CLIPS || stands_in(CLIPS[n]), "%s has no clip %s", id, CLIPS[n]);
             if (!stands_in(CLIPS[n])) {
                 continue;
             }
             held = 0;
-            clip = weapon_clip(&weapon->clips, CLIPS[0]);
+            clip = weapon_clip(held_clips, CLIPS[0]);
         } else {
             offsets[n] = out->size;
             for (size_t i = 0; i < clip->frames.count * joints; i++) {
@@ -99,7 +99,7 @@ static Json *clips_json(const Weapon *weapon, const char *tracks, Buffer *out)
                 }
             }
         }
-        NEED(clip->frames.count, "%s has the empty clip %s", weapon->row->id, CLIPS[n]);
+        NEED(clip->frames.count, "%s has the empty clip %s", id, CLIPS[n]);
         json_push(rows, JSON_NEW({"name", json_text(CLIPS[n])}, {"frames", json_int((int64_t)clip->frames.count)},
                                  {"rate", json_tidy(clip->rate)}, {"loop", json_bool(!n)},
                                  {"offset", json_int((int64_t)offsets[held])}));
@@ -109,10 +109,9 @@ static Json *clips_json(const Weapon *weapon, const char *tracks, Buffer *out)
 
 /* The tags stand on the joint that carries the muzzle, with the axes of the model: +z is forward and +x of the eject tag is the right side
  * of the weapon, where a case leaves. */
-static Json *rig_json(const Weapon *weapon)
+static Json *rig_json(const Weapon *weapon, const WeaponMesh *view)
 {
     static const Quat to_the_right = {{0, 1, 0, 0}};
-    const WeaponMesh *view = &weapon->view;
     const Place *bind = world_of(view->parents, view->rest, view->joint_count);
     WeaponTip tip = weapon_tip(view, &weapon->arms);
     Vec low, high;
@@ -237,7 +236,7 @@ WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weap
     Vec low, high;
     weapon_box(&held, &low, &high);
     Buffer keys = {0};
-    Json *clips = clips_json(weapon, tracks, &keys), *modes = json_list();
+    Json *clips = clips_json(row->id, &weapon->clips, weapon->view.joint_count, tracks, &keys), *modes = json_list();
     pack_add(pack, view, weapon_model(&weapon->view, pictures), json_copy(weapon->sources));
     pack_add(pack, held_path, weapon_model(&held, pictures), json_copy(weapon->sources));
     pack_add(pack, tracks, bytes_of(&keys), json_copy(weapon->sources));
@@ -256,7 +255,7 @@ WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weap
                              {"spin_speed", json_int(60)});
     Json *bot = JSON_NEW({"range_min", json_tidy(row->bot.range_min)}, {"range_max", json_tidy(row->bot.range_max)},
                          {"weight", json_tidy(row->bot.weight)}, {"lead", json_tidy(row->bot.lead)});
-    Json *shown = JSON_NEW({"model", json_text(view)}, {"rig", rig_json(weapon)}, {"clips", clips});
+    Json *shown = JSON_NEW({"model", json_text(view)}, {"rig", rig_json(weapon, &weapon->view)}, {"clips", clips});
     Json *document = JSON_NEW({"schema", json_text("motech.weapon/1")}, {"id", json_text(row->id)},
                               {"ammo_pool", json_text(row->pool)}, {"slot_group", json_text(row->group)},
                               {"suppressed", json_bool(row->suppressed)}, {"high", shown},
@@ -265,6 +264,15 @@ WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weap
                               {"bot", bot});
     if (weapon->crosshair) {
         json_set(document, "crosshair", json_text(weapon->crosshair));
+    }
+    if (weapon->low.batches.count) {
+        const char *low_path = text("models/%s/%s_low.glb", pack->id, row->id);
+        pack_add(pack, low_path, weapon_model(&weapon->low, pictures), json_copy(weapon->sources));
+        const char *low_tracks = text("%s/clips_low.bin", base);
+        Buffer low_keys = {0};
+        Json *moves = clips_json(row->id, &weapon->low_clips, weapon->low.joint_count, low_tracks, &low_keys);
+        pack_add(pack, low_tracks, bytes_of(&low_keys), json_copy(weapon->sources));
+        json_set(document, "low", JSON_NEW({"model", json_text(low_path)}, {"rig", rig_json(weapon, &weapon->low)}, {"clips", moves}));
     }
     const char *path = text("%s/weapon.json", base);
     pack_add(pack, path, json_write(document, false), json_copy(weapon->sources));

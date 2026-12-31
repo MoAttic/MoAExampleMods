@@ -90,6 +90,8 @@ typedef struct {
 typedef struct {
     const WeaponRow *row;
     WeaponMesh view;     /* posed as in the first frame of idle */
+    WeaponMesh low;      /* the view in low detail. Without batches the source has one model */
+    WeaponClips low_clips; /* of low, under the names of clips */
     WeaponClips clips;   /* idle, raise, lower and fire at least */
     Vec eye;             /* the origin of the view model before the eye, in metres of a figure */
     WeaponArms arms;     /* of the view model */

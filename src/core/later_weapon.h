@@ -8,7 +8,8 @@
  *
  * The game draws a first person model at a tenth of its size and moves it by a triple of its record, times 10.24: to the right, down and
  * forward. The clips stand the weapon level with the eye, so without the triple it hides the view. The model and its clips have +x to the
- * right as the triple has, and a view of MonkeyWars has +x to the left, so each one is mirrored.
+ * right as the triple has, and a view of MonkeyWars has +x to the left, so each one is mirrored. A second first person model of a weapon
+ * is its view in low detail, with joints and clips of its own.
  *
  * Slot 4 holds the effects as a pool, their sorted numbers and a row of 60 bytes for each. A number may have several rows, which all start
  * at once. Slot 16 holds the HUD pictures and slot 17 their numbers. */
@@ -49,6 +50,7 @@ static const double LATER_METRES = 0.02; /* metres of a unit of the world */
 /* What a weapon record of the program says. A number that the record leaves open is -1. */
 typedef struct {
     int view, pickup, icon, crosshair;
+    int low;               /* the first person model in low detail */
     double shift[3];       /* of the first person model: right, down and forward */
     int effect;            /* of a shot */
     int alt_effect;        /* of the second ammunition */
@@ -56,6 +58,8 @@ typedef struct {
     int found;             /* the sound of its pickup */
 } LaterRecord;
 
+/* The model in low detail of a record with a full and a light one: the light one, or -1 where the weapon has one model only. */
+[[nodiscard]] int later_low_model(int full, int light);
 /* Stands the view model of a weapon before the eye by the shift of its record. A weapon without a held mesh gets one from the view. */
 void later_stand(Weapon *weapon, const double shift[static 3]);
 /* Reads the weapon of a row. The pickup is held where the cartridge has one, else the first person model without its hands. */

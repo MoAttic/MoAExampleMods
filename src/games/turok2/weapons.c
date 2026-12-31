@@ -6,7 +6,8 @@
  *
  * Record 19 is the gun of the animal that the player rides. It has no raise, no lower, no picture and no pickup, so it is no weapon to carry.
  * The records 24 to 34 are the weapons of the matches of the game, with models of their own. Only the three that the story has no
- * counterpart for stand here: the crossbow, the assault rifle and the claw of the raptor.
+ * counterpart for stand here: the crossbow, the assault rifle and the claw of the raptor. The others give the story weapon of their name
+ * its view in low detail.
  *
  * The catalog gives each row its first person model, its pickup and the time of a shot. It counts the weapons by the pointer table of the
  * game, which is not the order of the records, so a record is found by its model. A beam hurts by the tick, which is no shot, so its
@@ -32,6 +33,9 @@ enum { RECORDS = 0x800B341C, RECORD = 84, COUNT_OF_RECORDS = 35, PROGRAM = 0x7FF
 
 /* The textures of the arms, hands and fingers. */
 static const int ARMS[] = {1598, 1604, 1605, 1606, 1633, 1634, 1648};
+
+/* A weapon of the story and the weapon of the matches with the same name, by their numbers in the catalog. */
+static const int PAIRS[][2] = {{7, 25}, {10, 27}, {11, 28}, {13, 29}, {15, 30}, {16, 31}, {17, 32}, {18, 33}};
 
 static const Vec GRIP = {{0.5, 0.35, 0.25}};
 static const WeaponBot CLOSE = {0, 4, 1, 0}, SHORT = {0, 25, 1, 0.3}, MIDDLE = {3, 60, 1.2, 0.5}, LONG = {8, 120, 1.2, 0.6},
@@ -203,7 +207,7 @@ static LaterRecord read_record(const Source *source, int view, int pickup)
         }
         NEED(number_at(record, 10) == pickup, "the weapon of the model %d has another pickup than the catalog gives", view);
         LaterRecord out = {.view = view, .icon = number_at(record, 6), .pickup = number_at(record, 10), .crosshair = number_at(record, 14),
-                           .effect = -1, .alt_effect = -1, .found = FOUND,
+                           .low = -1, .effect = -1, .alt_effect = -1, .found = FOUND,
                            .shift = {be_float(record, 44), be_float(record, 48), be_float(record, 52)}};
         for (size_t k = 0; k < 2; k++) {
             uint32_t at = be32(record, 32 + 4 * k);
@@ -218,6 +222,20 @@ static LaterRecord read_record(const Source *source, int view, int pickup)
         return out;
     }
     fail("no weapon record names the model %d", view);
+}
+
+/* The model of the match weapon that pairs with a story weapon, or -1. */
+static int low_of(const Json *weapons, int number)
+{
+    for (size_t i = 0; i < COUNT(PAIRS); i++) {
+        if (PAIRS[i][0] != number) {
+            continue;
+        }
+        const Json *story = weapons->items[number], *match = weapons->items[PAIRS[i][1]];
+        NEED(!strcmp(json_get_text(story, "name"), json_get_text(match, "name")), "the weapons %d and %d are no pair", number, PAIRS[i][1]);
+        return later_low_model((int)json_get_int(story, "first_person"), (int)json_get_int(match, "first_person"));
+    }
+    return -1;
 }
 
 const WeaponRow *turok2_weapon_at(size_t index) { return index < COUNT(ROWS_OF_THE_GAME) ? &ROWS_OF_THE_GAME[index].row : nullptr; }
@@ -237,6 +255,7 @@ void turok2_weapons(Pack *pack, CueFinder find)
         *row = turok2_weapon_row(&numbered->row, facts);
         const Json *pickup = json_get(facts, "pickup");
         LaterRecord record = read_record(pack->source, row->view, pickup->kind == JSON_NULL ? -1 : (int)pickup->whole);
+        record.low = low_of(weapons, numbered->number);
         Weapon weapon = later_weapon(&arsenal, &record, row);
         PUSH(&entries, weapon_write(pack, &arsenal.pictures, &weapon, find));
     }
