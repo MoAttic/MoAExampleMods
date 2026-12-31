@@ -1,0 +1,8 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "pictures", "written", "empty", "rows"], "properties": {
+ "schema": {"const": "modinstaller.pictures/1"}, "pictures": {"type": "integer", "minimum": 0},
+ "written": {"type": "integer", "minimum": 0}, "empty": {"type": "integer", "minimum": 0},
+ "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["picture"], "properties": {
+  "picture": {"type": "integer", "minimum": 0}, "empty": {"type": "boolean"},
+  "files": {"type": "array", "minItems": 1, "items": {"$ref": "path"}}, "width": {"type": "integer", "minimum": 1},
+  "height": {"type": "integer", "minimum": 1}, "grey": {"type": "boolean"}}}}
+}}

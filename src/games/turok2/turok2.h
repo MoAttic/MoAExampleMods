@@ -7,12 +7,15 @@
 #include "core/level.h"
 #include "core/light_rig.h"
 #include "core/n64music.h"
+#include "core/shapes/shapes.h"
 #include "core/skin.h"
 #include "core/swing.h"
 #include "core/warps.h"
 #include "core/weapon.h"
 
 extern const Layout TUROK2;
+/* How this game keeps the shapes of its objects. */
+extern const ShapeReader TUROK2_SHAPES;
 /* Metres of a source unit. Every start of the game names a body with the radius 40.96 and the step 30.72, which are those of a Rage Wars
  * fighter. So a unit is that of Rage Wars. An arena with corridors too low
  * for that fighter is made larger by the size of its row. */

@@ -209,19 +209,32 @@ Texture n64_texture(Bytes member, const Tint *tint)
     return out;
 }
 
+/* A frame with the palette of its number. The shorter list holds its last one for the rest. */
+static Texture paired(const TextureSet *set, const Tint *tint)
+{
+    size_t frames = set->frames.count, palettes = set->palettes.count, count = frames > palettes ? frames : palettes;
+    Texture out = {set->width, set->height, mem(count, sizeof *out.frames), count, set->ticks};
+    for (size_t i = 0; i < count; i++) {
+        Bytes palette = palettes ? set->palettes.items[i < palettes ? i : palettes - 1] : (Bytes){0};
+        out.frames[i] = read_frame(set, set->frames.items[i < frames ? i : frames - 1], palette, tint);
+    }
+    return out;
+}
+
+Texture n64_stored_texture(Bytes member, const Tint *tint)
+{
+    TextureSet set = read_set(member, tint);
+    return paired(&set, tint);
+}
+
 Texture n64_paired_texture(Bytes member, const Tint *tint)
 {
     TextureSet set = read_set(member, tint);
-    size_t frames = set.frames.count, palettes = set.palettes.count, count = frames > palettes ? frames : palettes;
+    size_t frames = set.frames.count, palettes = set.palettes.count;
     NEED(set.bits == 16 || frames == 1 || palettes == 1 || palettes == frames, "a texture has %zu palettes for %zu frames", palettes,
          frames);
     NEED(set.ticks, "a texture names no time for its pictures");
-    Texture out = {set.width, set.height, mem(count, sizeof *out.frames), count, set.ticks};
-    for (size_t i = 0; i < count; i++) {
-        Bytes palette = palettes ? set.palettes.items[i < palettes ? i : palettes - 1] : (Bytes){0};
-        out.frames[i] = read_frame(&set, set.frames.items[i < frames ? i : frames - 1], palette, tint);
-    }
-    return out;
+    return paired(&set, tint);
 }
 
 int n64_variation(Bytes actor, size_t at)

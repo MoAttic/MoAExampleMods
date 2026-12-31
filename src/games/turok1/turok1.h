@@ -9,9 +9,12 @@
 #include "core/cues.h"
 #include "core/n64audio.h"
 #include "core/n64gfx.h"
+#include "core/shapes/shapes.h"
 #include "core/weapon.h"
 
 extern const Layout TUROK1;
+/* How this game keeps the shapes of its objects. */
+extern const ShapeReader TUROK1_SHAPES;
 /* Metres of a source unit of the world. The player of this game, actor 549, has a collision radius of 20.48 units and is drawn 89 units
  * tall (object 482 at the scale 0.2). A fighter of Rage Wars has a radius of 40.96 units and stands 184.32, at 0.02 m a unit. So a length
  * of this game grows by the two radii. */

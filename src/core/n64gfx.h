@@ -103,6 +103,8 @@ typedef struct {
  * frame with several palettes is one picture for each. The pictures alone do not say whether they move: a placement shows one of them
  * for good or runs through all. */
 [[nodiscard]] Texture n64_paired_texture(Bytes member, const Tint *tint);
+/* Every frame and every palette of a set, as the set stores them. It asks for no time and no matching counts. */
+[[nodiscard]] Texture n64_stored_texture(Bytes member, const Tint *tint);
 /* What the variation byte of an actor asks its scenery to show: the number of one picture, or RUNS_THROUGH for all of them in turn. */
 enum { RUNS_THROUGH = -1 };
 [[nodiscard]] int n64_variation(Bytes actor, size_t at);

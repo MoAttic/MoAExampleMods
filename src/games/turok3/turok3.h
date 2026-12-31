@@ -6,10 +6,13 @@
 #include "core/cues.h"
 #include "core/level.h"
 #include "core/light_rig.h"
+#include "core/shapes/shapes.h"
 #include "core/skin.h"
 #include "core/swing.h"
 
 extern const Layout TUROK3;
+/* How this game keeps the shapes of its objects. */
+extern const ShapeReader TUROK3_SHAPES;
 /* Metres of a source unit. The fighters of the matches, actors 10 to 26, are 184.32 units tall, as those of Rage Wars are, so a level of
  * a match keeps 0.02 m a unit. */
 static const double TUROK3_METRES = 0.02;

@@ -1,0 +1,7 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "objects", "shapes", "written", "empty", "rows"], "properties": {
+ "schema": {"const": "modinstaller.shapes/1"}, "objects": {"type": "integer", "minimum": 0}, "shapes": {"type": "integer", "minimum": 0},
+ "written": {"type": "integer", "minimum": 0}, "empty": {"type": "integer", "minimum": 0},
+ "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["object", "variant"], "properties": {
+  "object": {"type": "integer", "minimum": 0}, "variant": {"type": "integer", "minimum": 0}, "empty": {"type": "boolean"},
+  "file": {"$ref": "path"}, "triangles": {"type": "integer", "minimum": 1}, "vertices": {"type": "integer", "minimum": 1}}}}
+}}

@@ -35,6 +35,7 @@ static void convert(Pack *pack)
         turok1_weapons(pack, find_cue);
         turok1_pickups(pack, find_cue);
     }
+    shapes_export(pack, &TUROK1, &TUROK1_SHAPES);
 }
 
 static Voice layer_voice(Bytes layer) { return (Voice){.number = (int)be16(layer, 0), .cents = (int)whole(be_half(layer, 20))}; }
