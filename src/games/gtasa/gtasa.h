@@ -135,6 +135,9 @@ void ride_write(Pack *pack, const Ride *ride, const char *fighter, Json *sources
                                   const FigureTexture *textures, const ClipSource *clips, size_t clip_count, const Framing *face,
                                   const Animation *still);
 
+/* Another body for the joints of a figure. One on other joints is refused. */
+[[nodiscard]] Batches gtasa_body(const Figure *figure, const SkinnedMesh *mesh, int texture);
+
 /* Adds the sound of a number, bank * 1000 + sound, to the pack. */
 [[nodiscard]] CueSounds gtasa_cue(Pack *pack, int64_t number);
 

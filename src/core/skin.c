@@ -739,6 +739,19 @@ static const Place *first_idle(const Figure *figure)
     fail("%s has no idle clip to take its bind pose from", figure->id);
 }
 
+/* Moves the vertices of a joint against a move of its pivot. */
+static void shift_vertices(Batches *batches, int joint, Vec shift)
+{
+    for (size_t i = 0; i < batches->count; i++) {
+        for (size_t k = 0; k < batches->items[i].corner_count; k++) {
+            Corner *corner = &batches->items[i].corners[k];
+            if (corner->joint == joint) {
+                corner->position = vec_minus(corner->position, shift);
+            }
+        }
+    }
+}
+
 /* Moves the pivot of the stray joint to the mirror of where its twin hangs on its parent, at the first idle frame. The vertices
  * move the other way, so the figure looks as before. The pivot keeps its turn. */
 static void repivot(Figure *figure)
@@ -765,20 +778,16 @@ static void repivot(Figure *figure)
         Place *place = &figure->still[joint];
         place->at = vec_add(place->at, quat_rotate(place->turn, shift));
     }
-    for (size_t i = 0; i < figure->batches.count; i++) {
-        for (size_t k = 0; k < figure->batches.items[i].corner_count; k++) {
-            Corner *corner = &figure->batches.items[i].corners[k];
-            if (corner->joint == joint) {
-                corner->position = vec_minus(corner->position, shift);
-            }
-        }
+    shift_vertices(&figure->batches, joint, shift);
+    for (size_t i = 0; i < figure->costume_count; i++) {
+        shift_vertices(&figure->costumes[i].batches, joint, shift);
     }
 }
 
 /* Gives the vertices of an upper arm that lie behind its pivot to the chest. A figure binds a vertex to one joint. The top ring
  * of an arm then swings up out of the torso when the arm goes back, and shows as a loose shell over the shoulder. On the chest
  * the ring stays put and the arm stretches from it. */
-static void keep_shoulder(Figure *figure)
+static void keep_shoulder(const Figure *figure, Batches *batches)
 {
     const Place *pose = figure->rest ? figure->rest : first_idle(figure);
     const Place *bind = world_of(figure->parents, pose, figure->joint_count);
@@ -786,9 +795,9 @@ static void keep_shoulder(Figure *figure)
     int arm = joint_index(figure->joints, figure->joint_count, text("upper_arm_%s", figure->shoulder));
     Vec bone = pose[joint_index(figure->joints, figure->joint_count, text("forearm_%s", figure->shoulder))].at;
     Quat back = quat_inverse(bind[chest].turn), across = quat_multiply(back, bind[arm].turn);
-    for (size_t i = 0; i < figure->batches.count; i++) {
-        for (size_t k = 0; k < figure->batches.items[i].corner_count; k++) {
-            Corner *corner = &figure->batches.items[i].corners[k];
+    for (size_t i = 0; i < batches->count; i++) {
+        for (size_t k = 0; k < batches->items[i].corner_count; k++) {
+            Corner *corner = &batches->items[i].corners[k];
             const double *at = corner->position.v;
             double along[3] = {at[0] * bone.v[0], at[1] * bone.v[1], at[2] * bone.v[2]};
             if (corner->joint == arm && total(along, 3) < 0) {
@@ -812,13 +821,52 @@ static const Place *stance_of(const Figure *figure, const Place *rest)
     return out;
 }
 
+static void write_textures(Pack *pack, const Figure *figure, Json *sources)
+{
+    for (size_t i = 0; i < figure->texture_count; i++) {
+        const Texture *picture = &figure->textures[i].picture;
+        NEED(picture->count == 1, "texture %d has %zu frames, and a figure draws one", figure->textures[i].number, picture->count);
+        /* an arena of the same pack may hold the texture already */
+        pack_share(pack, texture_path(pack, figure->textures[i].number),
+                   png_write(picture->width, picture->height, picture->frames[0]), sources);
+    }
+}
+
+/* The model and the portrait of each further look, and their list. */
+static void write_costumes(Pack *pack, const Figure *figure, const Place *bind, const Place *rest, Json *sources)
+{
+    Json *rows = json_list();
+    for (size_t i = 0; i < figure->costume_count; i++) {
+        const Costume *costume = &figure->costumes[i];
+        Figure worn = *figure;
+        worn.batches = costume->batches.count ? costume->batches : figure->batches;
+        worn.textures = costume->textures;
+        worn.texture_count = costume->texture_count;
+        write_textures(pack, &worn, sources);
+        const Part *parts = posed(&worn, bind);
+        const char *model = text("models/%s/%s_%s.glb", pack->id, figure->id, costume->id);
+        const char *portrait = text("images/%s/%s_%s.png", pack->id, figure->id, costume->id);
+        pack_add(pack, model, model_file(pack, &worn, parts, bind, rest), json_copy(sources));
+        pack_add(pack, portrait, icon_file(&worn, parts), json_copy(sources));
+        json_push(rows, JSON_NEW({"id", json_text(costume->id)}, {"title", json_text(costume->title)}, {"model", json_text(model)},
+                                 {"portrait", json_text(portrait)}));
+    }
+    if (rows->count) {
+        pack_add(pack, text("data/%s/%s/skins.json", pack->id, figure->id),
+                 json_write(JSON_NEW({"schema", json_text("motech.skins/1")}, {"skins", rows}), false), json_copy(sources));
+    }
+}
+
 Fighter figure_write(Pack *pack, Figure *figure, Json *sources)
 {
     if (figure->stray) {
         repivot(figure);
     }
     if (figure->shoulder) {
-        keep_shoulder(figure);
+        keep_shoulder(figure, &figure->batches);
+        for (size_t i = 0; i < figure->costume_count; i++) {
+            keep_shoulder(figure, &figure->costumes[i].batches);
+        }
     }
     const Place *pose = figure->rest ? figure->rest : first_idle(figure);
     Place *rest = mem(figure->joint_count, sizeof *rest);
@@ -827,13 +875,7 @@ Fighter figure_write(Pack *pack, Figure *figure, Json *sources)
     }
     const Place *bind = world_of(figure->parents, rest, figure->joint_count);
     const Part *parts = posed(figure, bind);
-    for (size_t i = 0; i < figure->texture_count; i++) {
-        const Texture *picture = &figure->textures[i].picture;
-        NEED(picture->count == 1, "texture %d has %zu frames, and a figure draws one", figure->textures[i].number, picture->count);
-        /* an arena of the same pack may hold the texture already */
-        pack_share(pack, texture_path(pack, figure->textures[i].number),
-                   png_write(picture->width, picture->height, picture->frames[0]), sources);
-    }
+    write_textures(pack, figure, sources);
     const char *base = text("data/%s/%s", pack->id, figure->id);
     Fighter out = {.id = figure->id, .title = figure->title, .model = text("models/%s/%s.glb", pack->id, figure->id),
                    .portrait = text("images/%s/%s.png", pack->id, figure->id)};
@@ -843,6 +885,7 @@ Fighter figure_write(Pack *pack, Figure *figure, Json *sources)
     pack_add(pack, out.model, model_file(pack, figure, parts, bind, rest), json_copy(sources));
     pack_add(pack, text("%s/rig.json", base), json_write(rig_file(figure, parts, bind, stance_of(figure, rest)), false), json_copy(sources));
     gibs_add(pack, figure->id, figure->cuts, json_copy(sources));
+    write_costumes(pack, figure, bind, rest, sources);
     pack_add(pack, text("%s/ragdoll.json", base), json_write(ragdoll_file(figure, parts), false), sources);
     pack_add(pack, tracks, clips, json_copy(sources));
     pack_add(pack, text("%s/clips.json", base), json_write(listing, false), json_copy(sources));

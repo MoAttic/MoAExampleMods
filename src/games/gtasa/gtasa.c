@@ -159,8 +159,14 @@ static Fighter add_smoke(Pack *pack)
     const int number = COUNT(OUTFIT);
     SkinnedMesh mesh = mesh_read(reader_entry(&reader, MODELS, "smoke.dff"), nullptr);
     FigureTexture texture = figure_texture(number, read_texture(&reader, MODELS, "smoke"));
+    const FigureTexture vest = figure_texture(number + 1, read_texture(&reader, MODELS, "smokev"));
+    const SkinnedMesh armoured = mesh_read(reader_entry(&reader, MODELS, "smokev.dff"), nullptr);
     Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[1], NAMES[1], &mesh, &number, 1, &texture, clips, COUNT(CLIPS), &SMOKE_LOOK.face,
                                  animation_find(all, SMOKE_LOOK.still));
+    Costume costume = {.id = "vest", .title = "Vest", .batches = gtasa_body(&figure, &armoured, vest.number), .textures = &vest,
+                       .texture_count = 1};
+    figure.costumes = &costume;
+    figure.costume_count = 1;
     Fighter out = figure_write(pack, &figure, reader.rows);
     out.preview = &SMOKE_LOOK.bay;
     return out;

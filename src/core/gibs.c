@@ -323,13 +323,15 @@ static Json *skin_row(Cuts cuts)
     return JSON_NEW({"texture", json_text("textures/gibs/flesh.png")}, {"oil", json_bool(false)});
 }
 
+static const char *model_path(const Pack *pack, const char *fighter) { return text("models/%s/%s.glb", pack->id, fighter); }
+
 void gibs_add(Pack *pack, const char *fighter, Cuts cuts, Json *sources)
 {
     NEED(cuts == CUTS_NONE || cuts == CUTS_FLESH || cuts == CUTS_METAL, "%s does not say what its cuts show", fighter);
     if (cuts == CUTS_NONE) {
         return;
     }
-    GibSkin skin = gib_skin_read(pack, fighter);
+    GibSkin skin = gib_skin_read(pack, fighter, model_path(pack, fighter));
     gib_skin_weld(&skin, GIB_WELD);
     const Sheet sheet = plan(&skin, fighter);
     Json *parts = json_list();
@@ -415,6 +417,17 @@ static void check_fit(const GibSkin *skin, const Sheet *sheet, const char *path)
     NEED(rest, "%s: torso has no skin", path);
 }
 
+static void check_model(const Pack *pack, const char *fighter, const char *model, const char *path)
+{
+    GibSkin skin = gib_skin_read(pack, fighter, model);
+    const Sheet sheet = read_sheet(&skin, pack_json(pack, path), path);
+    /* The game joins vertices of different joints when their numbers come out the same, which its rounding decides. The sheet has to
+     * fit either way. */
+    check_fit(&skin, &sheet, path);
+    gib_skin_weld(&skin, GIB_WELD);
+    check_fit(&skin, &sheet, path);
+}
+
 void gibs_check(const Pack *pack)
 {
     const char *folder = text("data/%s/", pack->id), *ending = "/gibs.json";
@@ -425,12 +438,11 @@ void gibs_check(const Pack *pack)
             continue;
         }
         const char *fighter = text("%.*s", (int)(size - front - tail), path + front);
-        GibSkin skin = gib_skin_read(pack, fighter);
-        const Sheet sheet = read_sheet(&skin, pack_json(pack, path), path);
-        /* The game joins vertices of different joints when their numbers come out the same, which its rounding decides. The sheet has to
-         * fit either way. */
-        check_fit(&skin, &sheet, path);
-        gib_skin_weld(&skin, GIB_WELD);
-        check_fit(&skin, &sheet, path);
+        check_model(pack, fighter, model_path(pack, fighter), path);
+        const char *looks = text("data/%s/%s/skins.json", pack->id, fighter);
+        const Json *skins = pack_find(pack, looks) ? json_get(pack_json(pack, looks), "skins") : json_list();
+        for (size_t k = 0; k < skins->count; k++) {
+            check_model(pack, fighter, json_get_text(skins->items[k], "model"), path);
+        }
     }
 }

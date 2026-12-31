@@ -56,10 +56,9 @@ static void weld(GibSkin *skin, double apart, bool across)
 
 void gib_skin_weld(GibSkin *skin, double apart) { weld(skin, apart, true); }
 
-GibSkin gib_skin_read(const Pack *pack, const char *fighter)
+GibSkin gib_skin_read(const Pack *pack, const char *fighter, const char *path)
 {
     GibSkin out = {0};
-    const char *path = text("models/%s/%s.glb", pack->id, fighter);
     const Place *world = read_joints(&out, json_get(pack_json(pack, text("data/%s/%s/rig.json", pack->id, fighter)), "joints"));
     Bytes blob;
     const Json *model = glb_parts(pack_bytes(pack, path), &blob), *skins = json_get(model, "skins"), *meshes = json_get(model, "meshes");

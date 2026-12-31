@@ -25,7 +25,7 @@ typedef struct {
 extern const double GIB_WELD;
 
 /* Reads the model and the rig of a fighter. Vertices are at one place when they follow one joint and lie at the same numbers. */
-[[nodiscard]] GibSkin gib_skin_read(const Pack *pack, const char *fighter);
+[[nodiscard]] GibSkin gib_skin_read(const Pack *pack, const char *fighter, const char *path);
 /* Joins the vertices of different joints too when no more than a length lies between them. */
 void gib_skin_weld(GibSkin *skin, double apart);
 

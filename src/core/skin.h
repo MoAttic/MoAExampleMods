@@ -47,6 +47,14 @@ typedef struct {
     int clip, frame;  /* the pose: the number of a clip of the source, which may be one that the pack leaves out, and its frame */
 } Framing;
 
+/* A look of a figure beside its first one, in the same pose and on the same joints. */
+typedef struct {
+    const char *id, *title;
+    Batches batches; /* none for a look that has the body of the figure and other pictures alone */
+    const FigureTexture *textures; /* sorted by number. No number stands for another picture than it does in the figure */
+    size_t texture_count;
+} Costume;
+
 typedef struct {
     const char *id, *title;
     double metres; /* for one unit of the source */
@@ -74,6 +82,8 @@ typedef struct {
     const char *shoulder;  /* the side whose upper arm ring stays on the torso, r or l, or NULL */
     const Framing *face;   /* NULL leaves the frame of the head as it is */
     Place *still;          /* the pose of the portrait. NULL takes the bind pose */
+    Costume *costumes;     /* listed in skins.json */
+    size_t costume_count;
 } Figure;
 
 /* Adds the files of the figure to the pack and answers its entry for pack.json. */

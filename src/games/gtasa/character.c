@@ -238,3 +238,16 @@ Figure gtasa_figure(const char *id, const char *title, const SkinnedMesh *parts,
     out.lower_count = lower.count;
     return out;
 }
+
+Batches gtasa_body(const Figure *figure, const SkinnedMesh *mesh, int texture)
+{
+    NEED(mesh->bone_count == figure->joint_count, "%s has %zu joints and his other body %zu", figure->id, figure->joint_count,
+         mesh->bone_count);
+    for (size_t i = 0; i < mesh->bone_count; i++) {
+        NEED(!strcmp(joint_name(mesh->bones[i].id), figure->joints[i]) && mesh->bones[i].parent == figure->parents[i],
+             "the bodies of %s do not share one skeleton", figure->id);
+    }
+    Batches out = {0};
+    PUSH(&out, batch_of(mesh, texture));
+    return out;
+}

@@ -475,7 +475,14 @@ void clip_patch_apply(Pack *pack, const Overlay *overlay)
     NEED(idle && idle->frames.count, "%s: the hold needs idle_breath", overlay->file);
     const Place *pose = idle->frames.items[0], *bind = world_of(bones.parents, pose, bones.count);
     aim_tags(rig, &bones, bind, hold_seat(&hold, &bones, pose));
-    Bytes bound = moved_model(pack_bytes(pack, model), &bones, world_of(bones.parents, bones.rest, bones.count), bind, pose);
+    const Place *old = world_of(bones.parents, bones.rest, bones.count);
+    const char *looks = text("%s/skins.json", base);
+    const Json *skins = pack_find(pack, looks) ? json_get(pack_json(pack, looks), "skins") : json_list();
+    for (size_t i = 0; i < skins->count; i++) {
+        const char *worn = json_get_text(skins->items[i], "model");
+        rewrite(pack, overlay, worn, moved_model(pack_bytes(pack, worn), &bones, old, bind, pose));
+    }
+    Bytes bound = moved_model(pack_bytes(pack, model), &bones, old, bind, pose);
     author(spec, &bones, &clips, overlay->file);
     for (size_t i = 0; i < moved.count; i++) {
         clip_find(&clips, moved.items[i].name)->frames = armed(&hold, keep, &bones, moved.items[i].name, &moved.items[i].frames);
