@@ -473,7 +473,7 @@ static Pack found_pack(double spin, const char *missing, const char *id)
     Pack pack = pack_new("demo", &source, "demo", "1");
     Json *rows = json_list();
     json_push(rows, JSON_NEW({"overlay", json_text("overlays/demo/made")}));
-    const char *pickups = text("{\"schema\":\"motech.pickup/1\",\"pack\":\"demo\",\"pickups\":[{\"id\":\"%s\",\"role\":\"weapon\",\"base\":{"
+    const char *pickups = text("{\"schema\":\"monkeywars.pickup/1\",\"pack\":\"demo\",\"pickups\":[{\"id\":\"%s\",\"role\":\"weapon\",\"base\":{"
                                "\"model\":\"models/demo/bow.glb\",\"animation\":{\"spin\":%g,\"bob_height\":0,\"bob_seconds\":0,\"scale\":1,"
                                "\"pulse\":0,\"pulse_seconds\":0}}}]}",
                                id, spin);

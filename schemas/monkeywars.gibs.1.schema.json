@@ -1,5 +1,5 @@
 {"type": "object", "additionalProperties": false, "required": ["schema", "parts"], "properties": {
- "schema": {"const": "motech.gibs/1"},
+ "schema": {"const": "monkeywars.gibs/1"},
  "parts": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"type": "object", "additionalProperties": false,
   "required": ["part", "low", "high"], "properties": {
   "part": {"type": "string", "pattern": "torso|head|(left|right)_(arm|leg)"},

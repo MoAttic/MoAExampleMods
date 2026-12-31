@@ -1,7 +1,7 @@
 {"type": "object", "additionalProperties": false, "required": ["schema", "pack", "pickups"],
  "description": "How the pickups of a pack look and move, as MoAttic/MonkeyWars reads them.",
  "properties": {
- "schema": {"const": "motech.pickup/1"}, "pack": {"$ref": "id"},
+ "schema": {"const": "monkeywars.pickup/1"}, "pack": {"$ref": "id"},
  "pickups": {"type": "array", "minItems": 1, "maxItems": 256, "items": {"type": "object", "additionalProperties": false,
   "required": ["id", "role", "base"], "properties": {
   "id": {"type": "string", "pattern": "[a-z0-9][a-z0-9_-]{0,47}", "description": "The pickup it dresses, once in the file."},

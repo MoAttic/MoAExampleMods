@@ -9,14 +9,15 @@ static const char *const KNOWN[] = {
 };
 
 /* The JSON files of a pack: folder, pack id, then the file. It is named after its schema, but for a list, which names its schema here.
- * The game reads those of motech. */
+ * The game reads those of motech and monkeywars. */
 static const struct {
     const char *path, *prefix, *name;
 } PACK_FILES[] = {
     {"data/[a-z0-9_.-]+/(pack|cues)\\.json", "motech", nullptr},
-    {"data/[a-z0-9_.-]+/pickups\\.json", "motech", "pickup"},
+    {"data/[a-z0-9_.-]+/pickups\\.json", "monkeywars", "pickup"},
     {"data/[a-z0-9_.-]+/(extract-manifest|levels|sounds|pictures|shapes|figures)\\.json", "modinstaller", nullptr},
-    {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|gibs|skins|weapon)\\.json", "motech", nullptr},
+    {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|skins)\\.json", "motech", nullptr},
+    {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/(gibs|weapon)\\.json", "monkeywars", nullptr},
     {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/select_exit\\.json", "motech", "select-exit"},
     {"levels/[a-z0-9_.-]+/[a-z0-9_.-]+/(level|spawns|waypoints|lights|light-profile|baked-light|atmosphere|camera-tour)\\.json", "motech",
      nullptr},

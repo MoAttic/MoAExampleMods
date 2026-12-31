@@ -64,7 +64,7 @@ void pickups_write(Pack *pack, const Pickups *pickups, CueFinder find, const Jso
         }
         json_push(list, row);
     }
-    Json *document = JSON_NEW({"schema", json_text("motech.pickup/1")}, {"pack", json_text(pack->id)}, {"pickups", list});
+    Json *document = JSON_NEW({"schema", json_text("monkeywars.pickup/1")}, {"pack", json_text(pack->id)}, {"pickups", list});
     pack_add(pack, document_path(pack), json_write(document, false), json_copy(sources));
     cues_add(pack, owners, count, find);
 }

@@ -60,7 +60,7 @@ Authentic light shows what the original screen shows. It is normalized in units 
   units instead, 10.24 times too small. A mode with a `splash_radius` of its own does not depend on that.
 - **Kind:** each weapon draws on one store: `bullets`, `energy`, `explosives`, a pool of `src/core/ammo_pool.c` or `none`. The kind number
   of a game never goes into a pack.
-- **Rounds:** `ammo_record` names what the record of a weapon states. `motech.weapon/1` has `cost` and no field for the rounds that a shot
+- **Rounds:** `ammo_record` names what the record of a weapon states. `monkeywars.weapon/1` has `cost` and no field for the rounds that a shot
   needs at least. The Mag 60 of Turok 3 spends 3 and needs 1 in the story, so a pack cannot say that.
 
 ## Bodies

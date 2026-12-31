@@ -285,7 +285,7 @@ WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weap
     Json *bot = JSON_NEW({"range_min", json_tidy(row->bot.range_min)}, {"range_max", json_tidy(row->bot.range_max)},
                          {"weight", json_tidy(row->bot.weight)}, {"lead", json_tidy(row->bot.lead)});
     Json *shown = JSON_NEW({"model", json_text(view)}, {"rig", rig_json(weapon, &weapon->view)}, {"clips", clips});
-    Json *document = JSON_NEW({"schema", json_text("motech.weapon/1")}, {"id", json_text(row->id)},
+    Json *document = JSON_NEW({"schema", json_text("monkeywars.weapon/1")}, {"id", json_text(row->id)},
                               {"ammo_pool", json_text(row->pool)}, {"slot_group", json_text(row->group)},
                               {"suppressed", json_bool(row->suppressed)}, {"high", shown},
                               {"model_world", json_text(held_path)}, {"muzzle_world", vec_json(muzzle.at)}, {"pickup_pose", pose},

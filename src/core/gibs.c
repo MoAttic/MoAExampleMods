@@ -377,7 +377,7 @@ void gibs_add(Pack *pack, const char *fighter, const char *const *models, size_t
     for (int part = 0; part < PARTS; part++) {
         json_push(parts, part_row(&planner.looks[0].skin, &sheet, part));
     }
-    const Json *file = JSON_NEW({"schema", json_text("motech.gibs/1")}, {"parts", parts}, {"skin", skin_row(cuts)});
+    const Json *file = JSON_NEW({"schema", json_text("monkeywars.gibs/1")}, {"parts", parts}, {"skin", skin_row(cuts)});
     pack_add(pack, sheet_path(pack, fighter), json_write(file, false), sources);
 }
 

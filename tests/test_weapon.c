@@ -498,7 +498,8 @@ static void a_weapon_of_another_form_is_refused(void)
         {"\"schema\"", "\"rig_1p\": {}, \"schema\"", "rig_1p is not a known field"},
         {"\"model_world\"", "\"model_3p\"", "model_world is missing"},
         {"\"muzzle_world\"", "\"muzzle_3p\"", "muzzle_world is missing"},
-        {"motech.weapon/1", "motech.weapon/2", "not allowed"},
+        {"monkeywars.weapon/1", "monkeywars.weapon/2", "not allowed"},
+        {"monkeywars.weapon/1", "motech.weapon/1", "not allowed"},
     };
     Source source = made_source();
     for (size_t i = 0; i < COUNT(breaks); i++) {

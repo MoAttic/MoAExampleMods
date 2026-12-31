@@ -1,4 +1,4 @@
-/* A weapon of a pack: motech.weapon/1 with its models, clips, pictures and sounds.
+/* A weapon of a pack: monkeywars.weapon/1 with its models, clips, pictures and sounds.
  *
  * A converter reads what its cartridge holds into a Weapon, and weapon_write puts the files into the pack. A shot takes its numbers from
  * the cartridge. A ModeRow is what a person wrote on top: how the shot flies, how it is triggered and how it is tuned for a fighter with

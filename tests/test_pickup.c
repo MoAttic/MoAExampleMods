@@ -128,7 +128,8 @@ static void a_pickup_of_another_form_is_refused(void)
     static const struct {
         const char *old, *new, *why;
     } breaks[] = {
-        {"motech.pickup/1", "motech.pickup/2", "not allowed"},
+        {"monkeywars.pickup/1", "monkeywars.pickup/2", "not allowed"},
+        {"monkeywars.pickup/1", "motech.pickup/1", "not allowed"},
         {"\"base\"", "\"model_3p\"", "base is missing"},
         {"\"spin\": 75", "\"spin\": 900", "out of range"},
         {"\"spin\": 75", "\"spin\": 75, \"wobble\": 1", "wobble is not a known field"},

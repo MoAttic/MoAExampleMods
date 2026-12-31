@@ -14,8 +14,8 @@
 - `overlays/<pack>/`: `overlay.json` lists each overlay with its digest and the digest of its base. A seeded overlay names
   source placements by number, so no extracted coordinate is tracked.
 - `schemas/`: one schema for each JSON file, named by the text of its field `schema`: `motech.rig/1` stands in
-  `motech.rig.1.schema.json`. `motech.*` is what the game reads and `modinstaller.*` stays in here. A JSON file of a pack is
-  named after its schema, but for `pickups.json` with its `motech.pickup/1`. One that no schema covers is refused.
+  `motech.rig.1.schema.json`. `motech.*` and `monkeywars.*` are what the game reads and `modinstaller.*` stays in here. A JSON file of a pack is
+  named after its schema, but for `pickups.json` with its `monkeywars.pickup/1`. One that no schema covers is refused.
 - `bake/`: the light bake and the navmesh bake of the author. The navmesh bake alone needs C++, for Recast.
 - `tools/`: the content gate, which the tests run.
 - `parity/`: the cases of `cakeunbake parity`, one file each, and `packfacts`, the program that says what a pack holds.

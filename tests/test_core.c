@@ -278,7 +278,7 @@ static void a_pack_fits_what_the_game_takes(void)
     REFUSED("more than 39 bytes", schema_check_file(file, bytes_text(PERSON(TEN TEN TEN TEN, ""))));
     schema_check_file(file, bytes_text(PERSON("A", ", \"boss\": true, \"preview\": {\"zoom\": 2}")));
     REFUSED("no boolean", schema_check_file(file, bytes_text(PERSON("A", ", \"boss\": 1"))));
-    const Json *skin = json_get(json_get(schema_load("motech.gibs/1"), "properties"), "skin");
+    const Json *skin = json_get(json_get(schema_load("monkeywars.gibs/1"), "properties"), "skin");
     schema_check(json_read(bytes_text("{\"texture\": \"textures/gibs/ember.png\"}"), "skin"), skin, "skin");
     schema_check(json_read(bytes_text("{}"), "skin"), skin, "skin");
 }
@@ -305,7 +305,7 @@ static void every_schema_is_named_by_its_text(void)
             asked = asked || !strcmp(needed->items[k]->text, "schema");
         }
         CHECK(asked && !strcmp(json_get_text(json_get(json_get(file, "properties"), "schema"), "const"), schema));
-        CHECK(!strncmp(schema, "motech.", 7) || !strncmp(schema, "modinstaller.", 13));
+        CHECK(!strncmp(schema, "motech.", 7) || !strncmp(schema, "monkeywars.", 11) || !strncmp(schema, "modinstaller.", 13));
         count++;
     }
     CHECK(count == 32);

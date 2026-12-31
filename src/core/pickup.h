@@ -1,4 +1,4 @@
-/* The pickups of a pack: motech.pickup/1 with its models, HUD pictures and sounds.
+/* The pickups of a pack: monkeywars.pickup/1 with its models, HUD pictures and sounds.
  *
  * A cartridge shows a thing that a fighter picks up in one way in its story and maybe in another one in its matches. The look of the story
  * is the base one, and that of a match stands beside it as multiplayer. A thing that only a match holds has its look as the base one.

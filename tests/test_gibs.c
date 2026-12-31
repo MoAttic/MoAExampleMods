@@ -104,7 +104,7 @@ static void a_sheet_cuts_five_parts_from_the_torso(void)
 {
     Pack pack = boxed_pack(CUTS_FLESH, false, 0);
     const Json *sheet = pack_json(&pack, SHEET), *skin = json_get(sheet, "skin");
-    CHECK(!strcmp(json_get_text(sheet, "schema"), "motech.gibs/1") && json_get(sheet, "parts")->count == 6);
+    CHECK(!strcmp(json_get_text(sheet, "schema"), "monkeywars.gibs/1") && json_get(sheet, "parts")->count == 6);
     CHECK(!strcmp(json_get_text(skin, "texture"), "textures/gibs/flesh.png") && !json_get(skin, "oil")->truth && !json_find(skin, "color"));
     const Json *head = row_of(sheet, "head"), *arm = row_of(sheet, "left_arm"), *other = row_of(sheet, "right_arm");
     const Json *leg = row_of(sheet, "right_leg"), *torso = row_of(sheet, "torso");
