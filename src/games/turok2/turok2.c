@@ -87,8 +87,7 @@ static const SongLevels LEVELS[] = {
 };
 /* The gain of song 6, of the Lightship, is the middle one of the others and is not measured. */
 static const SongGain GAINS[] = {{1, 0.35}, {2, 0.24}, {3, 0.45}, {4, 0.27}, {5, 0.46}, {6, 0.35}};
-const Score TUROK2_SCORE = {.bank = {0x1E0014, 0x480014, SAMPLES}, /* the instruments */
-.start = SOUND_FILE, .region = 0x5A,
+const Score TUROK2_SCORE = {.bank = {0x1E0014, 0x480014, SAMPLES}, .start = SOUND_FILE, .region = 0x5A,
                             .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
 
 static CueSounds find_cue(Pack *pack, int64_t number);
