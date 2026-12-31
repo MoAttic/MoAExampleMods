@@ -1,3 +1,5 @@
+![MoTechExampleMods](docs/assets/motech-example-mods-banner.png)
+
 An example repository for character, weapon, level, and scripting mods for [MoTech](https://github.com/MoAttic/MoTech) engine games, extracting packs locally from your own ROM and disc images.
 
 > This repository contains code, schemas, and overlays only. No copyrighted game assets are included.

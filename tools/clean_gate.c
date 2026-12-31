@@ -5,6 +5,8 @@
 enum { LARGEST = 1 << 20, LONGEST_LINE = 2000, VOLUME_AT = 0x8001 };
 static const char NAV_MARK[] = "MTNV"; /* the header of a navmesh, the one binary file allowed */
 static const char NAV_PATH[] = "overlays/[a-z0-9_-]+/nav/[a-z0-9][a-z0-9_-]{0,63}/navmesh\\.bin";
+static const char BANNER_PATH[] = "docs/assets/motech-example-mods-banner.png";
+static const char PNG_MARK[] = "\x89PNG\r\n\x1a\n"; /* the header of the banner, the one picture allowed */
 
 static const struct {
     const char *mark;
@@ -52,6 +54,12 @@ static size_t letter_size(Bytes data, size_t at)
 
 const char *gate_judge(const char *path, Bytes data)
 {
+    if (!strcmp(path, BANNER_PATH)) {
+        if (data.size > LARGEST) {
+            return "a file over 1 MiB";
+        }
+        return data.size >= 8 && !memcmp(data.data, PNG_MARK, 8) ? nullptr : "a banner without its PNG header";
+    }
     for (size_t i = 0; i < COUNT(MARKS); i++) {
         if (data.size >= MARKS[i].size && !memcmp(data.data, MARKS[i].mark, MARKS[i].size)) {
             return MARKS[i].what;

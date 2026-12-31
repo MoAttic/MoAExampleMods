@@ -441,6 +441,10 @@ static void the_gate_judges_bytes_and_not_names(void)
     char *line = mem(2100, 1);
     memset(line, 'x', 2050);
     CHECK(gate_judge("a.json", bytes_text(line)));
+    const Bytes png = {(const uint8_t *)"\x89PNG\r\n\x1a\n", 8};
+    CHECK(!gate_judge("docs/assets/motech-example-mods-banner.png", png));
+    CHECK(gate_judge("docs/assets/motech-example-mods-banner.png", bytes_text("plain text\n")));
+    CHECK(gate_judge("docs/assets/other.png", png));
 }
 
 TestList pack_tests(void)
