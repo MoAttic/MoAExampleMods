@@ -43,7 +43,7 @@ static void convert(Pack *pack)
         for (size_t i = 0; i < ARENA_ROWS; i++) {
             levels[i] = (SongLevels){TUROK3_ARENAS[i].id, CHAPTER_FIRST, CHAPTER_LAST};
         }
-        const Score score = {.bank = INSTRUMENTS,.start = SOUND_FILE, .region = 0x62,
+        const Score score = {.bank = INSTRUMENTS, .start = SOUND_FILE, .region = 0x62,
                              .levels = levels, .level_count = COUNT(levels), .gains = GAINS, .gain_count = COUNT(GAINS)};
         music_add(pack, &TUROK3, &score, &arenas);
         turok3_export_levels(pack, &arenas); /* behind the music, which names the arenas of the matches alone */
