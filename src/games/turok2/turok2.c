@@ -7,6 +7,7 @@
 #include "core/light_rig.h"
 #include "core/n64music.h"
 #include "core/seeds.h"
+#include "core/sounds/sounds.h"
 #include "games/games.h"
 
 const Layout TUROK2 = {
@@ -59,6 +60,9 @@ const ArenaRow *arena_row(const char *id)
 
 enum { SOUND_FILE = 0xBE1814, SAMPLES = 0x20F194 };
 
+/* The bank of the effects and that of the instruments of the music. */
+static const BankPlace EFFECTS = {0x1EAD0C, 0x48AD0C, SAMPLES}, INSTRUMENTS = {0x1E0014, 0x480014, SAMPLES};
+
 /* The arenas of the matches name no song, so each plays that of the level of the story in LEVELS whose walls or mood are nearest. */
 static const SongLevels LEVELS[] = {
     {"experimentata", 98, 108},
@@ -83,7 +87,8 @@ static const SongLevels LEVELS[] = {
 };
 /* The gain of song 6, of the Lightship, is the middle one of the others and is not measured. */
 static const SongGain GAINS[] = {{1, 0.35}, {2, 0.24}, {3, 0.45}, {4, 0.27}, {5, 0.46}, {6, 0.35}};
-const Score TUROK2_SCORE = {.bank = {0x1E0014, 0x480014, SAMPLES}, .start = SOUND_FILE, .region = 0x5A,
+const Score TUROK2_SCORE = {.bank = {0x1E0014, 0x480014, SAMPLES}, /* the instruments */
+.start = SOUND_FILE, .region = 0x5A,
                             .levels = LEVELS, .level_count = COUNT(LEVELS), .gains = GAINS, .gain_count = COUNT(GAINS)};
 
 static CueSounds find_cue(Pack *pack, int64_t number);
@@ -103,6 +108,7 @@ static void convert(Pack *pack)
         turok2_export_levels(pack, &cart, &arenas); /* behind the music, which names the arenas of the matches alone */
     }
     catalog_add(pack, "rompack", turok2_converter.title, fighters.items, fighters.count, &arenas);
+    sounds_export(pack, EFFECTS, INSTRUMENTS);
     if (MODINSTALLER_ITEMS) {
         turok2_weapons(pack, find_cue);
         turok2_pickups(pack, find_cue);
@@ -113,7 +119,7 @@ static void convert(Pack *pack)
  * and that is the table between the two numberings. */
 static CueSounds find_cue(Pack *pack, int64_t number)
 {
-    Bank bank = bank_open_effects(pack->source, (BankPlace){0x1EAD0C, 0x48AD0C, SAMPLES});
+    Bank bank = bank_open_effects(pack->source, EFFECTS);
     Voices voices = effect_voices(pack->source, SOUND_FILE, (uint32_t)number);
     return bank_cue(pack, &bank, &voices);
 }

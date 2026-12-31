@@ -39,6 +39,12 @@ nothing.
 
 `-DMODINSTALLER_BAKE=ON` adds `navbake`. The tests build all their input in code.
 
+## Every sound
+
+Every Turok pack holds every sound of both banks of its cartridge, as the cartridge stores it: decoded, not mixed and not made louder.
+`audio/<id>/sfx/<number>.wav` is the effect with that number, and `audio/<id>/instruments/<instrument>-<number>.wav` a sound of an
+instrument of the music. `data/<id>/sounds.json` names every number with its file and its loop, or as empty.
+
 ## Every level archive
 
 A build with `-DMODINSTALLER_MAPS=ON` also holds every level archive of a Turok cartridge as it is stored, as the arenas `a000`

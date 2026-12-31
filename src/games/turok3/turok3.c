@@ -7,6 +7,7 @@
 #include "core/light_rig.h"
 #include "core/n64music.h"
 #include "core/seeds.h"
+#include "core/sounds/sounds.h"
 #include "games/games.h"
 
 const Layout TUROK3 = {
@@ -20,6 +21,9 @@ const Layout TUROK3 = {
 };
 
 enum { SOUND_FILE = 0xAC98D4, SAMPLES = 0x2182AC };
+
+/* The bank of the effects and that of the instruments of the music. */
+static const BankPlace EFFECTS = {0x1E8F94, 0x808F74, SAMPLES}, INSTRUMENTS = {0x1E0034, 0x800014, SAMPLES};
 
 /* A match of the game picks a song from a list of 38, whatever its level. So an arena picks from the songs of Chapter 2 of the story, the
  * archives 14 to 30. */
@@ -39,12 +43,13 @@ static void convert(Pack *pack)
         for (size_t i = 0; i < ARENA_ROWS; i++) {
             levels[i] = (SongLevels){TUROK3_ARENAS[i].id, CHAPTER_FIRST, CHAPTER_LAST};
         }
-        const Score score = {.bank = {0x1E0034, 0x800014, SAMPLES}, .start = SOUND_FILE, .region = 0x62,
+        const Score score = {.bank = INSTRUMENTS,.start = SOUND_FILE, .region = 0x62,
                              .levels = levels, .level_count = COUNT(levels), .gains = GAINS, .gain_count = COUNT(GAINS)};
         music_add(pack, &TUROK3, &score, &arenas);
         turok3_export_levels(pack, &arenas); /* behind the music, which names the arenas of the matches alone */
     }
     catalog_add(pack, "rompack", turok3_converter.title, fighters, FIGHTER_COUNT, &arenas);
+    sounds_export(pack, EFFECTS, INSTRUMENTS);
     if (MODINSTALLER_ITEMS) {
         turok3_weapons(pack, find_cue);
         turok3_pickups(pack, find_cue);
@@ -55,7 +60,7 @@ static void convert(Pack *pack)
  * and that is the table between the two numberings. */
 static CueSounds find_cue(Pack *pack, int64_t number)
 {
-    Bank bank = bank_open_effects(pack->source, (BankPlace){0x1E8F94, 0x808F74, SAMPLES});
+    Bank bank = bank_open_effects(pack->source, EFFECTS);
     Voices voices = effect_voices(pack->source, SOUND_FILE, (uint32_t)number);
     return bank_cue(pack, &bank, &voices);
 }

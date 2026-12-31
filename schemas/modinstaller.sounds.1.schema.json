@@ -1,0 +1,11 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "rate", "effects", "instruments"], "properties": {
+ "schema": {"const": "modinstaller.sounds/1"}, "rate": {"type": "integer", "minimum": 1},
+ "effects": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["number"], "properties": {
+  "number": {"type": "integer", "minimum": 0}, "empty": {"const": true}, "path": {"$ref": "path"},
+  "loop_start": {"type": "integer", "minimum": 0}, "loop_end": {"type": "integer", "minimum": 0},
+  "repeats": {"type": "integer", "minimum": 0}}}},
+ "instruments": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["instrument", "number"], "properties": {
+  "instrument": {"type": "integer", "minimum": -1}, "number": {"type": "integer", "minimum": 0}, "empty": {"const": true},
+  "path": {"$ref": "path"}, "loop_start": {"type": "integer", "minimum": 0}, "loop_end": {"type": "integer", "minimum": 0},
+  "repeats": {"type": "integer", "minimum": 0}}}}
+}}
