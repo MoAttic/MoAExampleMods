@@ -1,6 +1,6 @@
 {"schema": "modinstaller.clip-patch/1",
  "timing": [
- {"clip": "portrait", "trim": [0, 0], "speed": 1, "close": 59},
+ {"clip": "portrait", "trim": [0, 49], "speed": 0.8333, "close": 0},
  {"clip": "idle_breath", "trim": [0, 44], "speed": 0.75, "close": 0},
  {"clip": "run", "trim": [0, 20], "speed": 1.1667, "close": 0},
  {"clip": "run_back", "trim": [0, 29], "speed": 1.875, "close": 0},

@@ -146,9 +146,6 @@ static Poses clip_frames(const Bone *bones, size_t count, const Place *under, co
         }
         at[2] += clip->seat > 0 ? clip->seat : lift;
     }
-    if (!strcmp(clip->name, "portrait")) {
-        out.count = 1;
-    }
     return out;
 }
 
@@ -182,7 +179,8 @@ static void add_below(Texts *out, const char *const *names, const int *parents, 
 }
 
 Figure gtasa_figure(const char *id, const char *title, const SkinnedMesh *parts, const int *numbers, size_t count,
-                    const FigureTexture *textures, const ClipSource *clips, size_t clip_count)
+                    const FigureTexture *textures, const ClipSource *clips, size_t clip_count, const Framing *face,
+                    const Animation *still)
 {
     const Bone *bones = parts[0].bones;
     size_t joints = parts[0].bone_count;
@@ -190,7 +188,7 @@ Figure gtasa_figure(const char *id, const char *title, const SkinnedMesh *parts,
     int *parents = mem(joints, sizeof *parents);
     Figure out = {.id = id, .title = title, .metres = 1, .joints = names, .parents = parents, .joint_count = joints,
                   .textures = textures, .texture_count = count, .hand = "hand_r", .head = "head", .chest = "chest",
-                  .fraction_uvs = true, .cuts = CUTS_FLESH};
+                  .fraction_uvs = true, .cuts = CUTS_FLESH, .face = face};
     for (size_t i = 0; i < joints; i++) {
         names[i] = joint_name(bones[i].id);
         parents[i] = bones[i].parent;
@@ -221,6 +219,10 @@ Figure gtasa_figure(const char *id, const char *title, const SkinnedMesh *parts,
     out.clip_count = clip_count;
     for (size_t i = 0; i < clip_count; i++) {
         out.clips[i] = (FigureClip){clips[i].name, clips[i].animation->number, clip_frames(bones, joints, under, &clips[i], lift)};
+    }
+    if (still) {
+        const Poses shown = clip_frames(bones, joints, under, &(ClipSource){"still", still, 0}, lift);
+        out.still = still_of(id, face, &shown, joints);
     }
     static const Masses masses = {.pelvis = 10, .chest = 18, .head = 4.5, .upper_arm = 1.8, .forearm = 1.2, .hand = 0.5,
                                   .thigh = 7.5, .shin = 3.5, .foot = 1};

@@ -11,14 +11,15 @@ static const char SWIM[] = "swim.ifp"; /* the entry of MODELS that holds the swi
 static const char BIKE[] = "bmx", PEDAL[] = "BMX_pedal"; /* what the player leaves character select on */
 static const char PAINTS[] = "DATA/CARCOLS.DAT", VEHICLES[] = "MODELS/GENERIC/VEHICLE.TXD";
 
-/* Clip of the pack to the animation of the game, the armed one where the game has it. IDLE_HBHB and IDLE_stance let both arms hang. The overlay makes climb and shoot. The disc has no
- * jump: its glide pose tears a mesh that binds each vertex to one joint. */
+/* Clip of the pack to the animation of the game, the armed one where the game has it. The bay of character select shows how each fighter
+ * stands at ease instead, which his look names. The overlay makes climb and shoot. The disc has no ladder, and no jump: its glide pose tears
+ * a mesh that binds each vertex to one joint. */
 static const struct {
     const char *clip, *animation;
 } CLIPS[] = {
-    {"portrait", "IDLE_armed"},      {"idle_breath", "IDLE_armed"},   {"run", "run_armed"},         {"run_back", "GunMove_BWD"},
-    {"strafe_left", "GunMove_L"},    {"strafe_right", "GunMove_R"},   {"swim_idle", "Swim_Tread"},  {"swim_forward", "Swim_Breast"},
-    {"pain", "HIT_walk"},            {"death", "KO_shot_front"},
+    {"portrait", nullptr},        {"idle_breath", "IDLE_armed"}, {"run", "run_armed"},        {"run_back", "GunMove_BWD"},
+    {"strafe_left", "GunMove_L"}, {"strafe_right", "GunMove_R"}, {"swim_idle", "Swim_Tread"}, {"swim_forward", "Swim_Breast"},
+    {"pain", "HIT_walk"},         {"death", "KO_shot_front"},
 };
 
 /* The body parts of the player as the story starts: mesh, then the textures that lie on each other, skin first. */
@@ -35,13 +36,18 @@ static const char *const NAMES[GTASA_FIGHTERS] = {"Carl Johnson", "Big Smoke"};
 
 static const char *character(size_t index) { return index < GTASA_FIGHTERS ? NAMES[index] : nullptr; }
 
-/* The bay of character select for each fighter, read on the portrait that its clip overlay makes. */
-static const Preview PLAYER_VIEW = {.yaw = 12, .zoom = 1.12, .right = 0.04, .up = -0.044};
-static const Preview SMOKE_VIEW = {.yaw = -18, .zoom = 0.96, .right = -0.025, .up = -0.044};
-
-/* The portraits. The jaw has a joint of its own, which hangs under the frame of the head. */
-static const Framing PLAYER_FACE = {.zoom = 0.95, .up = -0.08, .yaw = 30};
-static const Framing SMOKE_FACE = {.zoom = 0.92, .up = -0.08, .yaw = -26, .pitch = 4};
+/* How character select shows a fighter. The bay is read on the portrait clip that the clip overlay makes. The jaw has a joint of its own,
+ * which hangs under the frame of the head. */
+typedef struct {
+    const char *ease;  /* the animation of the bay */
+    const char *still; /* the animation that the portrait takes a frame of */
+    Preview bay;
+    Framing face;
+} Look;
+static const Look PLAYER_LOOK = {"IDLE_stance", "Idle_Gang1", {.yaw = 12, .zoom = 1.12, .right = 0.04, .up = -0.044},
+                                 {.zoom = 0.95, .up = -0.08, .yaw = 30, .frame = 20}};
+static const Look SMOKE_LOOK = {"Idlestance_fat", "Idlestance_fat", {.yaw = -18, .zoom = 0.96, .right = -0.025, .up = -0.044},
+                                {.zoom = 0.92, .up = -0.08, .yaw = -26, .pitch = 4, .frame = 10}};
 
 /* The bike of the player and the clip of riding it. */
 static Ride read_ride(DiscReader *reader)
@@ -60,19 +66,31 @@ static Ride read_ride(DiscReader *reader)
     fail("the clips of the bike do not hold %s", PEDAL);
 }
 
-/* The clips of a fighter, and at the end the one of its ride if it has one. */
-static ClipSource *read_clips(DiscReader *reader, const Ride *ride)
+static const Animation *animation_find(const Animations *all, const char *name)
 {
-    Animations *all = mem(1, sizeof *all);
-    animations_add(all, reader_file(reader, MOTIONS));
-    animations_add(all, reader_entry(reader, MODELS, SWIM));
+    for (size_t i = 0; i < all->count; i++) {
+        if (!strcmp(all->items[i].name, name)) {
+            return &all->items[i];
+        }
+    }
+    fail("the animation packages do not hold %s", name);
+}
+
+static const Animations *read_animations(DiscReader *reader)
+{
+    Animations *out = mem(1, sizeof *out);
+    animations_add(out, reader_file(reader, MOTIONS));
+    animations_add(out, reader_entry(reader, MODELS, SWIM));
+    return out;
+}
+
+/* The clips of a fighter, and at the end the one of its ride if it has one. */
+static ClipSource *clips_of(const Animations *all, const Look *look, const Ride *ride)
+{
     ClipSource *out = mem(COUNT(CLIPS) + 1, sizeof *out);
     for (size_t i = 0; i < COUNT(CLIPS); i++) {
         out[i].name = CLIPS[i].clip;
-        for (size_t k = 0; k < all->count; k++) {
-            out[i].animation = !strcmp(all->items[k].name, CLIPS[i].animation) ? &all->items[k] : out[i].animation;
-        }
-        NEED(out[i].animation, "the animation packages do not hold %s", CLIPS[i].animation);
+        out[i].animation = animation_find(all, CLIPS[i].animation ? CLIPS[i].animation : look->ease);
     }
     if (ride) {
         out[COUNT(CLIPS)] = (ClipSource){ride->clip, ride->animation, ride_seat(ride->vehicle)};
@@ -111,7 +129,8 @@ static Fighter add_player(Pack *pack)
     DiscReader reader = {pack->source->disc, json_list()};
     DiscReader bike = {pack->source->disc, json_list()};
     const Ride ride = read_ride(&bike);
-    const ClipSource *clips = read_clips(&reader, &ride);
+    const Animations *all = read_animations(&reader);
+    const ClipSource *clips = clips_of(all, &PLAYER_LOOK, &ride);
     SkinnedMesh parts[COUNT(OUTFIT)];
     FigureTexture textures[COUNT(OUTFIT)];
     int numbers[COUNT(OUTFIT)];
@@ -124,10 +143,10 @@ static Fighter add_player(Pack *pack)
         }
         textures[i] = figure_texture((int)i, picture);
     }
-    Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[0], NAMES[0], parts, numbers, COUNT(OUTFIT), textures, clips, COUNT(CLIPS) + 1);
-    figure.face = &PLAYER_FACE;
+    Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[0], NAMES[0], parts, numbers, COUNT(OUTFIT), textures, clips, COUNT(CLIPS) + 1,
+                                 &PLAYER_LOOK.face, animation_find(all, PLAYER_LOOK.still));
     Fighter out = figure_write(pack, &figure, reader.rows);
-    out.preview = &PLAYER_VIEW;
+    out.preview = &PLAYER_LOOK.bay;
     ride_write(pack, &ride, GTASA_FIGHTER_IDS[0], bike.rows);
     return out;
 }
@@ -135,14 +154,15 @@ static Fighter add_player(Pack *pack)
 static Fighter add_smoke(Pack *pack)
 {
     DiscReader reader = {pack->source->disc, json_list()};
-    const ClipSource *clips = read_clips(&reader, nullptr);
+    const Animations *all = read_animations(&reader);
+    const ClipSource *clips = clips_of(all, &SMOKE_LOOK, nullptr);
     const int number = COUNT(OUTFIT);
     SkinnedMesh mesh = mesh_read(reader_entry(&reader, MODELS, "smoke.dff"), nullptr);
     FigureTexture texture = figure_texture(number, read_texture(&reader, MODELS, "smoke"));
-    Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[1], NAMES[1], &mesh, &number, 1, &texture, clips, COUNT(CLIPS));
-    figure.face = &SMOKE_FACE;
+    Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[1], NAMES[1], &mesh, &number, 1, &texture, clips, COUNT(CLIPS), &SMOKE_LOOK.face,
+                                 animation_find(all, SMOKE_LOOK.still));
     Fighter out = figure_write(pack, &figure, reader.rows);
-    out.preview = &SMOKE_VIEW;
+    out.preview = &SMOKE_LOOK.bay;
     return out;
 }
 

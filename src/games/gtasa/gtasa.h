@@ -129,9 +129,11 @@ void vehicle_paint(PropParts *vehicle, Bytes list, const char *name);
 /* Adds the model and the pictures of the vehicle and the select_exit.json of the fighter to the pack. */
 void ride_write(Pack *pack, const Ride *ride, const char *fighter, Json *sources);
 
-/* A figure in metres from the parts, each with the number of its texture. All parts share one skeleton. */
+/* A figure in metres from the parts, each with the number of its texture. All parts share one skeleton. face and still, the clip that its
+ * portrait takes a frame of, may be NULL. */
 [[nodiscard]] Figure gtasa_figure(const char *id, const char *title, const SkinnedMesh *parts, const int *numbers, size_t count,
-                                  const FigureTexture *textures, const ClipSource *clips, size_t clip_count);
+                                  const FigureTexture *textures, const ClipSource *clips, size_t clip_count, const Framing *face,
+                                  const Animation *still);
 
 /* Adds the sound of a number, bank * 1000 + sound, to the pack. */
 [[nodiscard]] CueSounds gtasa_cue(Pack *pack, int64_t number);

@@ -18,9 +18,12 @@ static const char *const NAMES[JOINTS] = {
     "upper_arm_r", "forearm_r",  "hand_r",    "clavicle_l", "upper_arm_l", "forearm_l", "hand_l", "hand_l_end",
 };
 
-/* Chosen by eye and by the path of the planted foot. None of the 29 was recognised as one of the other names. */
-static const ClipRow CLIPS[] = {{"portrait", 0}, {"idle_breath", 0}, {"run", 2}, {"strafe_left", 6}, {"strafe_right", 7},
-                                {"jump", 4},     {"pain", 17},       {"death", 18}};
+/* Chosen by eye and by the path of the planted foot. The third game kept the clips 1, 8 and 14 and names them: treads water, swims and
+ * climbs. A foot that stands goes ahead in the clip 3, so the body runs back. Of the 29, the others crouch, swim back, hold a ladder, throw,
+ * and hurt and die in other ways. */
+static const ClipRow CLIPS[] = {{"portrait", 0}, {"idle_breath", 0}, {"run", 2},        {"run_back", 3}, {"strafe_left", 6}, {"strafe_right", 7},
+                                {"jump", 4},     {"climb", 14},      {"swim_idle", 1}, {"swim_forward", 8}, {"pain", 17},    {"death", 18}};
+static const char *const LEVEL[] = {"climb", "swim_idle", "swim_forward"}; /* the clips that do not stand on the ground */
 
 static const Masses MAN = {.pelvis = 12, .chest = 24, .head = 5, .upper_arm = 2.5, .forearm = 1.5, .hand = 0.6, .thigh = 9, .shin = 4,
                            .foot = 1.2};
@@ -192,6 +195,12 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
     limbs_check_arms(&figure);
     figure.still = still_of(row->id, &row->face, &later_clips(member(&parts, 2), &(ClipRow){"portrait", row->face.clip}, 1)->frames,
                             figure.joint_count);
+    const Place *idle = figure.clips[1].frames.items[0];
+    for (size_t i = 0; i < figure.clip_count; i++) {
+        if (text_index(LEVEL, COUNT(LEVEL), figure.clips[i].name) >= 0) {
+            limbs_stand_in_place(&figure.clips[i].frames, idle, joint_index(NAMES, JOINTS, "pelvis"), true);
+        }
+    }
     turok2_fold_ends(&figure);
     turok2_face_out(&figure);
     FigureTexture *textures = later_textures(source, &cart->pictures.bank, &figure.batches, &figure.texture_count, rows);

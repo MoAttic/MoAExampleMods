@@ -4,6 +4,7 @@
   {"clip": "portrait", "trim": [0, 18], "speed": 0.5, "close": 0},
   {"clip": "idle_breath", "trim": [0, 18], "speed": 0.5, "close": 0},
   {"clip": "run", "trim": [0, 10], "speed": 0.44, "close": 0},
+  {"clip": "run_back", "trim": [0, 10], "speed": 0.44, "close": 0},
   {"clip": "jump", "trim": [0, 4], "speed": 0.4, "close": 0},
   {"clip": "swim_idle", "trim": [0, 18], "speed": 0.5, "close": 0},
   {"clip": "swim_forward", "trim": [0, 19], "speed": 0.5, "close": 0},
@@ -12,7 +13,6 @@
  ],
  "hold": {"keep": ["death"], "carried": "hand", "left": "free", "fingers": [[0.2, -0.1, 1], [-1, 0.2, 0.4]], "arms": "source"},
  "clips": [
-  {"name": "run_back", "over": "run", "frames": 25, "backward": true, "plant": [], "joints": {}},
   {"name": "shoot", "over": "idle_breath", "frames": 13, "still": true, "plant": [], "joints": {
    "chest": [[0, 0, 0, 0], [2, -6, 0, 0], [6, -2, 0, 0], [12, 0, 0, 0]],
    "head": [[0, 0, 0, 0], [2, -4, 0, 0], [6, -2, 0, 0], [12, 0, 0, 0]]}},

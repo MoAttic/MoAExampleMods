@@ -110,14 +110,17 @@ static void a_fighter_of_turok_3_is_found_by_the_id_of_its_actor(void)
  * The cartridge holds no voice of the Magmite: it falls with the sound of its body and hurts in silence. */
 static void every_fighter_of_turok_3_has_its_clips_and_its_sounds(void)
 {
-    static const char *const made[] = {"run_back", "shoot", "strafe_left", "strafe_right", "climb"}; /* the Raptor lacks the last three */
+    static const char *const human[] = {"run_back", "shoot"}, *const raptor[] = {"shoot", "strafe_left", "strafe_right", "climb"};
     static const char *const heard[] = {"footstep", "land", "swim", "splash", "death", "pain"};
     for (size_t i = 0; i < FIGHTER_COUNT; i++) {
         const char *id = TUROK3_FIGHTERS[i].id;
         const Json *clips = json_get(asset_json(text("overlays/turok3/anims/%s.json", id)), "clips");
         const Json *catalog = asset_json(text("overlays/turok3/audio/%s.json", id)), *cues = json_get(catalog, "cues");
-        CHECK(!strcmp(json_get_text(json_get(catalog, "owner"), "id"), id) && clips->count == (strcmp(id, "raptor") ? 2 : 5));
-        for (size_t k = 0; k < clips->count && k < COUNT(made); k++) {
+        const bool beast = !strcmp(id, "raptor");
+        const char *const *made = beast ? raptor : human;
+        const size_t count = beast ? COUNT(raptor) : COUNT(human);
+        CHECK(!strcmp(json_get_text(json_get(catalog, "owner"), "id"), id) && clips->count == count);
+        for (size_t k = 0; k < clips->count && k < count; k++) {
             CHECK(!strcmp(json_get_text(clips->items[k], "name"), made[k]));
         }
         for (size_t k = 0; k < COUNT(heard); k++) {

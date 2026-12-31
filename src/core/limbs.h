@@ -10,6 +10,11 @@
  * for, and keeps its turn. A root keeps its path. A clip that moves another joint along its parent is refused. */
 void limbs_keep_bones(const char *clip, Poses *frames, const Place *bones, const int *parents, size_t joints);
 
+/* Starts a clip over the place where the figure idles and takes the straight walk along the ground out of it, since the game moves the
+ * fighter itself. Sway stays. joint is the one that carries the body through the clip. With level the body also comes to the height of the
+ * idle: a ladder clip hangs above the ground and a swimmer lies near to it. */
+void limbs_stand_in_place(Poses *frames, const Place *idle, int joint, bool level);
+
 /* Refuses a figure whose upper arm or forearm changes its length in a clip, or is longer on one side than on the other. The pivot of a
  * stray joint is no end of a bone and does not count. */
 void limbs_check_arms(const Figure *figure);

@@ -64,3 +64,16 @@ void limbs_check_arms(const Figure *figure)
              "%s: the bone that ends at %s_l is %.3f long and that of the right side %.3f", figure->id, ends[e], lengths[0], lengths[1]);
     }
 }
+
+void limbs_stand_in_place(Poses *frames, const Place *idle, int joint, bool level)
+{
+    const Vec stand = idle[joint].at, first = frames->items[0][joint].at, last = frames->items[frames->count - 1][joint].at;
+    for (size_t i = 0; i < frames->count; i++) {
+        double part = frames->count > 1 ? (double)i / (double)(frames->count - 1) : 0;
+        double *at = frames->items[i][joint].at.v;
+        for (int k = 0; k < 2; k++) {
+            at[k] -= first.v[k] - stand.v[k] + (last.v[k] - first.v[k]) * part;
+        }
+        at[2] -= level ? first.v[2] - stand.v[2] : 0;
+    }
+}

@@ -47,7 +47,7 @@ static const char *const RAPTOR_NAMES[RAPTOR_JOINTS] = {
 static const ClipRow HUMAN_CLIPS[] = {{"portrait", 0},     {"idle_breath", 0}, {"run", 2},       {"strafe_left", 6},
                                       {"strafe_right", 5}, {"jump", 3},        {"climb", 9},     {"swim_idle", 1},
                                       {"swim_forward", 7}, {"pain", 10},       {"death", 11}};
-static const ClipRow RAPTOR_CLIPS[] = {{"portrait", 0},     {"idle_breath", 0},  {"run", 2},  {"jump", 4},
+static const ClipRow RAPTOR_CLIPS[] = {{"portrait", 0},     {"idle_breath", 0},  {"run", 2},  {"run_back", 3}, {"jump", 4},
                                        {"swim_idle", 1},    {"swim_forward", 6}, {"pain", 9}, {"death", 10}};
 
 static const Masses LIGHT = {.pelvis = 10, .chest = 18, .head = 4.5, .upper_arm = 1.8, .forearm = 1.2, .hand = 0.5,
@@ -180,26 +180,6 @@ static FigureTexture *skin_textures(const Cast *cast, const Batches *batches, si
     return out;
 }
 
-/* Starts each clip over the place where the figure idles and takes the straight walk along the ground out of it, since the game moves the
- * fighter itself. The ladder clip hangs above the ground, so it comes down to the height of the idle too. Sway stays. */
-static void stand_in_place(FigureClip *clips, size_t count)
-{
-    Vec idle = clips[1].frames.items[0][0].at;
-    for (size_t c = 0; c < count; c++) {
-        const Poses *frames = &clips[c].frames;
-        Vec first = frames->items[0][0].at, last = frames->items[frames->count - 1][0].at;
-        double drop = strcmp(clips[c].name, "climb") ? 0 : first.v[2] - idle.v[2];
-        for (size_t i = 0; i < frames->count; i++) {
-            double part = frames->count > 1 ? (double)i / (double)(frames->count - 1) : 0;
-            double *at = frames->items[i][0].at.v;
-            for (int k = 0; k < 2; k++) {
-                at[k] -= first.v[k] - idle.v[k] + (last.v[k] - first.v[k]) * part;
-            }
-            at[2] -= drop;
-        }
-    }
-}
-
 static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds ids)
 {
     const Source *source = cast->pack->source;
@@ -240,7 +220,10 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
     limbs_check_arms(&figure);
     figure.still = still_of(row->id, &row->face, &later_clips(member(&parts, 2), &(ClipRow){"portrait", row->face.clip}, 1)->frames,
                             figure.joint_count);
-    stand_in_place(figure.clips, figure.clip_count);
+    const Place *idle = figure.clips[1].frames.items[0];
+    for (size_t i = 0; i < figure.clip_count; i++) {
+        limbs_stand_in_place(&figure.clips[i].frames, idle, 0, !strcmp(figure.clips[i].name, "climb"));
+    }
     figure.textures = skin_textures(cast, &figure.batches, (size_t)skin, &figure.texture_count, rows);
     Fighter out = figure_write(cast->pack, &figure, rows);
     out.preview = &row->preview;
