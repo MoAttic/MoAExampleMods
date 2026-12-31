@@ -1,0 +1,16 @@
+{
+  "schema": "moa.case/1",
+  "kind": "Run",
+  "entity": "Weapon",
+  "queries": {
+    "play::arms::buttons": {"primary": true, "second": false, "second_pressed": false, "is_bot": false, "is_barred": false},
+    "play::arms::second_button": 0,
+    "play::arms::modes": 1,
+    "play::arms::mode": {"trigger": 0, "damage": 10.0, "interval_s": 0.5, "windup_s": 0.0, "cost": 1, "magazine": 0, "reload_s": 0.0},
+    "play::arms::rounds": 30
+  },
+  "events": [
+    {"event": "tick", "args": [0.125], "state": {"phase": 0, "slot": 0, "wait_s": 0.375, "wound_s": 0.0, "reload_s": 0.0, "loaded": 0, "was_held": true}, "commands": [["play::arms::spend", 1, 0, 1], ["play::arms::fire", 1, 0, 10.0, 1.0], ["play::arms::show", 1, "fire"], ["engine::sound::play", 1, "fire"]], "fuel": 121},
+    {"event": "tick", "args": [0.125], "state": {"phase": 0, "slot": 0, "wait_s": 0.25, "wound_s": 0.0, "reload_s": 0.0, "loaded": 0, "was_held": true}, "commands": [], "fuel": 83}
+  ]
+}

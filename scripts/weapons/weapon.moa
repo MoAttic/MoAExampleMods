@@ -1,0 +1,254 @@
+// The hands of every weapon of a pack: buttons, modes, trigger, cadence, magazine and reload. The numbers of a weapon come from its
+// weapon.json through arms::mode, so no script names a weapon. The host owns aim, flight, hits, light, recoil and what a cue looks like.
+use engine::entity
+use engine::sound
+use play::arms
+
+const TRIGGER_SINGLE: u8 = 0
+const TRIGGER_AUTO: u8 = 1
+const TRIGGER_SPIN: u8 = 2
+const TRIGGER_DRAW: u8 = 4
+
+const SECOND_NONE: u8 = 0
+const SECOND_FIRE: u8 = 2
+
+// The share of its damage and its speed that an arrow keeps when the draw is let go at once.
+const DRAW_LEAST: f32 = 0.25
+
+enum Phase: u8 { Ready, Winding, Reloading }
+
+entity Weapon {
+    state {
+        phase: Phase = Phase::Ready
+        slot: u32 = 0
+        wait_s: f32 = 0.0
+        wound_s: f32 = 0.0
+        reload_s: f32 = 0.0
+        loaded: i32 = 0
+        was_held: bool = false
+    }
+
+    fn is_armed(slot: u32) -> bool {
+        if slot >= arms::modes(self) {
+            return false
+        }
+        let mode = arms::mode(self, slot)
+        return mode.cost == 0 || arms::rounds(self, slot) >= mode.cost
+    }
+
+    // With SECOND_FIRE the fire button goes first, and a mode that winds up or reloads keeps the hands to its end.
+    fn choose_fire() -> u32 {
+        let buttons = arms::buttons(self)
+        if self.phase != Phase::Ready {
+            return self.slot
+        }
+        if buttons.is_bot && !self.is_armed(0) && self.is_armed(1) {
+            return 1
+        }
+        if buttons.primary {
+            return 0
+        }
+        if buttons.second {
+            return 1
+        }
+        if self.wait_s > 0.0 {
+            return self.slot
+        }
+        return 0
+    }
+
+    // A press turns to the other mode. A bot has no second button to leave a dry mode with.
+    fn choose_swap() -> u32 {
+        let buttons = arms::buttons(self)
+        if buttons.is_bot && !self.is_armed(0) && self.is_armed(1) {
+            return 1
+        }
+        var next = self.slot
+        if buttons.second_pressed {
+            next = 1 - self.slot
+        }
+        if next == 1 && !self.is_armed(1) {
+            return 0
+        }
+        return next
+    }
+
+    fn choose() -> u32 {
+        let second = arms::second_button(self)
+        if second == SECOND_NONE {
+            return 0
+        }
+        if second == SECOND_FIRE {
+            return self.choose_fire()
+        }
+        return self.choose_swap()
+    }
+
+    // A change of the mode starts the hands anew and keeps the cadence. A button that fires counts as pressed anew.
+    fn turn_to(next: u32) {
+        let fires = arms::second_button(self) == SECOND_FIRE
+        if next != self.slot {
+            self.slot = next
+            self.phase = Phase::Ready
+            self.wound_s = 0.0
+            self.reload_s = 0.0
+            self.was_held = self.was_held && !fires
+            arms::use_mode(self, next)
+        } else if !fires && arms::buttons(self).second_pressed {
+            sound::play(self, "empty")
+        }
+    }
+
+    fn is_held() -> bool {
+        let buttons = arms::buttons(self)
+        let mode = arms::mode(self, self.slot)
+        if buttons.is_bot && mode.trigger > TRIGGER_SPIN && self.wound_s >= mode.windup_s {
+            return false
+        }
+        if self.slot == 1 && !buttons.is_bot && arms::second_button(self) == SECOND_FIRE {
+            return buttons.second
+        }
+        return buttons.primary
+    }
+
+    fn drop_wind() {
+        self.wound_s = 0.0
+        if self.phase == Phase::Winding {
+            self.phase = Phase::Ready
+        }
+    }
+
+    fn wind(dt: f32) {
+        let mode = arms::mode(self, self.slot)
+        if self.phase != Phase::Winding {
+            self.phase = Phase::Winding
+            if mode.trigger == TRIGGER_SPIN {
+                arms::show(self, "spin_up")
+                sound::play(self, "spin_up")
+            } else {
+                arms::show(self, "charge")
+                sound::play(self, "charge")
+            }
+        }
+        self.wound_s = min(self.wound_s + dt, mode.windup_s)
+    }
+
+    fn shoot(power: f32) {
+        let mode = arms::mode(self, self.slot)
+        self.wait_s += mode.interval_s
+        if mode.cost > 0 {
+            arms::spend(self, self.slot, mode.cost)
+        }
+        if mode.magazine > 0 {
+            self.loaded -= mode.cost
+        }
+        var speed_share = 1.0
+        if mode.trigger == TRIGGER_DRAW {
+            speed_share = power
+        }
+        arms::fire(self, self.slot, mode.damage * power, speed_share)
+        if self.slot == 1 {
+            arms::show(self, "alt_fire")
+            sound::play(self, "alt_fire")
+        } else {
+            arms::show(self, "fire")
+            sound::play(self, "fire")
+        }
+    }
+
+    // Reloads when rounds remain, and else clicks on a press.
+    fn run_dry(stocked: bool, pressed: bool) {
+        self.drop_wind()
+        if stocked && self.wait_s <= 0.0 {
+            self.phase = Phase::Reloading
+            self.reload_s = arms::mode(self, self.slot).reload_s
+            arms::show(self, "reload")
+            sound::play(self, "reload")
+        } else if !stocked && pressed {
+            sound::play(self, "empty")
+        }
+    }
+
+    fn finish_reload(dt: f32) {
+        self.reload_s -= dt
+        if self.reload_s <= 0.0 {
+            self.loaded = min(arms::rounds(self, self.slot), arms::mode(self, self.slot).magazine)
+            self.phase = Phase::Ready
+        }
+    }
+
+    fn pull_spin(held: bool, dt: f32) {
+        if held {
+            self.wind(dt)
+            if self.wait_s <= 0.0 && self.wound_s >= arms::mode(self, self.slot).windup_s {
+                self.shoot(1.0)
+            }
+            return
+        }
+        self.wound_s = max(self.wound_s - dt, 0.0)
+        if self.phase == Phase::Winding {
+            self.phase = Phase::Ready
+        }
+    }
+
+    // A charge and a draw fire as they are let go.
+    fn pull_charge(held: bool, dt: f32) {
+        if held && self.wait_s <= 0.0 {
+            self.wind(dt)
+            return
+        }
+        if held || self.phase != Phase::Winding {
+            return
+        }
+        let mode = arms::mode(self, self.slot)
+        var power = self.wound_s / mode.windup_s
+        if mode.trigger == TRIGGER_DRAW {
+            power = DRAW_LEAST + (1.0 - DRAW_LEAST) * power
+        }
+        self.drop_wind()
+        self.shoot(power)
+    }
+
+    fn pull(held: bool, dt: f32) {
+        let trigger = arms::mode(self, self.slot).trigger
+        if trigger == TRIGGER_SINGLE {
+            if held && self.wait_s <= 0.0 && (!self.was_held || arms::buttons(self).is_bot) {
+                self.shoot(1.0)
+            }
+        } else if trigger == TRIGGER_AUTO {
+            if held && self.wait_s <= 0.0 {
+                self.shoot(1.0)
+            }
+        } else if trigger == TRIGGER_SPIN {
+            self.pull_spin(held, dt)
+        } else {
+            self.pull_charge(held, dt)
+        }
+    }
+
+    // wait_s keeps the part of a tick by which the last shot came late, so the cadence holds.
+    fn step(held: bool, dt: f32) {
+        self.wait_s = max(self.wait_s - dt, -dt)
+        if self.phase == Phase::Reloading {
+            self.finish_reload(dt)
+            return
+        }
+        let mode = arms::mode(self, self.slot)
+        let stocked = self.is_armed(self.slot)
+        if !stocked || (mode.magazine > 0 && self.loaded < mode.cost) {
+            self.run_dry(stocked, held && !self.was_held)
+            return
+        }
+        self.pull(held, dt)
+    }
+
+    on tick(dt: f32) {
+        self.turn_to(self.choose())
+        if arms::buttons(self).is_barred {
+            self.drop_wind()
+        }
+        let held = self.is_held()
+        self.step(held, dt)
+        self.was_held = held
+    }
+}
