@@ -6,6 +6,7 @@
 #include "core/clip_patch.h"
 #include "core/n64audio.h"
 #include "core/number.h"
+#include "core/sounds/sounds.h"
 #include "games/games.h"
 
 const Layout TUROK1 = {
@@ -14,6 +15,9 @@ const Layout TUROK1 = {
     .root = 0x1F00,
     .slots = {{"objects", 0}, {"actors", 1}, {"pictures", 3}, {"sounds", 5}, {"levels", 6}, {"warps", 8}},
 };
+
+/* The bank of the effects and that of the instruments of the music. */
+static const BankPlace EFFECTS = {0x667230, 0, 0x672500}, INSTRUMENTS = {0x626DD0, 0, 0x628350};
 
 static CueSounds find_cue(Pack *pack, int64_t number);
 
@@ -26,6 +30,7 @@ static void convert(Pack *pack)
         turok1_export_levels(pack, &arenas);
     }
     catalog_add(pack, "rompack", turok1_converter.title, fighters, TUROK1_FIGHTERS, &arenas);
+    sounds_export(pack, EFFECTS, INSTRUMENTS);
     if (MODINSTALLER_ITEMS) {
         turok1_weapons(pack, find_cue);
         turok1_pickups(pack, find_cue);
@@ -56,7 +61,7 @@ Voices turok1_voices(const BytesList *layers)
  * is 0. */
 static CueSounds find_cue(Pack *pack, int64_t number)
 {
-    Bank bank = bank_open_effects(pack->source, (BankPlace){0x667230, 0, 0x672500});
+    Bank bank = bank_open_effects(pack->source, EFFECTS);
     Span at = layout_span(&TUROK1, pack->source, "sounds");
     BytesList parts = members(cut(pack->source->data, at.start, at.end));
     BytesList keys = rows(member(&parts, 0), 4), found = members(member(&parts, 1));
