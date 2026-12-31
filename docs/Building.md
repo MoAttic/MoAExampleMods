@@ -45,6 +45,14 @@ Every Turok pack holds every sound of both banks of its cartridge, as the cartri
 `audio/<id>/sfx/<number>.wav` is the effect with that number, and `audio/<id>/instruments/<instrument>-<number>.wav` a sound of an
 instrument of the music. `data/<id>/sounds.json` names every number with its file and its loop, or as empty.
 
+## Every picture and shape
+
+Every Turok pack also holds every picture and every shape of its cartridge under the numbers of the cartridge.
+`textures/<id>/pictures/<picture>_<frame>.png` is one frame or palette of a picture, a grey one as grey with alpha.
+`models/<id>/shapes/<object>_<variant>.glb` is one variant of an object with the stored coordinates, in the units of the cartridge,
+with no scale and no pose. Each vertex names its joint in `_JOINT`. `data/<id>/pictures.json` and `data/<id>/shapes.json` name every
+number with its files, or as empty. The game lists none of these files in `pack.json`.
+
 ## Every level archive
 
 A build with `-DMODINSTALLER_MAPS=ON` also holds every level archive of a Turok cartridge as it is stored, as the arenas `a000`
