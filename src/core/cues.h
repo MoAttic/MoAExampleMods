@@ -15,6 +15,7 @@ typedef struct {
     size_t count;
     uint32_t rate;
     Json *sources;
+    const char *falloff; /* how it fades with the distance: steep, square, plain, none or silent */
     bool loops;
     int64_t loop_start, loop_end;
     int cents, swing_base, swing_reach;
@@ -34,7 +35,7 @@ void cues_apply(Pack *pack, const Overlay *overlay, CueFinder find);
 typedef struct {
     const char *cue;
     int64_t number;
-    bool near; /* it fades fast and is not heard from afar */
+    bool near; /* it is steep, whatever the source says of it */
 } CueWish;
 
 typedef struct {

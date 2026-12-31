@@ -203,7 +203,7 @@ static CueSounds one_sound(Pack *pack, int64_t number)
         Json *sources = json_list();
         json_push(sources, made_row());
         PUSH(&out, (CueSound){.name = text("%lld", (long long)number), .samples = level, .count = 1, .rate = 22050,
-                              .sources = sources, .cents = -50});
+                              .sources = sources, .falloff = "square", .cents = -50});
     }
     return out;
 }
@@ -218,8 +218,8 @@ static Overlay cue_overlay(const Source *source, const char *cues, const char *m
 
 static void a_catalog_names_every_cue_of_its_owner(void)
 {
-    static const char door[] = "{\"cue\": \"door\", \"source\": {\"bank\": \"sfx\", \"key\": 7}, \"gain\": 1, \"falloff\": \"square\", \"pick\": \"random\"}";
-    static const char silent[] = "{\"cue\": \"door\", \"source\": {\"bank\": \"sfx\", \"key\": 0}, \"gain\": 1, \"falloff\": \"square\", \"pick\": \"random\"}";
+    static const char door[] = "{\"cue\": \"door\", \"source\": {\"bank\": \"sfx\", \"key\": 7}, \"gain\": 1, \"pick\": \"random\"}";
+    static const char silent[] = "{\"cue\": \"door\", \"source\": {\"bank\": \"sfx\", \"key\": 0}, \"gain\": 1, \"pick\": \"random\"}";
     static const char rest[] = "\"ambient\", \"water\", \"lift\", \"portal\", \"pickup\", \"hazard\"";
     Source source = made_source();
     Pack pack = pack_new("demo", &source, "demo", "1");
@@ -247,7 +247,7 @@ static Overlay speech_overlay(const Source *source, const char *head, const char
 
 static void a_character_may_have_a_quip_with_its_chance(void)
 {
-    static const char line[] = "{\"cue\": \"quip\", \"source\": {\"bank\": \"sfx\", \"key\": 7}, \"gain\": 1, \"falloff\": \"plain\", \"pick\": \"random\"}";
+    static const char line[] = "{\"cue\": \"quip\", \"source\": {\"bank\": \"sfx\", \"key\": 7}, \"gain\": 1, \"pick\": \"random\"}";
     static const char often[] = "\"quip\": {\"chance\": 0.5, \"cooldown\": 20}, ";
     Source source = made_source();
     Pack pack = pack_new("demo", &source, "demo", "1");
@@ -268,7 +268,7 @@ static void a_character_may_have_a_quip_with_its_chance(void)
 
 static void a_character_may_speak_at_the_sight_of_an_enemy(void)
 {
-    static const char sight[] = "{\"cue\": \"enemy_spot\", \"source\": {\"bank\": \"sfx\", \"key\": 7}, \"gain\": 1, \"falloff\": \"plain\", \"pick\": \"random\"}";
+    static const char sight[] = "{\"cue\": \"enemy_spot\", \"source\": {\"bank\": \"sfx\", \"key\": 7}, \"gain\": 1, \"pick\": \"random\"}";
     static const char often[] = "\"quip\": {\"chance\": 0.5, \"cooldown\": 20}, ";
     Source source = made_source();
     Pack pack = pack_new("demo", &source, "demo", "1");

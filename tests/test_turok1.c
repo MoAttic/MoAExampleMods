@@ -19,7 +19,7 @@ static CueSounds any_sound(Pack *pack, int64_t number)
     json_push(sources, SOURCE_SPAN(pack->source, 0, 1, {"slot", 5}));
     CueSounds out = {0};
     PUSH(&out, (CueSound){.name = text("%lld", (long long)number), .samples = level, .count = 1, .rate = 22050,
-                          .sources = sources});
+                          .sources = sources, .falloff = "plain"});
     return out;
 }
 

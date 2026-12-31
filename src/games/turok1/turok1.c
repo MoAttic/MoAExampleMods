@@ -6,6 +6,7 @@
 #include "core/clip_patch.h"
 #include "core/n64audio.h"
 #include "core/number.h"
+#include "core/normalization.h"
 #include "core/sounds/sounds.h"
 #include "games/games.h"
 
@@ -39,7 +40,11 @@ static void convert(Pack *pack)
     figures_export(pack, &TUROK1, &TUROK1_FIGURES);
 }
 
-static Voice layer_voice(Bytes layer) { return (Voice){.number = (int)be16(layer, 0), .cents = (int)whole(be_half(layer, 20))}; }
+/* The volume and the fade of a layer are not decoded. All layers count alike and all effects take the falloff of the normalization. */
+static Voice layer_voice(Bytes layer, const char *falloff)
+{
+    return (Voice){.number = (int)be16(layer, 0), .cents = (int)whole(be_half(layer, 20)), .falloff = falloff, .gain = 1};
+}
 
 Voices turok1_voices(const BytesList *layers)
 {
@@ -47,10 +52,11 @@ Voices turok1_voices(const BytesList *layers)
     if (!layers->count) {
         return out;
     }
-    Voice voice = layer_voice(layers->items[0]);
+    const char *falloff = normalization_falloff(normalization(), "turok1");
+    Voice voice = layer_voice(layers->items[0], falloff);
     Voice *over = mem(layers->count - 1, sizeof *over);
     for (size_t k = 1; k < layers->count; k++) {
-        over[k - 1] = layer_voice(layers->items[k]);
+        over[k - 1] = layer_voice(layers->items[k], falloff);
     }
     voice.over = over;
     voice.over_count = layers->count - 1;

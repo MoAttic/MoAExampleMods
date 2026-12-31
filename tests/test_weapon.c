@@ -48,7 +48,7 @@ static CueSounds one_sound(Pack *pack, int64_t number)
     Json *sources = json_list();
     json_push(sources, made_row());
     PUSH(&out, (CueSound){.name = text("%lld", (long long)number), .samples = level, .count = 1, .rate = 22050,
-                          .sources = sources});
+                          .sources = sources, .falloff = "plain"});
     return out;
 }
 

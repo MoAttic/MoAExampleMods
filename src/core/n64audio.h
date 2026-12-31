@@ -13,11 +13,14 @@
 /* What each cartridge hands its synthesizer. No program reads the 44100 that a bank itself holds. */
 enum { SYNTH_RATE = 22050 };
 
-/* One way to play a sound number: the sound of the bank and its pitch in cents, with the random swing. over holds the further
- * layers of an effect, which sound with it. Their swing is not heard, since the mix is one sound. */
+/* One way to play a sound number: the sound of the bank and its pitch in cents, with the random swing. falloff is a word of
+ * motech.cues/1, and gain is what reaches the speaker at the stored volume, where 1 is the full volume of the game. over holds the
+ * further layers of an effect, which sound with it. Their swing and their falloff are not heard, since the mix is one sound. */
 typedef struct Voice Voice;
 struct Voice {
     int number, cents, swing_base, swing_reach;
+    const char *falloff;
+    double gain;
     const Voice *over;
     size_t over_count;
 };
@@ -65,9 +68,13 @@ typedef struct {
  * layers. One number may hold several variants. Each gives one voice with all its layers, and one with no layer is silent. */
 [[nodiscard]] Voices effect_voices(const Source *source, size_t start, uint32_t key);
 
-/* The sounds of the voices of one cue. The layers of a voice are added up at their pitch against the first one, all from the
- * start. The mix loops where its first layer loops, and another looping layer then repeats until the mix ends. An empty slot of
- * the bank plays nothing and is left out. */
+/* The gain of a volume step. The program keeps a table of 91 steps, from the full volume at 0 to silence at 90 by the fifth power, and
+ * takes a step below 0 as the one above it. The synthesizer squares the volume it is handed. */
+[[nodiscard]] double volume_gain(double step);
+
+/* The sounds of the voices of one cue. The layers of a voice are added up at their pitch and their gain against the first one, all from
+ * the start. The mix loops where its first layer loops, and another looping layer then repeats until the mix ends. A layer without a gain
+ * and an empty slot of the bank play nothing and are left out. */
 [[nodiscard]] CueSounds bank_cue(const Pack *pack, const Bank *bank, const Voices *voices);
 
 #endif

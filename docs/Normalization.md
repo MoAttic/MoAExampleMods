@@ -47,9 +47,29 @@ Authentic light shows what the original screen shows. It is normalized in units 
 ## Sound
 
 - **Rate:** the synthesizer of all three Turok games runs at 22050. The rate in a bank is not the one that plays. Pitch stays in cents.
-- **Loudness:** a song gets the gain that brings it to `music_dbfs`. An effect plays at gain 1, and `full_volume` is null, so the balance
-  between effects is not proven for any game.
-- **Attenuation:** `hearing_range` is null for every game. A converter picks `steep` or `plain` by hand today.
+- **Loudness:** a song gets the gain that brings it to `music_dbfs`. `src/core/loudness.c` brings every other sound to the target of its
+  kind in `loudness_dbfs`, and no sound passes `peak`. The kinds are the voice and the body of a character, a weapon, a pickup and a level.
+  The targets are the same for all games, so the balance between the effects of one game is not kept.
+- **Volume:** an effect stores a step from 0 to 90 and no volume. The program turns it into `full_volume * ((90 - step) / 90)^5`, and the
+  synthesizer squares that. The layers of one effect are mixed at this gain. All sounds of the effect banks of Turok 2 and Turok 3 are at
+  127, so nothing else changes the balance of layers. The layers of Turok 1 are mixed alike, since nobody read where it keeps the step.
+- **Attenuation:** `falloff` is `record` when each effect says how it fades. The upper two bits of its flags give `steep`, `square`,
+  `plain` or silence, and the cue table takes that word. `hearing_range` ends `steep` and is 61.44 m of a level in all three games, where
+  MonkeyWars ends it too. The squares of the ranges of `square` and `plain` are 1.25 and 1.5 times as large. In the other games all
+  effects take one word, which a person chose.
+- **Range:** `range_limit` says what the far plane of the camera does. Turok 2 and Rage Wars take the larger of the two, `at-least`, and
+  Turok 3 the smaller, `at-most`. MonkeyWars takes the range alone. Turok 1 reads its range from `0x8011988C`, outside of its
+  stored program, and nobody found what writes it, so its `hearing_range` is null.
+- **By hand:** a `suppressed` shot is `steep` whatever its record says.
+
+| Game | Table of the steps | Range | Fade | Flags of an effect |
+| --- | --- | --- | --- | --- |
+| Turok 1 | `0x8008D314` | not read | `1 - x`, `1 - x^2` or `1 - x^3` at `0x8008B190` | not read |
+| Turok 2 | `0x80276504` | `0x800AAE78` | `0x8027514C` | `0x80279348` |
+| Turok 3 | `0x80248D54` | `0x800F972C` | `0x80247854` | `0x8024BE38` |
+
+Those of Rage Wars stand in `channel.c` and `soundinfo.c` of its decomp. The start delay, the chance and the volume ramp of a layer are
+known in Turok 2 and Turok 3 and are not in a pack.
 
 ## Damage and ammunition
 

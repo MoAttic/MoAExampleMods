@@ -3,13 +3,13 @@
  "owner": {"kind": "character", "id": "lost_one"},
  "source_sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706",
  "cues": [
-  {"cue": "footstep", "source": {"bank": "sfx", "key": 14010}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "land", "source": {"bank": "sfx", "key": 14009}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "swim", "source": {"bank": "sfx", "key": 14988}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "swim", "source": {"bank": "sfx", "key": 14990}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "splash", "source": {"bank": "sfx", "key": 14982}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "pain", "source": {"bank": "sfx", "key": 15660}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "death", "source": {"bank": "sfx", "key": 15652}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"}
+  {"cue": "footstep", "source": {"bank": "sfx", "key": 14010}, "gain": 1.0, "pick": "random"},
+  {"cue": "land", "source": {"bank": "sfx", "key": 14009}, "gain": 1.0, "pick": "random"},
+  {"cue": "swim", "source": {"bank": "sfx", "key": 14988}, "gain": 1.0, "pick": "random"},
+  {"cue": "swim", "source": {"bank": "sfx", "key": 14990}, "gain": 1.0, "pick": "random"},
+  {"cue": "splash", "source": {"bank": "sfx", "key": 14982}, "gain": 1.0, "pick": "random"},
+  {"cue": "pain", "source": {"bank": "sfx", "key": 15660}, "tag": "tag_head", "gain": 1.0, "pick": "random"},
+  {"cue": "death", "source": {"bank": "sfx", "key": 15652}, "tag": "tag_head", "gain": 1.0, "pick": "random"}
  ],
  "missing": ["jump", "gib", "select", "attack"]
 }

@@ -6,7 +6,9 @@
 #include "core/files.h"
 #include "core/number.h"
 
-enum { FRAME = 9, SAMPLES = 16, HALF = 8, ORDER = 2 };
+enum { FRAME = 9, SAMPLES = 16, HALF = 8, ORDER = 2, STEPS = 90 };
+/* The upper two bits of the flags of a layer. The program is silent for the last one. */
+static const char *const FADES[] = {"steep", "square", "plain", "silent"};
 
 static int clamped(int64_t value) { return value < -32768 ? -32768 : value > 32767 ? 32767 : (int)value; }
 
@@ -129,14 +131,32 @@ Bytes bank_wav(const Bank *bank, const Sound *sound)
     return wav_write(bank_samples(bank, sound), sound->length / FRAME * SAMPLES, SYNTH_RATE);
 }
 
-static Voice layer_voice(Bytes layer, const BytesList *pitches, uint32_t key)
+double volume_gain(double step)
+{
+    double from = trunc(fabs(step));
+    NEED(from <= STEPS, "the volume step %g is past the table", step);
+    double share = (STEPS - from) / STEPS, out = 1;
+    for (int i = 0; i < 10; i++) {
+        out *= share;
+    }
+    return out;
+}
+
+/* A layer in the 24 bytes that the programs of the later two games read: the sound, a delay, a rank and a chance, then the flags at 6,
+ * the volume preset at 8, the pitch preset at 10, a pan preset at 12, the volume step at 15, and the pitch with its swing from 16 on.
+ * The delay, the chance and the ramp of a volume preset are not kept. */
+static Voice layer_voice(Bytes layer, const BytesList *volumes, const BytesList *pitches, uint32_t key)
 {
     int preset = be16s(layer, 10), cents = be16s(layer, 16);
     if (preset != -1) {
         NEED(preset >= 0 && (size_t)preset < pitches->count, "effect %u names no pitch preset %d", key, preset);
         cents = (int)whole(be_half(pitches->items[preset], 0));
     }
-    return (Voice){.number = (int)be16(layer, 0), .cents = cents, .swing_base = be16s(layer, 18), .swing_reach = be16s(layer, 20)};
+    int loud = be16s(layer, 8);
+    NEED(loud >= -1 && (loud < 0 || (size_t)loud < volumes->count), "effect %u names no volume preset %d", key, loud);
+    double step = loud < 0 ? (int8_t)u8(layer, 15) : be_half(volumes->items[loud], 0);
+    return (Voice){.number = (int)be16(layer, 0), .cents = cents, .swing_base = be16s(layer, 18), .swing_reach = be16s(layer, 20),
+                   .falloff = FADES[be16(layer, 6) >> 14], .gain = volume_gain(step)};
 }
 
 Voices effect_voices(const Source *source, size_t start, uint32_t key)
@@ -148,7 +168,7 @@ Voices effect_voices(const Source *source, size_t start, uint32_t key)
     for (size_t i = 0; i < 6; i++) {
         cuts[i] = cut(source->data, parts.items[i].start, parts.items[i].end);
     }
-    BytesList numbers = rows(cuts[0], 4), variants = members(cuts[2]), pitches = rows(cuts[4], 12);
+    BytesList numbers = rows(cuts[0], 4), variants = members(cuts[2]), volumes = rows(cuts[3], 12), pitches = rows(cuts[4], 12);
     NEED(numbers.count == variants.count, "the effect numbers and variants do not match");
     Voices out = {0};
     for (size_t i = 0; i < numbers.count; i++) {
@@ -161,10 +181,10 @@ Voices effect_voices(const Source *source, size_t start, uint32_t key)
         if (!layers.count) {
             continue;
         }
-        Voice voice = layer_voice(layers.items[0], &pitches, key);
+        Voice voice = layer_voice(layers.items[0], &volumes, &pitches, key);
         Voice *over = mem(layers.count - 1, sizeof *over);
         for (size_t k = 1; k < layers.count; k++) {
-            over[k - 1] = layer_voice(layers.items[k], &pitches, key);
+            over[k - 1] = layer_voice(layers.items[k], &volumes, &pitches, key);
         }
         voice.over = over;
         voice.over_count = layers.count - 1;
@@ -193,7 +213,7 @@ static Layers layers_of(const Bank *bank, const Voice *voice)
         const Voice *part = i ? &voice->over[i - 1] : voice;
         NEED(part->number >= 0 && (size_t)part->number < bank->sound_count, "the bank holds no sound %d", part->number);
         size_t wave_table = bank_at(bank, be32(bank->data, bank_at(bank, bank->sounds[part->number]) + 8));
-        if (!be32(bank->data, wave_table + 4)) {
+        if (!be32(bank->data, wave_table + 4) || part->gain <= 0) {
             continue;
         }
         Sound sound = bank_wave(bank, wave_table);
@@ -202,8 +222,8 @@ static Layers layers_of(const Bank *bank, const Voice *voice)
     return out;
 }
 
-/* Adds a layer to the mix. It is read at ratio samples for each one of the mix, on the line between two samples. */
-static void mix_in(double *mix, size_t count, const Layer *layer, double ratio, bool repeats)
+/* Adds a layer to the mix at a gain. It is read at ratio samples for each one of the mix, on the line between two samples. */
+static void mix_in(double *mix, size_t count, const Layer *layer, double ratio, double gain, bool repeats)
 {
     double start = layer->sound.loop_start, end = layer->sound.loop_end;
     for (size_t i = 0; i < count; i++) {
@@ -216,7 +236,7 @@ static void mix_in(double *mix, size_t count, const Layer *layer, double ratio, 
             break;
         }
         double here = layer->samples[low], next = low + 1 < layer->count ? layer->samples[low + 1] : here;
-        mix[i] += here + (next - here) * (at - (double)low);
+        mix[i] += gain * (here + (next - here) * (at - (double)low));
     }
 }
 
@@ -246,10 +266,12 @@ CueSounds bank_cue(const Pack *pack, const Bank *bank, const Voices *voices)
         }
         double *mix = mem(count, sizeof *mix);
         for (size_t k = 0; k < layers.count; k++) {
-            mix_in(mix, count, &layers.items[k], ratios[k], k && first->sound.loops && layers.items[k].sound.loops);
+            mix_in(mix, count, &layers.items[k], ratios[k], layers.items[k].voice->gain / voice->gain,
+                   k && first->sound.loops && layers.items[k].sound.loops);
         }
         PUSH(&out, (CueSound){.name = name, .samples = mix, .count = count, .rate = SYNTH_RATE, .sources = sources,
-                              .loops = first->sound.loops, .loop_start = first->sound.loop_start, .loop_end = first->sound.loop_end,
+                              .falloff = voice->falloff, .loops = first->sound.loops,
+                              .loop_start = first->sound.loop_start, .loop_end = first->sound.loop_end,
                               .cents = voice->cents, .swing_base = voice->swing_base, .swing_reach = voice->swing_reach});
     }
     return out;

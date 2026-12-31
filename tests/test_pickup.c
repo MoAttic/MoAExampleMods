@@ -21,7 +21,7 @@ static CueSounds one_sound(Pack *pack, int64_t number)
     (void)pack;
     static const double level[1] = {1000};
     PUSH(&out, (CueSound){.name = text("%lld", (long long)number), .samples = level, .count = 1, .rate = 22050,
-                          .sources = made_sources()});
+                          .sources = made_sources(), .falloff = "plain"});
     return out;
 }
 

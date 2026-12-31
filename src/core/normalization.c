@@ -1,5 +1,7 @@
 #include "core/normalization.h"
 
+#include <math.h>
+
 #include "core/assets.h"
 #include "core/schema.h"
 
@@ -15,6 +17,11 @@ static const struct {
 };
 /* Metres of the hero of any game. A unit outside of it was read wrong. */
 static const double SHORTEST = 1.7, TALLEST = 1.9;
+/* Metres of a level at which MonkeyWars ends the falloff steep. A cue table names a falloff and no range, so records of another range
+ * do not fit it. */
+static const double HEARD = 61.44;
+
+static const char RECORD[] = "record"; /* the falloff of a game that says it for each effect */
 
 static void number_or_null(const Json *value, const char *id, const char *key)
 {
@@ -35,6 +42,10 @@ void normalization_check(const Json *file)
         if (height->kind != JSON_NULL) {
             double metres = json_number(height) * normalization_unit(file, id);
             NEED(SHORTEST <= metres && metres <= TALLEST, "the hero of %s stands %.2f m tall", id, metres);
+        }
+        if (!strcmp(json_get_text(json_get(game, "sound"), "falloff"), RECORD)) {
+            double range = normalization_hearing_range(file, id);
+            NEED(fabs(range - HEARD) < 1e-6, "an effect of %s is heard %.2f m far and MonkeyWars ends it at %.2f m", id, range, HEARD);
         }
     }
 }
@@ -69,6 +80,23 @@ double normalization_unit(const Json *file, const char *id) { return json_get_nu
 double normalization_level_unit(const Json *file, const char *id)
 {
     return normalization_unit(file, id) * json_get_number(normalization_game(file, id), "world_gain");
+}
+
+const char *normalization_falloff(const Json *file, const char *id)
+{
+    const char *word = json_get_text(json_get(normalization_game(file, id), "sound"), "falloff");
+    NEED(strcmp(word, RECORD) != 0 && strcmp(word, "unproven") != 0, "the effects of %s share no falloff: %s", id, word);
+    return word;
+}
+
+double normalization_hearing_range(const Json *file, const char *id)
+{
+    return normalization_fact(file, id, "sound", "hearing_range") * normalization_level_unit(file, id);
+}
+
+double normalization_loudness(const Json *file, const char *kind)
+{
+    return pow(10, json_get_number(json_get(file, "loudness_dbfs"), kind) / 20);
 }
 
 double normalization_splash_radius(const Json *file, const char *id, int stored)

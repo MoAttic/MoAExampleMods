@@ -3,15 +3,15 @@
  "owner": {"kind": "character", "id": "raptor"},
  "source_sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706",
  "cues": [
-  {"cue": "footstep", "source": {"bank": "sfx", "key": 14028}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "land", "source": {"bank": "sfx", "key": 14033}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "swim", "source": {"bank": "sfx", "key": 14988}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "swim", "source": {"bank": "sfx", "key": 14990}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "splash", "source": {"bank": "sfx", "key": 14982}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "pain", "source": {"bank": "sfx", "key": 15330}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "death", "source": {"bank": "sfx", "key": 15315}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "attack", "source": {"bank": "sfx", "key": 15305}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "attack", "source": {"bank": "sfx", "key": 15334}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"}
+  {"cue": "footstep", "source": {"bank": "sfx", "key": 14028}, "gain": 1.0, "pick": "random"},
+  {"cue": "land", "source": {"bank": "sfx", "key": 14033}, "gain": 1.0, "pick": "random"},
+  {"cue": "swim", "source": {"bank": "sfx", "key": 14988}, "gain": 1.0, "pick": "random"},
+  {"cue": "swim", "source": {"bank": "sfx", "key": 14990}, "gain": 1.0, "pick": "random"},
+  {"cue": "splash", "source": {"bank": "sfx", "key": 14982}, "gain": 1.0, "pick": "random"},
+  {"cue": "pain", "source": {"bank": "sfx", "key": 15330}, "tag": "tag_head", "gain": 1.0, "pick": "random"},
+  {"cue": "death", "source": {"bank": "sfx", "key": 15315}, "tag": "tag_head", "gain": 1.0, "pick": "random"},
+  {"cue": "attack", "source": {"bank": "sfx", "key": 15305}, "tag": "tag_head", "gain": 1.0, "pick": "random"},
+  {"cue": "attack", "source": {"bank": "sfx", "key": 15334}, "tag": "tag_head", "gain": 1.0, "pick": "random"}
  ],
  "missing": ["jump", "gib", "select"]
 }

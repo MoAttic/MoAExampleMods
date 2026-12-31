@@ -3,15 +3,15 @@
  "owner": {"kind": "character", "id": "warrior"},
  "source_sha256": "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706",
  "cues": [
-  {"cue": "footstep", "source": {"bank": "sfx", "key": 14010}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "jump", "source": {"bank": "sfx", "key": 5614}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "land", "source": {"bank": "sfx", "key": 14009}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "swim", "source": {"bank": "sfx", "key": 14988}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "swim", "source": {"bank": "sfx", "key": 14990}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "splash", "source": {"bank": "sfx", "key": 14982}, "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "pain", "source": {"bank": "sfx", "key": 15946}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "death", "source": {"bank": "sfx", "key": 15944}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"},
-  {"cue": "attack", "source": {"bank": "sfx", "key": 15940}, "tag": "tag_head", "gain": 1.0, "falloff": "plain", "pick": "random"}
+  {"cue": "footstep", "source": {"bank": "sfx", "key": 14010}, "gain": 1.0, "pick": "random"},
+  {"cue": "jump", "source": {"bank": "sfx", "key": 5614}, "gain": 1.0, "pick": "random"},
+  {"cue": "land", "source": {"bank": "sfx", "key": 14009}, "gain": 1.0, "pick": "random"},
+  {"cue": "swim", "source": {"bank": "sfx", "key": 14988}, "gain": 1.0, "pick": "random"},
+  {"cue": "swim", "source": {"bank": "sfx", "key": 14990}, "gain": 1.0, "pick": "random"},
+  {"cue": "splash", "source": {"bank": "sfx", "key": 14982}, "gain": 1.0, "pick": "random"},
+  {"cue": "pain", "source": {"bank": "sfx", "key": 15946}, "tag": "tag_head", "gain": 1.0, "pick": "random"},
+  {"cue": "death", "source": {"bank": "sfx", "key": 15944}, "tag": "tag_head", "gain": 1.0, "pick": "random"},
+  {"cue": "attack", "source": {"bank": "sfx", "key": 15940}, "tag": "tag_head", "gain": 1.0, "pick": "random"}
  ],
  "missing": ["gib", "select"]
 }

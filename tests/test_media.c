@@ -160,7 +160,8 @@ static double level_of(const int16_t *samples, size_t count)
 
 static void quiet_and_loud_sounds_reach_the_target_of_their_kind(void)
 {
-    static const double wanted[] = {[LOUD_VOICE] = -17, [LOUD_WEAPON] = -16, [LOUD_AMBIENT] = -26};
+    static const double wanted[] = {[LOUD_VOICE] = -17, [LOUD_BODY] = -26, [LOUD_WEAPON] = -16, [LOUD_PICKUP] = -16,
+                                    [LOUD_LEVEL] = -26};
     static const double amplitudes[] = {60, 30000};
     enum { TONE = 4410 };
     for (size_t kind = 0; kind < COUNT(wanted); kind++) {
@@ -169,7 +170,8 @@ static void quiet_and_loud_sounds_reach_the_target_of_their_kind(void)
             CHECK(fabs(level_of(made, TONE) - wanted[kind]) < 0.5 && !made[2 * TONE - 1]);
         }
     }
-    CHECK(loudness_kind("pain") == LOUD_VOICE && loudness_kind("fire") == LOUD_WEAPON && loudness_kind("door") == LOUD_AMBIENT);
+    CHECK(loudness_kind("pain") == LOUD_VOICE && loudness_kind("fire") == LOUD_WEAPON && loudness_kind("door") == LOUD_LEVEL);
+    CHECK(loudness_kind("footstep") == LOUD_BODY && loudness_kind("respawn") == LOUD_PICKUP);
     REFUSED("has no loudness", (void)loudness_kind("song"));
 }
 
@@ -177,7 +179,7 @@ static void a_peak_stops_at_its_ceiling_and_the_bytes_stay(void)
 {
     double full[1000] = {32767, -32768}; /* two clicks in silence would need far more gain than they have room for */
     const int16_t *made = loudness_fit(full, COUNT(full), SYNTH_RATE, LOUD_WEAPON);
-    CHECK(made[0] == 29204 && made[1] == -29204 && !made[2]);
+    CHECK(made[0] == 29204 && made[1] == -29205 && !made[2]);
     const int16_t *again = loudness_fit(full, COUNT(full), SYNTH_RATE, LOUD_WEAPON);
     CHECK(!memcmp(made, again, sizeof full / sizeof *full * sizeof *made));
     double silent[3] = {0};
@@ -213,9 +215,9 @@ static void an_effect_with_two_layers_plays_their_sum(void)
     Source source = made_source();
     Pack pack = pack_new("demo", &source, "demo", "1");
     Bank bank = made_bank();
-    Voice over = {.number = 1, .cents = -50};
+    Voice over = {.number = 1, .cents = -50, .falloff = "plain", .gain = 0.5};
     Voices voices = {0};
-    PUSH(&voices, (Voice){.number = 0, .cents = -50, .over = &over, .over_count = 1});
+    PUSH(&voices, (Voice){.number = 0, .cents = -50, .falloff = "square", .gain = 0.5, .over = &over, .over_count = 1});
     CueSounds made = bank_cue(&pack, &bank, &voices);
     CHECK(made.count == 1 && made.items[0].count == 16 && made.items[0].cents == -50 && made.items[0].sources->count == 2);
     const double *mix = made.items[0].samples;
@@ -223,6 +225,21 @@ static void an_effect_with_two_layers_plays_their_sum(void)
     over.cents = 1150; /* an octave above the first layer, so it is read twice as fast */
     mix = bank_cue(&pack, &bank, &voices).items[0].samples;
     CHECK(mix[0] == 17 && mix[1] == 18 && mix[2] == 3 && mix[3] == 4);
+    CHECK(!strcmp(made.items[0].falloff, "square"));
+    over.cents = -50;
+    over.gain = 0.25; /* half as strong as the first layer */
+    mix = bank_cue(&pack, &bank, &voices).items[0].samples;
+    CHECK(mix[0] == 9 && mix[1] == 10 && mix[4] == 5);
+    over.gain = 0;
+    made = bank_cue(&pack, &bank, &voices);
+    CHECK(made.items[0].sources->count == 1 && made.items[0].samples[0] == 1);
+}
+
+/* The ends of the table of a cartridge and its middle, whose half is squared on the way to the speaker. */
+static void a_volume_step_falls_by_the_table_of_the_program(void)
+{
+    CHECK(volume_gain(0) == 1 && volume_gain(90) == 0 && volume_gain(-45) == 1.0 / 1024 && volume_gain(45) == 1.0 / 1024);
+    REFUSED("past the table", (void)volume_gain(-91));
 }
 
 /* A table of rows of one size. */
@@ -239,14 +256,25 @@ static Bytes made_table(Bytes row, uint32_t count)
 
 static void a_variant_keeps_every_layer(void)
 {
-    static const uint8_t key[] = {0, 0, 0, 7}, layer[24] = {0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF, 0, 0, 0, 0, 0, 100};
+    static const uint8_t key[] = {0, 0, 0, 7},
+                         layer[24] = {[1] = 3, [6] = 0x40, [8] = 0xFF, [9] = 0xFF, [10] = 0xFF, [11] = 0xFF, [15] = 0xD3, [17] = 100},
+                         loud[24] = {[1] = 3, [6] = 0x80, [10] = 0xFF, [11] = 0xFF}, preset[12] = {0xC2, 0x34};
     Bytes none = bytes_text(""), variant = SET(none, made_table((Bytes){layer, sizeof layer}, 2));
-    Bytes effects = SET(made_table((Bytes){key, sizeof key}, 1), none, SET(variant), none, made_table((Bytes){layer, 12}, 0), none);
+    Bytes keys = made_table((Bytes){key, sizeof key}, 1), empty = made_table((Bytes){layer, 12}, 0);
+    Bytes effects = SET(keys, none, SET(variant), empty, empty, none);
     Bytes file = SET(effects, none);
     Source source = {.data = file};
     Voices voices = effect_voices(&source, 0, 7);
     CHECK(voices.count == 1 && voices.items[0].number == 3 && voices.items[0].cents == 100 && voices.items[0].over_count == 1);
     CHECK(voices.items[0].over[0].number == 3 && voices.items[0].over[0].cents == 100);
+    CHECK(!strcmp(voices.items[0].falloff, "square") && voices.items[0].gain == 1.0 / 1024);
+    /* the same step, -45, from a volume preset */
+    variant = SET(none, made_table((Bytes){loud, sizeof loud}, 1));
+    Bytes presets = made_table((Bytes){preset, sizeof preset}, 1);
+    effects = SET(keys, none, SET(variant), presets, presets, none);
+    source.data = SET(effects, none);
+    voices = effect_voices(&source, 0, 7);
+    CHECK(!strcmp(voices.items[0].falloff, "plain") && voices.items[0].gain == 1.0 / 1024);
 }
 
 static void a_key_of_turok_1_keeps_every_layer(void)
@@ -256,6 +284,7 @@ static void a_key_of_turok_1_keeps_every_layer(void)
     BytesList layers = {rows, COUNT(rows)};
     Voices voices = turok1_voices(&layers);
     CHECK(voices.count == 1 && voices.items[0].number == 3 && voices.items[0].cents == -1400 && voices.items[0].over_count == 1);
+    CHECK(!strcmp(voices.items[0].falloff, "plain") && voices.items[0].gain == 1);
     CHECK(voices.items[0].over[0].number == 9 && voices.items[0].over[0].cents == 0);
     BytesList silent = {0};
     CHECK(!turok1_voices(&silent).count);
@@ -340,6 +369,7 @@ TestList media_tests(void)
         {"quiet_and_loud_sounds_reach_the_target_of_their_kind", quiet_and_loud_sounds_reach_the_target_of_their_kind},
         {"a_peak_stops_at_its_ceiling_and_the_bytes_stay", a_peak_stops_at_its_ceiling_and_the_bytes_stay},
         {"an_effect_with_two_layers_plays_their_sum", an_effect_with_two_layers_plays_their_sum},
+        {"a_volume_step_falls_by_the_table_of_the_program", a_volume_step_falls_by_the_table_of_the_program},
         {"a_variant_keeps_every_layer", a_variant_keeps_every_layer},
         {"a_key_of_turok_1_keeps_every_layer", a_key_of_turok_1_keeps_every_layer},
         {"a_note_ends_after_its_length", a_note_ends_after_its_length},

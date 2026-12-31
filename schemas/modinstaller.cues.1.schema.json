@@ -2,9 +2,8 @@
  "schema": {"const": "modinstaller.cues/1"}, "owner": {"$ref": "owner"}, "source_sha256": {"$ref": "sha256"},
  "missing": {"type": "array", "items": {"$ref": "cue"}}, "quip": {"$ref": "quip"},
  "cues": {"type": "array", "items": {"type": "object", "additionalProperties": false,
-  "required": ["cue", "source", "gain", "falloff", "pick"], "properties": {
+  "required": ["cue", "source", "gain", "pick"], "properties": {
   "cue": {"$ref": "cue"}, "tag": {"$ref": "tag"}, "gain": {"type": "number", "minimum": 0, "maximum": 4},
-  "falloff": {"type": "string", "enum": ["steep", "square", "plain", "none", "silent"]},
   "pick": {"type": "string", "enum": ["random", "cycle"]},
   "source": {"type": "object", "additionalProperties": false, "required": ["bank", "key"], "properties": {
    "bank": {"$ref": "id"}, "key": {}}},

@@ -55,6 +55,23 @@ static void a_hero_fills_a_level_as_one_of_rage_wars_does(void)
     }
 }
 
+/* The later games of the engine keep a falloff for each effect and end it where MonkeyWars does. The others take one word for all. */
+static void an_effect_is_heard_as_far_as_in_its_game(void)
+{
+    static const char *const recorded[] = {"turok2", "turok3", "ragewars"}, *const shared[] = {"turok1", "gtasa"};
+    const Json *file = normalization();
+    for (size_t i = 0; i < COUNT(recorded); i++) {
+        CHECK(near(normalization_hearing_range(file, recorded[i]), 61.44));
+        CHECK(near(normalization_fact(file, recorded[i], "sound", "full_volume"), 32000));
+        REFUSED("share no falloff: record", (void)normalization_falloff(file, recorded[i]));
+    }
+    for (size_t i = 0; i < COUNT(shared); i++) {
+        CHECK(!strcmp(normalization_falloff(file, shared[i]), "plain"));
+    }
+    REFUSED("share no falloff: unproven", (void)normalization_falloff(file, "timesplitters"));
+    REFUSED("nobody read the hearing_range of turok1", (void)normalization_hearing_range(file, "turok1"));
+}
+
 static void a_hurt_takes_the_same_share_of_health(void)
 {
     const Json *file = normalization();
@@ -98,6 +115,12 @@ static void a_broken_file_is_refused(void)
     file = whole_copy();
     json_drop(json_get(row_of(file, 0), "combat"), "hit_zones");
     REFUSED("hit_zones is missing", normalization_check(file));
+    file = whole_copy();
+    json_set(json_get(row_of(file, 1), "sound"), "hearing_range", json_int(2048));
+    REFUSED("an effect of turok2 is heard 40.96 m far", normalization_check(file));
+    file = whole_copy();
+    json_drop(json_get(file, "loudness_dbfs"), "pickup");
+    REFUSED("pickup is missing", normalization_check(file));
 }
 
 TestList normalization_tests(void)
@@ -106,6 +129,7 @@ TestList normalization_tests(void)
         {"one_engine_has_one_player_radius", one_engine_has_one_player_radius},
         {"the_converters_use_the_facts_of_the_file", the_converters_use_the_facts_of_the_file},
         {"a_hero_fills_a_level_as_one_of_rage_wars_does", a_hero_fills_a_level_as_one_of_rage_wars_does},
+        {"an_effect_is_heard_as_far_as_in_its_game", an_effect_is_heard_as_far_as_in_its_game},
         {"a_hurt_takes_the_same_share_of_health", a_hurt_takes_the_same_share_of_health},
         {"a_stored_splash_radius_becomes_metres", a_stored_splash_radius_becomes_metres},
         {"a_fact_that_nobody_read_is_refused", a_fact_that_nobody_read_is_refused},

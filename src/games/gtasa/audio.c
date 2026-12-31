@@ -4,6 +4,8 @@
  * (offset, loop, rate) and then ADPCM data. A catalog names a sound of the bank set sfx by bank * 1000 + sound, counted from 0. Each pak
  * ships twice and the first copy is read. */
 #include "games/gtasa/gtasa.h"
+
+#include "core/normalization.h"
 #include "ps2/ps2.h"
 
 enum { HEADER = 4804, SLOTS = 400, PAK_NAME = 52, BANK_ROW = 12, SOUNDS = 1000 };
@@ -37,7 +39,8 @@ CueSounds gtasa_cue(Pack *pack, int64_t number)
     Json *sources = json_list();
     json_push(sources, disc_row(path, text("bank%zu/%zu", bank, slot), first, data));
     PUSH(&out, (CueSound){.name = text("%04lld", (long long)number), .samples = samples, .count = sound.count, .rate = rate,
-                          .sources = sources, .loops = sound.loops, .loop_start = (int64_t)sound.loop_start,
+                          .sources = sources, .falloff = normalization_falloff(normalization(), "gtasa"), .loops = sound.loops,
+                          .loop_start = (int64_t)sound.loop_start,
                           .loop_end = (int64_t)sound.count});
     return out;
 }

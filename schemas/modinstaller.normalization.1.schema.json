@@ -1,9 +1,18 @@
-{"type": "object", "additionalProperties": false, "required": ["schema", "player_health", "music_dbfs", "games"],
+{"type": "object", "additionalProperties": false, "required": ["schema", "player_health", "music_dbfs", "loudness_dbfs", "games"],
  "description": "How the size, light, sound, damage and bodies of each source game become those of MonkeyWars",
  "properties": {
  "schema": {"const": "modinstaller.normalization/1"},
  "player_health": {"type": "number", "minimum": 1, "maximum": 1000, "description": "the health of a fighter in MonkeyWars"},
  "music_dbfs": {"type": "number", "minimum": -60, "maximum": 0, "description": "the loudness that the gain of a song brings it to"},
+ "loudness_dbfs": {"type": "object", "additionalProperties": false, "required": ["voice", "body", "weapon", "pickup", "level", "peak"],
+  "description": "the loudness that each kind of cue is brought to, and the peak that no sound passes", "properties": {
+  "voice": {"type": "number", "minimum": -60, "maximum": 0},
+  "body": {"type": "number", "minimum": -60, "maximum": 0},
+  "weapon": {"type": "number", "minimum": -60, "maximum": 0},
+  "pickup": {"type": "number", "minimum": -60, "maximum": 0},
+  "level": {"type": "number", "minimum": -60, "maximum": 0},
+  "peak": {"type": "number", "minimum": -60, "maximum": 0}
+  }},
  "games": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false,
   "required": ["id", "metres_per_unit", "world_gain", "draw_scale", "source_axes", "lighting", "authentic_light", "sound", "combat",
    "ammo_record", "body", "motion", "field_of_view"], "properties": {
@@ -28,10 +37,13 @@
    "fog_last_start": {"description": "the deepest start of the fog on the screen depth of 0 to 1000 or null"},
    "sky": {"type": "string", "enum": ["unproven", "fog-color", "own"]},
    "sampling": {"type": "string", "enum": ["unproven", "three-point", "bilinear", "nearest"]}}},
-  "sound": {"type": "object", "additionalProperties": false, "required": ["sample_rate", "full_volume", "hearing_range"], "properties": {
+  "sound": {"type": "object", "additionalProperties": false, "required": ["sample_rate", "full_volume", "hearing_range", "range_limit", "falloff"], "properties": {
    "sample_rate": {"description": "samples in a second at the synthesizer or null"},
-   "full_volume": {"description": "the stored volume that plays at gain 1 or null"},
-   "hearing_range": {"description": "source units at which an effect falls silent or null"}}},
+   "full_volume": {"description": "the volume that the loudest step of an effect hands to the synthesizer or null"},
+   "hearing_range": {"description": "source units at which an effect with the falloff steep is silent or null"},
+   "range_limit": {"type": "string", "enum": ["unproven", "at-least", "at-most"], "description": "how the far plane of the camera changes the range"},
+   "falloff": {"type": "string", "enum": ["unproven", "record", "steep", "square", "plain"],
+    "description": "record when the source says it for each effect, else the word that all of its effects take"}}},
   "combat": {"type": "object", "additionalProperties": false, "required": ["player_health", "splash_radius_scale", "hit_zones"], "properties": {
    "player_health": {"description": "the health of the hero or null"},
    "splash_radius_scale": {"description": "world units for each stored unit of a splash radius or null"},
