@@ -55,6 +55,7 @@ the struct `play::mechanism::Path`. It names no script, since what starts a plat
 | What starts it | flags at `0x3C` | exported as `platform_flags`; the meaning of the bits is not read |
 | Its sounds | none of the fields of the record names a sound | not found |
 | Siren object, its light, colour and rate | no record of a Chapter 2 archive was identified as one | not found |
-| Link of a switch to a lift or a door | instance row of 40 bytes or the actor record | not read |
+| Link of a switch to a lift or a door | part 7 of an archive holds two tables of 24-byte event rows under ids, but no id was found in an instance row or an actor record | not read |
 
-The field names of the record follow the actor layouts of the Turok3Decomp repository.
+The field names of the record follow the actor layouts of the Turok3Decomp repository. Turok 3 holds each of them 4 bytes further on than that
+repository lists it.
