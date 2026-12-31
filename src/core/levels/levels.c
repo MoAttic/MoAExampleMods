@@ -172,7 +172,7 @@ static void add_level(Pack *pack, const LevelBank *bank, size_t number, Arenas *
     pack_add(pack, path, written, level.own);
     const char *view = level.view.size ? text("%s/view.png", base) : nullptr;
     if (view) {
-        pack_add(pack, view, level.view, level.sources);
+        pack_add(pack, view, level.view, level.own); /* the manifest has no room for the row of each model again */
     }
     const char *title = title_of(number, level.name);
     PUSH(arenas, (Arena){.id = id, .title = title, .level = path, .portrait = view});

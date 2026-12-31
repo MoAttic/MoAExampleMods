@@ -15,8 +15,8 @@ typedef struct {
     Json *nav; /* or NULL */
     Bytes model, collision;
     Bytes view;       /* the preview picture, or empty for a game whose levels get none */
-    Json *sources;    /* of the model, the collision and the view */
-    Json *own;        /* of level.json */
+    Json *sources;    /* of the model and the collision */
+    Json *own;        /* of level.json and the view */
     LevelLight light; /* of the cartridge */
     const char *baked; /* how the cartridge stores light in the level: absent, light_volumes or vertex_colors */
     Texts notes;      /* what of the archive the level does not hold, for the report */

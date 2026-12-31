@@ -126,6 +126,6 @@ void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arena
     pack_add(pack, text("%s/collision.bin", base), collision_write_triangles(&solid), sources);
     pack_add(pack, path, json_write(document, false), own);
     const char *view = text("%s/view.png", base);
-    pack_add(pack, view, level_view(&placed, &cart->pictures, &solid), sources);
+    pack_add(pack, view, level_view(&placed, &cart->pictures, &solid), own);
     PUSH(arenas, (Arena){.id = row->id, .title = row->title, .level = path, .portrait = view});
 }
