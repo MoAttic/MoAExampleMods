@@ -111,11 +111,13 @@ static Json *clips_json(const char *id, const WeaponClips *held_clips, size_t jo
  * of the weapon, where a case leaves. */
 static Json *rig_json(const Weapon *weapon, const WeaponMesh *view)
 {
+    WeaponArms arms = weapon->arms;
+    arms.joints = view == &weapon->view ? arms.joints : 0; /* they are numbers of joints of view. A low one has its own */
     static const Quat to_the_right = {{0, 1, 0, 0}};
     const Place *bind = world_of(view->parents, view->rest, view->joint_count);
-    WeaponTip tip = weapon_tip(view, &weapon->arms);
+    WeaponTip tip = weapon_tip(view, &arms);
     Vec low, high;
-    WeaponMesh bare = weapon_still(view, &weapon->arms);
+    WeaponMesh bare = weapon_still(view, &arms);
     weapon_box(&bare, &low, &high);
     Vec breech = {{tip.at.v[0], tip.at.v[1], (low.v[2] + high.v[2]) / 2}};
     Quat back = quat_inverse(bind[tip.joint].turn);
