@@ -2,12 +2,14 @@
  * All bytes are made here. */
 #include "core/files.h"
 #include "core/shapes/shapes.h"
-#include "games/turok1/turok1.h"
-#include "games/turok2/turok2.h"
-#include "games/turok3/turok3.h"
 #include "test.h"
 
-enum { ROOT = 0x100 };
+/* The headers of the games declare the same names, so no file may hold two of them. */
+extern const ShapeReader TUROK1_SHAPES, TUROK2_SHAPES, TUROK3_SHAPES;
+
+enum { ROOT = 0x100, KEEPS_COLOUR = 0x80 };
+
+static Bytes no_set(void) { return made_set(nullptr, 0); }
 
 static Bytes copy_of(const Buffer *buffer)
 {
@@ -31,7 +33,7 @@ static Bytes words(const uint16_t *values, size_t count)
 static Bytes colour_picture(void)
 {
     static const uint8_t head[] = {4, 0, 1, 1};
-    return SET({head, sizeof head}, SET(WORDS(0xF801, 0x07C1, 0x003F, 0x0000)), SET());
+    return SET({head, sizeof head}, SET(WORDS(0xF801, 0x07C1, 0x003F, 0x0000)), no_set());
 }
 
 /* A grey one with 4 bits a texel, two frames and one palette. It names no time for them. */
@@ -141,7 +143,7 @@ static void what_does_not_read_refuses_the_pack(void)
     Layout layout = made_layout(&source, SET({wrong, 2}), SET(colour_picture()));
     Pack pack = pack_new("demo", &source, "demo", "1");
     REFUSED("names the picture 4", shapes_export(&pack, &layout, &MADE));
-    layout = made_layout(&source, SET(), SET(SET({head, sizeof head}, SET(), SET())));
+    layout = made_layout(&source, no_set(), SET(SET({head, sizeof head}, no_set(), no_set())));
     Pack other = pack_new("demo", &source, "demo", "1");
     REFUSED("texture format 2", shapes_export(&other, &layout, &MADE));
 }
@@ -164,7 +166,7 @@ static Bytes made_vertices(bool planes)
         row[i][5] = (uint8_t)(3 * i);
         row[i][13] = 127;
     }
-    row[2][7] = VERTEX_KEEPS_COLOUR;
+    row[2][7] = KEEPS_COLOUR;
     Buffer out = {0};
     put_be32(&out, STRIDE);
     put_be32(&out, COUNT_OF);
@@ -185,7 +187,7 @@ static Bytes made_commands(void)
 
 static void a_third_game_object_has_two_sets_a_variant(void)
 {
-    Bytes object = SET({0}, SET(SET(made_vertices(false)), made_commands(), SET(), SET()));
+    Bytes object = SET({0}, SET(SET(made_vertices(false)), made_commands(), no_set(), no_set()));
     CHECK(TUROK3_SHAPES.variants(object) == 2);
     Ints grey = {0};
     Batches first = TUROK3_SHAPES.read(object, 0, &grey);
@@ -196,7 +198,7 @@ static void a_third_game_object_has_two_sets_a_variant(void)
 
 static void a_second_game_object_has_a_block_a_variant(void)
 {
-    Bytes object = SET({0}, SET(SET(made_vertices(true), {0}), {0}, SET(made_commands(), SET()), SET()), {0});
+    Bytes object = SET({0}, SET(SET(made_vertices(true), {0}), {0}, SET(made_commands(), no_set()), no_set()), {0});
     CHECK(TUROK2_SHAPES.variants(object) == 2);
     Ints grey = {0};
     Batches first = TUROK2_SHAPES.read(object, 0, &grey);
