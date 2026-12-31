@@ -186,6 +186,89 @@ static FigureTexture *skin_textures(const Cast *cast, const Batches *batches, si
     return out;
 }
 
+/* Adon as the last scene of the story shows her: black, with pale eyes. That scene has a model of its own with 47 joints. All of it is one
+ * plain black picture, but for the eyes, which are triangles without a picture. So the look is the body of the fighter in that picture, with
+ * those eyes on her face. */
+enum { DARK_MODEL = 571, DARK_EYE_FACES = 8 };
+static const double EYE_SIDE = 2.37, EYE_AHEAD = 6.52, EYE_LOW = 4.97; /* the irises on her head joint, in units of the source */
+static const double EYE_PROUD = 0.6; /* how far the eyes stand before the face, so that it hides no part of them */
+
+/* The eyes moved from the scene to the head joint. The figure faces -y with z up, so its left is +x. */
+static Batch eyes_on(const Batch *eyes, const Place *world, int head)
+{
+    Vec middle = {0}, ahead = {0}, sides[2] = {0};
+    size_t counts[2] = {0};
+    Batch out = *eyes;
+    out.corners = mem(eyes->corner_count, sizeof *out.corners);
+    for (size_t i = 0; i < eyes->corner_count; i++) {
+        const Corner *corner = &eyes->corners[i];
+        const Place joint = world[corner->joint];
+        out.corners[i] = (Corner){.joint = head, .position = vec_add(joint.at, quat_rotate(joint.turn, corner->position)),
+                                  .normal = quat_rotate(joint.turn, corner->normal)};
+        middle = vec_add(middle, vec_scaled(out.corners[i].position, 1 / (double)eyes->corner_count));
+        ahead = vec_add(ahead, out.corners[i].normal);
+    }
+    const Vec left = vec_cross((Vec){{0, 0, 1}}, ahead);
+    for (size_t i = 0; i < eyes->corner_count; i++) {
+        const int side = vec_dot(vec_minus(out.corners[i].position, middle), left) > 0;
+        sides[side] = vec_add(sides[side], out.corners[i].position);
+        counts[side]++;
+    }
+    NEED(counts[0] && counts[1], "the eyes of the scene do not lie on two sides");
+    const Vec apart = vec_minus(vec_scaled(sides[1], 1 / (double)counts[1]), vec_scaled(sides[0], 1 / (double)counts[0]));
+    const Vec across = vec_scaled(apart, 1 / vec_length(apart)), over = vec_cross(ahead, across), up = vec_scaled(over, 1 / vec_length(over));
+    const Vec front = vec_cross(across, up);
+    const Vec centre = vec_scaled(vec_add(vec_scaled(sides[1], 1 / (double)counts[1]), vec_scaled(sides[0], 1 / (double)counts[0])), 0.5);
+    const double scale = 2 * EYE_SIDE / vec_length(apart);
+    for (size_t i = 0; i < out.corner_count; i++) {
+        const Vec from = vec_scaled(vec_minus(out.corners[i].position, centre), scale), normal = out.corners[i].normal;
+        out.corners[i].position = (Vec){{vec_dot(from, across), -vec_dot(from, front) - EYE_AHEAD - EYE_PROUD, vec_dot(from, up) - EYE_LOW}};
+        out.corners[i].normal = (Vec){{vec_dot(normal, across), -vec_dot(normal, front), vec_dot(normal, up)}};
+    }
+    return out;
+}
+
+static Costume dark_look(const Cast *cast, const Figure *figure, Json *rows)
+{
+    const Source *source = cast->pack->source;
+    Span span = span_at(&cast->objects, DARK_MODEL, "object");
+    BytesList parts = members(cut(source->data, span.start, span.end)), geometry = members(member(&parts, 1));
+    BytesList mesh = members(member(&geometry, 0)), commands = members(member(&geometry, 1));
+    N64Vertices block = n64_vertices(plain(member(&mesh, 0)), TUROK3.planes);
+    const Batches scene = n64_batches(&block, &commands, TUROK3.flag_word, TUROK3.colour_word, nullptr);
+    Bytes nodes = plain(member(&mesh, 4));
+    const size_t stride = be32(nodes, 0), joints = be32(nodes, 4);
+    int *parents = mem(joints, sizeof *parents);
+    for (size_t i = 0; i < joints; i++) {
+        unsigned parent = u8(nodes, 8 + i * stride + 100);
+        parents[i] = parent == 0xFF ? -1 : (int)parent;
+    }
+    const Place *pose = later_clips(member(&parts, 2), &(ClipRow){"scene", 0}, 1)->frames.items[0];
+    const Place *world = world_of(parents, pose, joints);
+    const int head = joint_index(figure->joints, figure->joint_count, figure->head);
+    json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", (int64_t)layout_slot(&TUROK3, "objects")}, {"index", DARK_MODEL}));
+    size_t count, eyes = 0;
+    Batches painted = {0};
+    FigureTexture *black = skin_textures(cast, &scene, 0, &count, rows);
+    NEED(count == 1, "the scene paints her with %zu pictures", count);
+    for (size_t i = 0; i < figure->batches.count; i++) {
+        Batch batch = figure->batches.items[i];
+        batch.corners = mem(batch.corner_count, sizeof *batch.corners);
+        memcpy(batch.corners, figure->batches.items[i].corners, batch.corner_count * sizeof *batch.corners);
+        batch.skin.texture = black->number;
+        PUSH(&painted, batch);
+    }
+    for (size_t i = 0; i < scene.count; i++) {
+        if (scene.items[i].skin.texture == NO_TEXTURE) {
+            NEED(!eyes, "the eyes of the scene lie in two batches");
+            eyes = scene.items[i].faces.count;
+            PUSH(&painted, eyes_on(&scene.items[i], world, head));
+        }
+    }
+    NEED(eyes == DARK_EYE_FACES, "the eyes of the scene have %zu faces", eyes);
+    return (Costume){.id = "dark", .title = "Dark Adon", .batches = painted, .textures = black, .texture_count = 1};
+}
+
 static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds ids)
 {
     const Source *source = cast->pack->source;
@@ -231,7 +314,7 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
         limbs_stand_in_place(&figure.clips[i].frames, idle, 0, !strcmp(figure.clips[i].name, "climb"));
     }
     figure.textures = skin_textures(cast, &figure.batches, (size_t)skin, &figure.texture_count, rows);
-    Costume hides[COUNT(HIDES)];
+    Costume looks[COUNT(HIDES)];
     if (build == &RAPTOR) {
         for (size_t i = 0; i < COUNT(HIDES); i++) {
             size_t count;
@@ -240,10 +323,15 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
             for (size_t k = 0; k < count; k++) {
                 pictures[k] = worn[k].picture;
             }
-            hides[i] = costume_of(&figure, HIDES[i].id, HIDES[i].title, pictures, (int)i + 1);
+            looks[i] = costume_of(&figure, HIDES[i].id, HIDES[i].title, pictures, (int)i + 1);
         }
-        figure.costumes = hides;
+        figure.costumes = looks;
         figure.costume_count = COUNT(HIDES);
+    }
+    if (!strcmp(row->id, "adon")) {
+        looks[0] = dark_look(cast, &figure, rows);
+        figure.costumes = looks;
+        figure.costume_count = 1;
     }
     Fighter out = figure_write(cast->pack, &figure, rows);
     out.preview = &row->preview;
