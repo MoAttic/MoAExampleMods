@@ -55,6 +55,7 @@ static void convert(Pack *pack)
         turok3_pickups(pack, find_cue);
     }
     shapes_export(pack, &TUROK3, &TUROK3_SHAPES);
+    figures_export(pack, &TUROK3, &TUROK3_FIGURES);
 }
 
 /* A sound number is a key of the effect tables of the sound data file. Its layers name sounds of the one instrument of the second bank,

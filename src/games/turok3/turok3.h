@@ -4,6 +4,8 @@
 
 #include "core/catalog.h"
 #include "core/cues.h"
+#include "core/figures/figures.h"
+#include "core/later.h"
 #include "core/level.h"
 #include "core/light_rig.h"
 #include "core/shapes/shapes.h"
@@ -13,6 +15,10 @@
 extern const Layout TUROK3;
 /* How this game keeps the shapes of its objects. */
 extern const ShapeReader TUROK3_SHAPES;
+/* How this game keeps its figures. */
+extern const FigureReader TUROK3_FIGURES;
+/* The parent of each node of a plain node block, -1 for a root. */
+[[nodiscard]] int *turok3_parents(Bytes nodes, size_t *count);
 /* Metres of a source unit. The fighters of the matches, actors 10 to 26, are 184.32 units tall, as those of Rage Wars are, so a level of
  * a match keeps 0.02 m a unit. */
 static const double TUROK3_METRES = 0.02;

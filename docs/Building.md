@@ -53,6 +53,17 @@ Every Turok pack also holds every picture and every shape of its cartridge under
 with no scale and no pose. Each vertex names its joint in `_JOINT`. `data/<id>/pictures.json` and `data/<id>/shapes.json` name every
 number with its files, or as empty. The game lists none of these files in `pack.json`.
 
+## Every figure and move
+
+Every Turok pack holds every object of its cartridge that has joints and moves. `data/<id>/figures.json` lists each with the parent of
+every joint, its moves and its variants, which point at the shapes. `data/<id>/figures/<object>.bin` holds the moves as little endian
+floats. From `offset` come the rest places of the move, one for each of its `joints`, then each of its `frames` with as many places. A
+place is the offset from the parent and a rotation x, y, z, w. A move may hold fewer places than the figure has joints. A Turok 1 move
+also has the turn of its root, one number for each frame from `turn_offset`, as stored. Which way it turns is open, so nothing applies it.
+
+Turok 2 object 83 holds the ten players and then ten weapons, and Turok 3 object 7 holds 17 bodies and then 14 weapons. Each weapon is
+the shape of its variant and hangs on the `joint` of the right hand.
+
 ## Every level archive
 
 A build with `-DMODINSTALLER_MAPS=ON` also holds every level archive of a Turok cartridge as it is stored, as the arenas `a000`

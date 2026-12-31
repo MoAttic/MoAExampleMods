@@ -7,6 +7,7 @@
 
 #include "core/catalog.h"
 #include "core/cues.h"
+#include "core/figures/figures.h"
 #include "core/n64audio.h"
 #include "core/n64gfx.h"
 #include "core/shapes/shapes.h"
@@ -15,6 +16,8 @@
 extern const Layout TUROK1;
 /* How this game keeps the shapes of its objects. */
 extern const ShapeReader TUROK1_SHAPES;
+/* How this game keeps its figures. */
+extern const FigureReader TUROK1_FIGURES;
 /* Metres of a source unit of the world. The player of this game, actor 549, has a collision radius of 20.48 units and is drawn 89 units
  * tall (object 482 at the scale 0.2). A fighter of Rage Wars has a radius of 40.96 units and stands 184.32, at 0.02 m a unit. So a length
  * of this game grows by the two radii. */
@@ -28,7 +31,10 @@ typedef struct Role Role;
 /* The batches of the nodes of an object with joints, and the parent of each node. The caller sets every parent to -1 first. A role
  * leaves out the batches that its fighter does not wear, and NULL keeps them all. */
 [[nodiscard]] Batches turok1_nodes(const Role *role, const BytesList *nodes, int *parents, Ints *used);
-/* The frames of one packed clip, with a place for each node that has one at rest. A later node is an anchor of an effect. */
+/* One packed clip as stored: its frames with a place for each node that has one at rest, those rest places and the turn of its root in
+ * each frame. A later node is an anchor of an effect. */
+[[nodiscard]] FigureMove turok1_move(Bytes packed);
+/* The frames of a clip that does not turn its root. */
 [[nodiscard]] Poses turok1_clip(Bytes packed);
 /* The voice of the 32 byte layers of one sound key: a layer starts with the sound of the bank and holds its pitch at byte 20, in cents,
  * as the upper half of a float. The first layer is the voice and the further ones sound with it. No layer gives no voice. */

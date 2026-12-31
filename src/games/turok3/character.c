@@ -202,14 +202,9 @@ static Mesh read_mesh(const BytesList *parts, size_t body)
     BytesList geometry = members(member(parts, 1)), mesh = members(member(&geometry, 2 * body));
     BytesList commands = members(member(&geometry, 2 * body + 1));
     N64Vertices block = n64_vertices(plain(member(&mesh, 0)), TUROK3.planes);
-    Bytes nodes = plain(member(&mesh, 4));
-    const size_t stride = be32(nodes, 0), joints = be32(nodes, 4);
-    Mesh out = {n64_batches(&block, &commands, TUROK3.flag_word, TUROK3.colour_word, nullptr), mem(joints, sizeof *out.parents), joints};
-    for (size_t i = 0; i < joints; i++) {
-        unsigned parent = u8(nodes, 8 + i * stride + 100);
-        out.parents[i] = parent == 0xFF ? -1 : (int)parent;
-    }
-    return out;
+    size_t joints;
+    int *parents = turok3_parents(plain(member(&mesh, 4)), &joints);
+    return (Mesh){n64_batches(&block, &commands, TUROK3.flag_word, TUROK3.colour_word, nullptr), parents, joints};
 }
 
 /* A body of the story, and a pose of it with no joint turned. */

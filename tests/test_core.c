@@ -308,7 +308,7 @@ static void every_schema_is_named_by_its_text(void)
         CHECK(!strncmp(schema, "motech.", 7) || !strncmp(schema, "modinstaller.", 13));
         count++;
     }
-    CHECK(count == 31);
+    CHECK(count == 32);
     REFUSED("has no version", (void)schema_load("motech.rig"));
 }
 

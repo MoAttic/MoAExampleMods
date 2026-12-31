@@ -216,13 +216,7 @@ static Mesh read_mesh(const BytesList *parts, size_t variant)
     BytesList blocks = members(member(&geometry, 0)), variants = members(member(&geometry, 2));
     BytesList commands = members(member(&variants, variant)), nodes = members(member(&geometry, 3));
     N64Vertices block = n64_vertices(plain(member(&blocks, variant)), true);
-    Mesh out = {n64_batches(&block, &commands, TUROK2.flag_word, TUROK2.colour_word, nullptr), mem(nodes.count, sizeof *out.parents), nodes.count};
-    for (size_t i = 0; i < nodes.count; i++) {
-        BytesList node = members(nodes.items[i]);
-        unsigned parent = u8(plain(member(&node, 1)), 100);
-        out.parents[i] = parent == 0xFF ? -1 : (int)parent;
-    }
-    return out;
+    return (Mesh){n64_batches(&block, &commands, TUROK2.flag_word, TUROK2.colour_word, nullptr), turok2_parents(&nodes), nodes.count};
 }
 
 /* Gives a fighter the body of the story, if it has one. That of the matches is a look beside it. */

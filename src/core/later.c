@@ -1,15 +1,22 @@
 #include "core/later.h"
 
+FigureMove later_move(Bytes packed)
+{
+    BytesList parts = members(packed);
+    N64Tracks positions, rotations;
+    size_t frames = n64_cubic_tracks(plain(member(&parts, 5)), &positions, &rotations);
+    Bytes rest = plain(member(&parts, 2));
+    FigureMove out = {.frames = n64_poses(plain(member(&parts, 1)), rest, frames, &positions, &rotations)};
+    out.rest = n64_rest(rest, &out.joints);
+    return out;
+}
+
 FigureClip *later_clips(Bytes animations, const ClipRow *rows, size_t count)
 {
     BytesList clips = members(animations);
     FigureClip *out = mem(count, sizeof *out);
     for (size_t i = 0; i < count; i++) {
-        BytesList parts = members(member(&clips, (size_t)rows[i].number));
-        N64Tracks positions, rotations;
-        size_t frames = n64_cubic_tracks(plain(member(&parts, 5)), &positions, &rotations);
-        out[i] = (FigureClip){rows[i].name, rows[i].number,
-                              n64_poses(plain(member(&parts, 1)), plain(member(&parts, 2)), frames, &positions, &rotations)};
+        out[i] = (FigureClip){rows[i].name, rows[i].number, later_move(member(&clips, (size_t)rows[i].number)).frames};
     }
     return out;
 }

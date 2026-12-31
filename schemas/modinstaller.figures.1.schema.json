@@ -1,0 +1,15 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "objects", "figures", "moves", "rows"], "properties": {
+ "schema": {"const": "modinstaller.figures/1"}, "objects": {"type": "integer", "minimum": 0}, "figures": {"type": "integer", "minimum": 0},
+ "moves": {"type": "integer", "minimum": 0},
+ "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+  "required": ["object", "joints", "parents", "file", "moves", "variants"], "properties": {
+  "object": {"type": "integer", "minimum": 0}, "joints": {"type": "integer", "minimum": 1},
+  "parents": {"type": "array", "items": {"type": "integer", "minimum": -1}}, "file": {"$ref": "path"},
+  "moves": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["move"], "properties": {
+   "move": {"type": "integer", "minimum": 0}, "empty": {"type": "boolean"}, "frames": {"type": "integer", "minimum": 0},
+   "joints": {"type": "integer", "minimum": 0}, "offset": {"type": "integer", "minimum": 0},
+   "turn_offset": {"type": "integer", "minimum": 0}}}},
+  "variants": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["variant"], "properties": {
+   "variant": {"type": "integer", "minimum": 0}, "shape": {"$ref": "path"}, "kind": {"type": "string", "enum": ["character", "weapon"]},
+   "joint": {"type": "integer", "minimum": 0}}}}}}}
+}}

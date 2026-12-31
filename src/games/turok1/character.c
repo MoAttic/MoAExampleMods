@@ -163,13 +163,16 @@ static Bytes first_tracks(Bytes pairs, size_t nodes)
     return bytes_of(&out);
 }
 
-Poses turok1_clip(Bytes packed)
+FigureMove turok1_move(Bytes packed)
 {
     BytesList parts = members(packed);
     NEED(parts.count >= 5, "a clip holds %zu chunks", parts.count);
     Bytes turns = plain(parts.items[0]);
     size_t frames = be32(turns, 4);
-    NEED(all_zero(cut(turns, 8, 8 + 2 * frames)), "a clip turns its root, which this reader does not apply");
+    int *turned = mem(frames, sizeof *turned);
+    for (size_t i = 0; i < frames; i++) {
+        turned[i] = be16s(turns, 8 + 2 * i);
+    }
     BytesList moving = records(plain(parts.items[3])), turning = records(plain(parts.items[4]));
     N64Tracks positions = {mem(3 * frames * moving.count, sizeof(double)), moving.count, frames, 3};
     N64Tracks rotations = {mem(4 * frames * turning.count, sizeof(double)), turning.count, frames, 4};
@@ -184,7 +187,19 @@ Poses turok1_clip(Bytes packed)
         }
     }
     Bytes rest = plain(parts.items[2]);
-    return n64_poses(first_tracks(plain(parts.items[1]), be32(rest, 4)), rest, frames, &positions, &rotations);
+    FigureMove out = {.turns = turned};
+    out.rest = n64_rest(rest, &out.joints);
+    out.frames = n64_poses(first_tracks(plain(parts.items[1]), be32(rest, 4)), rest, frames, &positions, &rotations);
+    return out;
+}
+
+Poses turok1_clip(Bytes packed)
+{
+    FigureMove out = turok1_move(packed);
+    for (size_t i = 0; i < out.frames.count; i++) {
+        NEED(!out.turns[i], "a clip turns its root, which this reader does not apply");
+    }
+    return out.frames;
 }
 
 /* A clip without the walk of its roots. The last frame stands one stride ahead of the first, and the game moves the player itself,

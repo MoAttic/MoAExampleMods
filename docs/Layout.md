@@ -5,7 +5,8 @@
 - `src/install/`: the wizard, the search for ROMs and for MonkeyWars, and the command line. `wizard.c` holds the steps and `view.c` draws
   them as one list of shapes, which `window_linux.c` and `window_windows.c` paint.
 - `src/core/`: readers, writers, the pack with its manifest, and overlay apply. It names no game. `levels/` writes every level archive, `shapes/` every
-  picture and shape as the cartridge stores it.
+  picture and shape as the cartridge stores it, and
+  `figures/` every object with joints and moves, with its moves and the weapons it holds.
 - `src/disc/`, `src/ps2/`: disc images with their codecs, and the forms of the console.
 - `src/games/<game>/`: one converter each, which uses no other game.
 - `catalogs/`: the facts of a decomp catalog that a converter reads. It holds no coordinate. `turok2.json` (`modinstaller.turok2-catalog/1`)

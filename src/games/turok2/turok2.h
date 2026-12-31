@@ -4,6 +4,8 @@
 
 #include "core/catalog.h"
 #include "core/cues.h"
+#include "core/figures/figures.h"
+#include "core/later.h"
 #include "core/level.h"
 #include "core/light_rig.h"
 #include "core/n64music.h"
@@ -16,6 +18,10 @@
 extern const Layout TUROK2;
 /* How this game keeps the shapes of its objects. */
 extern const ShapeReader TUROK2_SHAPES;
+/* How this game keeps its figures. */
+extern const FigureReader TUROK2_FIGURES;
+/* The parent of each node, -1 for a root. */
+[[nodiscard]] int *turok2_parents(const BytesList *nodes);
 /* Metres of a source unit. Every start of the game names a body with the radius 40.96 and the step 30.72, which are those of a Rage Wars
  * fighter. So a unit is that of Rage Wars. An arena with corridors too low
  * for that fighter is made larger by the size of its row. */
