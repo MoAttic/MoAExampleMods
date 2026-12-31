@@ -76,6 +76,7 @@ typedef struct {
 [[nodiscard]] TestList skin_tests(void);
 [[nodiscard]] TestList gibs_tests(void);
 [[nodiscard]] TestList swing_tests(void);
+[[nodiscard]] TestList pairing_tests(void);
 
 /* Checks that a rig names joints of a body of that many joints, and none twice. */
 void check_swing_rig(const SwingRig *rig, size_t joints);

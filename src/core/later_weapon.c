@@ -88,10 +88,7 @@ static Raw read_object(const LaterArsenal *arsenal, size_t object, Json *sources
         out.joints[i] = text("joint_%02zu", i);
     }
     if (out.clips.size > 8) {
-        BytesList head = members(member(&parts, 0)), motions = rows(member(&head, 1), 4);
-        for (size_t i = 0; i < motions.count; i++) {
-            PUSH(&out.motions, be32s(motions.items[i], 0));
-        }
+        out.motions = later_motions(&parts);
     }
     return out;
 }

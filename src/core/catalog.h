@@ -41,6 +41,8 @@ typedef struct {
     const char *id, *title, *model, *portrait;
     Texts moves; /* in the order of its clips.json */
     const Preview *preview; /* NULL leaves the crop of the game as it is */
+    const char *preview_model; /* a second model on the same rig that the menus show, or NULL */
+    const char *preview_clips; /* a clips document for it, or NULL. It needs a preview_model */
 } Fighter;
 
 /* One music track of an arena. It plays on the instruments of its pack, data/<pack>/music.bin. */

@@ -52,6 +52,12 @@ static Json *fighter_row(const Fighter *fighter, size_t order)
     if (fighter->portrait) {
         json_set(row, "portrait", json_text(fighter->portrait));
     }
+    if (fighter->preview_model) {
+        json_set(row, "preview_model", json_text(fighter->preview_model));
+    }
+    if (fighter->preview_clips) {
+        json_set(row, "preview_clips", json_text(fighter->preview_clips));
+    }
     return row;
 }
 
@@ -176,6 +182,18 @@ static void check_held(const Pack *pack, const char *id, const char *path)
     NEED(pack_find(pack, path), "pack.json: %s names %s, which the pack does not hold", id, path);
 }
 
+/* A preview has files that the pack holds, and its clips move a model of its own. */
+static void check_preview(const Pack *pack, const Json *entry, const char *id)
+{
+    static const char *const files[] = {"preview_model", "preview_clips"};
+    NEED(!json_find(entry, files[1]) || json_find(entry, files[0]), "pack.json: %s has %s and no %s", id, files[1], files[0]);
+    for (size_t i = 0; i < COUNT(files); i++) {
+        if (json_find(entry, files[i])) {
+            check_held(pack, id, json_get_text(entry, files[i]));
+        }
+    }
+}
+
 static void check_moves(const Pack *pack, const Json *entry, const char *id)
 {
     const Json *moves = json_get(entry, "moves");
@@ -213,6 +231,7 @@ void catalog_check(const Pack *pack)
             }
             if (!strcmp(lists[i].list, "characters")) {
                 check_moves(pack, entry, id);
+                check_preview(pack, entry, id);
             }
             if (!strcmp(lists[i].list, "weapons")) {
                 const char *path = json_get_text(entry, "weapon");

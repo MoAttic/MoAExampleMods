@@ -21,6 +21,27 @@ FigureClip *later_clips(Bytes animations, const ClipRow *rows, size_t count)
     return out;
 }
 
+Ints later_motions(const BytesList *parts)
+{
+    Ints out = {0};
+    BytesList head = members(member(parts, 0)), motions = rows(member(&head, 1), 4);
+    for (size_t i = 0; i < motions.count; i++) {
+        PUSH(&out, be32s(motions.items[i], 0));
+    }
+    return out;
+}
+
+size_t later_moves(const Ints *figure, const Ints *other, const ClipRow *rows, size_t count)
+{
+    size_t out = 0;
+    for (size_t i = 0; i < count; i++) {
+        NEED(rows[i].number >= 0 && (size_t)rows[i].number < figure->count, "%s is the clip %d of %zu", rows[i].name, rows[i].number,
+             figure->count);
+        out += ints_index(other, figure->items[rows[i].number]) >= 0;
+    }
+    return out;
+}
+
 FigureTexture *later_textures(const Source *source, const Spans *bank, const Batches *batches, size_t *count, Json *rows)
 {
     Ints used = {0};

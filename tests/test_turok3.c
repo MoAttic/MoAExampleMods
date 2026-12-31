@@ -328,7 +328,7 @@ static void a_scene_with_other_joints_is_refused(void)
     REFUSED("a vertex of a scene follows the joint", (void)fitted_scene(&MADE_RIG, &made));
 }
 
-/* Each hero has one first look and further ones with names of their own, and every joint of a match but the right hand is named once. */
+/* Each hero has one look named story and may have more with names of their own. A look names every joint of a match but the right hand once. */
 static void the_heroes_wear_their_bodies_of_the_story(void)
 {
     static const char *const heroes[] = {"danielle", "joseph", "joshua", "adon"}, *const joints[SCENE_CORE] = {
@@ -338,8 +338,11 @@ static void the_heroes_wear_their_bodies_of_the_story(void)
     for (size_t i = 0; i < SCENE_LOOKS; i++) {
         const SceneLook *look = &TUROK3_SCENES[i];
         const int hero = text_index(heroes, COUNT(heroes), look->fighter);
-        CHECK(hero >= 0 && !look->id == !look->title && (!look->id || strcmp(look->id, "classic")));
-        firsts[hero < 0 ? 0 : hero] += !look->id;
+        CHECK(hero >= 0 && look->id && look->title && strcmp(look->id, "classic") != 0);
+        firsts[hero < 0 ? 0 : hero] += !strcmp(look->id, "story");
+        for (size_t k = 0; k < i; k++) {
+            CHECK(strcmp(TUROK3_SCENES[k].fighter, look->fighter) != 0 || strcmp(TUROK3_SCENES[k].id, look->id) != 0);
+        }
         for (size_t k = 0; k < SCENE_CORE; k++) {
             size_t named = 0;
             for (size_t n = 0; n < SCENE_CORE; n++) {

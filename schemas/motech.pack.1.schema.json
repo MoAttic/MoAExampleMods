@@ -9,6 +9,8 @@
   "preview": {"type": "object", "additionalProperties": false, "properties": {
    "yaw": {"type": "number", "minimum": -180, "maximum": 180}, "zoom": {"type": "number", "minimum": 0.5, "maximum": 3},
    "right": {"type": "number", "minimum": -0.5, "maximum": 0.5}, "up": {"type": "number", "minimum": -0.5, "maximum": 0.5}}},
+  "preview_model": {"$ref": "path", "description": "A second model on the same rig that the menus show in place of model."},
+  "preview_clips": {"$ref": "path", "description": "The clips of preview_model as a motech.clips/1 document."},
   "boss": {"type": "boolean", "description": "True keeps the character out of every menu."}}}},
  "arenas": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["id", "title", "order", "level", "modes"], "properties": {

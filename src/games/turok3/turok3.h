@@ -174,7 +174,7 @@ typedef struct {
 
 /* A body that a fighter wears from a scene of the story. */
 typedef struct {
-    const char *fighter, *id, *title; /* id and title are NULL for the first look */
+    const char *fighter, *id, *title; /* the id and the title of the look where the fighter wears another body first */
     int object;
     size_t joints;
     const SceneRig *rig;

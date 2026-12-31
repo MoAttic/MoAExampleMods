@@ -39,6 +39,24 @@ A portrait is a picture of 180 by 180 pixels with a clear background. `src/core/
 needs no picture of ours. The `Framing` of a fighter names a clip of the source and its frame for the pose, then the size and the view. Each
 fighter has his own, as those of Rage Wars do.
 
+## Which body and which clips a fighter gets
+
+A game may show a fighter in more than one body: that of its matches, that of its story and that of its cutscenes. Every pack follows
+one rule, and `src/core/pairing.c` applies it to the bodies as they stand in the cartridge:
+
+1. The fighter wears the whole body with the most triangles. A whole body has a head, a trunk, both arms and both legs, so a bust of a
+   close shot never wins.
+2. It plays the set of clips that shows the most of its moves. A clip counts by its motion number, which the objects of a game share.
+3. Where the two come from different objects, the body is laid on the joints of that set and plays its clips. That is the retrofit.
+4. Of two that are equal, the one of the matches is taken.
+
+The bodies that were not chosen stay as further looks. A body whose own clips show more moves than a match does is refused with its
+name, for then its own clips have to be read and no retrofit is right.
+
+`preview_model` in an entry of `pack.json` names a second model on the same rig that the menus alone show, and `preview_clips` names
+clips for it. An export needs them only where the best body cannot be worn in a match. No fighter here is such a case, so each entry
+holds one model.
+
 ## Further looks
 
 `data/<pack>/<fighter>/skins.json` (`motech.skins/1`) lists the looks of a fighter beside his first one, numbered from 1 in its order. A look
@@ -49,12 +67,14 @@ hold 219 to 268. `src/games/turok3/scenes.c` lays them on the 17 joints of a mat
 the matches. Face, hair and finger joints fold onto the head and the hands, and the hands close. A braid or a tail does
 not count for the frame of a portrait.
 
-| Fighter | First look | Further looks |
-|---|---|---|
-| Danielle | object 519, 1711 triangles | `civilian` 520, 1494 triangles, and `classic` |
-| Joseph | object 541, 1607 triangles | `civilian` 521, 1420 triangles, and `classic` |
-| Joshua | object 529, 1357 triangles | `classic` |
-| Adon | object 513, 1691 triangles | `dark` 571, 1662 triangles, and `classic` |
+| Fighter | First look | Its own clips | Further looks |
+|---|---|---|---|
+| Danielle | object 519, 1711 triangles | 16 | `civilian` 520, 1494 triangles, and `classic` |
+| Joseph | object 541, 1607 triangles | 11 | `civilian` 521, 1420 triangles, and `classic` |
+| Joshua | object 529, 1357 triangles | 9 | `classic` |
+| Adon | object 513, 1691 triangles | 20 | `dark` 571, 1662 triangles, and `classic` |
+
+The clips of these objects play scenes. The 19 clips of a match, object 7, are the set that the fighters keep.
 
 `classic` is the body of the matches. The story holds these bodies more than once: 542 and 543 are Adon and Danielle again, 523 and 528 are Joseph
 and Joshua with a pistol in the hand, and 524 is Joseph with his chest on the pelvis. The pack takes none of those.

@@ -35,12 +35,12 @@ static const SceneRig JOSHUA = {
     {{1, "pelvis"}, LEFT_LEG(2), {7, "chest"}, {10, "head"}, RIGHT_ARM(19), LEFT_ARM(28), RIGHT_LEG(37)}, {{24, 26, 23}, {33, 35, 32}}};
 
 const SceneLook TUROK3_SCENES[SCENE_LOOKS] = {
-    {"danielle", nullptr, nullptr, 519, 50, &WARRIORS},
+    {"danielle", "story", "Story Danielle", 519, 50, &WARRIORS},
     {"danielle", "civilian", "Civilian Danielle", 520, 48, &SPARE},
-    {"joseph", nullptr, nullptr, 541, 39, &JOSEPH},
+    {"joseph", "story", "Story Joseph", 541, 39, &JOSEPH},
     {"joseph", "civilian", "Civilian Joseph", 521, 37, &JOSEPH},
-    {"joshua", nullptr, nullptr, 529, 45, &JOSHUA},
-    {"adon", nullptr, nullptr, 513, 50, &WARRIORS},
+    {"joshua", "story", "Story Joshua", 529, 45, &JOSHUA},
+    {"adon", "story", "Story Adon", 513, 50, &WARRIORS},
     {"adon", "dark", "Dark Adon", 571, 48, &SPARE}, /* as the last scene shows her: black, with pale eyes */
 };
 

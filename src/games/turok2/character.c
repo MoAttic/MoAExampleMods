@@ -7,8 +7,10 @@
  * The geometry holds a vertex block for each variant in byte planes, a set of batches for each variant and one node row of 112 bytes for
  * each node, with the parent in byte 100. A vertex is local to the node that a batch command selects.
  *
- * Six fighters have a body of the story with two to six times the faces, which they wear on the joints of object 83. */
+ * Six fighters have a body of the story with two to six times the faces, which is laid on the joints of object 83. core/pairing.h picks
+ * the one that a fighter wears. */
 #include "core/later.h"
+#include "core/pairing.h"
 #include "core/limbs.h"
 #include "games/turok2/turok2.h"
 
@@ -219,8 +221,8 @@ static Mesh read_mesh(const BytesList *parts, size_t variant)
     return (Mesh){n64_batches(&block, &commands, TUROK2.flag_word, TUROK2.colour_word, nullptr), turok2_parents(&nodes), nodes.count};
 }
 
-/* Gives a fighter the body of the story, if it has one. That of the matches is a look beside it. */
-static void wear_story(const Cart *cart, Figure *figure, Json *rows)
+/* Gives a fighter the better one of its body of a match and its body of the story, if it has one. motions are those of a match. */
+static void wear_story(const Cart *cart, Figure *figure, const Ints *motions, Json *rows)
 {
     const StoryLook *look = nullptr;
     for (size_t i = 0; i < STORY_LOOKS; i++) {
@@ -229,7 +231,6 @@ static void wear_story(const Cart *cart, Figure *figure, Json *rows)
     if (!look) {
         return;
     }
-    NEED(!figure->costume_count, "%s has further looks beside its body of the story", figure->id);
     const Source *source = cart->source;
     const Span span = span_at(&cart->objects, (size_t)look->object, "object");
     BytesList parts = members(cut(source->data, span.start, span.end));
@@ -244,17 +245,18 @@ static void wear_story(const Cart *cart, Figure *figure, Json *rows)
         straight[i] = (Place){figure->clips[1].frames.items[0][i].at, NO_TURN};
     }
     json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", 0}, {"index", look->object}));
-    figure->costumes = mem(1, sizeof *figure->costumes);
-    figure->costumes[figure->costume_count++] = (Costume){.id = "classic", .title = "Classic", .batches = figure->batches,
-                                                          .textures = figure->textures, .texture_count = figure->texture_count};
     const SwingGoal goal = {.names = figure->joints, .stands = world_of(figure->parents, straight, figure->joint_count),
                             .idle = world_of(figure->parents, figure->clips[1].frames.items[0], figure->joint_count), .count = figure->joint_count,
-                            .worn = &figure->costumes[0].batches, .hand = HAND / figure->metres, .hand_skin = true};
-    figure->batches = swing_onto(&look->rig, &mesh.batches, mesh.parents, pose, mesh.joints, &goal);
-    turok2_face_out(figure);
-    FigureTexture *textures = later_textures(source, &cart->pictures.bank, &figure->batches, &figure->texture_count, rows);
-    pick_pictures(cart, textures, figure->texture_count, 0);
-    figure->textures = textures;
+                            .worn = &figure->batches, .hand = HAND / figure->metres, .hand_skin = true};
+    Figure worn = *figure;
+    worn.batches = swing_onto(&look->rig, &mesh.batches, mesh.parents, pose, mesh.joints, &goal);
+    turok2_face_out(&worn);
+    FigureTexture *textures = later_textures(source, &cart->pictures.bank, &worn.batches, &worn.texture_count, rows);
+    pick_pictures(cart, textures, worn.texture_count, 0);
+    const Ints own = later_motions(&parts);
+    const Costume story = {.id = "story", .title = text("Story %s", figure->title), .batches = worn.batches, .textures = textures,
+                           .texture_count = worn.texture_count, .moves = later_moves(motions, &own, CLIPS, COUNT(CLIPS))};
+    pairing_wear(figure, &story, 1);
 }
 
 static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
@@ -295,7 +297,8 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
     if (!strcmp(row->id, "iggy")) {
         add_faces(cart, &figure, (size_t)look.picture);
     }
-    wear_story(cart, &figure, rows);
+    const Ints motions = later_motions(&parts);
+    wear_story(cart, &figure, &motions, rows);
     Fighter out = figure_write(pack, &figure, rows);
     out.preview = &row->preview;
     return out;

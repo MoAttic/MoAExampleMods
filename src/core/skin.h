@@ -53,6 +53,7 @@ typedef struct {
     Batches batches;               /* they share no corner with those of another look */
     const FigureTexture *textures; /* sorted by number. No number stands for another picture than it does in the figure */
     size_t texture_count;
+    size_t moves; /* of the figure that the clips of its own object show */
 } Costume;
 
 typedef struct {
