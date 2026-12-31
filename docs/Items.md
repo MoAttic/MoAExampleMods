@@ -9,6 +9,23 @@ A pack holds every weapon that a player of its cartridge carries: 15 of Turok 1,
 every pack, since MonkeyWars refuses a pack that says something else of it. A shared pool needs two weapons in each pack that lists it.
 The Flame Thrower burns too many rounds for the store of the explosives, so it draws on energy.
 
+### How a body uses a weapon
+
+The field `attack` of a mode groups the weapons of the hand by the move that a fighter makes with them. A row of `weapons.c` names it, and
+no code asks for a weapon by its name.
+
+| `attack` | Turok 1 | Turok 2 | Turok 3 |
+|---|---|---|---|
+| `swing` | Knife | Talon, War Blade, Raptor Claw | Tomahawk, Blade, Claw |
+| `stab` | | | Spear |
+| `throw` | | Razor Wind, Sunfire Pod | Razor Wind |
+
+A melee mode has to be a swing or a stab, and what comes back to the hand is a throw. A gun and a bow name nothing.
+
+Every fighter has the clips `swing`, `stab` and `throw`. Those of San Andreas are clips of the disc: `BAT_PART`, `knife_3` and
+`WEAPON_throw`. The fighters of the cartridges play clips made over the pose in which each holds a gun, since the clips that their packs
+take from the source show no such move. A pack with a fighter that lacks one is refused.
+
 A part of a weapon or a pickup that the chip blends is a glTF material with the alpha mode `BLEND`, such as the glowing cracks of the
 Sunfire Pod. A level has no blending.
 

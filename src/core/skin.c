@@ -15,12 +15,13 @@ static const double AMBIENT = 0.36, KEY = 0.88, FILL = 0.16, GLOW = 0.7;
 static const double AMBER[3] = {255, 150, 60};
 static const char NUMBERED[] = "move-";
 
-const char *const CLIP_NAMES[13] = {"portrait", "idle_breath", "run",          "run_back", "strafe_left", "strafe_right", "jump",
-                                    "climb",    "swim_idle",   "swim_forward", "shoot",    "pain",        "death"};
+const char *const CLIP_NAMES[16] = {"portrait", "idle_breath", "run",          "run_back", "strafe_left", "strafe_right", "jump",
+                                    "climb",    "swim_idle",   "swim_forward", "shoot",    "swing",       "stab",         "throw",
+                                    "pain",     "death"};
 
 bool clip_loops(const char *name)
 {
-    static const char *const once[] = {"jump", "shoot", "pain", "death"};
+    static const char *const once[] = {"jump", "shoot", "swing", "stab", "throw", "pain", "death"};
     return text_index(once, COUNT(once), name) < 0;
 }
 

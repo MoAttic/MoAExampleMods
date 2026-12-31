@@ -110,7 +110,8 @@ static void a_fighter_of_turok_3_is_found_by_the_id_of_its_actor(void)
  * The cartridge holds no voice of the Magmite: it falls with the sound of its body and hurts in silence. */
 static void every_fighter_of_turok_3_has_its_clips_and_its_sounds(void)
 {
-    static const char *const human[] = {"run_back", "shoot"}, *const raptor[] = {"shoot", "strafe_left", "strafe_right", "climb"};
+    static const char *const human[] = {"run_back", "shoot", "swing", "stab", "throw"},
+                      *const raptor[] = {"shoot", "strafe_left", "strafe_right", "climb", "swing", "stab", "throw"};
     static const char *const heard[] = {"footstep", "land", "swim", "splash", "death", "pain"};
     for (size_t i = 0; i < FIGHTER_COUNT; i++) {
         const char *id = TUROK3_FIGHTERS[i].id;

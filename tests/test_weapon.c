@@ -488,6 +488,7 @@ static void a_broken_weapon_is_refused(void)
         {"\"trigger\": \"single\"", "\"trigger\": \"charge\"", "windup does not fit"},
         {"\"kind\": \"explosive\"", "\"kind\": \"hitscan\"", "does not fit its projectile"},
         {"\"kind\": \"explosive\"", "\"kind\": \"homing\"", "only a homing shot and a boomerang turn"},
+        {"\"trigger\": \"single\"", "\"attack\": \"swing\", \"trigger\": \"single\"", "a melee mode is a swing or a stab"},
         {"\"ammo_pool\": \"super\"", "\"ammo_pool\": \"bullets\"", "its rounds do not fit"},
         {"\"ammo_pool\": \"super\"", "\"ammo_pool\": \"arrows\"", "no ammo pool arrows"},
         {"\"slot_group\": \"super\"", "\"slot_group\": \"arrows\"", "no group arrows"},
@@ -571,6 +572,7 @@ static const WeaponAt GAMES[] = {turok1_weapon_at, turok2_weapon_at, turok3_weap
 static void the_weapons_of_the_three_games_share_their_pools(void)
 {
     static const size_t counts[] = {15, 26, 25};
+    static const char *const moves[] = {"swing", "stab", "throw"};
     for (size_t g = 0; g < COUNT(GAMES); g++) {
         const char *used[32];
         size_t count = 0;
@@ -578,6 +580,11 @@ static void the_weapons_of_the_three_games_share_their_pools(void)
             used[count] = row->pool;
             CHECK(ammo_store(row->pool) || !strcmp(row->pool, "none") || ammo_pool(row->pool));
             CHECK((!strcmp(row->group, "melee")) == !strcmp(row->modes[0].kind, "melee"));
+            for (size_t m = 0; m < COUNT(row->modes) && row->modes[m].kind; m++) {
+                const int move = row->modes[m].attack ? text_index(moves, COUNT(moves), row->modes[m].attack) : -1;
+                CHECK((move >= 0) == (row->modes[m].attack != nullptr));
+                CHECK((move == 0 || move == 1) == !strcmp(row->modes[m].kind, "melee"));
+            }
         }
         CHECK(count == counts[g]);
         ammo_pools_check(ammo_pool_rows(used, count), used, count);
@@ -591,6 +598,31 @@ static const WeaponRow *row_named(WeaponAt at, const char *id)
     }
     NEED(row, "no weapon %s", id);
     return row;
+}
+
+/* How a body uses each weapon that is no gun and no bow, and no other one names a move. */
+static void each_weapon_of_the_hand_says_how_it_is_used(void)
+{
+    static const struct {
+        WeaponAt at;
+        const char *id, *attack;
+    } want[] = {
+        {turok1_weapon_at, "knife", "swing"},       {turok2_weapon_at, "talon", "swing"},       {turok2_weapon_at, "war_blade", "swing"},
+        {turok2_weapon_at, "sunfire_pod", "throw"}, {turok2_weapon_at, "razor_wind", "throw"},  {turok2_weapon_at, "raptor_claw", "swing"},
+        {turok3_weapon_at, "tomahawk", "swing"},    {turok3_weapon_at, "razor_wind", "throw"},  {turok3_weapon_at, "blade", "swing"},
+        {turok3_weapon_at, "spear", "stab"},        {turok3_weapon_at, "claw", "swing"},
+    };
+    size_t named = 0;
+    for (size_t i = 0; i < COUNT(want); i++) {
+        const char *attack = row_named(want[i].at, want[i].id)->modes[0].attack;
+        CHECK(attack && !strcmp(attack, want[i].attack));
+    }
+    for (size_t g = 0; g < COUNT(GAMES); g++) {
+        for (size_t i = 0; GAMES[g](i); i++) {
+            named += GAMES[g](i)->modes[0].attack != nullptr;
+        }
+    }
+    CHECK(named == COUNT(want));
 }
 
 static void each_named_weapon_stands_where_it_belongs(void)
@@ -692,6 +724,7 @@ TestList weapon_tests(void)
         {"a_weapon_of_another_form_is_refused", a_weapon_of_another_form_is_refused},
         {"a_shared_pool_needs_two_weapons", a_shared_pool_needs_two_weapons},
         {"the_weapons_of_the_three_games_share_their_pools", the_weapons_of_the_three_games_share_their_pools},
+        {"each_weapon_of_the_hand_says_how_it_is_used", each_weapon_of_the_hand_says_how_it_is_used},
         {"each_named_weapon_stands_where_it_belongs", each_named_weapon_stands_where_it_belongs},
         {"a_suppressed_shot_gives_nothing_away", a_suppressed_shot_gives_nothing_away},
         {"a_hud_picture_keeps_its_colours_and_its_light", a_hud_picture_keeps_its_colours_and_its_light},

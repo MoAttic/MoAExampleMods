@@ -5,6 +5,7 @@
 #include "core/figure_read.h"
 #include "core/files.h"
 #include "core/number.h"
+#include "core/skin.h"
 
 static const double SAME_BONE = 0.01; /* the share by which a bone may differ from the source */
 static const double HELD_LEAST = 0.2, HELD_MOST = 1.6; /* metres of the longest side of a held weapon */
@@ -142,6 +143,20 @@ static void check_arms(const AuditFigure *now, const AuditFigure *source, const 
         double off = bent ? degrees_apart(now->elbows[side], source->elbows[side]) : 0;
         NEED(rules->elbow <= 0 || off <= rules->elbow, "%s: the %s elbow points %.0f degrees away from where its game holds it", now->id,
              SIDES[side], off);
+    }
+}
+
+void audit_moves(const Pack *pack)
+{
+    const AuditFigures now = audit_figures(pack);
+    for (size_t k = 0; k < now.count; k++) {
+        for (size_t n = 0; n < COUNT(CLIP_NAMES); n++) {
+            bool there = false;
+            for (size_t i = 0; i < now.items[k].clip_count; i++) {
+                there = there || !strcmp(now.items[k].clips[i].name, CLIP_NAMES[n]);
+            }
+            NEED(there, "%s lacks the clip %s, which the game asks of every fighter", now.items[k].id, CLIP_NAMES[n]);
+        }
     }
 }
 

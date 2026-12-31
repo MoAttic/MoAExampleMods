@@ -199,6 +199,7 @@ static void a_hold_with_the_arms_of_the_source_keeps_them(void)
         CHECK(vec_dot(held.items[0].elbows[side], source.items[0].elbows[side]) > 0.9);
     }
     audit_check(&pack, &source, &RULES);
+    REFUSED("made lacks the clip portrait, which the game asks", audit_moves(&pack));
     CHECK(json_get(audit_report(&pack, &source), "fighters")->count == 1);
 }
 

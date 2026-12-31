@@ -21,8 +21,8 @@ static const char *const NAMES[JOINTS] = {
 };
 
 /* Chosen by eye and by the path of the planted foot. The third game kept the clips 1, 8 and 14 and names them: treads water, swims and
- * climbs. A foot that stands goes ahead in the clip 3, so the body runs back. Of the 29, the others crouch, swim back, hold a ladder, throw,
- * and hurt and die in other ways. */
+ * climbs. A foot that stands goes ahead in the clip 3, so the body runs back. Of the 29, the others crouch, swim back, hold a ladder,
+ * and hurt and die in other ways. None swings, stabs or throws. */
 static const ClipRow CLIPS[] = {{"portrait", 0}, {"idle_breath", 0}, {"run", 2},        {"run_back", 3}, {"strafe_left", 6}, {"strafe_right", 7},
                                 {"jump", 4},     {"climb", 14},      {"swim_idle", 1}, {"swim_forward", 8}, {"pain", 17},    {"death", 18}};
 /* Metres of a hand, as the hold of a weapon counts it. */

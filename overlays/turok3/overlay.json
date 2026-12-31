@@ -424,7 +424,7 @@
   },
   {
    "file": "anims/danielle.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "2e3a5d1e73cc4b97f3134f967a71a2027f514bed31cad8939a64d975f847c820",
    "kind": "clip-patch",
    "to": "data/turok3/danielle/clips.bin",
    "base": {
@@ -434,7 +434,7 @@
   },
   {
    "file": "anims/joseph.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "1d69f3a385e0b3bb1912e97439fd8554c14b744d1bb3148d2395e854c5db601d",
    "kind": "clip-patch",
    "to": "data/turok3/joseph/clips.bin",
    "base": {
@@ -444,7 +444,7 @@
   },
   {
    "file": "anims/joshua.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "4e45462a14633be5657f6702a547b25a36444b92edce3ec87fa54cd49d167958",
    "kind": "clip-patch",
    "to": "data/turok3/joshua/clips.bin",
    "base": {
@@ -454,7 +454,7 @@
   },
   {
    "file": "anims/adon.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "373d68090553d308cdaed0ad757045b68cc8b1e8684a48e3c4f06bfe8e11672f",
    "kind": "clip-patch",
    "to": "data/turok3/adon/clips.bin",
    "base": {
@@ -464,7 +464,7 @@
   },
   {
    "file": "anims/spawn.json",
-   "sha256": "9e5cb277fb97674d834fc54cc958fba14a795cb6fc4cba4050bda42ab87e9749",
+   "sha256": "19e5bc6874237b0b903406642918191dcd2a175f6e1a0ce733a1d95263143f70",
    "kind": "clip-patch",
    "to": "data/turok3/spawn/clips.bin",
    "base": {
@@ -474,7 +474,7 @@
   },
   {
    "file": "anims/spawn_grunt.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "0544ad90243dfda97414c676541b8994dfba466e542383f754c66b681007e900",
    "kind": "clip-patch",
    "to": "data/turok3/spawn_grunt/clips.bin",
    "base": {
@@ -484,7 +484,7 @@
   },
   {
    "file": "anims/guard.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "eaa0769c6cf5943605920fffd1a6b4f00a2ed103f890bcb0dd8a53bc479b69f5",
    "kind": "clip-patch",
    "to": "data/turok3/guard/clips.bin",
    "base": {
@@ -494,7 +494,7 @@
   },
   {
    "file": "anims/warrior.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "e28878d728cc6a7583cd351b8ed13d8234abe26be536ef91b19c30ff623b27f8",
    "kind": "clip-patch",
    "to": "data/turok3/warrior/clips.bin",
    "base": {
@@ -504,7 +504,7 @@
   },
   {
    "file": "anims/ancient.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "3e8a0dd35dea4f3defbfebd5ba66ccc0d58c17c4bdd463ed868dcc104868983d",
    "kind": "clip-patch",
    "to": "data/turok3/ancient/clips.bin",
    "base": {
@@ -514,7 +514,7 @@
   },
   {
    "file": "anims/scientist.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "eea16db22514c0f20bf4fb3ad5a8025deb8db978939c91f563d25e1fba7e554e",
    "kind": "clip-patch",
    "to": "data/turok3/scientist/clips.bin",
    "base": {
@@ -524,7 +524,7 @@
   },
   {
    "file": "anims/legionnaire.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "ee65e6f5d859d54d2ded815bd8384b46e854b5918457edad6306e33714a10a3a",
    "kind": "clip-patch",
    "to": "data/turok3/legionnaire/clips.bin",
    "base": {
@@ -534,7 +534,7 @@
   },
   {
    "file": "anims/magmite.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "d9071481dd536e45a319219914af46bd206dcb6c2ad82c3b7527233ad7cb0cd9",
    "kind": "clip-patch",
    "to": "data/turok3/magmite/clips.bin",
    "base": {
@@ -544,7 +544,7 @@
   },
   {
    "file": "anims/lost_one.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "22a120c6859cf25da3be3b0950a02b17d10a37ac2d00f156e96a41b0e28d7143",
    "kind": "clip-patch",
    "to": "data/turok3/lost_one/clips.bin",
    "base": {
@@ -554,7 +554,7 @@
   },
   {
    "file": "anims/infestoid.json",
-   "sha256": "9e5cb277fb97674d834fc54cc958fba14a795cb6fc4cba4050bda42ab87e9749",
+   "sha256": "19e5bc6874237b0b903406642918191dcd2a175f6e1a0ce733a1d95263143f70",
    "kind": "clip-patch",
    "to": "data/turok3/infestoid/clips.bin",
    "base": {
@@ -564,7 +564,7 @@
   },
   {
    "file": "anims/slave.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "ac48ab66aa9696c8be580a2173c534a0e6f51e4dbc3dcdec4b85a9dc136cdd50",
    "kind": "clip-patch",
    "to": "data/turok3/slave/clips.bin",
    "base": {
@@ -574,7 +574,7 @@
   },
   {
    "file": "anims/swat.json",
-   "sha256": "b7214b4d261878e72eb242d6182d58c1c72b44e96e76443aca84487b94fbb5c8",
+   "sha256": "e3d74b0bd51d873e028abc42be50e88fbd423ea706a72bbf12564787b93c0db3",
    "kind": "clip-patch",
    "to": "data/turok3/swat/clips.bin",
    "base": {
@@ -584,7 +584,7 @@
   },
   {
    "file": "anims/raptor.json",
-   "sha256": "0b7731423d1ba49b61b7bc9babe176459e8fe3d8b7e8903abe672becbec1a892",
+   "sha256": "56a6f454a36ca01bd726a9c5a56b6c53a663466411cc378c82e6bf78682379cb",
    "kind": "clip-patch",
    "to": "data/turok3/raptor/clips.bin",
    "base": {

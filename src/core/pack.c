@@ -306,6 +306,7 @@ Bytes pack_build(const Converter *converter, const char *source_path)
     pack_apply_overlays(&pack, converter->handlers, converter->handler_count);
     catalog_check(&pack);
     pack_check_scope(&pack);
+    audit_moves(&pack);
     audit_check(&pack, &figures, converter->audit);
     pack_finish(&pack);
     return pack_archive(&pack);

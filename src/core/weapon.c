@@ -189,6 +189,9 @@ static Json *mode_json(Pack *pack, LevelPictures *pictures, const Weapon *weapon
                          {"interval", json_float(cut4(interval))}, {"windup", json_tidy(mode->windup)}, {"pellets", json_int(pellets)},
                          {"spread", json_float(cut4(chosen(mode->spread, shot->spread)))}, {"range", json_tidy(mode->range)},
                          {"cost", json_int(cost)}, {"recoil", recoil});
+    if (mode->attack) {
+        json_set(out, "attack", json_text(mode->attack));
+    }
     if (splash > 0) {
         double radius = chosen(mode->splash_radius, shot->splash_radius);
         json_set(out, "splash", JSON_NEW({"damage", json_float(cut4(splash))}, {"radius", json_float(cut4(radius))}));
@@ -388,6 +391,17 @@ static void check_beside(const Json *weapon, const Json *mode, const char *id)
     NEED(!json_get(weapon, "suppressed")->truth || !flashes, "weapon %s: a flash gives the suppressed shot away", id);
 }
 
+/* How a body uses a mode. A melee mode says how it strikes, and what comes back to the hand was thrown. */
+static void check_attack(const Json *mode, const char *id)
+{
+    const Json *attack = json_find(mode, "attack");
+    const char *kind = json_get_text(mode, "kind"), *move = attack ? attack->text : "";
+    bool thrown = !strcmp(move, "throw"), strikes = attack && !thrown;
+    NEED(strikes == !strcmp(kind, "melee"), "weapon %s: a melee mode is a swing or a stab and no other mode is, not %s", id, attack ? move : "none");
+    NEED(!thrown || flies(kind), "weapon %s: the kind %s throws nothing", id, kind);
+    NEED(thrown || !comes_back(mode), "weapon %s: a boomerang is a throw", id);
+}
+
 static void check_mode(const Pack *pack, const Json *mode, const char *id, bool free)
 {
     const char *kind = json_get_text(mode, "kind"), *trigger = json_get_text(mode, "trigger");
@@ -422,6 +436,7 @@ const char *weapon_check(const Pack *pack, const Json *pools, const char *id, co
     for (size_t i = 0; i < modes->count; i++) {
         check_mode(pack, modes->items[i], id, !strcmp(pool, "none"));
         check_beside(weapon, modes->items[i], id);
+        check_attack(modes->items[i], id);
         NEED(!shared || json_get_int(modes->items[i], "cost") <= json_get_int(shared, "max"), "weapon %s: a shot costs more than %s holds", id, pool);
     }
     NEED(json_get_number(bot, "range_max") > json_get_number(bot, "range_min"), "weapon %s: a bot finds no range for it", id);

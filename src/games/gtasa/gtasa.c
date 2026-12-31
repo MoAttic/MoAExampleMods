@@ -7,19 +7,21 @@
 
 static const char SERIAL[] = "SLUS_209.46";
 static const char PLAYER[] = "MODELS/PLAYER.IMG", MODELS[] = "MODELS/GTA3.IMG", MOTIONS[] = "ANIM/PED.IFP";
-static const char SWIM[] = "swim.ifp"; /* the entry of MODELS that holds the swim clips */
+static const char *const PACKAGES[] = {"swim.ifp", "baseball.ifp", "knife.ifp", "grenade.ifp"}; /* the entries of MODELS with more clips */
 static const char BIKE[] = "bmx", PEDAL[] = "BMX_pedal"; /* what the player leaves character select on */
 static const char PAINTS[] = "DATA/CARCOLS.DAT", VEHICLES[] = "MODELS/GENERIC/VEHICLE.TXD";
 
 /* Clip of the pack to the animation of the game, the armed one where the game has it. The bay of character select shows how each fighter
  * stands at ease instead, which his look names. The overlay makes climb and shoot. The disc has no ladder, and no jump: its glide pose tears
- * a mesh that binds each vertex to one joint. */
+ * a mesh that binds each vertex to one joint. He swings a bat as he does on the walk, a clip of the upper body alone, stabs with the thrust of
+ * the knife and throws as he throws a grenade. */
 static const struct {
     const char *clip, *animation;
 } CLIPS[] = {
     {"portrait", nullptr},        {"idle_breath", "IDLE_armed"}, {"run", "run_armed"},        {"run_back", "GunMove_BWD"},
     {"strafe_left", "GunMove_L"}, {"strafe_right", "GunMove_R"}, {"swim_idle", "Swim_Tread"}, {"swim_forward", "Swim_Breast"},
-    {"pain", "HIT_walk"},         {"death", "KO_shot_front"},
+    {"swing", "BAT_PART"},        {"stab", "knife_3"},           {"throw", "WEAPON_throw"},   {"pain", "HIT_walk"},
+    {"death", "KO_shot_front"},
 };
 
 /* The body parts of the player as the story starts: mesh, then the textures that lie on each other, skin first. */
@@ -80,7 +82,9 @@ static const Animations *read_animations(DiscReader *reader)
 {
     Animations *out = mem(1, sizeof *out);
     animations_add(out, reader_file(reader, MOTIONS));
-    animations_add(out, reader_entry(reader, MODELS, SWIM));
+    for (size_t i = 0; i < COUNT(PACKAGES); i++) {
+        animations_add(out, reader_entry(reader, MODELS, PACKAGES[i]));
+    }
     return out;
 }
 

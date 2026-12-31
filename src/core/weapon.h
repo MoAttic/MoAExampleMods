@@ -29,6 +29,7 @@ enum { FIRST_OBJECT = -1 };
 /* One way to fire, as a person tuned it. A field of 0 takes the number of the cartridge. */
 typedef struct {
     const char *kind, *trigger;
+    const char *attack; /* how a body uses it: swing, stab or throw, or NULL for a gun and a bow */
     double damage;
     double factor; /* times the damage of the cartridge, 0 for once */
     double interval, windup, spread, range;

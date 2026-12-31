@@ -9,6 +9,7 @@
  * - Elbow: the way that an elbow points in the idle clip, against the source.
  * - Clips: a clip that the source has keeps its number, so no fighter plays the motion of another name. A clip that a person made over one of
  *   the source is measured against that one.
+ * - Moves: a fighter of a finished pack brings every clip of CLIP_NAMES, for the game puts none in the place of another.
  * - Weapons: the longest side of a held weapon is that of a thing in a hand. The cartridges draw theirs from 0.4 to 1.4 m.
  * - Pickups: each one turns as its game turns it and never rises, has a sound as it is taken, and has one as it comes back where the game
  *   has one. A weapon has a sound as it is taken. */
@@ -55,6 +56,8 @@ typedef struct {
 [[nodiscard]] AuditFigures audit_figures(const Pack *pack);
 /* Refuses a finished pack that breaks the rules. source holds its figures as they were before any overlay. */
 void audit_check(const Pack *pack, const AuditFigures *source, const AuditRules *rules);
+/* Refuses a finished pack with a fighter that lacks a clip of CLIP_NAMES. */
+void audit_moves(const Pack *pack);
 /* The same measures as a document, for people: each fighter with its source beside it. */
 [[nodiscard]] Json *audit_report(const Pack *pack, const AuditFigures *source);
 

@@ -50,7 +50,7 @@ static const Row ROWS_OF_THE_GAME[] = {
     {.row = {.view = 100, .id = "knife", .title = "Knife", .pool = "none", .group = "melee",
              .length = 0.4, .turn = NO_TURN,
              .grip = HANDLE, .colour = STEEL, .bot = CLOSE,
-             .modes = {{.kind = "melee", .trigger = "auto", .damage = 35, .interval = 0.6, .range = 4, .kick = 0.02}}},
+             .modes = {{.kind = "melee", .trigger = "auto", .attack = "swing", .damage = 35, .interval = 0.6, .range = 4, .kick = 0.02}}},
      .fire = CUT, .sounds = {44}},
     {.row = {.view = 102, .id = "bow", .title = "Bow", .pool = "arrows", .group = "arrows",
              .length = 1.2,

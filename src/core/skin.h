@@ -16,7 +16,7 @@
 enum { CLIP_RATE = 30 };
 
 /* The names that a clip can have, in the order of a file. A clip of another use is called move- and its number. */
-extern const char *const CLIP_NAMES[13];
+extern const char *const CLIP_NAMES[16];
 [[nodiscard]] bool clip_loops(const char *name);
 
 /* One bone of the ragdoll. The bone it hangs on is the nearest joint above it that is a bone too. The anatomy names the joint of

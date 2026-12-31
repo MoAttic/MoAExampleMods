@@ -14,8 +14,8 @@ The check of a pack reads each sheet back against the skin once the overlays lie
 
 ## The clips
 
-The game plays 13 named clips. A clip comes from the source when the source has one, and an overlay in `overlays/<pack>/anims/` makes the
-others over it. These are made, since no clip of the source shows them:
+The game plays 16 named clips, and it refuses a fighter that lacks one. A clip comes from the source when the source has one, and an
+overlay in `overlays/<pack>/anims/` makes the others over it. These are made, since no clip of the source shows them:
 
 | Fighters | Made over another clip |
 |---|---|
@@ -30,6 +30,8 @@ others over it. These are made, since no clip of the source shows them:
 - In a match each fighter breathes in the idle clip that his game shows him armed in. In the bay of character select Big Smoke stands in
   `Idlestance_fat` and Carl Johnson in `IDLE_stance`.
 - A source also holds clips that the game has no name for, such as a crouch, a swim back and further falls. The pack leaves them out.
+
+[The clips of an attack](Attacks.md) says how `swing`, `stab` and `throw` are made.
 
 ## The portraits
 
