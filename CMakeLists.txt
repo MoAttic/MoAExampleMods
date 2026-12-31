@@ -37,7 +37,7 @@ endmacro()
 set(MODINSTALLER_TESTS ${BUILD_TESTING})
 set(BUILD_TESTING OFF)
 set(SHIMMY_BUILD_GUI ON CACHE BOOL "The wizard needs a window" FORCE)
-pinned_source(shimmy https://github.com/MoAttic/Shimmy.git d838cf768746bcf115d054c3478fd5df7a21d87f)
+pinned_source(shimmy https://github.com/MoAttic/Shimmy.git 0a596486d041b5ca9093571e5755d9af0a86a738)
 FetchContent_MakeAvailable(shimmy)
 set(BUILD_TESTING ${MODINSTALLER_TESTS})
 
