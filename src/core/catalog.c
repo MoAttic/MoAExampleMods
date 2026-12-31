@@ -96,15 +96,17 @@ void catalog_add(Pack *pack, const char *kind, const char *title, const Fighter 
         add_sources(sources, pack, arenas->items[i].level);
     }
     Json *listing = JSON_NEW({"schema", json_text("motech.pack/1")}, {"id", json_text(pack->id)}, {"kind", json_text(kind)},
-                             {"title", json_text(title)}, {"characters", characters}, {"arenas", places},
-                             {"weapons", json_list()}, {"ammo_pools", json_list()});
+                             {"title", json_text(title)},
+                             {"content", JSON_NEW({"characters", characters}, {"arenas", places}, {"weapons", json_list()},
+                                                  {"ammo_pools", json_list()})});
     pack_add(pack, listing_path(pack), json_write(listing, false), sources);
 }
 
 void catalog_add_weapons(Pack *pack, const WeaponEntries *weapons)
 {
     const char *path = listing_path(pack);
-    Json *listing = pack_json(pack, path), *list = json_get(listing, "weapons"), *sources = pack_take(pack, path);
+    Json *listing = pack_json(pack, path), *content = json_get(listing, "content"), *list = json_get(content, "weapons");
+    Json *sources = pack_take(pack, path);
     NEED(!list->count, "%s lists its weapons twice", path);
     const char **used = (const char **)mem(weapons->count, 2 * sizeof *used);
     for (size_t i = 0; i < weapons->count; i++) {
@@ -116,7 +118,7 @@ void catalog_add_weapons(Pack *pack, const WeaponEntries *weapons)
         used[2 * i] = weapon->pool;
         used[2 * i + 1] = weapon->alt_pool ? weapon->alt_pool : "none";
     }
-    json_set(listing, "ammo_pools", ammo_pool_rows(used, 2 * weapons->count));
+    json_set(content, "ammo_pools", ammo_pool_rows(used, 2 * weapons->count));
     pack_add(pack, path, json_write(listing, false), sources);
 }
 
@@ -133,7 +135,7 @@ static Json *clip_names(const Pack *pack, const char *fighter)
 void catalog_refresh_moves(Pack *pack, const char *fighter)
 {
     const char *path = listing_path(pack);
-    Json *listing = pack_json(pack, path), *characters = json_get(listing, "characters");
+    Json *listing = pack_json(pack, path), *characters = json_get(json_get(listing, "content"), "characters");
     for (size_t i = 0; i < characters->count; i++) {
         if (!strcmp(json_get_text(characters->items[i], "id"), fighter)) {
             json_set(characters->items[i], "moves", clip_names(pack, fighter));
@@ -148,7 +150,7 @@ void catalog_offer_flag(Pack *pack, const char *level)
 {
     static const char *const modes[] = {"frag", "flag"};
     const char *path = listing_path(pack);
-    Json *listing = pack_json(pack, path), *arenas = json_get(listing, "arenas");
+    Json *listing = pack_json(pack, path), *arenas = json_get(json_get(listing, "content"), "arenas");
     for (size_t i = 0; i < arenas->count; i++) {
         if (!strcmp(json_get_text(arenas->items[i], "level"), level)) {
             json_set(arenas->items[i], "modes", json_texts(modes, COUNT(modes)));
@@ -190,12 +192,12 @@ void catalog_check(const Pack *pack)
     static const struct {
         const char *list, *main;
     } lists[] = {{"characters", "model"}, {"arenas", "level"}, {"weapons", "weapon"}};
-    const Json *listing = pack_json(pack, listing_path(pack)), *pools = json_get(listing, "ammo_pools");
-    size_t weapons = json_get(listing, "weapons")->count;
+    const Json *content = json_get(pack_json(pack, listing_path(pack)), "content"), *pools = json_get(content, "ammo_pools");
+    size_t weapons = json_get(content, "weapons")->count;
     const char **used = (const char **)mem(weapons, 2 * sizeof *used);
     check_unique(pools, "id", "ammo_pools");
     for (size_t i = 0; i < COUNT(lists); i++) {
-        const Json *entries = json_get(listing, lists[i].list);
+        const Json *entries = json_get(content, lists[i].list);
         check_unique(entries, "id", lists[i].list);
         check_unique(entries, "order", lists[i].list);
         for (size_t k = 0; k < entries->count; k++) {

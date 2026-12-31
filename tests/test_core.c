@@ -265,9 +265,9 @@ static void schemas_name_the_first_break(void)
 }
 
 #define PERSON(title, more)                                                                                                    \
-    "{\"schema\": \"motech.pack/1\", \"id\": \"mod\", \"kind\": \"modpak\", \"title\": \"Mod\", \"arenas\": [], \"weapons\": [], "      \
-    "\"ammo_pools\": [], \"characters\": [{\"id\": \"a\", \"title\": \"" title "\", \"order\": 1, \"model\": \"models/mod/a.glb\", "      \
-    "\"moves\": [\"run\"]" more "}]}"
+    "{\"schema\": \"motech.pack/1\", \"id\": \"mod\", \"kind\": \"modpak\", \"title\": \"Mod\", \"content\": {\"arenas\": [], "       \
+    "\"weapons\": [], \"ammo_pools\": [], \"characters\": [{\"id\": \"a\", \"title\": \"" title "\", \"order\": 1, \"model\": \"models/mod/a.glb\", "      \
+    "\"moves\": [\"run\"]" more "}]}}"
 #define TEN "\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9" /* five letters in ten bytes */
 
 /* The game counts the bytes of a title and takes a boss, a part of a preview and cuts without a skin. */
@@ -278,6 +278,9 @@ static void a_pack_fits_what_the_game_takes(void)
     REFUSED("more than 39 bytes", schema_check_file(file, bytes_text(PERSON(TEN TEN TEN TEN, ""))));
     schema_check_file(file, bytes_text(PERSON("A", ", \"boss\": true, \"preview\": {\"zoom\": 2}")));
     REFUSED("no boolean", schema_check_file(file, bytes_text(PERSON("A", ", \"boss\": 1"))));
+    static const char flat[] = "{\"schema\": \"motech.pack/1\", \"id\": \"mod\", \"kind\": \"modpak\", \"title\": \"Mod\", "
+                               "\"characters\": [], \"arenas\": [], \"weapons\": [], \"ammo_pools\": []}";
+    REFUSED("content is missing", schema_check_file(file, bytes_text(flat)));
     const Json *skin = json_get(json_get(schema_load("monkeywars.gibs/1"), "properties"), "skin");
     schema_check(json_read(bytes_text("{\"texture\": \"textures/gibs/ember.png\"}"), "skin"), skin, "skin");
     schema_check(json_read(bytes_text("{}"), "skin"), skin, "skin");

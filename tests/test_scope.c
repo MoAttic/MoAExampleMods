@@ -66,7 +66,7 @@ static Pack made_pack(const Source *source, const char *arenas, const char *weap
 {
     Pack pack = pack_new("demo", source, "demo", "1");
     Json *row = JSON_NEW({"made", json_text("test")});
-    PUSH(&pack, (PackFile){"data/demo/pack.json", bytes_text(text("{\"arenas\": [%s], \"weapons\": [%s]}", arenas, weapons)), json_list()});
+    PUSH(&pack, (PackFile){"data/demo/pack.json", bytes_text(text("{\"content\": {\"arenas\": [%s], \"weapons\": [%s]}}", arenas, weapons)), json_list()});
     PUSH(&pack, (PackFile){"models/demo/a.glb", bytes_text("fighter"), row});
     return pack;
 }

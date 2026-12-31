@@ -49,7 +49,7 @@ hand.
 |---|---|
 | Turning model of the menu | `menu_model` and `menu_preview` of `weapon.json` |
 | First person model and clips | `high` and `low` of `weapon.json` |
-| Ammunition | `ammo` of `weapon.json` and `ammo_pools` of `pack.json` |
+| Ammunition | `ammo` of `weapon.json` and `content.ammo_pools` of `pack.json` |
 | Sounds | the owner of the kind `weapon` in `cues.json` |
 | Behavior | `weapon.moa` |
 

@@ -191,17 +191,17 @@ void pack_apply_overlays(Pack *pack, const Handler *handlers, size_t count)
     }
 }
 
-static void check_items(const Pack *pack, const Json *listing)
+static void check_items(const Pack *pack, const Json *content)
 {
     const char *pickups = text("data/%s/pickups.json", pack->id);
     for (size_t i = 0; i < pack->count; i++) {
         const char *path = pack->items[i].path;
         NEED(strcmp(path, pickups) && !ends(path, "/weapon.json"), "%s belongs to a weapon or a pickup, and this build makes none", path);
     }
-    NEED(!json_get(listing, "weapons")->count, "the pack %s lists a weapon, and this build makes none", pack->id);
+    NEED(!json_get(content, "weapons")->count, "the pack %s lists a weapon, and this build makes none", pack->id);
 }
 
-static void check_maps(const Pack *pack, const Json *listing)
+static void check_maps(const Pack *pack, const Json *content)
 {
     const char *music = text("data/%s/music.bin", pack->id), *views = text("images/%s/levels/", pack->id);
     for (size_t i = 0; i < pack->count; i++) {
@@ -210,17 +210,17 @@ static void check_maps(const Pack *pack, const Json *listing)
                  strncmp(path, views, strlen(views)),
              "%s belongs to a map, and this build makes none", path);
     }
-    NEED(!json_get(listing, "arenas")->count, "the pack %s lists an arena, and this build makes none", pack->id);
+    NEED(!json_get(content, "arenas")->count, "the pack %s lists an arena, and this build makes none", pack->id);
 }
 
 void pack_check_scope(const Pack *pack)
 {
-    const Json *listing = pack_json(pack, text("data/%s/pack.json", pack->id));
+    const Json *content = json_get(pack_json(pack, text("data/%s/pack.json", pack->id)), "content");
     if (!MODINSTALLER_ITEMS) {
-        check_items(pack, listing);
+        check_items(pack, content);
     }
     if (!MODINSTALLER_MAPS) {
-        check_maps(pack, listing);
+        check_maps(pack, content);
     }
 }
 

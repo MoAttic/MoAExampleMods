@@ -130,9 +130,9 @@ static void a_weapon_goes_into_the_pack_with_all_its_files(void)
     Source source = made_source();
     Pack pack = made_pack(&source);
     catalog_check(&pack);
-    const Json *entry = json_get(pack_json(&pack, "data/demo/pack.json"), "weapons")->items[0];
+    const Json *entry = json_get(json_get(pack_json(&pack, "data/demo/pack.json"), "content"), "weapons")->items[0];
     CHECK(entry->count == 4 && !strcmp(json_get_text(entry, "weapon"), "data/demo/launcher/weapon.json"));
-    const Json *pools = json_get(pack_json(&pack, "data/demo/pack.json"), "ammo_pools");
+    const Json *pools = json_get(json_get(pack_json(&pack, "data/demo/pack.json"), "content"), "ammo_pools");
     CHECK(pools->count == 1 && !strcmp(json_get_text(pools->items[0], "id"), "super") && json_get_int(pools->items[0], "max") == 3);
     const Json *weapon = pack_json(&pack, "data/demo/launcher/weapon.json"), *ammo = json_get(weapon, "ammo");
     CHECK(json_number(json_get(json_get(json_get(weapon, "high"), "rig"), "position")->items[1]) == -0.3);
@@ -723,7 +723,7 @@ static void an_ammo_swap_is_written_with_its_second_pool(void)
     CHECK(!strcmp(json_get_text(modes->items[0], "trigger"), "draw") && !json_find(modes->items[0], "ammo_pool"));
     CHECK(!strcmp(json_get_text(modes->items[1], "ammo_pool"), "tek_arrows"));
     CHECK(pack_find(&pack, json_get_text(written, "alt_ammo_icon")));
-    CHECK(json_get(pack_json(&pack, "data/demo/pack.json"), "ammo_pools")->count == 2);
+    CHECK(json_get(json_get(pack_json(&pack, "data/demo/pack.json"), "content"), "ammo_pools")->count == 2);
 }
 
 /* A suppressed shot has no light and no tracer, and its sound fades fast. */

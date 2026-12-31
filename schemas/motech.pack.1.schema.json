@@ -1,6 +1,7 @@
-{"type": "object", "additionalProperties": false, "required": ["schema", "id", "kind", "title", "characters", "arenas", "weapons", "ammo_pools"], "properties": {
+{"type": "object", "additionalProperties": false, "required": ["schema", "id", "kind", "title", "content"], "properties": {
  "schema": {"const": "motech.pack/1"}, "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".+", "maxBytes": 71},
  "kind": {"type": "string", "enum": ["rompack", "modpak"]},
+ "content": {"type": "object", "additionalProperties": false, "required": ["characters", "arenas", "weapons", "ammo_pools"], "properties": {
  "characters": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["id", "title", "order", "model", "moves"], "properties": {
   "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".+", "maxBytes": 39}, "order": {"$ref": "order"}, "model": {"$ref": "path"},
@@ -41,4 +42,5 @@
   "opens": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false,
    "required": ["list", "id"], "properties": {
    "list": {"type": "string", "enum": ["characters", "arenas", "weapons"]}, "id": {"$ref": "id"}}}}}}}
+}}
 }}
