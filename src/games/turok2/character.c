@@ -35,16 +35,16 @@ static const Masses BRUTE = {.pelvis = 18, .chest = 38, .head = 7, .upper_arm = 
 /* In the order of the players. The catalog names each. The views look to both sides, as those of Rage Wars do. The crop of the game takes
  * shoulders that stand as high as a head for the head, so the bays of those fighters have a zoom of their own. */
 static const FighterRow ROSTER[] = {
-    {"turok", &MAN, {.yaw = -14, .zoom = 1}, {.zoom = 1, .yaw = -26}},
-    {"adon", &WOMAN, {.yaw = 18, .zoom = 1}, {.zoom = 1, .yaw = 32, .pitch = -4}},
-    {"gant", &BRUTE, {.yaw = 12, .zoom = 1}, {.zoom = 0.8, .up = -0.04, .yaw = 38}},
-    {"flesh_eater", &BRUTE, {.yaw = -10, .zoom = 0.78}, {.zoom = 0.7, .up = 0.15, .yaw = -30}},
-    {"purr_lin", &BRUTE, {.yaw = 14, .zoom = 1.5, .up = 0.08}, {.zoom = 0.78, .up = 0.04, .yaw = 24, .pitch = 6}},
-    {"end_trail", &BRUTE, {.yaw = 18, .zoom = 1.1}, {.zoom = 0.62, .up = 0.04, .yaw = 34}},
-    {"fireborn", &BRUTE, {.yaw = -8, .zoom = 1.1}, {.zoom = 0.62, .yaw = -24}},
-    {"iggy", &MAN, {.yaw = 10, .zoom = 1}, {.zoom = 1, .yaw = 30, .pitch = -4}},
-    {"campaigner", &MAN, {.yaw = 6, .zoom = 1}, {.zoom = 0.75, .up = 0.06, .yaw = 22, .pitch = 10}},
-    {"telset", &MAN, {.yaw = -18, .zoom = 1}, {.zoom = 1, .yaw = -30}},
+    {"turok", &MAN, {.yaw = -14, .zoom = 1}, {.zoom = 0.95, .yaw = -26, .roll = 4, .clip = 2, .frame = 3}},
+    {"adon", &WOMAN, {.yaw = 18, .zoom = 1}, {.zoom = 0.86, .up = 0.02, .yaw = 32, .pitch = -4, .clip = 3, .frame = 6}},
+    {"gant", &BRUTE, {.yaw = 12, .zoom = 1}, {.zoom = 0.7, .yaw = 38, .clip = 10, .frame = 5}},
+    {"flesh_eater", &BRUTE, {.yaw = -10, .zoom = 0.78}, {.zoom = 0.78, .yaw = -30, .pitch = 6, .clip = 9, .frame = 5}},
+    {"purr_lin", &BRUTE, {.yaw = 14, .zoom = 1.5, .up = 0.08}, {.zoom = 0.74, .up = 0.04, .yaw = 24, .pitch = 6, .clip = 3, .frame = 6}},
+    {"end_trail", &BRUTE, {.yaw = 18, .zoom = 1.1}, {.zoom = 0.62, .up = 0.04, .yaw = 34, .clip = 3, .frame = 6}},
+    {"fireborn", &BRUTE, {.yaw = -8, .zoom = 1.1}, {.zoom = 0.55, .up = 0.02, .yaw = -14, .pitch = 4, .clip = 9, .frame = 5}},
+    {"iggy", &MAN, {.yaw = 10, .zoom = 1}, {.zoom = 0.9, .yaw = 18, .pitch = 4, .roll = 4, .clip = 9, .frame = 5}},
+    {"campaigner", &MAN, {.yaw = 6, .zoom = 1}, {.zoom = 0.75, .up = 0.06, .yaw = 22, .pitch = 8, .clip = 2, .frame = 3}},
+    {"telset", &MAN, {.yaw = -18, .zoom = 1}, {.zoom = 0.92, .yaw = -32, .clip = 10, .frame = 5}},
 };
 
 const FighterRow *turok2_roster(size_t *count)

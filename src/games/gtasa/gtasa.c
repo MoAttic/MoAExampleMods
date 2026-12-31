@@ -44,10 +44,10 @@ typedef struct {
     Preview bay;
     Framing face;
 } Look;
-static const Look PLAYER_LOOK = {"IDLE_stance", "Idle_Gang1", {.yaw = 12, .zoom = 1.12, .right = 0.04, .up = -0.044},
-                                 {.zoom = 0.95, .up = -0.08, .yaw = 30, .frame = 20}};
-static const Look SMOKE_LOOK = {"Idlestance_fat", "Idlestance_fat", {.yaw = -18, .zoom = 0.96, .right = -0.025, .up = -0.044},
-                                {.zoom = 0.92, .up = -0.08, .yaw = -26, .pitch = 4, .frame = 10}};
+static const Look PLAYER_LOOK = {"IDLE_stance", "IDLE_chat", {.yaw = 12, .zoom = 1.12, .right = 0.04, .up = -0.044},
+                                 {.zoom = 0.98, .up = -0.06, .yaw = 30, .frame = 39}};
+static const Look SMOKE_LOOK = {"Idlestance_fat", "IDLE_chat", {.yaw = -18, .zoom = 0.96, .right = -0.025, .up = -0.044},
+                                {.zoom = 0.84, .up = -0.02, .yaw = -28, .pitch = -4, .frame = 108}};
 
 /* The bike of the player and the clip of riding it. */
 static Ride read_ride(DiscReader *reader)
