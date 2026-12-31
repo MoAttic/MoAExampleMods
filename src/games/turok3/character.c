@@ -7,7 +7,7 @@
  * The geometry holds two sets for each body: the mesh, then its batches. A mesh is a vertex block in plain rows and, as its fifth part, one
  * node row of 112 bytes for each node, with the parent in byte 100.
  *
- * The four heroes wear their bodies of the story, which scenes.c lays on the joints of this model. */
+ * The four heroes and ten of the enemies wear their bodies of the story. scenes.c names them and lays them on the joints of this model. */
 #include "core/later.h"
 #include "core/limbs.h"
 #include "games/turok3/turok3.h"
@@ -33,6 +33,8 @@ enum {
 
 /* A model of size 1.5 has 64 units in a metre. */
 static const double UNITS_AT_ONE = 96;
+/* Metres of a hand, as the hold of a weapon counts it. */
+static const double HAND = 0.08;
 
 static const char *const HUMAN_NAMES[HUMAN_JOINTS] = {
     "pelvis",    "thigh_r", "shin_r",     "foot_r",      "thigh_l",   "shin_l", "foot_l", "chest", "clavicle_r", "upper_arm_r",
@@ -210,33 +212,73 @@ static Mesh read_mesh(const BytesList *parts, size_t body)
     return out;
 }
 
-/* A body of the story on the joints of the figure. */
-static Costume scene_look(const Cast *cast, const Figure *figure, const SceneLook *look, Json *rows)
+/* A body of the story, and a pose of it with no joint turned. */
+typedef struct {
+    Mesh mesh;
+    const Place *rest;
+} StoryBody;
+
+static StoryBody story_body(const Cast *cast, int object, size_t joints, Json *rows)
 {
     const Source *source = cast->pack->source;
-    const Span span = span_at(&cast->objects, (size_t)look->object, "object");
+    const Span span = span_at(&cast->objects, (size_t)object, "object");
     BytesList parts = members(cut(source->data, span.start, span.end));
-    const Mesh scene = read_mesh(&parts, 0);
-    NEED(scene.joints == look->joints, "the scene object %d has %zu joints and not %zu", look->object, scene.joints, look->joints);
-    const Place *rest = later_clips(member(&parts, 2), &(ClipRow){"scene", 0}, 1)->frames.items[0];
+    StoryBody out = {.mesh = read_mesh(&parts, 0)};
+    NEED(out.mesh.joints == joints, "the story object %d has %zu joints and not %zu", object, out.mesh.joints, joints);
+    const Place *first = later_clips(member(&parts, 2), &(ClipRow){"story", 0}, 1)->frames.items[0];
+    Place *rest = mem(joints, sizeof *rest);
+    for (size_t i = 0; i < joints; i++) {
+        rest[i] = (Place){first[i].at, NO_TURN};
+    }
+    out.rest = rest;
+    json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", (int64_t)layout_slot(&TUROK3, "objects")}, {"index", object}));
+    return out;
+}
+
+/* The joints of a figure as it stands straight. */
+static const Place *straight_stand(const Figure *figure)
+{
     Place *straight = mem(figure->joint_count, sizeof *straight);
     for (size_t i = 0; i < figure->joint_count; i++) {
         straight[i] = (Place){figure->clips[1].frames.items[0][i].at, NO_TURN};
     }
-    const Place *stands = world_of(figure->parents, straight, figure->joint_count);
+    return world_of(figure->parents, straight, figure->joint_count);
+}
+
+/* A body of a scene on the joints of the figure. */
+static Costume scene_look(const Cast *cast, const Figure *figure, const SceneLook *look, Json *rows)
+{
+    const StoryBody body = story_body(cast, look->object, look->joints, rows);
     Costume out = {.id = look->id, .title = look->title,
-                   .batches = scene_onto(look->rig, &scene.batches, scene.parents, rest, scene.joints, figure->joints, stands, figure->joint_count)};
-    json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", (int64_t)layout_slot(&TUROK3, "objects")}, {"index", look->object}));
+                   .batches = scene_onto(look->rig, &body.mesh.batches, body.mesh.parents, body.rest, body.mesh.joints, figure->joints,
+                                         straight_stand(figure), figure->joint_count)};
     out.textures = skin_textures(cast, &out.batches, 0, &out.texture_count, rows);
     return out;
 }
 
-/* Gives a hero his body of the story. The further ones and that of the matches are looks beside it. */
-static void wear_scenes(const Cast *cast, Figure *figure, Json *rows)
+/* The body of an enemy on the joints of the figure. */
+static Costume enemy_look(const Cast *cast, const Figure *figure, const EnemyLook *look, Json *rows)
+{
+    const StoryBody body = story_body(cast, look->object, look->joints, rows);
+    const SwingGoal goal = {.names = figure->joints, .stands = straight_stand(figure),
+                            .idle = world_of(figure->parents, figure->clips[1].frames.items[0], figure->joint_count), .count = figure->joint_count,
+                            .worn = &figure->batches, .hand = HAND / figure->metres};
+    Costume out = {.batches = swing_onto(&look->rig, &body.mesh.batches, body.mesh.parents, body.rest, body.mesh.joints, &goal)};
+    out.textures = skin_textures(cast, &out.batches, 0, &out.texture_count, rows);
+    return out;
+}
+
+/* Gives a fighter the body of the story. The further ones and that of the matches are looks beside it. */
+static void wear_story(const Cast *cast, Figure *figure, Json *rows)
 {
     Costume *looks = mem(SCENE_LOOKS + 1, sizeof *looks);
     Costume first = {0};
     size_t count = 0;
+    for (size_t i = 0; i < ENEMY_LOOKS; i++) {
+        if (!strcmp(TUROK3_ENEMIES[i].fighter, figure->id)) {
+            first = enemy_look(cast, figure, &TUROK3_ENEMIES[i], rows);
+        }
+    }
     for (size_t i = 0; i < SCENE_LOOKS; i++) {
         const SceneLook *look = &TUROK3_SCENES[i];
         if (strcmp(look->fighter, figure->id) != 0) {
@@ -313,7 +355,7 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
         figure.costumes = looks;
         figure.costume_count = COUNT(HIDES);
     }
-    wear_scenes(cast, &figure, rows);
+    wear_story(cast, &figure, rows);
     Fighter out = figure_write(cast->pack, &figure, rows);
     out.preview = &row->preview;
     return out;

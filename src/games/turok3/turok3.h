@@ -7,6 +7,7 @@
 #include "core/level.h"
 #include "core/light_rig.h"
 #include "core/skin.h"
+#include "core/swing.h"
 
 extern const Layout TUROK3;
 /* Metres of a source unit. The fighters of the matches, actors 10 to 26, are 184.32 units tall, as those of Rage Wars are, so a level of
@@ -164,6 +165,16 @@ extern const SceneLook TUROK3_SCENES[SCENE_LOOKS];
  * ways between its joints count. */
 [[nodiscard]] Batches scene_onto(const SceneRig *rig, const Batches *scene, const int *parents, const Place *rest, size_t joints,
                                  const char *const *names, const Place *stands, size_t count);
+
+/* The body that a fighter wears from the enemies of the story, the first one of its object. */
+typedef struct {
+    const char *fighter;
+    int object;
+    size_t joints;
+    SwingRig rig;
+} EnemyLook;
+enum { ENEMY_LOOKS = 10 };
+extern const EnemyLook TUROK3_ENEMIES[ENEMY_LOOKS];
 
 /* Adds the files of all fighters and answers their FIGHTER_COUNT entries. */
 [[nodiscard]] Fighter *turok3_characters(Pack *pack);

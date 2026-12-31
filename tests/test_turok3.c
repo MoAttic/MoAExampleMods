@@ -353,6 +353,26 @@ static void the_heroes_wear_their_bodies_of_the_story(void)
     }
 }
 
+/* Ten fighters wear an enemy, none of them a hero, and each names joints that its object has. */
+static void the_enemies_wear_their_bodies_of_the_story(void)
+{
+    for (size_t i = 0; i < ENEMY_LOOKS; i++) {
+        const EnemyLook *look = &TUROK3_ENEMIES[i];
+        size_t rows = 0, heroes = 0;
+        for (size_t k = 0; k < FIGHTER_COUNT; k++) {
+            rows += !strcmp(TUROK3_FIGHTERS[k].id, look->fighter);
+        }
+        for (size_t k = 0; k < SCENE_LOOKS; k++) {
+            heroes += !strcmp(TUROK3_SCENES[k].fighter, look->fighter);
+        }
+        CHECK(rows == 1 && !heroes);
+        for (size_t k = 0; k < i; k++) {
+            CHECK(strcmp(TUROK3_ENEMIES[k].fighter, look->fighter) && TUROK3_ENEMIES[k].object != look->object);
+        }
+        check_swing_rig(&look->rig, look->joints);
+    }
+}
+
 static void a_level_has_the_unit_of_the_normalization(void)
 {
     CHECK(fabs(normalization_level_unit(normalization(), "turok3") - TUROK3_METRES) < 1e-9);
@@ -367,6 +387,7 @@ TestList turok3_tests(void)
         {"the_hands_of_a_scene_close", the_hands_of_a_scene_close},
         {"a_scene_with_other_joints_is_refused", a_scene_with_other_joints_is_refused},
         {"the_heroes_wear_their_bodies_of_the_story", the_heroes_wear_their_bodies_of_the_story},
+        {"the_enemies_wear_their_bodies_of_the_story", the_enemies_wear_their_bodies_of_the_story},
         {"the_pack_holds_exactly_the_allowed_fighters", the_pack_holds_exactly_the_allowed_fighters},
         {"the_colours_of_a_level_are_counted_by_placed_object", the_colours_of_a_level_are_counted_by_placed_object},
         {"every_arena_is_a_level_of_the_matches_with_a_name_of_its_own", every_arena_is_a_level_of_the_matches_with_a_name_of_its_own},

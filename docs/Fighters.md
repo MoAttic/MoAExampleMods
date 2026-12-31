@@ -57,6 +57,34 @@ not count for the frame of a portrait.
 `classic` is the body of the matches. The story holds these bodies more than once: 542 and 543 are Adon and Danielle again, 523 and 528 are Joseph
 and Joshua with a pistol in the hand, and 524 is Joseph with his chest on the pelvis. The pack takes none of those.
 
+Ten more fighters of `turok3` and six of `turok2` wear the body that the story fights or shows, with `classic` beside it. Their skeletons have
+a hunch, a snout or legs of a beast, so `src/core/swing.c` lays each bone on the same bone of the fighter by itself. The table of a game
+names the joints: `TUROK3_ENEMIES` in `src/games/turok3/scenes.c` and `TUROK2_STORY` in `src/games/turok2/character.c`. Jaws, claws, tails and
+fingers ride on the joint above them. A weapon modelled into the hand is left out, since a fighter holds one of the match.
+Each palm lies where that of the match body does, so the weapon hold stays as it is.
+
+| Pack | Fighter | Object | Triangles | In a match |
+|---|---|---|---|---|
+| `turok3` | Spawn | 687 without its cannon | 533 | 219 |
+| `turok3` | Spawn Grunt | 688 without its blade | 494 | 248 |
+| `turok3` | Guard | 690 | 449 | 248 |
+| `turok3` | Warrior | 707 | 468 | 244 |
+| `turok3` | Ancient | 679 | 517 | 248 |
+| `turok3` | Legionnaire | 684 | 562 | 249 |
+| `turok3` | Magmite | 685 | 514 | 250 |
+| `turok3` | Lost One | 680 without its wrist blades | 438 | 248 |
+| `turok3` | Infestoid | 696 | 615 | 268 |
+| `turok3` | SWAT | 703 | 430 | 260 |
+| `turok2` | Turok | 80 | 1472 | 234 |
+| `turok2` | Adon | 323 | 1356 | 262 |
+| `turok2` | Flesh Eater | 110 without its cannon | 517 | 224 |
+| `turok2` | Purr Lin | 118 without its sword | 562 | 226 |
+| `turok2` | End Trail | 103 | 528 | 230 |
+| `turok2` | Fireborn | 107 | 494 | 218 |
+
+No body of the story was found for the Scientist and the Slave of `turok3`. Gant, Iggy, the Campaigner and Telset of `turok2` stay on the
+bodies of the matches as well.
+
 ## The import audit
 
 Every pack is audited as it is made, and one that no longer looks like its game is refused. `src/core/audit.h` states the measures, which are

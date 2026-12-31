@@ -119,6 +119,41 @@ static void every_fighter_of_the_select_screen_has_its_overlays(void)
     }
 }
 
+/* Six fighters wear a body of the story. Those that only the matches have stay on the shared object. */
+static void the_fighters_of_the_story_wear_their_bodies(void)
+{
+    static const char *const matches[] = {"gant", "iggy", "campaigner", "telset"};
+    size_t count;
+    const FighterRow *roster = turok2_roster(&count);
+    CHECK(count == STORY_LOOKS + COUNT(matches));
+    for (size_t i = 0; i < STORY_LOOKS; i++) {
+        const StoryLook *look = &TUROK2_STORY[i];
+        size_t rows = 0;
+        for (size_t k = 0; k < count; k++) {
+            rows += !strcmp(roster[k].id, look->fighter);
+        }
+        CHECK(rows == 1 && text_index(matches, COUNT(matches), look->fighter) < 0 && look->object != 83);
+        for (size_t k = 0; k < i; k++) {
+            CHECK(strcmp(TUROK2_STORY[k].fighter, look->fighter) != 0);
+        }
+        check_swing_rig(&look->rig, look->joints);
+    }
+    /* the lizard and the armoured beast by the variant that the cartridge gives each fighter: 3 is the lizard of object 103 */
+    static const struct {
+        const char *fighter;
+        int variant, object;
+    } bodies[] = {{"turok", 0, 80}, {"adon", 1, 323}, {"purr_lin", 2, 118}, {"end_trail", 3, 103}, {"flesh_eater", 4, 110}, {"fireborn", 5, 107}};
+    const Json *facts = json_get(turok2_catalog(TUROK2.sha256), "characters");
+    for (size_t i = 0; i < COUNT(bodies); i++) {
+        for (size_t k = 0; k < count; k++) {
+            CHECK(strcmp(roster[k].id, bodies[i].fighter) || json_get_int(facts->items[k], "variant") == bodies[i].variant);
+        }
+        for (size_t k = 0; k < STORY_LOOKS; k++) {
+            CHECK(strcmp(TUROK2_STORY[k].fighter, bodies[i].fighter) || TUROK2_STORY[k].object == bodies[i].object);
+        }
+    }
+}
+
 TestList turok2_character_tests(void)
 {
     static const Test tests[] = {
@@ -127,6 +162,7 @@ TestList turok2_character_tests(void)
         {"an_end_that_bends_keeps_its_figure_out", an_end_that_bends_keeps_its_figure_out},
         {"a_normal_that_points_into_the_body_turns_out", a_normal_that_points_into_the_body_turns_out},
         {"every_fighter_of_the_select_screen_has_its_overlays", every_fighter_of_the_select_screen_has_its_overlays},
+        {"the_fighters_of_the_story_wear_their_bodies", the_fighters_of_the_story_wear_their_bodies},
     };
     return (TestList){tests, COUNT(tests)};
 }

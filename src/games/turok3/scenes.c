@@ -44,6 +44,23 @@ const SceneLook TUROK3_SCENES[SCENE_LOOKS] = {
     {"adon", "dark", "Dark Adon", 571, 48, &SPARE}, /* as the last scene shows her: black, with pale eyes */
 };
 
+/* The enemies as the story fights them. Each stands straight in its rest once no joint is turned, but for the hunch of the beasts. The joints
+ * of a side run from the body outward, right before left. The Legionnaire has a blade for its left forearm, so that arm ends there. The
+ * bodies with a weapon in the hand are further ones of the same objects, but Spawn and his Grunt have no body without. The texture of the
+ * blades on the wrists of the Lost One also makes the straps on its chest, which stay. */
+const EnemyLook TUROK3_ENEMIES[ENEMY_LOOKS] = {
+    {"spawn", 687, 22, {0, 7, 19, {{4, 5, 6}, {1, 2, 3}}, {{12, 13, 14, 15}, {8, 9, 10, 11}}, {16, 17}, {637, 639, 641}, 0, 0}},
+    {"spawn_grunt", 688, 20, {0, 7, 17, {{4, 5, 6}, {1, 2, 3}}, {{12, 13, 14, 15}, {8, 9, 10, 11}}, {0}, {430, 645}, 0, 0}},
+    {"guard", 690, 18, {0, 4, 5, {{15, 16, 17}, {1, 2, 3}}, {{7, 8, 9, 10}, {11, 12, 13, 14}}, {0}, {0}, 0, 0}},
+    {"warrior", 707, 19, {0, 5, 7, {{16, 17, 18}, {1, 2, 3}}, {{8, 9, 10, 11}, {12, 13, 14, 15}}, {0}, {0}, 0, 0}},
+    {"ancient", 679, 17, {0, 4, 5, {{14, 15, 16}, {1, 2, 3}}, {{6, 7, 8, 9}, {10, 11, 12, 13}}, {0}, {0}, 0, 0}},
+    {"legionnaire", 684, 22, {0, 7, 18, {{4, 5, 6}, {1, 2, 3}}, {{11, 12, 13, 14}, {8, 9, 10, -1}}, {0}, {0}, 0, 0}},
+    {"magmite", 685, 24, {0, 7, 18, {{4, 5, 6}, {1, 2, 3}}, {{13, 14, 15, 16}, {8, 9, 10, 11}}, {0}, {0}, 0, 0}},
+    {"lost_one", 680, 17, {0, 4, 5, {{14, 15, 16}, {1, 2, 3}}, {{6, 7, 8, 9}, {10, 11, 12, 13}}, {0}, {0}, 623, 0}},
+    {"infestoid", 696, 24, {0, 9, 10, {{5, 7, 8}, {1, 3, 4}}, {{13, 14, 15, 16}, {20, 21, 22, 23}}, {0}, {0}, 0, 12}},
+    {"swat", 703, 18, {0, 4, 5, {{15, 16, 17}, {1, 2, 3}}, {{7, 8, 9, 10}, {11, 12, 13, 14}}, {0}, {0}, 0, 0}},
+};
+
 /* The scene joints as they stand straight with closed hands. */
 static const Place *stand_straight(const SceneRig *rig, const int *parents, const Place *rest, size_t joints)
 {

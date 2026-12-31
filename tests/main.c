@@ -62,7 +62,7 @@ int main(int argc, char **argv)
 {
     const TestList lists[] = {core_tests(), media_tests(), level_tests(), warps_tests(), light_tests(), light_level_tests(), light_tiles_tests(), disc_tests(),
                               pack_tests(), levels_tests(), gtasa_tests(), turok1_tests(), turok2_character_tests(), turok2_tests(), turok2_lights_tests(), turok2_catalog_tests(),
-                              turok3_tests(), skin_tests(), gibs_tests(), relist_tests(), facts_tests(), falls_tests(), scope_tests(), normalization_tests(), roms_tests(), places_tests(),
+                              turok3_tests(), skin_tests(), gibs_tests(), swing_tests(), relist_tests(), facts_tests(), falls_tests(), scope_tests(), normalization_tests(), roms_tests(), places_tests(),
                               wizard_tests(), weapon_tests(), pickup_tests()};
     static const char *const suites[] = {"weapon", "pickup"}; /* the last lists */
     int suite = argc == 3 && !strcmp(argv[1], "--suite") ? text_index(suites, COUNT(suites), argv[2]) : -1;

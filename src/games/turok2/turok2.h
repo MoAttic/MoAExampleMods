@@ -8,6 +8,7 @@
 #include "core/light_rig.h"
 #include "core/n64music.h"
 #include "core/skin.h"
+#include "core/swing.h"
 #include "core/warps.h"
 #include "core/weapon.h"
 
@@ -222,6 +223,17 @@ typedef struct {
     size_t variant;
     int picture;
 } PlayerLook;
+
+/* The body that a fighter wears from the story, the first variant of its object. The further ones are wounded. */
+typedef struct {
+    const char *fighter;
+    int object;
+    size_t joints;
+    bool posed; /* its rest is no stance, so the start of its first clip counts */
+    SwingRig rig;
+} StoryLook;
+enum { STORY_LOOKS = 6 };
+extern const StoryLook TUROK2_STORY[STORY_LOOKS];
 
 /* The fighters in the order of the players. */
 [[nodiscard]] const FighterRow *turok2_roster(size_t *count);

@@ -5,7 +5,9 @@
  * players 10 and 11, the raptor and the monkey, have no name and no place on that screen, so nobody picks them.
  *
  * The geometry holds a vertex block for each variant in byte planes, a set of batches for each variant and one node row of 112 bytes for
- * each node, with the parent in byte 100. A vertex is local to the node that a batch command selects. */
+ * each node, with the parent in byte 100. A vertex is local to the node that a batch command selects.
+ *
+ * Six fighters have a body of the story with two to six times the faces, which they wear on the joints of object 83. */
 #include "core/later.h"
 #include "core/limbs.h"
 #include "games/turok2/turok2.h"
@@ -23,6 +25,8 @@ static const char *const NAMES[JOINTS] = {
  * and hurt and die in other ways. */
 static const ClipRow CLIPS[] = {{"portrait", 0}, {"idle_breath", 0}, {"run", 2},        {"run_back", 3}, {"strafe_left", 6}, {"strafe_right", 7},
                                 {"jump", 4},     {"climb", 14},      {"swim_idle", 1}, {"swim_forward", 8}, {"pain", 17},    {"death", 18}};
+/* Metres of a hand, as the hold of a weapon counts it. */
+static const double HAND = 0.08;
 static const char *const LEVEL[] = {"climb", "swim_idle", "swim_forward"}; /* the clips that do not stand on the ground */
 
 static const Masses MAN = {.pelvis = 12, .chest = 24, .head = 5, .upper_arm = 2.5, .forearm = 1.5, .hand = 0.6, .thigh = 9, .shin = 4,
@@ -45,6 +49,17 @@ static const FighterRow ROSTER[] = {
     {"iggy", &MAN, {.yaw = 10, .zoom = 1}, {.zoom = 0.9, .yaw = 18, .pitch = 4, .roll = 4, .clip = 9, .frame = 5}},
     {"campaigner", &MAN, {.yaw = 6, .zoom = 1}, {.zoom = 0.75, .up = 0.06, .yaw = 22, .pitch = 8, .clip = 2, .frame = 3}},
     {"telset", &MAN, {.yaw = -18, .zoom = 1}, {.zoom = 0.92, .yaw = -32, .clip = 10, .frame = 5}},
+};
+
+/* The joints of a side run from the body outward, right before left. The left arm of End Trail ends in a drill, so it ends in the forearm.
+ * The sword of Purr-Lin hangs on a joint of its own, and the cannon of the Flesh Eater on two and in three textures. */
+const StoryLook TUROK2_STORY[STORY_LOOKS] = {
+    {"turok", 80, 38, false, {0, 10, 14, {{1, 2, 3}, {5, 6, 7}}, {{18, 19, 20, 21}, {28, 29, 30, 31}}, {0}, {0}, 0, 0}},
+    {"adon", 323, 72, false, {1, 15, 50, {{8, 9, 10}, {67, 68, 69}}, {{36, 37, 38, 39}, {20, 21, 22, 23}}, {0}, {0}, 0, 0}},
+    {"end_trail", 103, 23, false, {0, 7, 19, {{4, 5, 6}, {1, 2, 3}}, {{11, 12, 13, 14}, {8, 9, 10, -1}}, {0}, {0}, 0, 0}},
+    {"purr_lin", 118, 24, true, {0, 7, 23, {{1, 2, 3}, {4, 5, 6}}, {{8, 9, 10, 11}, {16, 17, 18, 19}}, {15}, {0}, 0, 0}},
+    {"flesh_eater", 110, 22, false, {0, 7, 19, {{4, 5, 6}, {1, 2, 3}}, {{12, 13, 14, 15}, {8, 9, 10, 11}}, {16, 17}, {671, 673, 1678}, 0, 0}},
+    {"fireborn", 107, 24, false, {0, 7, 20, {{4, 5, 6}, {1, 2, 3}}, {{13, 14, 15, 16}, {8, 9, 10, 11}}, {0}, {0}, 0, 0}},
 };
 
 const FighterRow *turok2_roster(size_t *count)
@@ -188,6 +203,66 @@ static void add_faces(const Cart *cart, Figure *figure, size_t shown)
     }
 }
 
+/* One variant of an object with the parents of its joints. */
+typedef struct {
+    Batches batches;
+    int *parents;
+    size_t joints;
+} Mesh;
+
+static Mesh read_mesh(const BytesList *parts, size_t variant)
+{
+    BytesList geometry = members(member(parts, 1));
+    BytesList blocks = members(member(&geometry, 0)), variants = members(member(&geometry, 2));
+    BytesList commands = members(member(&variants, variant)), nodes = members(member(&geometry, 3));
+    N64Vertices block = n64_vertices(plain(member(&blocks, variant)), true);
+    Mesh out = {n64_batches(&block, &commands, TUROK2.flag_word, TUROK2.colour_word, nullptr), mem(nodes.count, sizeof *out.parents), nodes.count};
+    for (size_t i = 0; i < nodes.count; i++) {
+        BytesList node = members(nodes.items[i]);
+        unsigned parent = u8(plain(member(&node, 1)), 100);
+        out.parents[i] = parent == 0xFF ? -1 : (int)parent;
+    }
+    return out;
+}
+
+/* Gives a fighter the body of the story, if it has one. That of the matches is a look beside it. */
+static void wear_story(const Cart *cart, Figure *figure, Json *rows)
+{
+    const StoryLook *look = nullptr;
+    for (size_t i = 0; i < STORY_LOOKS; i++) {
+        look = !strcmp(TUROK2_STORY[i].fighter, figure->id) ? &TUROK2_STORY[i] : look;
+    }
+    if (!look) {
+        return;
+    }
+    NEED(!figure->costume_count, "%s has further looks beside its body of the story", figure->id);
+    const Source *source = cart->source;
+    const Span span = span_at(&cart->objects, (size_t)look->object, "object");
+    BytesList parts = members(cut(source->data, span.start, span.end));
+    const Mesh mesh = read_mesh(&parts, 0);
+    NEED(mesh.joints == look->joints, "the story object %d has %zu joints and not %zu", look->object, mesh.joints, look->joints);
+    const Place *first = later_clips(member(&parts, 2), &(ClipRow){"story", 0}, 1)->frames.items[0];
+    Place *pose = mem(mesh.joints, sizeof *pose), *straight = mem(figure->joint_count, sizeof *straight);
+    for (size_t i = 0; i < mesh.joints; i++) {
+        pose[i] = (Place){first[i].at, look->posed ? first[i].turn : NO_TURN};
+    }
+    for (size_t i = 0; i < figure->joint_count; i++) {
+        straight[i] = (Place){figure->clips[1].frames.items[0][i].at, NO_TURN};
+    }
+    json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", 0}, {"index", look->object}));
+    figure->costumes = mem(1, sizeof *figure->costumes);
+    figure->costumes[figure->costume_count++] = (Costume){.id = "classic", .title = "Classic", .batches = figure->batches,
+                                                          .textures = figure->textures, .texture_count = figure->texture_count};
+    const SwingGoal goal = {.names = figure->joints, .stands = world_of(figure->parents, straight, figure->joint_count),
+                            .idle = world_of(figure->parents, figure->clips[1].frames.items[0], figure->joint_count), .count = figure->joint_count,
+                            .worn = &figure->costumes[0].batches, .hand = HAND / figure->metres, .hand_skin = true};
+    figure->batches = swing_onto(&look->rig, &mesh.batches, mesh.parents, pose, mesh.joints, &goal);
+    turok2_face_out(figure);
+    FigureTexture *textures = later_textures(source, &cart->pictures.bank, &figure->batches, &figure->texture_count, rows);
+    pick_pictures(cart, textures, figure->texture_count, 0);
+    figure->textures = textures;
+}
+
 static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
 {
     const Source *source = pack->source;
@@ -200,19 +275,11 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
     Json *rows = json_list();
     json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", 0}, {"index", OBJECT}));
     json_push(rows, json_copy(cart->actor_source));
-    BytesList parts = members(cut(source->data, span.start, span.end)), geometry = members(member(&parts, 1));
-    BytesList blocks = members(member(&geometry, 0)), variants = members(member(&geometry, 2));
-    BytesList commands = members(member(&variants, look.variant)), nodes = members(member(&geometry, 3));
-    N64Vertices block = n64_vertices(plain(member(&blocks, look.variant)), true);
-    NEED(nodes.count == JOINTS, "the figure has %zu joints and not %d", nodes.count, JOINTS);
-    int parents[JOINTS];
-    for (size_t i = 0; i < JOINTS; i++) {
-        BytesList node = members(nodes.items[i]);
-        unsigned parent = u8(plain(member(&node, 1)), 100);
-        parents[i] = parent == 0xFF ? -1 : (int)parent;
-    }
-    Figure figure = {.id = row->id, .title = json_get_text(facts, "name"), .metres = 1 / 128.0, .joints = NAMES, .parents = parents,
-                     .joint_count = JOINTS, .batches = n64_batches(&block, &commands, TUROK2.flag_word, TUROK2.colour_word, nullptr),
+    BytesList parts = members(cut(source->data, span.start, span.end));
+    const Mesh mesh = read_mesh(&parts, look.variant);
+    NEED(mesh.joints == JOINTS, "the figure has %zu joints and not %d", mesh.joints, JOINTS);
+    Figure figure = {.id = row->id, .title = json_get_text(facts, "name"), .metres = 1 / 128.0, .joints = NAMES, .parents = mesh.parents,
+                     .joint_count = JOINTS, .batches = mesh.batches,
                      .clips = later_clips(member(&parts, 2), CLIPS, COUNT(CLIPS)), .clip_count = COUNT(CLIPS), .hand = "hand_r",
                      .head = "head", .chest = "chest", .upper = NAMES + 10, .upper_count = JOINTS - 10, .lower = NAMES + 2,
                      .lower_count = 8, .stray = "hand_r", .twin = "hand_l", .bodies = human_bodies(row->masses),
@@ -234,6 +301,7 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
     if (!strcmp(row->id, "iggy")) {
         add_faces(cart, &figure, (size_t)look.picture);
     }
+    wear_story(cart, &figure, rows);
     Fighter out = figure_write(pack, &figure, rows);
     out.preview = &row->preview;
     return out;
