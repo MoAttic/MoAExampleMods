@@ -2,8 +2,9 @@
 
 ## What a pack holds
 
-A Turok pack holds the arenas that its cartridge made for its own matches, and no level of the story. Turok 1 has no matches, so the
-`turok1` pack holds its fighters, weapons and pickups and no arena.
+A Turok pack of a build with maps holds the arenas that its cartridge made for its own matches. Turok 1 has no matches, so the `turok1`
+pack has none of those. Such a build also writes [every level archive](Building.md#every-level-archive) as stored, on which the game
+cannot run a match yet.
 
 ## The size of a level
 

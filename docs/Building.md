@@ -27,7 +27,8 @@ cmake --build build-windows --parallel --target modinstaller
 It builds in `build-ci`, or in the folder that `CI_BUILD_DIR` names, and a second run compiles only what changed. The environment variable
 `FETCHCONTENT_BASE_DIR` names one folder for the pinned sources of all builds. Without it each build folder fetches its own copy.
 
-A default build makes packs with characters alone, with their sounds and clips. `-DMODINSTALLER_ITEMS=ON` also makes the weapons and the pickup
+A default build makes packs with playable characters alone, with their sounds and clips. A Turok pack also holds the sounds, pictures,
+shapes and figures that the sections below name. `-DMODINSTALLER_ITEMS=ON` also makes the weapons and the pickup
 looks, and what [Items](Items.md) says of those holds for such a build alone.
 The `gtasa` pack holds Carl Johnson, Big Smoke and the bike on which Carl Johnson leaves character select. `select_exit.json` of a fighter
 (`motech.select-exit/1`) names that move, the prop and the way. `-DMODINSTALLER_MAPS=ON` also makes the maps.

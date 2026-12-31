@@ -55,7 +55,7 @@ others are proposals until the first slice has run.
 
 ## Acceptance
 
-Copy this block into the card of a slice. A slice passes when every line has its evidence.
+Copy this block into the report of a slice. A slice passes when every line has its evidence.
 
 ```text
 Slice: <game>, <fighter>, <weapon>, <map>
@@ -70,5 +70,5 @@ Pack commit and SHA-256:
 [ ] Damage, splash, ammunition and fire rate: table of measures
 [ ] Sounds and attenuation: table of measures
 [ ] A second fighter, weapon or map of the game converts with data alone
-[ ] Each line over its limit names the cause and its card
+[ ] Each line over its limit names the cause and its issue
 ```
