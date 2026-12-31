@@ -41,9 +41,9 @@ by step. Its numbers come from `weapon.json` by `arms::mode`, so the one script 
 
 The modules `engine::entity` and `engine::sound` are those of [LevelScripts](LevelScripts.md), since one host offers both.
 
-**No program runs it yet.** MoA has no compiler and no runtime, so no pack holds the script, and MonkeyWars fires each weapon with its own
-code. The grammar program and the package check of MoA `cb5b4a690c6d` accept the package. The values and the fuel of the case were traced by
-hand.
+**No match runs it yet.** A test of MonkeyWars runs the script in the MoA plugin of MoTech beside `arms_trigger.c`, with the same buttons for
+every trigger and second button, and both have to do the same in every tick. No pack holds the script, and MonkeyWars still fires each weapon
+with its own code. The values and the fuel of the case were traced by hand.
 
 | Part of a weapon | Where it stands |
 |---|---|

@@ -1,8 +1,8 @@
 # Level scripts
 
-`scripts/levels/` is one [MoA](https://github.com/MoAttic/MoA) package for the moving and flashing parts of a level. **Nothing runs it yet.** MoA
-has no compiler and no runtime, no pack holds a script, and MonkeyWars reads none. The platforms of every arena still stand where they
-rest.
+`scripts/levels/` is one [MoA](https://github.com/MoAttic/MoA) package for the moving and flashing parts of a level. The tests of MonkeyWars run it in the
+MoA plugin of MoTech. **No match runs it yet:** no pack holds a script and a level cannot name one, so the platforms of every arena still
+stand where they rest.
 
 ## Files
 
@@ -13,14 +13,14 @@ rest.
 | `platform.moa` | a platform that never stops going back and forth | `mechanism::path` |
 | `trigger.moa` | a switch or a zone that signals what it is linked to | `mechanism::zone` |
 
-- `moa.json` is the manifest and `moa.capabilities.json` the host table, the whole contract between a script and MonkeyWars.
-- `<name>.expect.json` is the case of each script. Its states and fuel are worked out by hand from the MoA pages, and no program ran them.
+- `moa.json` is the manifest and `moa.capabilities.json` the host table, the whole contract between a script and MonkeyWars. It is the same file as in
+  `scripts/weapons/`: the engine modules of MoTech `ad543d466298` and then `code/assets/moa/` of MonkeyWars.
+- `<name>.expect.json` is the case of each script. Its states and fuel are worked out by hand from the MoA pages, and no program compared them.
 - The scripts hold no number of a level. No script and no host function names a game or a level.
 
 ## Host contract
 
-- `engine::entity`, `engine::light`, `engine::sound` and `play::mechanism` are those of the MoA prototypes at `cb5b4a690c6d`. `engine::sound`
-  gains `play_loop` and `stop` for the hum of a lift. `play::beacon` is new.
+- MoTech defines the `engine::` modules and MonkeyWars the `play::` modules. The host refuses a table with another engine part.
 - Lengths are metres of the level, thus source units times `metres_per_unit` times `world_gain` of
   [Normalization](Normalization.md). Times are seconds and angles radians.
 - `start` comes once, before every other event of an object. `tick` comes at the fixed rate.
