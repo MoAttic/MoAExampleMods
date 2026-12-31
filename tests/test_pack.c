@@ -445,6 +445,9 @@ static void the_gate_judges_bytes_and_not_names(void)
     CHECK(!gate_judge("docs/assets/motech-example-mods-banner.png", png));
     CHECK(gate_judge("docs/assets/motech-example-mods-banner.png", bytes_text("plain text\n")));
     CHECK(gate_judge("docs/assets/other.png", png));
+    CHECK(!gate_judge("examples/mods/Arcade/textures/arcade/first_win.png", png));
+    CHECK(gate_judge("examples/mods/Arcade/textures/arcade/first_win.png", bytes_text("plain text\n")));
+    CHECK(gate_judge("examples/mods/Arcade/textures/arcade/other.png", png));
 }
 
 TestList pack_tests(void)
