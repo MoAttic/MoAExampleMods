@@ -473,7 +473,7 @@ Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const Weap
     add_clip(&out, &raw, "lower", lower_clip(&raw));
     add_clip(&out, &raw, "fire", fire);
     add_clip(&out, &raw, "empty", clip_with(&raw, DRY, DRY));
-    if (!strcmp(row->modes[0].trigger, "charge")) {
+    if (!strcmp(row->modes[0].trigger, "charge") || !strcmp(row->modes[0].trigger, "draw")) {
         add_clip(&out, &raw, "charge", clip_with(&raw, CHARGE, CHARGE));
     }
     if (row->modes[1].kind) {

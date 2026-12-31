@@ -65,9 +65,9 @@ typedef struct {
     size_t count, room;
 } Arenas;
 
-/* A weapon entry of pack.json. path is its weapon.json and pool its ammo_pool. */
+/* A weapon entry of pack.json. path is its weapon.json, pool its ammo_pool and alt_pool that of a second ammunition or NULL. */
 typedef struct {
-    const char *id, *title, *path, *pool;
+    const char *id, *title, *path, *pool, *alt_pool;
 } WeaponEntry;
 
 typedef struct {

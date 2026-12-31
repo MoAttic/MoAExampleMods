@@ -53,7 +53,8 @@ static CueSounds one_sound(Pack *pack, int64_t number)
 }
 
 static const WeaponRow LAUNCHER = {
-    .view = 1, .id = "launcher", .title = "Launcher", .pool = "super", .group = "super", .length = 0.8,
+    .view = 1, .id = "launcher", .title = "Launcher", .pool = "super", .group = "super", .second_button = "mode_swap",
+    .length = 0.8,
     .turn = {{0, 0, 0, 1}}, .grip = {{0.5, 0.5, 0.25}}, .hands = 1, .colour = {255, 128, 0}, .bot = {1, 50, 1, 0.5},
     .modes = {{.kind = "explosive", .trigger = "single", .factor = 2, .splash = 40, .splash_radius = 5, .range = 100, .flight_size = 0.5},
               {.kind = "hitscan", .trigger = "auto", .damage = 7, .interval = 0.1, .range = 90, .cost = 2}}};
@@ -473,6 +474,10 @@ static void a_broken_weapon_is_refused(void)
         {"\"id\": \"launcher\"", "\"id\": \"other\"", "holds the weapon other"},
         {"models/demo/launcher.glb", "models/demo/absent.glb", "does not hold"},
         {"\"name\": \"reload\"", "\"name\": \"charge\"", "0 clips reload"},
+        {"\"second_button\": \"mode_swap\"", "\"menu_model\": \"models/demo/launcher.glb\"", "second_button stands with two modes"},
+        {"\"mode_swap\"", "\"ammo_swap\"", "alt_ammo_icon stands with ammo_swap"},
+        {"\"trigger\": \"auto\"", "\"ammo_pool\": \"super\", \"trigger\": \"auto\"", "in the second mode of an ammo_swap"},
+        {"\"trigger\": \"auto\"", "\"trigger\": \"draw\"", "windup does not fit"},
     };
     Source source = made_source();
     for (size_t i = 0; i < COUNT(breaks); i++) {
@@ -544,10 +549,11 @@ static void the_weapons_of_the_three_games_share_their_pools(void)
     static const size_t counts[] = {15, 26, 25};
     static const char *const moves[] = {"swing", "stab", "throw"};
     for (size_t g = 0; g < COUNT(GAMES); g++) {
-        const char *used[32];
+        const char *used[64];
         size_t count = 0;
-        for (const WeaponRow *row; count < COUNT(used) && (row = GAMES[g](count)); count++) {
-            used[count] = row->pool;
+        for (const WeaponRow *row; 2 * count < COUNT(used) && (row = GAMES[g](count)); count++) {
+            used[2 * count] = row->pool;
+            used[2 * count + 1] = row->modes[1].pool ? row->modes[1].pool : "none";
             CHECK(ammo_store(row->pool) || !strcmp(row->pool, "none") || ammo_pool(row->pool));
             CHECK((!strcmp(row->group, "melee")) == !strcmp(row->modes[0].kind, "melee"));
             for (size_t m = 0; m < COUNT(row->modes) && row->modes[m].kind; m++) {
@@ -557,7 +563,7 @@ static void the_weapons_of_the_three_games_share_their_pools(void)
             }
         }
         CHECK(count == counts[g]);
-        ammo_pools_check(ammo_pool_rows(used, count), used, count);
+        ammo_pools_check(ammo_pool_rows(used, 2 * count), used, 2 * count);
     }
 }
 
@@ -625,6 +631,63 @@ static void each_named_weapon_stands_where_it_belongs(void)
     }
 }
 
+/* The bows are drawn, and the second button of each two-mode Turok weapon turns to its other ammunition. */
+static void each_two_mode_weapon_says_its_second_button(void)
+{
+    static const struct {
+        WeaponAt at;
+        const char *id, *pool;
+    } swaps[] = {
+        {turok1_weapon_at, "tek_bow", "tek_arrows"},            {turok1_weapon_at, "shotgun", "explosive_shells"},
+        {turok1_weapon_at, "auto_shotgun", "explosive_shells"}, {turok2_weapon_at, "tek_bow", "tek_arrows"},
+        {turok2_weapon_at, "shotgun", "explosive_shells"},      {turok2_weapon_at, "shredder", "explosive_shells"},
+    };
+    for (size_t i = 0; i < COUNT(swaps); i++) {
+        const WeaponRow *row = row_named(swaps[i].at, swaps[i].id);
+        CHECK(row->second_button && !strcmp(row->second_button, "ammo_swap"));
+        CHECK(row->modes[1].pool && !strcmp(row->modes[1].pool, swaps[i].pool) && !row->modes[0].pool);
+    }
+    static const char *const bows[] = {"bow", "tek_bow"};
+    for (size_t g = 0; g < COUNT(GAMES); g++) {
+        for (size_t i = 0; i < COUNT(bows); i++) {
+            const WeaponRow *row = row_named(GAMES[g], bows[i]);
+            for (size_t m = 0; m < COUNT(row->modes) && row->modes[m].kind; m++) {
+                CHECK(!strcmp(row->modes[m].trigger, "draw"));
+            }
+        }
+    }
+    size_t two = 0;
+    for (size_t g = 0; g < COUNT(GAMES); g++) {
+        for (size_t i = 0; GAMES[g](i); i++) {
+            const WeaponRow *row = GAMES[g](i);
+            CHECK((row->second_button != nullptr) == (row->modes[1].kind != nullptr));
+            two += row->second_button != nullptr;
+        }
+    }
+    CHECK(two == COUNT(swaps));
+}
+
+/* A written ammo swap names its second button, its second pool and the picture of that ammunition, and a drawn mode passes. */
+static void an_ammo_swap_is_written_with_its_second_pool(void)
+{
+    static const char path[] = "data/demo/launcher/weapon.json";
+    WeaponRow bow = LAUNCHER;
+    bow.second_button = "ammo_swap";
+    bow.modes[0].trigger = "draw";
+    bow.modes[0].windup = 0.6;
+    bow.modes[1].pool = "tek_arrows";
+    Source source = made_source();
+    Pack pack = made_pack_of(&source, &bow, 3);
+    catalog_check(&pack);
+    schema_check_file(path, pack_bytes(&pack, path));
+    const Json *written = pack_json(&pack, path), *modes = json_get(written, "modes");
+    CHECK(!strcmp(json_get_text(written, "second_button"), "ammo_swap"));
+    CHECK(!strcmp(json_get_text(modes->items[0], "trigger"), "draw") && !json_find(modes->items[0], "ammo_pool"));
+    CHECK(!strcmp(json_get_text(modes->items[1], "ammo_pool"), "tek_arrows"));
+    CHECK(pack_find(&pack, json_get_text(written, "alt_ammo_icon")));
+    CHECK(json_get(pack_json(&pack, "data/demo/pack.json"), "ammo_pools")->count == 2);
+}
+
 /* A suppressed shot has no light and no tracer, and its sound fades fast. */
 static void a_suppressed_shot_gives_nothing_away(void)
 {
@@ -634,6 +697,7 @@ static void a_suppressed_shot_gives_nothing_away(void)
     quiet.start = quiet.pickup = 50;
     quiet.modes[0] = LAUNCHER.modes[1];
     quiet.modes[1] = (ModeRow){0};
+    quiet.second_button = nullptr;
     Source source = made_source();
     Pack pack = made_pack_of(&source, &quiet, 1); /* with the cue of the shot alone */
     catalog_check(&pack);
@@ -695,6 +759,8 @@ TestList weapon_tests(void)
         {"the_weapons_of_the_three_games_share_their_pools", the_weapons_of_the_three_games_share_their_pools},
         {"each_weapon_of_the_hand_says_how_it_is_used", each_weapon_of_the_hand_says_how_it_is_used},
         {"each_named_weapon_stands_where_it_belongs", each_named_weapon_stands_where_it_belongs},
+        {"each_two_mode_weapon_says_its_second_button", each_two_mode_weapon_says_its_second_button},
+        {"an_ammo_swap_is_written_with_its_second_pool", an_ammo_swap_is_written_with_its_second_pool},
         {"a_suppressed_shot_gives_nothing_away", a_suppressed_shot_gives_nothing_away},
         {"a_hud_picture_keeps_its_colours_and_its_light", a_hud_picture_keeps_its_colours_and_its_light},
     };

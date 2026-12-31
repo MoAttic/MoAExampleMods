@@ -189,6 +189,9 @@ static Json *mode_json(Pack *pack, LevelPictures *pictures, const Weapon *weapon
                          {"interval", json_float(cut4(interval))}, {"windup", json_tidy(mode->windup)}, {"pellets", json_int(pellets)},
                          {"spread", json_float(cut4(chosen(mode->spread, shot->spread)))}, {"range", json_tidy(mode->range)},
                          {"cost", json_int(cost)}, {"recoil", recoil});
+    if (mode->pool) {
+        json_set(out, "ammo_pool", json_text(mode->pool));
+    }
     if (mode->attack) {
         json_set(out, "attack", json_text(mode->attack));
     }
@@ -227,6 +230,27 @@ static Json *ammo_json(const WeaponRow *row)
         json_set(out, "pickup", json_int(row->pickup));
     }
     return out;
+}
+
+/* What the second button does. An ammo_swap also has a picture of its second ammunition: a red bolt, since no cartridge holds one. */
+static void add_second_button(Pack *pack, const LevelPictures *pictures, const Weapon *weapon, Json *document)
+{
+    static const uint8_t red[4] = {255, 80, 40, 255};
+    static const Vec middle = {{0.5, 0.5, 0.5}};
+    const WeaponRow *row = weapon->row;
+    NEED((row->second_button != nullptr) == (row->modes[1].kind != nullptr), "%s: second_button stands with two modes", row->id);
+    if (!row->second_button) {
+        return;
+    }
+    json_set(document, "second_button", json_text(row->second_button));
+    if (strcmp(row->second_button, "ammo_swap")) {
+        return;
+    }
+    const char *path = text("images/%s/%s_alt_ammo.png", pack->id, row->id);
+    WeaponMesh bolt = weapon_bolt(row->id, red);
+    weapon_settle(&bolt, NO_TURN, 1, middle);
+    pack_add(pack, path, weapon_picture(&bolt, pictures, ICON), json_copy(weapon->sources));
+    json_set(document, "alt_ammo_icon", json_text(path));
 }
 
 WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weapon, CueFinder find)
@@ -270,6 +294,7 @@ WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weap
     if (weapon->crosshair) {
         json_set(document, "crosshair", json_text(weapon->crosshair));
     }
+    add_second_button(pack, pictures, weapon, document);
     if (weapon->low.batches.count) {
         const char *low_path = text("models/%s/%s_low.glb", pack->id, row->id);
         pack_add(pack, low_path, weapon_model(&weapon->low, pictures), json_copy(weapon->sources));
@@ -289,7 +314,7 @@ WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weap
         PUSH(&voice.wishes, (CueWish){cue->cue, cue->number, .near = row->suppressed && shot});
     }
     cues_add(pack, &voice, 1, find);
-    return (WeaponEntry){row->id, row->title, path, row->pool};
+    return (WeaponEntry){row->id, row->title, path, row->pool, row->modes[1].pool};
 }
 
 static void check_file(const Pack *pack, const char *id, const char *path)
@@ -406,18 +431,44 @@ static void check_mode(const Pack *pack, const Json *mode, const char *id, bool 
 {
     const char *kind = json_get_text(mode, "kind"), *trigger = json_get_text(mode, "trigger");
     const Json *flight = json_find(mode, "projectile");
-    bool winds = !strcmp(trigger, "spin") || !strcmp(trigger, "charge");
+    bool draws = !strcmp(trigger, "draw"), winds = draws || !strcmp(trigger, "spin") || !strcmp(trigger, "charge");
     NEED(flies(kind) == (flight != nullptr), "weapon %s: the kind %s does not fit its projectile", id, kind);
     NEED(strcmp(kind, "explosive") || json_find(mode, "splash"), "weapon %s: an explosive mode has no splash", id);
     NEED(strcmp(kind, "beam") || json_find(mode, "beam"), "weapon %s: a beam mode has no beam", id);
     NEED(winds == (json_get_number(mode, "windup") > 0), "weapon %s: the windup does not fit the trigger %s", id, trigger);
+    NEED(!draws || flies(kind), "weapon %s: a draw is for a mode that throws a projectile", id);
     NEED(!free || !json_get_int(mode, "cost"), "weapon %s takes no ammunition and a shot costs some", id);
     if (flight) {
         check_file(pack, id, json_get_text(flight, "model"));
     }
 }
 
-const char *weapon_check(const Pack *pack, const Json *pools, const char *id, const char *path)
+/* What the second button does, and the second ammunition of an ammo_swap. Answers its pool, or none. */
+static const char *check_second(const Pack *pack, const Json *weapon, const Json *pools, const char *id)
+{
+    const Json *modes = json_get(weapon, "modes"), *button = json_find(weapon, "second_button");
+    NEED((button != nullptr) == (modes->count == 2), "weapon %s: second_button stands with two modes", id);
+    bool swaps = button && !strcmp(button->text, "ammo_swap");
+    const char *pool = json_get_text(weapon, "ammo_pool"), *out = "none";
+    NEED(swaps == (json_find(weapon, "alt_ammo_icon") != nullptr), "weapon %s: alt_ammo_icon stands with ammo_swap", id);
+    NEED(!swaps || (strcmp(pool, "none") && !json_get_int(json_get(weapon, "ammo"), "magazine")),
+         "weapon %s: ammo_swap needs ammunition and no magazine", id);
+    for (size_t i = 0; i < modes->count; i++) {
+        const Json *named = json_find(modes->items[i], "ammo_pool");
+        NEED((named != nullptr) == (swaps && i == 1), "weapon %s: ammo_pool stands in the second mode of an ammo_swap", id);
+        out = named ? named->text : out;
+    }
+    if (!swaps) {
+        return out;
+    }
+    check_file(pack, id, json_get_text(weapon, "alt_ammo_icon"));
+    const Json *other = declared(pools, out);
+    NEED(other && strcmp(out, pool), "weapon %s: the second ammunition is no other pool of pack.json", id);
+    NEED(json_get_int(modes->items[1], "cost") <= json_get_int(other, "max"), "weapon %s: a shot costs more than %s holds", id, out);
+    return out;
+}
+
+void weapon_check(const Pack *pack, const Json *pools, const char *id, const char *path, const char *used[static 2])
 {
     static const char *const files[] = {"model_world", "menu_model", "icon", "alt_icon", "ammo_icon", "crosshair"};
     const Json *weapon = pack_json(pack, path), *modes = json_get(weapon, "modes");
@@ -433,12 +484,14 @@ const char *weapon_check(const Pack *pack, const Json *pools, const char *id, co
     const char *pool = json_get_text(weapon, "ammo_pool");
     const Json *shared = declared(pools, pool);
     check_use(weapon, pools, id);
+    used[0] = pool;
+    used[1] = check_second(pack, weapon, pools, id);
     for (size_t i = 0; i < modes->count; i++) {
         check_mode(pack, modes->items[i], id, !strcmp(pool, "none"));
         check_beside(weapon, modes->items[i], id);
         check_attack(modes->items[i], id);
-        NEED(!shared || json_get_int(modes->items[i], "cost") <= json_get_int(shared, "max"), "weapon %s: a shot costs more than %s holds", id, pool);
+        NEED(!shared || json_find(modes->items[i], "ammo_pool") || json_get_int(modes->items[i], "cost") <= json_get_int(shared, "max"),
+             "weapon %s: a shot costs more than %s holds", id, pool);
     }
     NEED(json_get_number(bot, "range_max") > json_get_number(bot, "range_min"), "weapon %s: a bot finds no range for it", id);
-    return pool;
 }

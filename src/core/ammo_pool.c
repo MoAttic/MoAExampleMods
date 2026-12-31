@@ -10,6 +10,8 @@ static const AmmoPool POOLS[] = {
     {"super", "Super", 3, 1, 1, nullptr},
     {"cerebral", "Cerebral", 5, 2, 2, nullptr},
     {"mines", "Mines", 3, 3, 3, nullptr},
+    {"tek_arrows", "Tek Arrows", 10, 4, 4, nullptr},
+    {"explosive_shells", "Explosive Shells", 20, 8, 8, "explosives"},
 };
 
 const AmmoPool *ammo_pool(const char *id)

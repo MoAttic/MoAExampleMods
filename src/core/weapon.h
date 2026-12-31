@@ -30,6 +30,7 @@ enum { FIRST_OBJECT = -1 };
 typedef struct {
     const char *kind, *trigger;
     const char *attack; /* how a body uses it: swing, stab or throw, or NULL for a gun and a bow */
+    const char *pool;   /* the other pool that the second mode of an ammo_swap draws on, NULL in every other mode */
     double damage;
     double factor; /* times the damage of the cartridge, 0 for once */
     double interval, windup, spread, range;
@@ -53,6 +54,7 @@ typedef struct {
     const char *id, *title;
     const char *pool;       /* what feeds it: none, a store of the game or a pool of core/ammo_pool.h */
     const char *group;      /* the weapons it stands with in a menu, which gives its keys: a store, a pool, power, thrown or melee */
+    const char *second_button; /* mode_swap, fire or ammo_swap with two modes, NULL with one */
     bool suppressed;        /* no flash and no tracer gives a shot away, and it is not heard from afar */
     int start, pickup;      /* rounds of a store of the game. A pool has its own */
     double length;          /* metres of the longest side of the held model */
@@ -111,7 +113,7 @@ typedef struct {
 /* Writes the files of a weapon and its rows of the cue table. */
 [[nodiscard]] WeaponEntry weapon_write(Pack *pack, LevelPictures *pictures, const Weapon *weapon, CueFinder find);
 /* The rules of a weapon.json that its schema cannot say, for a pack whose overlays are applied. pools is the list of its pack.json.
- * Answers the ammo_pool of the weapon. */
-[[nodiscard]] const char *weapon_check(const Pack *pack, const Json *pools, const char *id, const char *path);
+ * used gets the ammo_pool of the weapon and that of its second ammunition, or none without one. */
+void weapon_check(const Pack *pack, const Json *pools, const char *id, const char *path, const char *used[static 2]);
 
 #endif

@@ -9,6 +9,9 @@ A pack holds every weapon that a player of its cartridge carries: 15 of Turok 1,
 every pack, since MonkeyWars refuses a pack that says something else of it. A shared pool needs two weapons in each pack that lists it.
 The Flame Thrower burns too many rounds for the store of the explosives, so it draws on energy.
 
+The Tek Bows of Turok 1 and 2, their shotguns, the Auto Shotgun and the Shredder have the `second_button` `ammo_swap`: the second mode
+draws on `tek_arrows` or `explosive_shells`. The bows of the three games use the trigger `draw`.
+
 ### How a body uses a weapon
 
 The field `attack` of a mode groups the weapons of the hand by the move that a fighter makes with them. A row of `weapons.c` names it, and
