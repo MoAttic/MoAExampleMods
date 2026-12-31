@@ -65,6 +65,7 @@ struct Role {
     size_t cut_count;
     Preview preview; /* its bay of character select */
     Framing face;    /* its portrait */
+    const char *second; /* the title of the look with the second pictures of its textures, or NULL */
 };
 
 static const Role ROLES[] = {
@@ -75,6 +76,7 @@ static const Role ROLES[] = {
     /* The staff in the right hand and the shield on the left forearm. */
     {.id = "campaigner", .preview = {.yaw = -10, .zoom = 1},
      .face = {.zoom = 0.95, .yaw = 14, .pitch = 6},
+     .second = "Battle Damaged",
      .title = "Campaigner", .object = 466, .metres = 1 / 92.0, .joints = CAMPAIGNER_JOINTS,
      .joint_count = COUNT(CAMPAIGNER_JOINTS), .chest = 11, .clips = {0, 0, 2, 13, 23, 27, NONE}, .jump_travels = true,
      .cuts = {{14, 6, 0x38}, {19, 4, 0x0C}}, .cut_count = 2},
@@ -311,11 +313,15 @@ static Fighter read_fighter(Pack *pack, const Role *role)
     Ints used = {0};
     Batches batches = turok1_nodes(role, &nodes, parents, &used);
     FigureTexture *textures = mem(used.count, sizeof *textures);
+    Texture *second = mem(used.count, sizeof *second);
     for (size_t i = 0; i < used.count; i++) {
         Span at = span_at(&bank, (size_t)used.items[i], "texture");
         textures[i] = (FigureTexture){used.items[i], n64_paired_texture(cut(source->data, at.start, at.end), nullptr)};
         /* A texture of an enemy holds one picture for each outfit of its actors, each with its own palette. A fighter wears the
          * first. */
+        second[i] = textures[i].picture;
+        second[i].frames += second[i].count > 1;
+        second[i].count = 1;
         textures[i].picture.count = 1;
         json_push(rows, SOURCE_SPAN(source, at.start, at.end, {"slot", 3}, {"index", used.items[i]}));
     }
@@ -354,6 +360,12 @@ static Fighter read_fighter(Pack *pack, const Role *role)
     Poses shown = turok1_clip(member(&moves, (size_t)role->face.clip));
     limbs_keep_bones("the portrait", &shown, idle.items[0], parents, role->joint_count);
     figure.still = still_of(role->id, &role->face, &shown, role->joint_count);
+    Costume damaged;
+    if (role->second) {
+        damaged = costume_of(&figure, "damaged", role->second, second, 1);
+        figure.costumes = &damaged;
+        figure.costume_count = 1;
+    }
     Fighter out = figure_write(pack, &figure, rows);
     out.preview = &role->preview;
     return out;

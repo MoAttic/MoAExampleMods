@@ -50,7 +50,7 @@ typedef struct {
 /* A look of a figure beside its first one, in the same pose and on the same joints. */
 typedef struct {
     const char *id, *title;
-    Batches batches; /* none for a look that has the body of the figure and other pictures alone */
+    Batches batches;               /* they share no corner with those of another look */
     const FigureTexture *textures; /* sorted by number. No number stands for another picture than it does in the figure */
     size_t texture_count;
 } Costume;
@@ -85,6 +85,10 @@ typedef struct {
     Costume *costumes;     /* listed in skins.json */
     size_t costume_count;
 } Figure;
+
+/* A look with the body of the figure and a picture for each of its textures, in their order. A picture that differs gets a number of its own,
+ * for which number is over 0 and differs between the looks of a figure. */
+[[nodiscard]] Costume costume_of(const Figure *figure, const char *id, const char *title, const Texture *pictures, int number);
 
 /* Adds the files of the figure to the pack and answers its entry for pack.json. */
 [[nodiscard]] Fighter figure_write(Pack *pack, Figure *figure, Json *sources);

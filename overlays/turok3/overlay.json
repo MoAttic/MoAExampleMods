@@ -584,12 +584,12 @@
   },
   {
    "file": "anims/raptor.json",
-   "sha256": "7f4c1486b2615fdbd20e7c47b276a22652f110ec7ad4ebfcd9477b5b1f56d0ff",
+   "sha256": "0b7731423d1ba49b61b7bc9babe176459e8fe3d8b7e8903abe672becbec1a892",
    "kind": "clip-patch",
    "to": "data/turok3/raptor/clips.bin",
    "base": {
     "path": "data/turok3/raptor/clips.bin",
-    "sha256": "d53f2233362017203aac996e0be019f0dddd06c25fc23e080905de4e7b9e40eb"
+    "sha256": "992bcce6576c52d3de94f75365201fe2dd6d44a46acab5c577600f8762541514"
    }
   },
   {

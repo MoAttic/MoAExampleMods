@@ -11,7 +11,7 @@ enum { PORTRAIT = 180, BLOCK = 4, CANVAS = PORTRAIT * BLOCK };
 
 /* The light of a portrait, after those of Rage Wars: a strong lamp on the side that the face looks to, a weak one on the other side,
  * and a glow of amber along the edge. */
-static const double AMBIENT = 0.36, KEY = 0.88, FILL = 0.16, GLOW = 0.75;
+static const double AMBIENT = 0.36, KEY = 0.88, FILL = 0.16, GLOW = 0.7;
 static const double AMBER[3] = {255, 150, 60};
 static const char NUMBERED[] = "move-";
 
@@ -496,7 +496,7 @@ static void put_lit(uint8_t *pixel, const double *colour, Vec normal, double sid
     Vec facing = length > 0 ? vec_scaled(normal, 1 / length) : (Vec){{0, 0, 1}};
     double lit = AMBIENT + KEY * fmax(vec_dot(facing, (Vec){{0.5 * side, 0.5, 0.7071}}), 0) +
                  FILL * fmax(vec_dot(facing, (Vec){{-0.8 * side, 0.1, 0.59}}), 0);
-    double edge = 1 - fmin(fabs(facing.v[2]), 1), glow = GLOW * edge * edge * edge * edge;
+    double edge = 1 - fmin(fabs(facing.v[2]), 1), third = edge * edge * edge, glow = GLOW * third * third * edge;
     for (int k = 0; k < 3; k++) {
         pixel[k] = (uint8_t)fmin(colour[k] * lit + AMBER[k] * glow, 255);
     }
@@ -832,6 +832,43 @@ static void write_textures(Pack *pack, const Figure *figure, Json *sources)
     }
 }
 
+static bool same_picture(const Texture *a, const Texture *b)
+{
+    return a->width == b->width && a->height == b->height && !memcmp(a->frames[0], b->frames[0], 4 * a->width * a->height);
+}
+
+Costume costume_of(const Figure *figure, const char *id, const char *title, const Texture *pictures, int number)
+{
+    enum { APART = 10000 }; /* more than a cartridge has textures */
+    FigureTexture *textures = mem(figure->texture_count, sizeof *textures);
+    Batches batches = {0};
+    size_t changed = 0;
+    for (size_t i = 0; i < figure->batches.count; i++) {
+        Batch batch = figure->batches.items[i];
+        batch.corners = mem(batch.corner_count, sizeof *batch.corners);
+        memcpy(batch.corners, figure->batches.items[i].corners, batch.corner_count * sizeof *batch.corners);
+        PUSH(&batches, batch);
+    }
+    for (int moved = 0; moved < 2; moved++) { /* the kept ones first, so the numbers rise */
+        for (size_t i = 0; i < figure->texture_count; i++) {
+            const FigureTexture *under = &figure->textures[i];
+            const bool same = same_picture(&under->picture, &pictures[i]);
+            if (same == (moved > 0)) {
+                continue;
+            }
+            NEED(under->number >= 0 && under->number < APART, "%s: the texture %d has no room for further looks", figure->id, under->number);
+            const int own = same ? under->number : under->number + APART * number;
+            for (size_t k = 0; k < batches.count; k++) {
+                if (figure->batches.items[k].skin.texture == under->number) {
+                    batches.items[k].skin.texture = own;
+                }
+            }
+            textures[changed++] = (FigureTexture){own, pictures[i]};
+        }
+    }
+    return (Costume){.id = id, .title = title, .batches = batches, .textures = textures, .texture_count = changed};
+}
+
 /* The model and the portrait of each further look, and their list. */
 static void write_costumes(Pack *pack, const Figure *figure, const Place *bind, const Place *rest, Json *sources)
 {
@@ -842,7 +879,7 @@ static void write_costumes(Pack *pack, const Figure *figure, const Place *bind, 
             NEED(strcmp(figure->costumes[k].id, costume->id), "%s has two looks named %s", figure->id, costume->id);
         }
         Figure worn = *figure;
-        worn.batches = costume->batches.count ? costume->batches : figure->batches;
+        worn.batches = costume->batches;
         worn.textures = costume->textures;
         worn.texture_count = costume->texture_count;
         write_textures(pack, &worn, sources);

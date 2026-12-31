@@ -163,6 +163,31 @@ static void pick_pictures(const Cart *cart, FigureTexture *textures, size_t coun
     }
 }
 
+/* A look for each other picture that a texture of the figure holds. */
+static void add_faces(const Cart *cart, Figure *figure, size_t shown)
+{
+    Texture *all = mem(figure->texture_count, sizeof *all);
+    size_t count = 1;
+    for (size_t i = 0; i < figure->texture_count; i++) {
+        Span at = span_at(&cart->pictures.bank, (size_t)figure->textures[i].number, "texture");
+        all[i] = n64_paired_texture(cut(cart->source->data, at.start, at.end), nullptr);
+        count = all[i].count > count ? all[i].count : count;
+    }
+    figure->costumes = mem(count, sizeof *figure->costumes);
+    for (size_t face = 0; face < count; face++) {
+        if (face == shown || count == 1) {
+            continue;
+        }
+        Texture *pictures = mem(figure->texture_count, sizeof *pictures);
+        for (size_t i = 0; i < figure->texture_count; i++) {
+            pictures[i] = figure->textures[i].picture;
+            pictures[i].frames = all[i].count > 1 ? all[i].frames + face : pictures[i].frames;
+        }
+        const int number = (int)++figure->costume_count;
+        figure->costumes[number - 1] = costume_of(figure, text("face_%d", number + 1), text("Face %d", number + 1), pictures, number);
+    }
+}
+
 static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
 {
     const Source *source = pack->source;
@@ -206,6 +231,9 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
     FigureTexture *textures = later_textures(source, &cart->pictures.bank, &figure.batches, &figure.texture_count, rows);
     pick_pictures(cart, textures, figure.texture_count, look.picture);
     figure.textures = textures;
+    if (!strcmp(row->id, "iggy")) {
+        add_faces(cart, &figure, (size_t)look.picture);
+    }
     Fighter out = figure_write(pack, &figure, rows);
     out.preview = &row->preview;
     return out;

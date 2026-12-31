@@ -389,12 +389,10 @@ static void a_portrait_is_smooth_between_texels(void)
     Pack pack = written(&figure);
     const Picture out = png_read(pack_bytes(&pack, "images/demo/made.png"));
     size_t tones = 0;
-    for (size_t x = 1; x < PORTRAIT; x++) {
+    for (size_t x = PORTRAIT / 4; x < 3 * PORTRAIT / 4; x++) { /* the face reaches past both ends of this */
         const uint8_t *left = out.rgba + 4 * (PORTRAIT * PORTRAIT / 2 + x - 1), *right = left + 4;
-        if (left[3] == 255 && right[3] == 255) {
-            CHECK(right[0] >= left[0] && right[0] - left[0] < 8);
-            tones += right[0] > left[0];
-        }
+        CHECK(right[0] >= left[0] && right[0] - left[0] < 8);
+        tones += right[0] > left[0];
     }
     CHECK(tones > 80);
 }

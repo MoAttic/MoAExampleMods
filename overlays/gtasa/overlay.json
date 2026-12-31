@@ -24,22 +24,22 @@
   },
   {
    "file": "anims/cj.json",
-   "sha256": "0da86702488e8b064ed8c7e03aab657ebf00dfe6f094d98a9f90a8fa28fbe414",
+   "sha256": "29e6594ea63ea5f62f853fe88e30faa998fd975304d6bf645056f3dda5c073e9",
    "kind": "clip-patch",
    "to": "data/gtasa/cj/clips.bin",
    "base": {
     "path": "data/gtasa/cj/clips.bin",
-    "sha256": "c4b8fa54e620aedbb717fcfcf01d994598df11ef4f6bfa165800bfa04cb522c4"
+    "sha256": "4a839729aea94e14d2e215d347e52ec1d2d593707e1286aca69db2b50e6c5462"
    }
   },
   {
    "file": "anims/big_smoke.json",
-   "sha256": "3fc56e663038fff71154d1376c409c1bd726947bd7fe44001608b531d213a74e",
+   "sha256": "47db9331e762881265a8a6749904954df981791cfc0d56de28deef56a45a3a4e",
    "kind": "clip-patch",
    "to": "data/gtasa/big_smoke/clips.bin",
    "base": {
     "path": "data/gtasa/big_smoke/clips.bin",
-    "sha256": "08da934166a7c3dfc09d4f438aea40efd4b154152c29d28b2824c7601fbe47f9"
+    "sha256": "aa8004d9802ea6dba586092d96c3f5fd0315a1b2563a79b3fc818c313deebec0"
    }
   }
  ]

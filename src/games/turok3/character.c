@@ -134,6 +134,12 @@ unsigned turok3_fighter_body(const Actors *actors, int number)
     return body;
 }
 
+/* The hides of the Raptor by the number of their pictures. A match shows the spotted one. */
+static const struct {
+    const char *id, *title;
+    size_t skin;
+} HIDES[] = {{"green", "Green", 0}, {"tiger", "Tiger", 1}, {"night", "Night", 2}, {"cyborg", "Cyborg", 3}};
+
 /* The place of a model in the bank, from its id. */
 static size_t model_place(const BytesList *ids, unsigned id)
 {
@@ -225,6 +231,20 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
         limbs_stand_in_place(&figure.clips[i].frames, idle, 0, !strcmp(figure.clips[i].name, "climb"));
     }
     figure.textures = skin_textures(cast, &figure.batches, (size_t)skin, &figure.texture_count, rows);
+    Costume hides[COUNT(HIDES)];
+    if (build == &RAPTOR) {
+        for (size_t i = 0; i < COUNT(HIDES); i++) {
+            size_t count;
+            const FigureTexture *worn = skin_textures(cast, &figure.batches, HIDES[i].skin, &count, json_list());
+            Texture *pictures = mem(count, sizeof *pictures);
+            for (size_t k = 0; k < count; k++) {
+                pictures[k] = worn[k].picture;
+            }
+            hides[i] = costume_of(&figure, HIDES[i].id, HIDES[i].title, pictures, (int)i + 1);
+        }
+        figure.costumes = hides;
+        figure.costume_count = COUNT(HIDES);
+    }
     Fighter out = figure_write(cast->pack, &figure, rows);
     out.preview = &row->preview;
     return out;

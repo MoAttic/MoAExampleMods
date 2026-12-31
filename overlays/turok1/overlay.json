@@ -71,10 +71,10 @@
   },
   {
    "file": "anims/turok.json",
-   "sha256": "0636e246360fff1216ac7716e9b9f326ccb43f8202cc1d3d5b29fd20a75b4e73",
+   "sha256": "9a2f1930ff18e006716565c8035dcfafb5548587274719c0f3efe9992a388071",
    "kind": "clip-patch",
    "to": "data/turok1/turok/clips.bin",
-   "base": {"path": "data/turok1/turok/clips.bin", "sha256": "5cee9e8391958e53a44f1dba44f61b9dad58d85adaaeb335f70ab12ec60663df"}
+   "base": {"path": "data/turok1/turok/clips.bin", "sha256": "bb39afd85a8c9f9f15125f9c664f72257b418d037b71c7b04bed2d4d26478295"}
   }
  ]
 }
