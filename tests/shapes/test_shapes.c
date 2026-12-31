@@ -53,6 +53,7 @@ static Layout made_layout(Source *source, Bytes objects, Bytes pictures)
     Buffer image = {0};
     put_bytes(&image, made_cartridge(ROOT));
     put_bytes(&image, SET(objects, pictures));
+    put_zeros(&image, -image.size % 4); /* an image of a cartridge is whole words */
     *source = n64_source(copy_of(&image));
     return (Layout){.pack = "demo", .sha256 = source->sha256, .root = ROOT, .slots = {{"objects", 0}, {"pictures", 1}}};
 }
