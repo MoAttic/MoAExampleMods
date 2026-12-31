@@ -23,7 +23,8 @@ no code asks for a weapon by its name.
 | `stab` | | | Spear |
 | `throw` | | Razor Wind, Sunfire Pod | Razor Wind |
 
-A melee mode has to be a swing or a stab, and what comes back to the hand is a throw. A gun and a bow name nothing.
+A mode of any kind may name `shot`, `swing`, `stab` or `throw`, and a mode that names none is a shot. A melee mode and a boomerang have to
+name theirs.
 
 Every fighter has the clips `swing`, `stab` and `throw`. Those of San Andreas are clips of the disc: `BAT_PART`, `knife_3` and
 `WEAPON_throw`. The fighters of the cartridges play clips made over the pose in which each holds a gun, since the clips that their packs

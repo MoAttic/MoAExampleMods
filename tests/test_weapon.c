@@ -459,7 +459,6 @@ static void a_broken_weapon_is_refused(void)
         {"\"trigger\": \"single\"", "\"trigger\": \"charge\"", "windup does not fit"},
         {"\"kind\": \"explosive\"", "\"kind\": \"hitscan\"", "does not fit its projectile"},
         {"\"kind\": \"explosive\"", "\"kind\": \"homing\"", "only a homing shot and a boomerang turn"},
-        {"\"trigger\": \"single\"", "\"attack\": \"swing\", \"trigger\": \"single\"", "a melee mode is a swing or a stab"},
         {"\"ammo_pool\": \"super\"", "\"ammo_pool\": \"bullets\"", "its rounds do not fit"},
         {"\"ammo_pool\": \"super\"", "\"ammo_pool\": \"arrows\"", "no ammo pool arrows"},
         {"\"slot_group\": \"super\"", "\"slot_group\": \"arrows\"", "no group arrows"},
@@ -487,6 +486,43 @@ static void a_broken_weapon_is_refused(void)
     }
 }
 
+/* A mode of every kind takes every move. A melee mode and a boomerang have to name one, and every other mode may name none. */
+static void a_mode_of_any_kind_takes_any_attack(void)
+{
+    static const struct {
+        const char *pool, *group;
+        ModeRow mode;
+        bool owed;
+    } kinds[] = {
+        {"super", "super", {.kind = "hitscan", .trigger = "auto", .damage = 7, .interval = 0.1, .range = 90}, false},
+        {"super", "super", {.kind = "beam", .trigger = "auto", .damage = 7, .interval = 0.1, .range = 90}, false},
+        {"super", "super", {.kind = "projectile", .trigger = "single", .range = 90, .flight_size = 0.5}, false},
+        {"super", "super", {.kind = "homing", .trigger = "single", .range = 90, .flight_size = 0.5, .turn_rate = 90}, false},
+        {"super", "super", {.kind = "explosive", .trigger = "single", .splash = 40, .splash_radius = 5, .range = 90}, false},
+        {"none", "melee", {.kind = "melee", .trigger = "auto", .damage = 30, .range = 4}, true},
+        {"none", "thrown", {.kind = "projectile", .trigger = "single", .range = 70, .turn_rate = 720}, true}, /* a boomerang */
+    };
+    static const char *const moves[] = {"shot", "swing", "stab", "throw", nullptr};
+    Source source = made_source();
+    for (size_t k = 0; k < COUNT(kinds); k++) {
+        for (size_t m = 0; m < COUNT(moves); m++) {
+            WeaponRow row = LAUNCHER;
+            row.pool = kinds[k].pool;
+            row.group = kinds[k].group;
+            row.modes[0] = kinds[k].mode;
+            row.modes[0].attack = moves[m];
+            row.modes[1] = (ModeRow){0};
+            row.second_button = nullptr;
+            Pack pack = made_pack_of(&source, &row, 1);
+            if (kinds[k].owed && !moves[m]) {
+                REFUSED("names no attack", catalog_check(&pack));
+            } else {
+                catalog_check(&pack);
+            }
+        }
+    }
+}
+
 /* A weapon in the form before this one is refused by its schema: the fields it had, the kind it said twice and any other version. */
 static void a_weapon_of_another_form_is_refused(void)
 {
@@ -500,6 +536,7 @@ static void a_weapon_of_another_form_is_refused(void)
         {"\"muzzle_world\"", "\"muzzle_3p\"", "muzzle_world is missing"},
         {"monkeywars.weapon/1", "monkeywars.weapon/2", "not allowed"},
         {"monkeywars.weapon/1", "motech.weapon/1", "not allowed"},
+        {"\"trigger\": \"single\"", "\"attack\": \"kick\", \"trigger\": \"single\"", "not allowed"},
     };
     Source source = made_source();
     for (size_t i = 0; i < COUNT(breaks); i++) {
@@ -755,6 +792,7 @@ TestList weapon_tests(void)
         {"each_held_weapon_points_ahead", each_held_weapon_points_ahead},
         {"a_clear_shell_is_blended_over_its_core", a_clear_shell_is_blended_over_its_core},
         {"a_broken_weapon_is_refused", a_broken_weapon_is_refused},
+        {"a_mode_of_any_kind_takes_any_attack", a_mode_of_any_kind_takes_any_attack},
         {"a_weapon_of_another_form_is_refused", a_weapon_of_another_form_is_refused},
         {"a_shared_pool_needs_two_weapons", a_shared_pool_needs_two_weapons},
         {"the_weapons_of_the_three_games_share_their_pools", the_weapons_of_the_three_games_share_their_pools},

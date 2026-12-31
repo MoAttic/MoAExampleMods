@@ -416,15 +416,12 @@ static void check_beside(const Json *weapon, const Json *mode, const char *id)
     NEED(!json_get(weapon, "suppressed")->truth || !flashes, "weapon %s: a flash gives the suppressed shot away", id);
 }
 
-/* How a body uses a mode. A melee mode says how it strikes, and what comes back to the hand was thrown. */
+/* How a body uses a mode. A mode of any kind may name any move of the schema and is a shot without one. A melee mode and a boomerang
+ * have to name theirs. */
 static void check_attack(const Json *mode, const char *id)
 {
-    const Json *attack = json_find(mode, "attack");
-    const char *kind = json_get_text(mode, "kind"), *move = attack ? attack->text : "";
-    bool thrown = !strcmp(move, "throw"), strikes = attack && !thrown;
-    NEED(strikes == !strcmp(kind, "melee"), "weapon %s: a melee mode is a swing or a stab and no other mode is, not %s", id, attack ? move : "none");
-    NEED(!thrown || flies(kind), "weapon %s: the kind %s throws nothing", id, kind);
-    NEED(thrown || !comes_back(mode), "weapon %s: a boomerang is a throw", id);
+    bool owed = !strcmp(json_get_text(mode, "kind"), "melee") || comes_back(mode);
+    NEED(!owed || json_find(mode, "attack"), "weapon %s: a melee mode or a boomerang names no attack", id);
 }
 
 static void check_mode(const Pack *pack, const Json *mode, const char *id, bool free)
