@@ -17,6 +17,7 @@
   `motech.rig.1.schema.json`. `motech.*` and `monkeywars.*` are what the game reads and `modinstaller.*` stays in here. A JSON file of a pack is
   named after its schema, but for `pickups.json` with its `monkeywars.pickup/1`. One that no schema covers is refused.
 - `bake/`: the light bake and the navmesh bake of the author. The navmesh bake alone needs C++, for Recast.
+- `scripts/levels/`: the MoA package for lifts, platforms, switches and sirens. No pack holds it yet, see [LevelScripts](LevelScripts.md).
 - `tools/`: the content gate, which the tests run.
 - `parity/`: the cases of `cakeunbake parity`, one file each, and `packfacts`, the program that says what a pack holds.
 

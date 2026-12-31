@@ -1,0 +1,17 @@
+{
+  "schema": "moa.case/1",
+  "kind": "Run",
+  "entity": "Elevator",
+  "queries": {
+    "engine::entity::may_act": true,
+    "engine::entity::at_goal": true,
+    "play::mechanism::path": {"rise_m": 4.0, "run_m": 0.0, "heading_rad": 0.0, "move_s": 2.0, "go_delay_s": 0.25, "return_delay_s": 0.25}
+  },
+  "events": [
+    {"event": "signalled", "args": [2], "state": {"phase": 1, "left_s": 0.25}, "commands": [], "fuel": 12},
+    {"event": "tick", "args": [0.25], "state": {"phase": 2, "left_s": 0.0}, "commands": [["engine::entity::travel", 1, 4.0, 0.0, 0.0, 2.0], ["engine::sound::play", 1, "lift_start"], ["engine::sound::play_loop", 1, "lift_move"]], "fuel": 28},
+    {"event": "tick", "args": [0.25], "state": {"phase": 3, "left_s": 0.25}, "commands": [["engine::sound::stop", 1, "lift_move"], ["engine::sound::play", 1, "lift_stop"]], "fuel": 27},
+    {"event": "tick", "args": [0.25], "state": {"phase": 4, "left_s": 0.0}, "commands": [["engine::entity::travel", 1, 0.0, 0.0, 0.0, 2.0], ["engine::sound::play", 1, "lift_start"], ["engine::sound::play_loop", 1, "lift_move"]], "fuel": 28},
+    {"event": "tick", "args": [0.25], "state": {"phase": 0, "left_s": 0.0}, "commands": [["engine::sound::stop", 1, "lift_move"], ["engine::sound::play", 1, "lift_stop"]], "fuel": 20}
+  ]
+}

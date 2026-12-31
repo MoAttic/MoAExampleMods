@@ -1,0 +1,15 @@
+{
+  "schema": "moa.case/1",
+  "kind": "Run",
+  "entity": "Platform",
+  "queries": {
+    "engine::entity::at_goal": true,
+    "play::mechanism::path": {"rise_m": 4.0, "run_m": 0.0, "heading_rad": 0.0, "move_s": 2.0, "go_delay_s": 0.25, "return_delay_s": 0.25}
+  },
+  "events": [
+    {"event": "start", "args": [], "state": {"away": false, "moving": false, "left_s": 0.25}, "commands": [], "fuel": 8},
+    {"event": "tick", "args": [0.25], "state": {"away": true, "moving": true, "left_s": 0.0}, "commands": [["engine::entity::travel", 1, 4.0, 0.0, 0.0, 2.0]], "fuel": 18},
+    {"event": "tick", "args": [0.25], "state": {"away": true, "moving": false, "left_s": 0.25}, "commands": [], "fuel": 16},
+    {"event": "tick", "args": [0.25], "state": {"away": false, "moving": true, "left_s": 0.0}, "commands": [["engine::entity::travel", 1, 0.0, 0.0, 0.0, 2.0]], "fuel": 18}
+  ]
+}

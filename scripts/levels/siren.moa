@@ -1,0 +1,58 @@
+// A warning light that flashes with its horn, from the start of the level or after a signal. A second signal ends it.
+use engine::entity
+use engine::light
+use engine::sound
+use play::beacon
+use play::mechanism
+
+entity Siren {
+    state {
+        turning: bool = false
+        lit: bool = false
+        left_s: f32 = 0.0
+    }
+
+    // left_s keeps the part of a tick by which the last flash ended late, so the siren holds its rate.
+    fn flash(lit: bool) {
+        let lamp = beacon::lamp(self)
+        self.lit = lit
+        if lit {
+            self.left_s += lamp.lit_s
+            light::set_group(self, lamp.light_group, lamp.lit_level)
+            sound::play(self, "siren")
+        } else {
+            self.left_s += lamp.dark_s
+            light::set_group(self, lamp.light_group, lamp.dark_level)
+        }
+    }
+
+    on start() {
+        let lamp = beacon::lamp(self)
+        if lamp.runs {
+            self.turning = true
+            self.flash(true)
+        }
+    }
+
+    on signalled(actor: Entity) {
+        if self.turning {
+            self.turning = false
+            self.lit = false
+            self.left_s = 0.0
+            let lamp = beacon::lamp(self)
+            light::set_group(self, lamp.light_group, lamp.dark_level)
+        } else {
+            self.turning = true
+            self.flash(true)
+        }
+    }
+
+    on tick(dt: f32) {
+        if self.turning {
+            self.left_s -= dt
+            if self.left_s <= 0.0 {
+                self.flash(!self.lit)
+            }
+        }
+    }
+}

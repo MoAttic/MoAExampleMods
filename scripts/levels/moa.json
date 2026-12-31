@@ -1,0 +1,13 @@
+{
+  "schema": "moa.package/1",
+  "name": "levels",
+  "version": "0.1.0",
+  "requests": [
+    "engine::entity@1",
+    "engine::light@1",
+    "engine::sound@1",
+    "play::mechanism@1",
+    "play::beacon@1"
+  ],
+  "release": {}
+}

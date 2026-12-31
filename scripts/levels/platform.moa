@@ -1,0 +1,42 @@
+// A platform that goes to its far end and back for as long as the level runs. Nobody calls it.
+use engine::entity
+use play::mechanism
+
+entity Platform {
+    state {
+        away: bool = false
+        moving: bool = false
+        left_s: f32 = 0.0
+    }
+
+    on start() {
+        let path = mechanism::path(self)
+        self.left_s = path.go_delay_s
+    }
+
+    on tick(dt: f32) {
+        if self.moving {
+            if entity::at_goal(self) {
+                self.moving = false
+                let path = mechanism::path(self)
+                if self.away {
+                    self.left_s += path.return_delay_s
+                } else {
+                    self.left_s += path.go_delay_s
+                }
+            }
+        } else {
+            self.left_s -= dt
+            if self.left_s <= 0.0 {
+                let path = mechanism::path(self)
+                self.away = !self.away
+                self.moving = true
+                if self.away {
+                    entity::travel(self, path.rise_m, path.run_m, path.heading_rad, path.move_s)
+                } else {
+                    entity::travel(self, 0.0, 0.0, 0.0, path.move_s)
+                }
+            }
+        }
+    }
+}

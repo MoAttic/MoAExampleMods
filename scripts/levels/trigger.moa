@@ -1,0 +1,28 @@
+// A switch or a zone that signals what it is linked to, such as a siren and an elevator.
+use engine::entity
+use engine::sound
+use play::mechanism
+
+entity Trigger {
+    state {
+        spent: bool = false
+        left_s: f32 = 0.0
+    }
+
+    on touch(actor: Entity) {
+        if self.spent || self.left_s > 0.0 || !entity::may_act(actor, self) {
+            return
+        }
+        let zone = mechanism::zone(self)
+        self.spent = zone.once
+        self.left_s += zone.wait_s
+        mechanism::signal(self, actor)
+        sound::play(self, "trigger")
+    }
+
+    on tick(dt: f32) {
+        if self.left_s > 0.0 {
+            self.left_s -= dt
+        }
+    }
+}

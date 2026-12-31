@@ -1,0 +1,16 @@
+{
+  "schema": "moa.case/1",
+  "kind": "Run",
+  "entity": "Siren",
+  "queries": {
+    "play::beacon::lamp": {"light_group": 3, "lit_level": 1.0, "dark_level": 0.0, "lit_s": 0.5, "dark_s": 0.25, "runs": false}
+  },
+  "events": [
+    {"event": "start", "args": [], "state": {"turning": false, "lit": false, "left_s": 0.0}, "commands": [], "fuel": 8},
+    {"event": "signalled", "args": [2], "state": {"turning": true, "lit": true, "left_s": 0.5}, "commands": [["engine::light::set_group", 1, 3, 1.0], ["engine::sound::play", 1, "siren"]], "fuel": 24},
+    {"event": "tick", "args": [0.25], "state": {"turning": true, "lit": true, "left_s": 0.25}, "commands": [], "fuel": 4},
+    {"event": "tick", "args": [0.25], "state": {"turning": true, "lit": false, "left_s": 0.25}, "commands": [["engine::light::set_group", 1, 3, 0.0]], "fuel": 20},
+    {"event": "tick", "args": [0.25], "state": {"turning": true, "lit": true, "left_s": 0.5}, "commands": [["engine::light::set_group", 1, 3, 1.0], ["engine::sound::play", 1, "siren"]], "fuel": 25},
+    {"event": "signalled", "args": [2], "state": {"turning": false, "lit": false, "left_s": 0.0}, "commands": [["engine::light::set_group", 1, 3, 0.0]], "fuel": 16}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "moa.case/1",
+  "kind": "Run",
+  "entity": "Trigger",
+  "queries": {
+    "engine::entity::may_act": true,
+    "play::mechanism::zone": {"wait_s": 0.5, "damage": 0.0, "once": false, "light_group": 0, "light_level": 0.0}
+  },
+  "events": [
+    {"event": "touch", "args": [2], "state": {"spent": false, "left_s": 0.5}, "commands": [["play::mechanism::signal", 1, 2], ["engine::sound::play", 1, "trigger"]], "fuel": 24},
+    {"event": "touch", "args": [2], "state": {"spent": false, "left_s": 0.5}, "commands": [], "fuel": 3},
+    {"event": "tick", "args": [0.5], "state": {"spent": false, "left_s": 0.0}, "commands": [], "fuel": 3}
+  ]
+}

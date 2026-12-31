@@ -1,0 +1,76 @@
+// An elevator that leaves on a touch or a signal, waits at its far end and comes back. It hums while it moves.
+use engine::entity
+use engine::sound
+use play::mechanism
+
+enum Phase: u8 { Home, Leaving, Going, Waiting, Returning }
+
+entity Elevator {
+    state {
+        phase: Phase = Phase::Home
+        left_s: f32 = 0.0
+    }
+
+    fn call() {
+        if self.phase == Phase::Home {
+            let path = mechanism::path(self)
+            self.phase = Phase::Leaving
+            self.left_s = path.go_delay_s
+        }
+    }
+
+    fn depart(next: Phase, rise_m: f32, run_m: f32, heading_rad: f32, move_s: f32) {
+        self.phase = next
+        entity::travel(self, rise_m, run_m, heading_rad, move_s)
+        sound::play(self, "lift_start")
+        sound::play_loop(self, "lift_move")
+    }
+
+    fn arrive(next: Phase) {
+        self.phase = next
+        sound::stop(self, "lift_move")
+        sound::play(self, "lift_stop")
+    }
+
+    on touch(actor: Entity) {
+        if entity::may_act(actor, self) {
+            self.call()
+        }
+    }
+
+    on signalled(actor: Entity) {
+        self.call()
+    }
+
+    on tick(dt: f32) {
+        match self.phase {
+            Phase::Home {}
+            Phase::Leaving {
+                self.left_s -= dt
+                if self.left_s <= 0.0 {
+                    let path = mechanism::path(self)
+                    self.depart(Phase::Going, path.rise_m, path.run_m, path.heading_rad, path.move_s)
+                }
+            }
+            Phase::Going {
+                if entity::at_goal(self) {
+                    self.arrive(Phase::Waiting)
+                    let path = mechanism::path(self)
+                    self.left_s = path.return_delay_s
+                }
+            }
+            Phase::Waiting {
+                self.left_s -= dt
+                if self.left_s <= 0.0 {
+                    let path = mechanism::path(self)
+                    self.depart(Phase::Returning, 0.0, 0.0, 0.0, path.move_s)
+                }
+            }
+            Phase::Returning {
+                if entity::at_goal(self) {
+                    self.arrive(Phase::Home)
+                }
+            }
+        }
+    }
+}
