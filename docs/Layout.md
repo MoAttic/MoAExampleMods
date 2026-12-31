@@ -18,6 +18,7 @@
   named after its schema, but for `pickups.json` with its `monkeywars.pickup/1`. One that no schema covers is refused.
 - `bake/`: the light bake and the navmesh bake of the author. The navmesh bake alone needs C++, for Recast.
 - `scripts/levels/`: the MoA package for lifts, platforms, switches and sirens. No pack holds it yet, see [LevelScripts](LevelScripts.md).
+- `scripts/weapons/`: the MoA package for the hands of every weapon. No pack holds it yet, see [Items](Items.md#the-script).
 - `tools/`: the content gate, which the tests run.
 - `parity/`: the cases of `cakeunbake parity`, one file each, and `packfacts`, the program that says what a pack holds.
 
