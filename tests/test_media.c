@@ -5,6 +5,7 @@
 #include "core/n64audio.h"
 #include "core/n64gfx.h"
 #include "core/n64music.h"
+#include "games/turok1/turok1.h"
 #include "games/turok2/turok2.h"
 #include "test.h"
 
@@ -248,6 +249,18 @@ static void a_variant_keeps_every_layer(void)
     CHECK(voices.items[0].over[0].number == 3 && voices.items[0].over[0].cents == 100);
 }
 
+static void a_key_of_turok_1_keeps_every_layer(void)
+{
+    static const uint8_t first[32] = {[1] = 3, [20] = 0xC4, [21] = 0xAF}, second[32] = {[1] = 9};
+    Bytes rows[] = {{first, sizeof first}, {second, sizeof second}};
+    BytesList layers = {rows, COUNT(rows)};
+    Voices voices = turok1_voices(&layers);
+    CHECK(voices.count == 1 && voices.items[0].number == 3 && voices.items[0].cents == -1400 && voices.items[0].over_count == 1);
+    CHECK(voices.items[0].over[0].number == 9 && voices.items[0].over[0].cents == 0);
+    BytesList silent = {0};
+    CHECK(!turok1_voices(&silent).count);
+}
+
 /* A compact sequence of tracks. */
 static Bytes song_of(const Bytes *tracks, size_t count)
 {
@@ -328,6 +341,7 @@ TestList media_tests(void)
         {"a_peak_stops_at_its_ceiling_and_the_bytes_stay", a_peak_stops_at_its_ceiling_and_the_bytes_stay},
         {"an_effect_with_two_layers_plays_their_sum", an_effect_with_two_layers_plays_their_sum},
         {"a_variant_keeps_every_layer", a_variant_keeps_every_layer},
+        {"a_key_of_turok_1_keeps_every_layer", a_key_of_turok_1_keeps_every_layer},
         {"a_note_ends_after_its_length", a_note_ends_after_its_length},
         {"a_copied_run_reads_as_the_earlier_bytes", a_copied_run_reads_as_the_earlier_bytes},
         {"a_loop_names_the_tick_that_it_goes_back_to", a_loop_names_the_tick_that_it_goes_back_to},

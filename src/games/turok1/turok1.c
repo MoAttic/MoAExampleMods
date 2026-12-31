@@ -32,9 +32,28 @@ static void convert(Pack *pack)
     }
 }
 
-/* A sound number is a key of slot 5: a set of a key table and, for each key, a table of 32 byte layers. A layer starts with the sound of
- * the bank and holds its pitch at byte 20, in cents, as the upper half of a float. Only the first layer is played here. The random
- * pitch of this game is not decoded, so its swing is 0. */
+static Voice layer_voice(Bytes layer) { return (Voice){.number = (int)be16(layer, 0), .cents = (int)whole(be_half(layer, 20))}; }
+
+Voices turok1_voices(const BytesList *layers)
+{
+    Voices out = {0};
+    if (!layers->count) {
+        return out;
+    }
+    Voice voice = layer_voice(layers->items[0]);
+    Voice *over = mem(layers->count - 1, sizeof *over);
+    for (size_t k = 1; k < layers->count; k++) {
+        over[k - 1] = layer_voice(layers->items[k]);
+    }
+    voice.over = over;
+    voice.over_count = layers->count - 1;
+    PUSH(&out, voice);
+    return out;
+}
+
+/* A sound number is a key of slot 5: a set of a key table and, for each key, a table of 32 byte layers. All layers of a key sound
+ * together. No start delay of a layer is decoded, so all start at once. The random pitch of this game is not decoded, so its swing
+ * is 0. */
 static CueSounds find_cue(Pack *pack, int64_t number)
 {
     Bank bank = bank_open_effects(pack->source, (BankPlace){0x667230, 0, 0x672500});
@@ -47,10 +66,7 @@ static CueSounds find_cue(Pack *pack, int64_t number)
             continue;
         }
         BytesList layers = rows(found.items[i], 32);
-        Voices voices = {0};
-        if (layers.count) {
-            PUSH(&voices, (Voice){.number = (int)be16(layers.items[0], 0), .cents = (int)whole(be_half(layers.items[0], 20))});
-        }
+        Voices voices = turok1_voices(&layers);
         return bank_cue(pack, &bank, &voices);
     }
     fail("slot 5 holds no sound key %lld", (long long)number);

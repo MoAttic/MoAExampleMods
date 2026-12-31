@@ -7,6 +7,7 @@
 
 #include "core/catalog.h"
 #include "core/cues.h"
+#include "core/n64audio.h"
 #include "core/n64gfx.h"
 #include "core/weapon.h"
 
@@ -26,6 +27,9 @@ typedef struct Role Role;
 [[nodiscard]] Batches turok1_nodes(const Role *role, const BytesList *nodes, int *parents, Ints *used);
 /* The frames of one packed clip, with a place for each node that has one at rest. A later node is an anchor of an effect. */
 [[nodiscard]] Poses turok1_clip(Bytes packed);
+/* The voice of the 32 byte layers of one sound key: a layer starts with the sound of the bank and holds its pitch at byte 20, in cents,
+ * as the upper half of a float. The first layer is the voice and the further ones sound with it. No layer gives no voice. */
+[[nodiscard]] Voices turok1_voices(const BytesList *layers);
 /* The banks that the weapons and the pickups share. */
 typedef struct {
     Pack *pack;
