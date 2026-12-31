@@ -246,6 +246,8 @@ static void a_burst_of_the_second_game_takes_its_whole_half_word(void)
     CHECK(fabs(later_shot(&arsenal, 7).splash_radius / LATER_METRES - 40) < 1e-9); /* a scale that nobody read */
     arsenal.splash_scale = 0.04;
     CHECK(fabs(later_shot(&arsenal, 7).splash_radius / LATER_METRES - 409.6) < 1e-9);
+    ((uint8_t *)arsenal.effects.items[0].data)[37] = 1; /* the grenade has no low byte, so set one: 10241 stored */
+    CHECK(fabs(later_shot(&arsenal, 7).splash_radius / LATER_METRES - 409.64) < 1e-9);
 }
 
 static void a_click_before_the_shot_is_not_its_sound(void)
