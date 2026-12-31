@@ -2,6 +2,7 @@
  * open and is left out, and one at the end of the walked mesh is shut. Animals, pickups and the player are not drawn. */
 #include <math.h>
 
+#include "core/level_view.h"
 #include "core/number.h"
 #include "games/turok2/turok2.h"
 
@@ -124,5 +125,7 @@ void turok2_add_arena(Pack *pack, Cart *cart, const ArenaRow *row, Arenas *arena
     pack_add(pack, text("%s/level.glb", base), level_glb(&placed, &cart->pictures), sources);
     pack_add(pack, text("%s/collision.bin", base), collision_write_triangles(&solid), sources);
     pack_add(pack, path, json_write(document, false), own);
-    PUSH(arenas, (Arena){.id = row->id, .title = row->title, .level = path});
+    const char *view = text("%s/view.png", base);
+    pack_add(pack, view, level_view(&placed, &cart->pictures, &solid), sources);
+    PUSH(arenas, (Arena){.id = row->id, .title = row->title, .level = path, .portrait = view});
 }

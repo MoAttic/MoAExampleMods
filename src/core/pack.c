@@ -18,7 +18,7 @@ static const struct {
 } LAYOUT[] = {
     {"images", ".png", 32}, {"images", ".txt", 1},  {"textures", ".png", 32}, {"textures", ".txt", 1}, {"data", ".json", 8},
     {"data", ".txt", 1},    {"data", ".bin", 32},   {"data", ".cfg", 1},      {"levels", ".json", 8},  {"levels", ".bin", 32},
-    {"levels", ".glb", 64}, {"audio", ".wav", 64},  {"audio", ".mid", 4},     {"fonts", ".png", 32},   {"music", ".mid", 4},
+    {"levels", ".glb", 64}, {"levels", ".png", 32}, {"audio", ".wav", 64},  {"audio", ".mid", 4},     {"fonts", ".png", 32},   {"music", ".mid", 4},
     {"models", ".glb", 64},
 };
 

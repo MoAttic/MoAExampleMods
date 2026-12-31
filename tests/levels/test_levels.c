@@ -19,6 +19,7 @@ static ArchiveLevel made_level(void *context, size_t archive)
     ArchiveLevel out = {.name = archive == 2 ? "DM-made#The Yard" : nullptr, .surfaces = json_list(), .starts = json_list(),
                         .instances = json_list(), .pickups = json_list(), .sources = json_list(), .own = json_list(),
                         .model = bytes_text("glb"), .collision = bytes_text("mtlm"), .baked = "absent",
+                        .view = archive == 2 ? bytes_text("png") : (Bytes){0},
                         .light = {json_floats((double[]){0.5, 0.5, 0.5}, 3), json_floats((double[]){1, 1, 1}, 3), {{0, -1, 0}},
                                   air}};
     json_push(out.surfaces, JSON_NEW({"solid", json_bool(true)}));
@@ -44,6 +45,8 @@ static void every_archive_is_an_arena_or_has_a_reason(void)
          (const char *)pack_bytes(&pack, "data/demo/levels.json").data);
     CHECK(!strcmp(arenas.items[0].id, "a000") && !strcmp(arenas.items[0].title, "000 Archive"));
     CHECK(!strcmp(arenas.items[1].title, "002 The Yard"));
+    CHECK(!arenas.items[0].portrait && !pack_find(&pack, "levels/demo/a000/view.png"));
+    CHECK(!strcmp(arenas.items[1].portrait, "levels/demo/a002/view.png") && pack_find(&pack, arenas.items[1].portrait));
     const Json *report = pack_json(&pack, "data/demo/levels.json"), *rows = json_get(report, "levels");
     CHECK(json_get_int(report, "archives") == 4 && json_get_int(report, "arenas") == 2 && json_get_int(report, "refused") == 2);
     CHECK(json_get_number(report, "arena_metres_per_unit") == 0.04 && json_get_number(report, "metres_per_unit") == 0.02);

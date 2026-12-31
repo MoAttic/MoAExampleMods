@@ -1,5 +1,6 @@
 /* Every level archive of the second game as it is stored, built as the arenas of the matches are: the walked mesh and the drawn faces
  * are its ground, the scenery, the props and the platforms are drawn, and the warps are its starts. */
+#include "core/level_view.h"
 #include "core/levels/levels.h"
 #include "core/number.h"
 #include "games/turok2/turok2.h"
@@ -88,6 +89,7 @@ static ArchiveLevel read_level(void *context, size_t number)
     NEED(placed.count, "the level draws nothing");
     out.model = level_glb(&placed, &cart->pictures);
     out.collision = collision_write_triangles(&solid);
+    out.view = level_view(&placed, &cart->pictures, &solid);
     Ints regions = {0};
     for (size_t i = 0; i < archive.triangle_count; i++) {
         PUSH(&regions, archive.triangles[i].region);

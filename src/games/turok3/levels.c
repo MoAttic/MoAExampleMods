@@ -2,6 +2,7 @@
  * the warps are its starts. */
 #include <math.h>
 
+#include "core/level_view.h"
 #include "core/levels/levels.h"
 #include "core/number.h"
 #include "games/turok3/turok3.h"
@@ -187,6 +188,7 @@ static ArchiveLevel read_level(void *context, size_t number)
     liquid_mark(&built.solid, &archive.pools, &(Doubles){0}, TUROK3_METRES, out.surfaces);
     out.model = level_glb(&built.placed, &game->pictures);
     out.collision = collision_write_triangles(&built.solid);
+    out.view = level_view(&built.placed, &game->pictures, &built.solid);
     out.light = turok3_region_light(game->pack->source, &archive, main_region(game, &archive, number, &out.notes));
     size_t coloured = turok3_coloured(&parts, archive.instances.count);
     out.baked = coloured ? "vertex_colors" : "absent";

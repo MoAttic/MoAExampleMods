@@ -114,7 +114,7 @@ bool level_picture_add(LevelPictures *pictures, const Batch *batch)
         texture.frames += first;
         texture.count = 1;
     }
-    LevelPicture out = {.skin = batch->skin, .count = texture.count, .width = texture.width, .height = texture.height,
+    LevelPicture out = {.skin = batch->skin, .frames = texture.frames, .count = texture.count, .width = texture.width, .height = texture.height,
                         .ticks = texture.ticks, .blend = blend};
     size_t pixels = texture.width * texture.height;
     for (size_t f = 0; f < texture.count; f++) {

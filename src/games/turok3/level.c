@@ -5,6 +5,7 @@
  * drawn and not solid, since the nav links of the game go through them. */
 #include <math.h>
 
+#include "core/level_view.h"
 #include "core/number.h"
 #include "games/turok3/turok3.h"
 
@@ -264,7 +265,9 @@ static void add_arena(Pack *pack, const ArenaRow *row, const Ints *grey, Arenas 
     pack_add(pack, geometry, level_glb(&arena.placed, &pictures), sources);
     pack_add(pack, collision, collision_write_triangles(&arena.walls), sources);
     pack_add(pack, path, json_write(document, false), sources);
-    PUSH(arenas, (Arena){.id = row->id, .title = row->title, .level = path});
+    const char *view = text("%s/view.png", arena.base);
+    pack_add(pack, view, level_view(&arena.placed, &pictures, &arena.walls), sources);
+    PUSH(arenas, (Arena){.id = row->id, .title = row->title, .level = path, .portrait = view});
 }
 
 void turok3_add_arenas(Pack *pack, Arenas *arenas)

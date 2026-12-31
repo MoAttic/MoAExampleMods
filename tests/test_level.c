@@ -6,6 +6,7 @@
 #include "core/files.h"
 #include "core/hold.h"
 #include "core/level.h"
+#include "core/level_view.h"
 #include "core/navmesh.h"
 #include "core/schema.h"
 #include "core/seeds.h"
@@ -416,6 +417,39 @@ static void an_authored_grip_that_folds_the_arm_is_refused(void)
     REFUSED("folds the arm", (void)hold_read(spec, nullptr, (Bytes){0}, nullptr));
 }
 
+/* A room of 20 metres with a red wall on each side, drawn from both sides, over a floor that is solid and not drawn. */
+static void a_view_shows_the_walls_around_a_floor(void)
+{
+    static Corner corners[4][4];
+    static Face faces[] = {{{0, 1, 2}}, {{0, 2, 3}}};
+    static const double side[4][4] = {{0, 0, 20, 0}, {20, 0, 20, 20}, {20, 20, 0, 20}, {0, 20, 0, 0}}; /* x and z of both ends */
+    Batch walls[4];
+    for (int w = 0; w < 4; w++) {
+        for (int k = 0; k < 4; k++) {
+            int end = k == 1 || k == 2 ? 2 : 0;
+            corners[w][k] = (Corner){.position = {{side[w][end], k < 2 ? 0 : 6, side[w][end + 1]}}};
+        }
+        walls[w] = (Batch){.skin = {.texture = NO_TEXTURE}, .colour = {200, 0, 0, 255}, .double_sided = true,
+                           .corners = corners[w], .corner_count = 4, .faces = {faces, 2, 2}};
+    }
+    PlacedObject item = {.matrix = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}}}, .batches = {walls, 4, 4}};
+    PlacedObjects placed = {&item, 1, 1};
+    LevelPictures pictures = {0};
+    Triangles floor = {0};
+    PUSH(&floor, (Triangle){{{{0, 0, 0}}, {{0, 0, 20}}, {{20, 0, 0}}}, 0});
+    PUSH(&floor, (Triangle){{{{20, 0, 0}}, {{0, 0, 20}}, {{20, 0, 20}}}, 0});
+    Bytes view = level_view(&placed, &pictures, &floor);
+    CHECK(same_bytes(view, level_view(&placed, &pictures, &floor)));
+    Picture picture = png_read(view);
+    CHECK(picture.width == VIEW_WIDTH && picture.height == VIEW_HEIGHT);
+    const uint8_t *middle = picture.rgba + 4 * (VIEW_HEIGHT / 2 * VIEW_WIDTH + VIEW_WIDTH / 2);
+    CHECK(middle[0] > 40 && !middle[1] && !middle[2] && middle[3] == 255);
+    Triangles none = {0};
+    REFUSED("no floor", (void)level_view(&placed, &pictures, &none));
+    PlacedObjects empty = {0};
+    REFUSED("shows nothing", (void)level_view(&empty, &pictures, &floor));
+}
+
 TestList level_tests(void)
 {
     static const Test tests[] = {
@@ -434,6 +468,7 @@ TestList level_tests(void)
         {"a_row_holds_its_mesh_in_a_box_of_any_size", a_row_holds_its_mesh_in_a_box_of_any_size},
         {"a_wall_names_its_picture_and_water_runs_through_all", a_wall_names_its_picture_and_water_runs_through_all},
         {"an_arena_holds_the_pictures_of_its_own_set_alone", an_arena_holds_the_pictures_of_its_own_set_alone},
+        {"a_view_shows_the_walls_around_a_floor", a_view_shows_the_walls_around_a_floor},
         {"a_held_weapon_stays_on_the_line_of_fire", a_held_weapon_stays_on_the_line_of_fire},
         {"an_authored_grip_that_folds_the_arm_is_refused", an_authored_grip_that_folds_the_arm_is_refused},
     };

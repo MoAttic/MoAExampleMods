@@ -57,6 +57,7 @@ typedef struct {
 
 typedef struct {
     const char *id, *title, *level;
+    const char *portrait; /* its preview picture, or NULL */
     Tracks music; /* a match plays one of them, picked at random. An empty list leaves the music to the game */
 } Arena;
 

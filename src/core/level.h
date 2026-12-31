@@ -41,6 +41,7 @@ void level_pose(Batches *batches, const Place *pose, size_t joints);
 typedef struct {
     Skin skin;
     const char **paths;
+    uint8_t *const *frames; /* the pixels of each picture, RGBA with rows from the top */
     size_t count, width, height;
     unsigned ticks;
     bool cutout, drawn;

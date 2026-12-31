@@ -61,6 +61,9 @@ static Json *arena_row(const Arena *arena, size_t order)
     Json *row = entry_row(arena->id, arena->title, order);
     json_set(row, "level", json_text(arena->level));
     json_set(row, "modes", json_texts(modes, COUNT(modes)));
+    if (arena->portrait) {
+        json_set(row, "portrait", json_text(arena->portrait));
+    }
     if (arena->music.count) {
         Json *music = json_list();
         for (size_t i = 0; i < arena->music.count; i++) {

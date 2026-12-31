@@ -170,8 +170,12 @@ static void add_level(Pack *pack, const LevelBank *bank, size_t number, Arenas *
     pack_add(pack, lights, rigs, level.own);
     pack_add(pack, atmosphere, air, level.own);
     pack_add(pack, path, written, level.own);
+    const char *view = level.view.size ? text("%s/view.png", base) : nullptr;
+    if (view) {
+        pack_add(pack, view, level.view, level.sources);
+    }
     const char *title = title_of(number, level.name);
-    PUSH(arenas, (Arena){.id = id, .title = title, .level = path});
+    PUSH(arenas, (Arena){.id = id, .title = title, .level = path, .portrait = view});
     json_set(row, "title", json_text(title));
     json_set(row, "arena", json_text(id));
     json_set(row, "starts", json_int((int64_t)level.starts->count));
