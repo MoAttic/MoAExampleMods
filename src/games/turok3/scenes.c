@@ -66,7 +66,7 @@ static const Place *stand_straight(const SceneRig *rig, const int *parents, cons
 {
     Place *pose = mem(joints, sizeof *pose);
     for (size_t i = 0; i < joints; i++) {
-        pose[i] = (Place){.at = parents[i] < 0 ? (Vec){0} : rest[i].at, .turn = NO_TURN};
+        pose[i] = (Place){parents[i] < 0 ? (Vec){{0}} : rest[i].at, NO_TURN};
     }
     for (int hand = 0; hand < 2; hand++) {
         for (int finger = 0; finger < SCENE_FINGERS; finger++) {
