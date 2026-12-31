@@ -252,7 +252,7 @@ static Batch without_held(const Fit *fit, const Batch *batch, const int *parents
 /* The way from the elbow to the palm of an arm: the middle of the box of its corners that lie within a depth from the far end. */
 static Vec palm_way(const Batches *body, const Place *world, const int *parts, int elbow, const int links[static 2], double depth, const char *name)
 {
-    double far = 0, low[3], high[3];
+    double far = 0, low[3] = {INFINITY, INFINITY, INFINITY}, high[3] = {-INFINITY, -INFINITY, -INFINITY};
     size_t count = 0;
     for (int pass = 0; pass < 2; pass++) {
         for (size_t i = 0; i < body->count; i++) {
@@ -272,8 +272,8 @@ static Vec palm_way(const Batches *body, const Place *world, const int *parts, i
                     continue;
                 }
                 for (int axis = 0; axis < 3; axis++) {
-                    low[axis] = count ? fmin(low[axis], way.v[axis]) : way.v[axis];
-                    high[axis] = count ? fmax(high[axis], way.v[axis]) : way.v[axis];
+                    low[axis] = fmin(low[axis], way.v[axis]);
+                    high[axis] = fmax(high[axis], way.v[axis]);
                 }
                 count++;
             }
