@@ -22,9 +22,9 @@ The clips of an object, as the decomp of the cartridge counts them. The 19 clips
 
 | Fighter | Body | Triangles | In a match | Its own clips |
 |---|---|---|---|---|
-| Danielle | 519 | 1711 | 219 to 268 | 16 |
-| Joseph | 541 | 1607 | 219 to 268 | 11 |
-| Joshua | 529 | 1357 | 219 to 268 | 9 |
-| Adon | 513 | 1691 | 219 to 268 | 20 |
+| Danielle | 519 | 1711 | 261 | 16 |
+| Joseph | 541 | 1607 | 256 | 11 |
+| Joshua | 529 | 1357 | 237 | 9 |
+| Adon | 513 | 1691 | 260 | 20 |
 
 Adon has more clips of her own than a match has, but those play scenes. The number of clips does not decide, the moves that they show do.
