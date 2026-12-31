@@ -11,16 +11,15 @@
  * The game has no split screen and a number has one first person model, so no weapon has a view in low detail. */
 #include <math.h>
 
+#include "core/sets.h"
 #include "core/weapon.h"
 #include "games/games.h"
 #include "games/turok1/turok1.h"
 
 enum { NUMBERS = 2, EFFECTS = 4, EFFECT = 104, HIT = 140, SURFACES = 14, FLESH = 4, BURST = 12, RATE = 15, TICKS = 15 };
 enum { WALK_IDLE = 41, CUT = 42, SHOT = 45, SECOND_SHOT = 46, RAISE = 47, LOWER = 48, HELD_SHOT = 49 };
-static const double EYE = 1 / 240.0; /* metres of a unit of a first person model */
-/* The place of every first person model before the eye. It is a fit and not a number of the program: with it the models of twelve weapons
- * lie best in the rectangles of the screen that the program clears for them (0x800F1CB8), seen 60 degrees high. */
-static const Vec BEFORE_THE_EYE = {{0, -0.1, 0.7}};
+static const double EYE = TUROK1_VIEW_METRES;
+enum { PROGRAM = 0x783690 }; /* the packed block of the program in the cartridge */
 
 #define BRASS {255, 214, 140}
 #define PLASMA {110, 200, 255}
@@ -30,10 +29,10 @@ static const Vec BEFORE_THE_EYE = {{0, -0.1, 0.7}};
 /* Turns that lay a held model along +z. The other pickup models lie so on their own. */
 #define FROM_THE_RIGHT {{0, 0.7071068, 0, 0.7071068}} /* its barrel points to the right of the holder */
 #define BACKWARD {{0, 1, 0, 0}}                       /* its barrel points at the holder */
-#define LEANING {{0, 0, 0.5735764, 0.8191520}}        /* a bow that lies nearly level before the eye */
+#define LEANING {{0, 0, -0.5735764, 0.8191520}}       /* a bow that lies nearly level before the eye */
 
 static const Vec GRIP = {{0.5, 0.35, 0.25}}, HANDLE = {{0.5, 0.5, 0.15}},
-                 NOCK = {{0.42, 0.28, 0.12}}; /* the end of the arrow, so that the bow stands in the left hand */
+                 NOCK = {{0.58, 0.28, 0.12}}; /* the end of the arrow, so that the bow stands in the left hand */
 static const WeaponBot CLOSE = {0, 4, 1, 0}, SHORT = {0, 25, 1, 0.3}, MIDDLE = {3, 60, 1.2, 0.5}, LONG = {8, 120, 1.2, 0.6},
                        BLAST = {8, 60, 1, 0.8};
 
@@ -214,7 +213,7 @@ static void add_clip(Weapon *weapon, const Raw *raw, const char *name, int motio
     Poses frames = turok1_clip(member(&raw->clips, (size_t)clip));
     for (size_t f = 0; f < frames.count; f++) {
         for (size_t i = 0; i < raw->nodes.count; i++) {
-            frames.items[f][i] = weapon_mirrored(weapon_place(frames.items[f][i], EYE));
+            frames.items[f][i] = weapon_place(frames.items[f][i], EYE);
         }
     }
     PUSH(&weapon->clips, (WeaponClip){name, frames, RATE});
@@ -303,7 +302,7 @@ static void add_cue(Weapon *weapon, const char *cue, int sound)
     }
 }
 
-static Weapon read_weapon(Turok1Arsenal *arsenal, const Row *row)
+static Weapon read_weapon(Turok1Arsenal *arsenal, Bytes program, const Row *row)
 {
     Weapon out = {.row = &row->row, .sources = json_list()};
     Raw raw = read_object(arsenal, row->row.view, out.sources);
@@ -317,8 +316,7 @@ static Weapon read_weapon(Turok1Arsenal *arsenal, const Row *row)
     int idle = ints_index(&raw.motions, WALK_IDLE);
     out.view = weapon_mesh(text("%s_high", row->row.id), &raw.batches, raw.joints, raw.parents, raw.nodes.count,
                            turok1_clip(member(&raw.clips, (size_t)idle)).items[0], EYE, &arsenal->pictures);
-    weapon_mirror(&out.view); /* the program puts the flash of a shot at a positive x, to the right (0x8005A324) */
-    out.eye = BEFORE_THE_EYE;
+    out.eye = turok1_view_eye(program, row->row.view);
     if (row->row.modes[1].kind) {
         add_clip(&out, &raw, "alt_fire", row->fire);
     }
@@ -345,8 +343,9 @@ void turok1_weapons(Pack *pack, CueFinder find)
 {
     Turok1Arsenal arsenal = turok1_arsenal(pack);
     WeaponEntries entries = {0};
+    Bytes program = rnc_unpack(cut(pack->source->data, PROGRAM, pack->source->data.size));
     for (size_t i = 0; i < COUNT(ROWS_OF_THE_GAME); i++) {
-        Weapon weapon = read_weapon(&arsenal, &ROWS_OF_THE_GAME[i]);
+        Weapon weapon = read_weapon(&arsenal, program, &ROWS_OF_THE_GAME[i]);
         PUSH(&entries, weapon_write(pack, &arsenal.pictures, &weapon, find));
     }
     catalog_add_weapons(pack, &entries);

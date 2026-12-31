@@ -39,6 +39,11 @@ typedef struct {
 [[nodiscard]] size_t turok1_object(const Turok1Arsenal *arsenal, int number);
 /* A still mesh of an object that lies in the world, with a unit of it in metres. Such an object is y up. */
 [[nodiscard]] WeaponMesh turok1_still(Turok1Arsenal *arsenal, const char *name, int number, double metres, Json *sources);
+/* Metres of a unit of a first person model. */
+#define TUROK1_VIEW_METRES (1 / 240.0)
+/* The place of the first person model of a weapon number before the eye, in the space of a model of a pack. It is read from the unpacked
+ * program. */
+[[nodiscard]] Vec turok1_view_eye(Bytes program, int number);
 void turok1_weapons(Pack *pack, CueFinder find);
 void turok1_pickups(Pack *pack, CueFinder find);
 
