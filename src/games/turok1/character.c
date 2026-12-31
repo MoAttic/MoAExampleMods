@@ -368,8 +368,8 @@ static Fighter read_fighter(Pack *pack, const Role *role)
     Figure figure = {.id = role->id, .title = role->title, .metres = role->metres, .joints = role->joints, .parents = parents,
                      .joint_count = role->joint_count, .batches = batches, .textures = textures, .texture_count = used.count,
                      .clips = clips, .clip_count = clip_count, .hand = "hand_r", .head = "head", .chest = "chest",
-                     .upper = role->joints + role->chest, .upper_count = role->joint_count - role->chest, .lower = role->joints + 1,
-                     .lower_count = role->chest - 1, .bodies = human_bodies(&masses), .body_count = BODY_COUNT,
+                     .upper = role->joints + role->chest, .upper_count = role->joint_count - role->chest,
+                     .bodies = human_bodies(&masses), .body_count = BODY_COUNT,
                      .stance = stance, .cuts = CUTS_FLESH, .face = &role->face};
     limbs_check_arms(&figure);
     Poses shown = turok1_clip(member(&moves, (size_t)role->face.clip));

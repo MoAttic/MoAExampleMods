@@ -1,11 +1,13 @@
-{"type": "object", "additionalProperties": false, "required": ["schema", "joints", "tags", "upper", "lower"], "properties": {
+{"type": "object", "additionalProperties": false, "required": ["schema", "joints", "sockets", "masks"], "properties": {
  "schema": {"const": "motech.rig/1"},
  "joints": {"type": "array", "minItems": 1, "maxItems": 256, "items": {"type": "object", "additionalProperties": false,
   "required": ["name", "parent", "position", "rotation"], "properties": {
-  "name": {"$ref": "id"}, "parent": {"type": "integer", "minimum": -1, "maximum": 255},
+  "name": {"$ref": "id"}, "parent": {"type": "integer", "minimum": -1, "maximum": 254},
   "position": {"$ref": "vec3"}, "rotation": {"$ref": "quat"}}}},
- "tags": {"type": "array", "minItems": 5, "items": {"type": "object", "additionalProperties": false,
-  "required": ["tag", "joint", "position", "rotation"], "properties": {
-  "tag": {"$ref": "tag"}, "joint": {"$ref": "id"}, "position": {"$ref": "vec3"}, "rotation": {"$ref": "quat"}}}},
- "upper": {"type": "array", "items": {"$ref": "id"}}, "lower": {"type": "array", "items": {"$ref": "id"}}
+ "sockets": {"type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "object", "additionalProperties": false,
+  "required": ["name", "joint", "position", "rotation"], "properties": {
+  "name": {"$ref": "tag"}, "joint": {"$ref": "id"}, "position": {"$ref": "vec3"}, "rotation": {"$ref": "quat"}}}},
+ "masks": {"type": "array", "minItems": 1, "maxItems": 1, "items": {"type": "object", "additionalProperties": false,
+  "required": ["name", "joints"], "properties": {
+  "name": {"const": "upper"}, "joints": {"type": "array", "items": {"$ref": "id"}}}}}
 }}

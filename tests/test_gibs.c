@@ -42,12 +42,12 @@ static Batch box_on(int joint)
 static Pack boxed_pack(Cuts cuts, bool armless, double wider)
 {
     static const Masses masses = {10, 20, 5, 2, 1, 0.5, 8, 4, 1};
-    static const char *const upper[] = {"chest"}, *const lower[] = {"thigh_l"};
+    static const char *const upper[] = {"chest"};
     static Source source;
     source = made_source();
     Figure figure = {.id = "boxes", .title = "Boxes", .metres = 0.01, .joints = NAMES, .parents = PARENTS, .joint_count = JOINTS,
-                     .hand = "hand_r", .head = "head", .chest = "chest", .upper = upper, .upper_count = 1, .lower = lower,
-                     .lower_count = 1, .bodies = human_bodies(&masses), .body_count = BODY_COUNT, .cuts = cuts};
+                     .hand = "hand_r", .head = "head", .chest = "chest", .upper = upper, .upper_count = 1,
+                     .bodies = human_bodies(&masses), .body_count = BODY_COUNT, .cuts = cuts};
     Place *idle = mem(JOINTS, sizeof *idle);
     for (int j = 0; j < JOINTS; j++) {
         idle[j] = (Place){BODY[j].way, NO_TURN};

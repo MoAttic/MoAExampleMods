@@ -228,14 +228,10 @@ Figure gtasa_figure(const char *id, const char *title, const SkinnedMesh *parts,
                                   .thigh = 7.5, .shin = 3.5, .foot = 1};
     out.bodies = human_bodies(&masses);
     out.body_count = BODY_COUNT;
-    Texts upper = {0}, lower = {0};
+    Texts upper = {0};
     add_below(&upper, names, parents, joints, "spine");
-    add_below(&lower, names, parents, joints, "thigh_l");
-    add_below(&lower, names, parents, joints, "thigh_r");
     out.upper = upper.items;
     out.upper_count = upper.count;
-    out.lower = lower.items;
-    out.lower_count = lower.count;
     return out;
 }
 

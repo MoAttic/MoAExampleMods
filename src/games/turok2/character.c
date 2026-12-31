@@ -275,8 +275,8 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
     Figure figure = {.id = row->id, .title = json_get_text(facts, "name"), .metres = 1 / 128.0, .joints = NAMES, .parents = mesh.parents,
                      .joint_count = JOINTS, .batches = mesh.batches,
                      .clips = later_clips(member(&parts, 2), CLIPS, COUNT(CLIPS)), .clip_count = COUNT(CLIPS), .hand = "hand_r",
-                     .head = "head", .chest = "chest", .upper = NAMES + 10, .upper_count = JOINTS - 10, .lower = NAMES + 2,
-                     .lower_count = 8, .stray = "hand_r", .twin = "hand_l", .bodies = human_bodies(row->masses),
+                     .head = "head", .chest = "chest", .upper = NAMES + 10, .upper_count = JOINTS - 10,
+                     .stray = "hand_r", .twin = "hand_l", .bodies = human_bodies(row->masses),
                      .body_count = BODY_COUNT, .cuts = CUTS_FLESH, .face = &row->face};
     limbs_check_arms(&figure);
     figure.still = still_of(row->id, &row->face, &later_clips(member(&parts, 2), &(ClipRow){"portrait", row->face.clip}, 1)->frames,

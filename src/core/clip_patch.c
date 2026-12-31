@@ -274,20 +274,20 @@ static Poses armed(const Hold *hold, const Json *keep, const Bones *bones, const
     return out;
 }
 
-/* Gives every tag the axes of the model in the bind pose, and puts the weapon tags in the right palm, so a weapon placed by them
- * points forward. */
-static void aim_tags(const Json *rig, const Bones *bones, const Place *bind, Vec palm)
+/* Gives every socket the axes of the model in the bind pose, and puts the weapon sockets in the right palm, so a weapon placed
+ * by them points forward. */
+static void aim_sockets(const Json *rig, const Bones *bones, const Place *bind, Vec palm)
 {
-    const Json *tags = json_get(rig, "tags");
-    for (size_t i = 0; i < tags->count; i++) {
-        Json *tag = tags->items[i];
-        const char *name = json_get_text(tag, "tag");
-        Quat back = quat_inverse(bind[joint_index(bones->names, bones->count, json_get_text(tag, "joint"))].turn);
-        json_set(tag, "rotation", json_floats(back.v, 4));
+    const Json *sockets = json_get(rig, "sockets");
+    for (size_t i = 0; i < sockets->count; i++) {
+        Json *socket = sockets->items[i];
+        const char *name = json_get_text(socket, "name");
+        Quat back = quat_inverse(bind[joint_index(bones->names, bones->count, json_get_text(socket, "joint"))].turn);
+        json_set(socket, "rotation", json_floats(back.v, 4));
         bool muzzle = !strcmp(name, "tag_muzzle");
         if (muzzle || !strcmp(name, "tag_weapon")) {
             Vec at = muzzle ? vec_add(palm, quat_rotate(back, (Vec){{0, 0, MUZZLE}})) : palm;
-            json_set(tag, "position", json_floats(at.v, 3));
+            json_set(socket, "position", json_floats(at.v, 3));
         }
     }
 }
@@ -474,7 +474,7 @@ void clip_patch_apply(Pack *pack, const Overlay *overlay)
     const Clip *idle = clip_find(&clips, "idle_breath");
     NEED(idle && idle->frames.count, "%s: the hold needs idle_breath", overlay->file);
     const Place *pose = idle->frames.items[0], *bind = world_of(bones.parents, pose, bones.count);
-    aim_tags(rig, &bones, bind, hold_seat(&hold, &bones, pose));
+    aim_sockets(rig, &bones, bind, hold_seat(&hold, &bones, pose));
     const Place *old = world_of(bones.parents, bones.rest, bones.count);
     const char *looks = text("%s/skins.json", base);
     const Json *skins = pack_find(pack, looks) ? json_get(pack_json(pack, looks), "skins") : json_list();

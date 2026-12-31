@@ -25,10 +25,10 @@ static const Vec WAYS[JOINTS] = {{{0, 0, 100}}, {{0, 0, 20}},  {{0, 0, 40}},    
 static Figure made_figure(void)
 {
     static const Masses masses = {10, 20, 5, 2, 1, 0.5, 8, 4, 1};
-    static const char *const upper[] = {"chest"}, *const lower[] = {"thigh_l"};
+    static const char *const upper[] = {"chest"};
     Figure out = {.id = "made", .title = "Made", .metres = 0.01, .joints = NAMES, .parents = PARENTS, .joint_count = JOINTS,
-                  .hand = "hand_r", .head = "head", .chest = "chest", .upper = upper, .upper_count = 1, .lower = lower,
-                  .lower_count = 1, .bodies = human_bodies(&masses), .body_count = BODY_COUNT, .cuts = CUTS_NONE};
+                  .hand = "hand_r", .head = "head", .chest = "chest", .upper = upper, .upper_count = 1,
+                  .bodies = human_bodies(&masses), .body_count = BODY_COUNT, .cuts = CUTS_NONE};
     Place *idle = mem(JOINTS, sizeof *idle);
     for (int j = 0; j < JOINTS; j++) {
         idle[j] = (Place){WAYS[j], NO_TURN};
@@ -373,10 +373,10 @@ static Pack braided_pack(bool braid, bool loose)
 
 static Vec head_tag(Pack *pack)
 {
-    const Json *tag = json_get(pack_json(pack, "data/demo/made/rig.json"), "tags")->items[2];
-    CHECK(!strcmp(json_get_text(tag, "tag"), "tag_head"));
+    const Json *socket = json_get(pack_json(pack, "data/demo/made/rig.json"), "sockets")->items[2];
+    CHECK(!strcmp(json_get_text(socket, "name"), "tag_head"));
     Vec out;
-    json_numbers(json_get(tag, "position"), out.v, 3);
+    json_numbers(json_get(socket, "position"), out.v, 3);
     return out;
 }
 

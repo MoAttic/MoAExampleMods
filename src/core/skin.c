@@ -320,7 +320,8 @@ static Vec box_centre(const Cloud *cloud)
     return (Vec){{(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2}};
 }
 
-/* The joints as the figure stands straight, and the five mounts. A mount has the axes of the model in the bind pose. */
+/* The joints as the figure stands straight, the five sockets and the mask of the body that aims. A socket has the axes of the
+ * model in the bind pose. */
 static Json *rig_file(const Figure *figure, const Part *parts, const Place *bind, const Place *stance)
 {
     int hand = joint_index(figure->joints, figure->joint_count, figure->hand);
@@ -329,7 +330,7 @@ static Json *rig_file(const Figure *figure, const Part *parts, const Place *bind
     Cloud chest_cloud = cloud_of(figure, parts, chest), head_cloud = cloud_of(figure, parts, head);
     Vec grip = bind[hand].at, middle = box_centre(&chest_cloud);
     const struct {
-        const char *tag;
+        const char *name;
         int joint;
         Vec at;
     } mounts[] = {{"tag_weapon", hand, grip},
@@ -337,7 +338,7 @@ static Json *rig_file(const Figure *figure, const Part *parts, const Place *bind
                   {"tag_head", head, box_centre(&head_cloud)},
                   {"tag_chest", chest, middle},
                   {"tag_flag", chest, vec_add(middle, (Vec){{0, 0, -0.2}})}};
-    Json *joints = json_list(), *tags = json_list();
+    Json *joints = json_list(), *sockets = json_list(), *masks = json_list();
     for (size_t i = 0; i < figure->joint_count; i++) {
         json_push(joints, JSON_NEW({"name", json_text(figure->joints[i])}, {"parent", json_int(figure->parents[i])},
                                    {"position", json_floats(stance[i].at.v, 3)},
@@ -346,12 +347,11 @@ static Json *rig_file(const Figure *figure, const Part *parts, const Place *bind
     for (size_t i = 0; i < COUNT(mounts); i++) {
         Quat back = quat_inverse(bind[mounts[i].joint].turn);
         Vec at = quat_rotate(back, vec_minus(mounts[i].at, bind[mounts[i].joint].at));
-        json_push(tags, JSON_NEW({"tag", json_text(mounts[i].tag)}, {"joint", json_text(figure->joints[mounts[i].joint])},
-                                 {"position", json_floats(at.v, 3)}, {"rotation", json_floats(back.v, 4)}));
+        json_push(sockets, JSON_NEW({"name", json_text(mounts[i].name)}, {"joint", json_text(figure->joints[mounts[i].joint])},
+                                    {"position", json_floats(at.v, 3)}, {"rotation", json_floats(back.v, 4)}));
     }
-    return JSON_NEW({"schema", json_text("motech.rig/1")}, {"joints", joints}, {"tags", tags},
-                    {"upper", json_texts(figure->upper, figure->upper_count)},
-                    {"lower", json_texts(figure->lower, figure->lower_count)});
+    json_push(masks, JSON_NEW({"name", json_text("upper")}, {"joints", json_texts(figure->upper, figure->upper_count)}));
+    return JSON_NEW({"schema", json_text("motech.rig/1")}, {"joints", joints}, {"sockets", sockets}, {"masks", masks});
 }
 
 /* The place in the list of the nearest listed joint above a joint, or -1. */

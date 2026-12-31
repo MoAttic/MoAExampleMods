@@ -324,7 +324,7 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
                      .batches = mesh.batches,
                      .clips = later_clips(member(&parts, 2), build->clips, build->clip_count), .clip_count = build->clip_count,
                      .hand = "hand_r", .head = "head", .chest = "chest", .upper = build->names + build->chest,
-                     .upper_count = build->joints - build->chest, .lower = build->names + 1, .lower_count = build->chest - 1,
+                     .upper_count = build->joints - build->chest,
                      .stray = build->stray, .twin = build->twin, .shoulder = build->shoulder, .bodies = human_bodies(row->masses),
                      .body_count = BODY_COUNT, .faces_back = build->faces_back, .cuts = CUTS_FLESH,
                      .face = &row->face};

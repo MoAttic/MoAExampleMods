@@ -67,8 +67,8 @@ typedef struct {
     FigureClip *clips;
     size_t clip_count;
     const char *hand, *head, *chest; /* hand is the joint that holds the weapon */
-    const char *const *upper, *const *lower;
-    size_t upper_count, lower_count;
+    const char *const *upper; /* the joints of the mask upper, the body that aims */
+    size_t upper_count;
     const Body *bodies;
     size_t body_count;
     Cuts cuts;             /* what shows where the figure comes apart */
