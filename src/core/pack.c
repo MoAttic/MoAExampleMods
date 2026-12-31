@@ -18,7 +18,7 @@ static const struct {
 } LAYOUT[] = {
     {"images", ".png", 32}, {"images", ".txt", 1},  {"textures", ".png", 32}, {"textures", ".txt", 1}, {"data", ".json", 8},
     {"data", ".txt", 1},    {"data", ".bin", 32},   {"data", ".cfg", 1},      {"levels", ".json", 8},  {"levels", ".bin", 32},
-    {"levels", ".glb", 64}, {"levels", ".png", 32}, {"audio", ".wav", 64},  {"audio", ".mid", 4},     {"fonts", ".png", 32},   {"music", ".mid", 4},
+    {"levels", ".glb", 64}, {"audio", ".wav", 64},  {"audio", ".mid", 4},     {"fonts", ".png", 32},   {"music", ".mid", 4},
     {"models", ".glb", 64},
 };
 
@@ -203,10 +203,11 @@ static void check_items(const Pack *pack, const Json *listing)
 
 static void check_maps(const Pack *pack, const Json *listing)
 {
-    const char *music = text("data/%s/music.bin", pack->id);
+    const char *music = text("data/%s/music.bin", pack->id), *views = text("images/%s/levels/", pack->id);
     for (size_t i = 0; i < pack->count; i++) {
         const char *path = pack->items[i].path;
-        NEED(strncmp(path, "levels/", strlen("levels/")) && strncmp(path, "music/", strlen("music/")) && strcmp(path, music),
+        NEED(strncmp(path, "levels/", strlen("levels/")) && strncmp(path, "music/", strlen("music/")) && strcmp(path, music) &&
+                 strncmp(path, views, strlen(views)),
              "%s belongs to a map, and this build makes none", path);
     }
     NEED(!json_get(listing, "arenas")->count, "the pack %s lists an arena, and this build makes none", pack->id);

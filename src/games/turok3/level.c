@@ -265,7 +265,7 @@ static void add_arena(Pack *pack, const ArenaRow *row, const Ints *grey, Arenas 
     pack_add(pack, geometry, level_glb(&arena.placed, &pictures), sources);
     pack_add(pack, collision, collision_write_triangles(&arena.walls), sources);
     pack_add(pack, path, json_write(document, false), sources);
-    const char *view = text("%s/view.png", arena.base);
+    const char *view = level_view_path(pack->id, row->id);
     Json *own = json_list(); /* the manifest has no room for the row of each model again */
     json_push(own, archive.source);
     json_push(own, arena.actors.source);

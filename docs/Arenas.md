@@ -6,7 +6,7 @@ A Turok pack of a build with maps holds the arenas that its cartridge made for i
 pack has none of those. Such a build also writes [every level archive](Building.md#every-level-archive) as stored, on which the game
 cannot run a match yet.
 
-Each Turok 2 and Turok 3 arena, stored levels included, has a preview picture, `levels/<pack>/<arena>/view.png`, which its entry in
+Each Turok 2 and Turok 3 arena, stored levels included, has a preview picture, `images/<pack>/levels/<arena>.png`, which its entry in
 `pack.json` names as `portrait`. The program draws it while it makes the pack: a view of 384 by 216 pixels from the height of a player,
 taken from the floor and heading that see the most of the level far off.
 

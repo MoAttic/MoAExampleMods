@@ -288,6 +288,8 @@ static View best_view(const Walls *walls, const Triangles *solid)
     return best;
 }
 
+const char *level_view_path(const char *pack, const char *arena) { return text("images/%s/levels/%s.png", pack, arena); }
+
 Bytes level_view(const PlacedObjects *placed, const LevelPictures *pictures, const Triangles *solid)
 {
     MemMark mark = mem_mark();

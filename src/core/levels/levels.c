@@ -1,6 +1,7 @@
 #include "core/levels/levels.h"
 
 #include "core/level.h"
+#include "core/level_view.h"
 #include "core/number.h"
 #include "core/schema.h"
 
@@ -170,7 +171,7 @@ static void add_level(Pack *pack, const LevelBank *bank, size_t number, Arenas *
     pack_add(pack, lights, rigs, level.own);
     pack_add(pack, atmosphere, air, level.own);
     pack_add(pack, path, written, level.own);
-    const char *view = level.view.size ? text("%s/view.png", base) : nullptr;
+    const char *view = level.view.size ? level_view_path(pack->id, id) : nullptr;
     if (view) {
         pack_add(pack, view, level.view, level.own); /* the manifest has no room for the row of each model again */
     }

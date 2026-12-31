@@ -45,8 +45,8 @@ static void every_archive_is_an_arena_or_has_a_reason(void)
          (const char *)pack_bytes(&pack, "data/demo/levels.json").data);
     CHECK(!strcmp(arenas.items[0].id, "a000") && !strcmp(arenas.items[0].title, "000 Archive"));
     CHECK(!strcmp(arenas.items[1].title, "002 The Yard"));
-    CHECK(!arenas.items[0].portrait && !pack_find(&pack, "levels/demo/a000/view.png"));
-    CHECK(!strcmp(arenas.items[1].portrait, "levels/demo/a002/view.png") && pack_find(&pack, arenas.items[1].portrait));
+    CHECK(!arenas.items[0].portrait && !pack_find(&pack, "images/demo/levels/a000.png"));
+    CHECK(!strcmp(arenas.items[1].portrait, "images/demo/levels/a002.png") && pack_find(&pack, arenas.items[1].portrait));
     const Json *report = pack_json(&pack, "data/demo/levels.json"), *rows = json_get(report, "levels");
     CHECK(json_get_int(report, "archives") == 4 && json_get_int(report, "arenas") == 2 && json_get_int(report, "refused") == 2);
     CHECK(json_get_number(report, "arena_metres_per_unit") == 0.04 && json_get_number(report, "metres_per_unit") == 0.02);
