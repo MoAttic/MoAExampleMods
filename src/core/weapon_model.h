@@ -21,9 +21,6 @@ typedef struct {
 /* A mesh from batches, joints and a rest pose of such a source. The source stays as it is. */
 [[nodiscard]] WeaponMesh weapon_mesh(const char *name, const Batches *batches, const char *const *joints, const int *parents,
                                      size_t joint_count, const Place *rest, double metres, LevelPictures *pictures);
-/* The mirror in x of a place and of a mesh, for a source with x to the right of what it faces. A face turns round with its mesh. */
-[[nodiscard]] Place weapon_mirrored(Place place);
-void weapon_mirror(WeaponMesh *mesh);
 /* What a view model shows beside the weapon. Clear light without a picture, as the beam of a sight, never belongs to a weapon. */
 typedef struct {
     uint32_t joints;     /* bits */

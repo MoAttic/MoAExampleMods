@@ -176,7 +176,7 @@ static Poses read_clip(const Raw *raw, int clip, double metres)
     Poses out = later_clips(raw->clips, &row, 1)->frames;
     for (size_t f = 0; f < out.count; f++) {
         for (size_t i = 0; i < raw->joint_count; i++) {
-            out.items[f][i] = weapon_mirrored(weapon_place(out.items[f][i], metres));
+            out.items[f][i] = weapon_place(out.items[f][i], metres);
         }
     }
     return out;
@@ -456,10 +456,7 @@ void later_stand(Weapon *weapon, const double shift[static 3])
     if (!weapon->held.batches.count) { /* a weapon without a pickup is held as the program keeps it */
         weapon->held = weapon_still(&weapon->view, &weapon->arms);
     }
-    weapon_mirror(&weapon->view); /* the record shifts it to the right along +x, and +x of a view is to the left */
-    if (weapon->low.batches.count) {
-        weapon_mirror(&weapon->low);
-    }
+    /* +x of a view is to the left, so a shift to the right is one towards -x */
     weapon->eye = (Vec){{-shift[0] * SHIFT * EYE, -shift[1] * SHIFT * EYE, shift[2] * SHIFT * EYE}};
 }
 

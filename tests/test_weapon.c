@@ -265,14 +265,15 @@ static void a_shift_to_the_right_lands_on_the_right(void)
     Weapon weapon = made_weapon(&LAUNCHER, &pictures);
     double x = weapon.view.batches.items[1].corners[0].position.v[0];
     later_stand(&weapon, (const double[]){1, 2, 3});
-    CHECK(weapon.eye.v[0] < 0 && weapon.eye.v[1] < 0 && weapon.eye.v[2] > 0); /* +x of a view is to the left */
-    CHECK(x != 0 && weapon.view.batches.items[1].corners[0].position.v[0] == -x);
-    CHECK(weapon.held.batches.items[0].corners[0].position.v[0] == x); /* what is held stays as it was */
+    /* +x of a view is to the left. A unit of the shift is 102.4 units of the model, each 0.4 mm. */
+    CHECK(vec_apart(weapon.eye, (Vec){{-0.04096, -0.08192, 0.12288}}) < 1e-9);
+    CHECK(x != 0 && weapon.view.batches.items[1].corners[0].position.v[0] == x); /* the program does not mirror */
+    CHECK(weapon.held.batches.items[0].corners[0].position.v[0] == x);
     WeaponRow two = LAUNCHER;
     two.view = 2;
     weapon = made_weapon(&two, &pictures);
     later_stand(&weapon, (const double[]){1, 2, 3});
-    CHECK(weapon.low.batches.items[0].corners[0].position.v[0] > 0); /* it stood at a negative x */
+    CHECK(weapon.low.batches.items[0].corners[0].position.v[0] < 0); /* nor the view in low detail */
 }
 
 static void a_second_model_is_the_view_in_low_detail(void)
@@ -381,37 +382,6 @@ static void an_object_of_the_world_stands_up(void)
         around[k] = face->corners[face->faces.items[0].corner[k]].position;
     }
     CHECK(vec_dot(triangle_normal(around), face->corners[0].normal) > 0);
-}
-
-/* A view model of a source with x to the right is turned over as a whole: each corner moves to the mirror of where it stood, also through
- * a joint that is turned, and each face still looks the way of its normal. */
-static void a_mirrored_view_is_the_mirror_image(void)
-{
-    Source source = made_source();
-    Pack pack = pack_new("demo", &source, "demo", "1");
-    LevelPictures pictures = {.pack = &pack};
-    static const char *const joints[] = {"hand", "barrel"};
-    static const int parents[] = {-1, 0};
-    static const Place rest[] = {{{{3, -1, 2}}, {{0, 0, 0.6, 0.8}}}, {{{5, -10, 2}}, {{0.6, 0, 0, 0.8}}}};
-    Batches batches = {0};
-    PUSH(&batches, made_quad(0, -4, 0, 1));
-    PUSH(&batches, made_quad(1, -30, 0, 1));
-    WeaponMesh view = weapon_mesh("demo", &batches, joints, parents, 2, rest, 1, &pictures);
-    WeaponMesh before = weapon_still(&view, nullptr);
-    weapon_mirror(&view);
-    WeaponMesh after = weapon_still(&view, nullptr);
-    CHECK(after.batches.count == 2);
-    for (size_t i = 0; i < after.batches.count; i++) {
-        const Batch *old = &before.batches.items[i], *new = &after.batches.items[i];
-        for (size_t f = 0; f < new->faces.count; f++) {
-            Vec was[3], is[3];
-            for (int k = 0; k < 3; k++) {
-                was[k] = old->corners[old->faces.items[f].corner[k]].position;
-                is[k] = new->corners[new->faces.items[f].corner[(3 - k) % 3]].position;
-                CHECK(fabs(is[k].v[0] + was[k].v[0]) < 1e-9 && fabs(is[k].v[1] - was[k].v[1]) < 1e-9 && fabs(is[k].v[2] - was[k].v[2]) < 1e-9);
-            }
-        }
-    }
 }
 
 /* Where the barrel of the pickup model of each weapon points before its turn. The turn lays it along +z with its top up. */
@@ -710,7 +680,6 @@ TestList weapon_tests(void)
         {"a_view_in_low_detail_is_checked_as_the_high_one_is", a_view_in_low_detail_is_checked_as_the_high_one_is},
         {"a_missing_reload_shows_the_keys_of_idle", a_missing_reload_shows_the_keys_of_idle},
         {"each_part_of_the_view_names_its_joint", each_part_of_the_view_names_its_joint},
-        {"a_mirrored_view_is_the_mirror_image", a_mirrored_view_is_the_mirror_image},
         {"a_cue_without_a_sound_is_missing", a_cue_without_a_sound_is_missing},
         {"a_second_model_is_the_view_in_low_detail", a_second_model_is_the_view_in_low_detail},
         {"a_burst_of_the_second_game_takes_its_whole_half_word", a_burst_of_the_second_game_takes_its_whole_half_word},

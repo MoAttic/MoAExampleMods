@@ -7,9 +7,10 @@
  * kind, joint, a point and a value. Kind 0 plays the sound of the value, and kind 11 starts the effect of the value.
  *
  * The game draws a first person model at a tenth of its size and moves it by a triple of its record, times 10.24: to the right, down and
- * forward. The clips stand the weapon level with the eye, so without the triple it hides the view. The model and its clips have +x to the
- * right as the triple has, and a view of MonkeyWars has +x to the left, so each one is mirrored. A second first person model of a weapon
- * is its view in low detail, with joints and clips of its own.
+ * forward. The clips stand the weapon level with the eye, so without the triple it hides the view. The draw of the second game
+ * (0x8025A0C0) and of the third (0x802DA2E0) swaps y and z of the model, which their left handed world asks, and adds the triple times
+ * -10.24. Neither mirrors the model, so a view here is the stored model and its clips. A second first person model of a weapon is its view
+ * in low detail, with joints and clips of its own.
  *
  * Slot 4 holds the effects as a pool, their sorted numbers and a row of 60 bytes for each. A number may have several rows, which all start
  * at once. Slot 16 holds the HUD pictures and slot 17 their numbers. */

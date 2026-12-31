@@ -49,34 +49,6 @@ WeaponMesh weapon_mesh(const char *name, const Batches *batches, const char *con
     return out;
 }
 
-Place weapon_mirrored(Place place)
-{
-    const double *at = place.at.v, *q = place.turn.v;
-    return (Place){{{-at[0], at[1], at[2]}}, {{q[0], -q[1], -q[2], q[3]}}};
-}
-
-void weapon_mirror(WeaponMesh *mesh)
-{
-    for (size_t i = 0; i < mesh->batches.count; i++) {
-        Batch *batch = &mesh->batches.items[i];
-        for (size_t k = 0; k < batch->corner_count; k++) {
-            batch->corners[k].position.v[0] *= -1;
-            batch->corners[k].normal.v[0] *= -1;
-        }
-        Faces round = {0};
-        for (size_t k = 0; k < batch->faces.count; k++) {
-            const int *corner = batch->faces.items[k].corner;
-            PUSH(&round, (Face){{corner[0], corner[2], corner[1]}});
-        }
-        batch->faces = round;
-    }
-    Place *rest = mem(mesh->joint_count, sizeof *rest);
-    for (size_t i = 0; i < mesh->joint_count; i++) {
-        rest[i] = weapon_mirrored(mesh->rest[i]);
-    }
-    mesh->rest = rest;
-}
-
 static bool is_dropped(const WeaponArms *arms, int joint) { return arms && joint < 32 && arms->joints >> joint & 1; }
 
 static bool is_arm(const WeaponArms *arms, const Batch *batch)
