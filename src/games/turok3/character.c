@@ -190,8 +190,8 @@ static FigureTexture *skin_textures(const Cast *cast, const Batches *batches, si
  * plain black picture, but for the eyes, which are triangles without a picture. So the look is the body of the fighter in that picture, with
  * those eyes on her face. */
 enum { DARK_MODEL = 571, DARK_EYE_FACES = 8 };
-static const double EYE_SIDE = 2.37, EYE_AHEAD = 6.52, EYE_LOW = 4.97; /* the irises on her head joint, in units of the source */
-static const double EYE_PROUD = 0.6; /* how far the eyes stand before the face, so that it hides no part of them */
+static const double EYE_SIDE = 1.89, EYE_AHEAD = 5.22, EYE_LOW = 3.97; /* the irises on her head joint, in units of the source */
+static const double EYE_PROUD = 0.4; /* how far the eyes stand before the face, so that it hides no part of them */
 
 /* The eyes moved from the scene to the head joint. The figure faces -y with z up, so its left is +x. */
 static Batch eyes_on(const Batch *eyes, const Place *world, int head)

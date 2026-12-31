@@ -39,7 +39,7 @@ fighter has his own, as those of Rage Wars do.
 ## Further looks
 
 `data/<pack>/<fighter>/skins.json` (`motech.skins/1`) lists the looks of a fighter beside his first one, numbered from 1 in its order. A look
-has a model and a portrait, and shares the rig, the clips, the ragdoll and the gib sheet. The check of a pack fits that sheet to each look.
+has a model and a portrait, and shares the rig, the clips, the ragdoll and the gib sheet. The bounds of that sheet hold every look, and the check of a pack fits it to each.
 
 ## The import audit
 

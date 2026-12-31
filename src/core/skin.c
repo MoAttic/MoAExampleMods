@@ -888,6 +888,7 @@ static void write_costumes(Pack *pack, const Figure *figure, const Place *bind, 
         const char *portrait = text("images/%s/%s_%s.png", pack->id, figure->id, costume->id);
         pack_add(pack, model, model_file(pack, &worn, parts, bind, rest), json_copy(sources));
         pack_add(pack, portrait, icon_file(&worn, parts), json_copy(sources));
+        gibs_widen(pack, figure->id, model);
         json_push(rows, JSON_NEW({"id", json_text(costume->id)}, {"title", json_text(costume->title)}, {"model", json_text(model)},
                                  {"portrait", json_text(portrait)}));
     }

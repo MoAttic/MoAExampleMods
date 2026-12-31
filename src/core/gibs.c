@@ -384,6 +384,45 @@ static Sheet read_sheet(const GibSkin *skin, const Json *file, const char *path)
     return out;
 }
 
+void gibs_widen(Pack *pack, const char *fighter, const char *model)
+{
+    const char *path = sheet_path(pack, fighter);
+    PackFile *file = pack_find(pack, path);
+    if (!file) {
+        return;
+    }
+    Json *document = pack_json(pack, path);
+    const Json *rows = json_get(document, "parts");
+    GibSkin skin = gib_skin_read(pack, fighter, model);
+    gib_skin_weld(&skin, GIB_WELD);
+    const Sheet sheet = read_sheet(&skin, document, path);
+    GibSearch search = gib_search_new(&skin);
+    bool *taken = mem(skin.count, sizeof *taken);
+    GibRegion held[PARTS];
+    for (int part = HEAD; part < PARTS; part++) {
+        GibRegion open = sheet.regions[part];
+        open.low = (Vec){{-INFINITY, -INFINITY, -INFINITY}};
+        open.high = (Vec){{INFINITY, INFINITY, INFINITY}};
+        gib_search(&search, &skin, &open, sheet.owners, part);
+        bound(&skin, search.part, true, &held[part]);
+        for (size_t i = 0; i < skin.count; i++) {
+            taken[i] = taken[i] || search.part[i];
+        }
+    }
+    bound(&skin, taken, false, &held[TORSO]);
+    for (size_t i = 0; i < rows->count; i++) {
+        const int part = text_index(PART_NAMES, PARTS, json_get_text(rows->items[i], "part"));
+        Vec low = sheet.regions[part].low, high = sheet.regions[part].high;
+        for (int axis = 0; axis < 3; axis++) {
+            low.v[axis] = fmin(low.v[axis], held[part].low.v[axis]);
+            high.v[axis] = fmax(high.v[axis], held[part].high.v[axis]);
+        }
+        json_set(rows->items[i], "low", json_floats(low.v, 3));
+        json_set(rows->items[i], "high", json_floats(high.v, 3));
+    }
+    file->data = json_write(document, false);
+}
+
 /* Each part has skin, one cut and room in its bounds, and shares no skin. */
 static void check_fit(const GibSkin *skin, const Sheet *sheet, const char *path)
 {

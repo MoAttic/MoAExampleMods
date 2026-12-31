@@ -15,6 +15,8 @@ typedef enum {
 
 /* Lays the five cuts through the thin places of the skin and adds the sheet to the pack. The model and the rig have to be in it. */
 void gibs_add(Pack *pack, const char *fighter, Cuts cuts, Json *sources);
+/* Widens the bounds of the sheet of a fighter, so that they also hold a further model of his. The cuts stay where they are. */
+void gibs_widen(Pack *pack, const char *fighter, const char *model);
 /* Refuses a pack with a sheet that does not fit the skin of its fighter. Call it on a pack whose overlays are applied. */
 void gibs_check(const Pack *pack);
 
