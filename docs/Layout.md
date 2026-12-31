@@ -9,8 +9,6 @@
 - `src/games/<game>/`: one converter each, which uses no other game.
 - `catalogs/`: the facts of a decomp catalog that a converter reads. It holds no coordinate. `turok2.json` (`modinstaller.turok2-catalog/1`)
   is an extract of the catalog of a Turok 2 decomp, and no other schema is read.
-- `src/games/ragewars/`: no converter. It reads the pack of the game and bakes the light of its levels.
-- `profiles/ragewars/`: the light profile of each level: its lamps, how fine the bake is and how it shall look.
 - `overlays/<pack>/`: `overlay.json` lists each overlay with its digest and the digest of its base. A seeded overlay names
   source placements by number, so no extracted coordinate is tracked.
 - `schemas/`: one schema for each JSON file, named by the text of its field `schema`: `motech.rig/1` stands in

@@ -292,27 +292,6 @@ static void a_profile_that_breaks_a_rule_is_refused(void)
     }
 }
 
-static void every_profile_of_the_program_keeps_the_rules(void)
-{
-    size_t count = 0;
-    for (size_t i = 0; i < assets()->count; i++) {
-        const char *path = assets()->items[i].name;
-        if (strncmp(path, "profiles/ragewars/", 18) != 0) {
-            continue;
-        }
-        const char *name = text("ragewars:%.4s", path + 18);
-        const Json *value = asset_json(path);
-        LightProfile profile = light_profile_read(value, name, nullptr);
-        CHECK(profile.keeps && profile.lamp_count && !profile.sun_count && profile.density == 4 && profile.rays == 128 && profile.bounces == 3);
-        /* The game refuses a field that it does not know. */
-        const Json *given = json_read(light_profile_write(value), name);
-        CHECK(!json_find(json_get(given, "look"), "original") && json_equal(json_get(given, "scene"), json_get(value, "scene")));
-        CHECK(json_find(json_get(value, "look"), "original"));
-        count++;
-    }
-    CHECK(count == 36);
-}
-
 /* The game places no live lamp from a list of a level, and it stops at a map whose profile holds one. */
 static void no_profile_of_an_imported_map_holds_a_live_lamp(void)
 {
@@ -511,7 +490,6 @@ TestList light_level_tests(void)
         {"what_lies_round_a_level_keeps_its_old_light", what_lies_round_a_level_keeps_its_old_light},
         {"lights_stand_in_the_level", lights_stand_in_the_level},
         {"a_profile_that_breaks_a_rule_is_refused", a_profile_that_breaks_a_rule_is_refused},
-        {"every_profile_of_the_program_keeps_the_rules", every_profile_of_the_program_keeps_the_rules},
         {"no_profile_of_an_imported_map_holds_a_live_lamp", no_profile_of_an_imported_map_holds_a_live_lamp},
         {"a_probe_sees_the_sky_above_and_the_level_below", a_probe_sees_the_sky_above_and_the_level_below},
         {"a_large_level_has_no_more_probes_than_its_file_holds", a_large_level_has_no_more_probes_than_its_file_holds},

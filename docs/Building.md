@@ -35,7 +35,7 @@ What [Arenas](Arenas.md) says holds for such a build alone. `-DMODINSTALLER_VERS
 characters alone and publishes both archives with `SHA256SUMS`. Each archive holds the program and the licenses. A push to `main` publishes
 nothing.
 
-`-DMODINSTALLER_BAKE=ON` adds `lightbake` and `navbake`. The tests build all their input in code.
+`-DMODINSTALLER_BAKE=ON` adds `navbake`. The tests build all their input in code.
 
 ## Every level archive
 

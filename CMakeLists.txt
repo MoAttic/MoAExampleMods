@@ -31,8 +31,8 @@ FetchContent_Declare(shimmy
 FetchContent_MakeAvailable(shimmy)
 set(BUILD_TESTING ${MODINSTALLER_TESTS})
 
-# The schemas, the catalogs, the overlays and the light profiles go into the program as one archive.
-file(GLOB_RECURSE assets CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" schemas/*.json catalogs/*.json overlays/* profiles/*.json)
+# The schemas, the catalogs and the overlays go into the program as one archive.
+file(GLOB_RECURSE assets CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" schemas/*.json catalogs/*.json overlays/*)
 set(assets_zip "${CMAKE_CURRENT_BINARY_DIR}/assets.zip")
 set(assets_c "${CMAKE_CURRENT_BINARY_DIR}/assets.c")
 add_custom_command(
@@ -42,7 +42,7 @@ add_custom_command(
             -P "${shimmy_SOURCE_DIR}/cmake/ShimmyEmbedFile.cmake"
     DEPENDS ${assets}
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    COMMENT "Embedding the schemas, the catalogs, the overlays and the light profiles"
+    COMMENT "Embedding the schemas, the catalogs and the overlays"
     VERBATIM)
 
 file(GLOB core_sources CONFIGURE_DEPENDS src/core/*.c src/core/levels/*.c src/disc/*.c src/ps2/*.c)
@@ -91,12 +91,8 @@ modinstaller_options(packfacts)
 add_executable(groundpack bake/ground.c)
 target_link_libraries(groundpack PRIVATE modinstaller_core)
 modinstaller_options(groundpack)
-option(MODINSTALLER_BAKE "Build the light bake and the navmesh bake" OFF)
+option(MODINSTALLER_BAKE "Build the navmesh bake" OFF)
 if(MODINSTALLER_BAKE)
-    add_executable(lightbake bake/light.c)
-    target_link_libraries(lightbake PRIVATE modinstaller_core)
-    modinstaller_options(lightbake)
-
     enable_language(CXX)
     set(CMAKE_CXX_STANDARD 17)
     set(RECASTNAVIGATION_DEMO OFF CACHE BOOL "" FORCE)

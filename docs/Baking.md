@@ -13,19 +13,6 @@ cakeunbake parity parity/turok2-teleportastic.toml --out <empty folder> --input 
 
 The exit code is 0 only when every fact matches. The report holds pictures of the game, so it stays out of this repository.
 
-## New light for the Rage Wars levels
-
-`lightbake` is for the author alone. It bakes every level that has a profile, from the pack that the game made of the cartridge:
-
-```sh
-lightbake images <ragewars-light.pk3> <number of threads> <us-rev1.pk3>
-lightbake tiles <archive> <number of threads> <us-rev1.pk3> <its light> <de.pk3> <its light> <eu.pk3> <its light>
-```
-
-`images` bakes the pack that the game mounts. `tiles` packs finished bakes, without a loss, into the files that MonkeyWars tracks in
-`code/assets/light`. Its ROM import turns them back into the same pack. They hold the room colours of the cartridge, and no wall and no
-picture. `src/core/light_tiles.h` describes the form.
-
 ## A new navmesh
 
 A navmesh belongs to one `collision.bin`, and the installer refuses one of other ground. After a change of the ground, write the converted

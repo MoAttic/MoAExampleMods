@@ -50,7 +50,6 @@ typedef struct {
 [[nodiscard]] TestList light_tests(void);
 [[nodiscard]] TestList light_level_tests(void);
 [[nodiscard]] TestList light_tiles_tests(void);
-[[nodiscard]] TestList ragewars_tests(void);
 [[nodiscard]] TestList disc_tests(void);
 [[nodiscard]] TestList pack_tests(void);
 [[nodiscard]] TestList levels_tests(void);
