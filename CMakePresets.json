@@ -8,7 +8,6 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_C_COMPILER": "clang-23",
-        "CMAKE_C_COMPILER_LAUNCHER": "ccache",
         "MODINSTALLER_ITEMS": "ON",
         "MODINSTALLER_MAPS": "ON"
       }
