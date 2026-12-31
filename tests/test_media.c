@@ -1,6 +1,7 @@
 /* The Nintendo 64 readers: triangles, textures, sound and music. */
 #include <math.h>
 
+#include "core/loudness.h"
 #include "core/n64audio.h"
 #include "core/n64gfx.h"
 #include "core/n64music.h"
@@ -137,6 +138,116 @@ static void samples_follow_their_predictor(void)
     REFUSED("predictor", (void)vadpcm((Bytes){(const uint8_t *)"\x01\0\0\0\0\0\0\0\0", 9}, book, 1));
 }
 
+/* A tone with silence behind it, as loud as amplitude says. */
+static double *made_tone(double amplitude, size_t count)
+{
+    double *out = mem(2 * count, sizeof *out);
+    for (size_t i = 0; i < count; i++) {
+        out[i] = amplitude * sin((double)i * 0.3);
+    }
+    return out;
+}
+
+static double level_of(const int16_t *samples, size_t count)
+{
+    double sum = 0;
+    for (size_t i = 0; i < count; i++) {
+        sum += (double)samples[i] * samples[i];
+    }
+    return 20 * log10(sqrt(sum / (double)count) / 32768);
+}
+
+static void quiet_and_loud_sounds_reach_the_target_of_their_kind(void)
+{
+    static const double wanted[] = {[LOUD_VOICE] = -17, [LOUD_WEAPON] = -16, [LOUD_AMBIENT] = -26};
+    static const double amplitudes[] = {60, 30000};
+    enum { TONE = 4410 };
+    for (size_t kind = 0; kind < COUNT(wanted); kind++) {
+        for (size_t i = 0; i < COUNT(amplitudes); i++) {
+            const int16_t *made = loudness_fit(made_tone(amplitudes[i], TONE), 2 * TONE, SYNTH_RATE, (Loudness)kind);
+            CHECK(fabs(level_of(made, TONE) - wanted[kind]) < 0.5 && !made[2 * TONE - 1]);
+        }
+    }
+    CHECK(loudness_kind("pain") == LOUD_VOICE && loudness_kind("fire") == LOUD_WEAPON && loudness_kind("door") == LOUD_AMBIENT);
+    REFUSED("has no loudness", (void)loudness_kind("song"));
+}
+
+static void a_peak_stops_at_its_ceiling_and_the_bytes_stay(void)
+{
+    double full[1000] = {32767, -32768}; /* two clicks in silence would need far more gain than they have room for */
+    const int16_t *made = loudness_fit(full, COUNT(full), SYNTH_RATE, LOUD_WEAPON);
+    CHECK(made[0] == 29204 && made[1] == -29204 && !made[2]);
+    const int16_t *again = loudness_fit(full, COUNT(full), SYNTH_RATE, LOUD_WEAPON);
+    CHECK(!memcmp(made, again, sizeof full / sizeof *full * sizeof *made));
+    double silent[3] = {0};
+    CHECK(!loudness_fit(silent, 3, SYNTH_RATE, LOUD_VOICE)[0]);
+}
+
+/* A bank of two sounds of one frame each, whose book of zeros plays the steps as they are. */
+static Bank made_bank(void)
+{
+    static const uint32_t sounds[] = {0, 12};
+    static const uint8_t first[9] = {0x00, 0x12, 0x34, 0x56, 0x70}, second[9] = {0x40, 0x11, 0x11};
+    Buffer out = {0};
+    for (uint32_t i = 0; i < 2; i++) {
+        put_zeros(&out, 8);
+        put_be32(&out, 24 + 20 * i);
+    }
+    for (uint32_t i = 0; i < 2; i++) {
+        const uint32_t wave[] = {104 + 9 * i, 9, 0, 0, 64};
+        for (size_t k = 0; k < COUNT(wave); k++) {
+            put_be32(&out, wave[k]);
+        }
+    }
+    put_be32(&out, 2);
+    put_be32(&out, 1);
+    put_zeros(&out, 32);
+    put(&out, first, sizeof first);
+    put(&out, second, sizeof second);
+    return (Bank){.data = bytes_of(&out), .sounds = (uint32_t *)sounds, .sound_count = COUNT(sounds)};
+}
+
+static void an_effect_with_two_layers_plays_their_sum(void)
+{
+    Source source = made_source();
+    Pack pack = pack_new("demo", &source, "demo", "1");
+    Bank bank = made_bank();
+    Voice over = {.number = 1, .cents = -50};
+    Voices voices = {0};
+    PUSH(&voices, (Voice){.number = 0, .cents = -50, .over = &over, .over_count = 1});
+    CueSounds made = bank_cue(&pack, &bank, &voices);
+    CHECK(made.count == 1 && made.items[0].count == 16 && made.items[0].cents == -50 && made.items[0].sources->count == 2);
+    const double *mix = made.items[0].samples;
+    CHECK(mix[0] == 17 && mix[1] == 18 && mix[2] == 19 && mix[3] == 20 && mix[4] == 5 && mix[7] == 0);
+    over.cents = 1150; /* an octave above the first layer, so it is read twice as fast */
+    mix = bank_cue(&pack, &bank, &voices).items[0].samples;
+    CHECK(mix[0] == 17 && mix[1] == 18 && mix[2] == 3 && mix[3] == 4);
+}
+
+/* A table of rows of one size. */
+static Bytes made_table(Bytes row, uint32_t count)
+{
+    Buffer out = {0};
+    put_be32(&out, (uint32_t)row.size);
+    put_be32(&out, count);
+    for (uint32_t i = 0; i < count; i++) {
+        put_bytes(&out, row);
+    }
+    return bytes_of(&out);
+}
+
+static void a_variant_keeps_every_layer(void)
+{
+    static const uint8_t key[] = {0, 0, 0, 7}, layer[24] = {0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF, 0, 0, 0, 0, 0, 100};
+    Bytes none = bytes_text(""), variant = SET(none, made_table((Bytes){layer, sizeof layer}, 2));
+    Bytes effects = SET(made_table((Bytes){key, sizeof key}, 1), none, SET(variant), none, made_table((Bytes){layer, 12}, 0), none);
+    Bytes file = SET(effects, none);
+    Source source = {.data = file};
+    Voices voices = effect_voices(&source, 0, 7);
+    CHECK(voices.count == 1 && voices.items[0].number == 3 && voices.items[0].cents == 100 && voices.items[0].over_count == 1);
+    CHECK(voices.items[0].over[0].number == 3 && voices.items[0].over[0].cents == 100);
+}
+
 /* A compact sequence of tracks. */
 static Bytes song_of(const Bytes *tracks, size_t count)
 {
@@ -213,6 +324,10 @@ TestList media_tests(void)
         {"an_actor_of_turok_2_says_which_picture_shows", an_actor_of_turok_2_says_which_picture_shows},
         {"bits_come_low_bit_first", bits_come_low_bit_first},
         {"samples_follow_their_predictor", samples_follow_their_predictor},
+        {"quiet_and_loud_sounds_reach_the_target_of_their_kind", quiet_and_loud_sounds_reach_the_target_of_their_kind},
+        {"a_peak_stops_at_its_ceiling_and_the_bytes_stay", a_peak_stops_at_its_ceiling_and_the_bytes_stay},
+        {"an_effect_with_two_layers_plays_their_sum", an_effect_with_two_layers_plays_their_sum},
+        {"a_variant_keeps_every_layer", a_variant_keeps_every_layer},
         {"a_note_ends_after_its_length", a_note_ends_after_its_length},
         {"a_copied_run_reads_as_the_earlier_bytes", a_copied_run_reads_as_the_earlier_bytes},
         {"a_loop_names_the_tick_that_it_goes_back_to", a_loop_names_the_tick_that_it_goes_back_to},

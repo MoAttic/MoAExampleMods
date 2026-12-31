@@ -10,12 +10,12 @@ static const char *const FIGHTERS[TUROK1_FIGHTERS] = {"turok", "campaigner", "lo
 
 static CueSounds any_sound(Pack *pack, int64_t number)
 {
-    const char *path = text("audio/turok1/%lld.wav", (long long)number);
-    if (!pack_find(pack, path)) {
-        pack_add_from(pack, path, bytes_text("sound"), SOURCE_SPAN(pack->source, 0, 1, {"slot", 5}));
-    }
+    static const double level[1] = {1000};
+    Json *sources = json_list();
+    json_push(sources, SOURCE_SPAN(pack->source, 0, 1, {"slot", 5}));
     CueSounds out = {0};
-    PUSH(&out, (CueSound){.path = path});
+    PUSH(&out, (CueSound){.name = text("%lld", (long long)number), .samples = level, .count = 1, .rate = 22050,
+                          .sources = sources});
     return out;
 }
 

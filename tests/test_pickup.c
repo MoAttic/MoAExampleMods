@@ -18,11 +18,10 @@ static Json *made_sources(void)
 static CueSounds one_sound(Pack *pack, int64_t number)
 {
     CueSounds out = {0};
-    const char *path = text("audio/demo/%lld.wav", (long long)number);
-    if (!pack_find(pack, path)) {
-        pack_add(pack, path, bytes_text("sound"), made_sources());
-    }
-    PUSH(&out, (CueSound){.path = path});
+    (void)pack;
+    static const double level[1] = {1000};
+    PUSH(&out, (CueSound){.name = text("%lld", (long long)number), .samples = level, .count = 1, .rate = 22050,
+                          .sources = made_sources()});
     return out;
 }
 

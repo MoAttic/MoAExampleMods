@@ -2,6 +2,7 @@
  *
  * It names no game. A caller gives the offsets of its image and says how a sound number becomes voices. A bank used for effects
  * holds one instrument. A sound number indexes the sounds of that instrument in the order of their records in the control file.
+ * The layers of an effect are mixed into one sound here.
  * Pointers in a control file count from a base that the caller gives. */
 #ifndef CORE_N64AUDIO_H
 #define CORE_N64AUDIO_H
@@ -12,10 +13,14 @@
 /* What each cartridge hands its synthesizer. No program reads the 44100 that a bank itself holds. */
 enum { SYNTH_RATE = 22050 };
 
-/* One way to play a sound number: the sound of the bank and its pitch in cents, with the random swing. */
-typedef struct {
+/* One way to play a sound number: the sound of the bank and its pitch in cents, with the random swing. over holds the further
+ * layers of an effect, which sound with it. Their swing is not heard, since the mix is one sound. */
+typedef struct Voice Voice;
+struct Voice {
     int number, cents, swing_base, swing_reach;
-} Voice;
+    const Voice *over;
+    size_t over_count;
+};
 
 typedef struct {
     Voice *items;
@@ -57,10 +62,12 @@ typedef struct {
 [[nodiscard]] int16_t *vadpcm(Bytes data, const int *book, size_t predictors);
 
 /* The voices of a sound number in the effect tables of a sound data file at start: sorted numbers, and for each one a set of
- * layers. One number may hold several variants. Each gives the voice of its first layer, and one with no layer is silent. */
+ * layers. One number may hold several variants. Each gives one voice with all its layers, and one with no layer is silent. */
 [[nodiscard]] Voices effect_voices(const Source *source, size_t start, uint32_t key);
 
-/* Adds the samples of the voices of one cue to the pack. An empty slot of the bank plays nothing and is left out. */
-[[nodiscard]] CueSounds bank_cue(Pack *pack, const Bank *bank, const Voices *voices);
+/* The sounds of the voices of one cue. The layers of a voice are added up at their pitch against the first one, all from the
+ * start. The mix loops where its first layer loops, and another looping layer then repeats until the mix ends. An empty slot of
+ * the bank plays nothing and is left out. */
+[[nodiscard]] CueSounds bank_cue(const Pack *pack, const Bank *bank, const Voices *voices);
 
 #endif

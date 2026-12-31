@@ -30,12 +30,14 @@ CueSounds gtasa_cue(Pack *pack, int64_t number)
     if (!sound.count) {
         return out;
     }
-    const char *audio = text("audio/%s/%04lld.wav", pack->id, (long long)number);
-    if (!pack_find(pack, audio)) {
-        pack_add_from(pack, audio, wav_write(sound.samples, sound.count, rate),
-                      disc_row(path, text("bank%zu/%zu", bank, slot), first, data));
+    double *samples = mem(sound.count, sizeof *samples);
+    for (size_t i = 0; i < sound.count; i++) {
+        samples[i] = sound.samples[i];
     }
-    PUSH(&out, (CueSound){.path = audio, .loops = sound.loops, .loop_start = (int64_t)sound.loop_start,
+    Json *sources = json_list();
+    json_push(sources, disc_row(path, text("bank%zu/%zu", bank, slot), first, data));
+    PUSH(&out, (CueSound){.name = text("%04lld", (long long)number), .samples = samples, .count = sound.count, .rate = rate,
+                          .sources = sources, .loops = sound.loops, .loop_start = (int64_t)sound.loop_start,
                           .loop_end = (int64_t)sound.count});
     return out;
 }

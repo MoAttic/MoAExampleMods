@@ -8,9 +8,13 @@
 
 #include "core/pack.h"
 
-/* One way to play a cue. */
+/* One way to play a cue. Its file is written once the cue says how loud it is, see core/loudness.h. */
 typedef struct {
-    const char *path; /* of a WAV file in the pack */
+    const char *name;      /* of its file in the pack, without folder and ending */
+    const double *samples; /* mono, in the units of 16 bit sound, not rounded */
+    size_t count;
+    uint32_t rate;
+    Json *sources;
     bool loops;
     int64_t loop_start, loop_end;
     int cents, swing_base, swing_reach;
@@ -21,7 +25,7 @@ typedef struct {
     size_t count, room;
 } CueSounds;
 
-/* Adds the samples of a sound number to the pack and answers what it plays. */
+/* Answers what a sound number plays. */
 typedef CueSounds (*CueFinder)(Pack *pack, int64_t number);
 
 void cues_apply(Pack *pack, const Overlay *overlay, CueFinder find);

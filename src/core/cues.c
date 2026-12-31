@@ -1,5 +1,7 @@
 #include "core/cues.h"
 
+#include "core/files.h"
+#include "core/loudness.h"
 #include "core/schema.h"
 
 static const char *const FALLOFFS[] = {"steep", "square", "plain", "none", "silent"};
@@ -45,10 +47,22 @@ static void check_catalog(const Json *catalog, const Pack *pack)
     NEED(known == cues->count + missing->count, "the catalog of %s names a cue that no %s has", id, kind);
 }
 
-static Json *cue_row(const Json *cue, Json *owner, const CueSound *sound)
+/* The file of a sound at the loudness of its cue. A sound that cues of two kinds play has a file for each. */
+static const char *file_of(Pack *pack, const char *cue, const CueSound *sound)
+{
+    Loudness kind = loudness_kind(cue);
+    const char *path = text("audio/%s/%s/%s.wav", pack->id, loudness_name(kind), sound->name);
+    if (!pack_find(pack, path)) {
+        const int16_t *samples = loudness_fit(sound->samples, sound->count, sound->rate, kind);
+        pack_add(pack, path, wav_write(samples, sound->count, sound->rate), sound->sources);
+    }
+    return path;
+}
+
+static Json *cue_row(Pack *pack, const Json *cue, Json *owner, const CueSound *sound)
 {
     static const char *const kept[] = {"cue", "pick", "gain", "tag"};
-    Json *row = JSON_NEW({"owner", owner}, {"path", json_text(sound->path)},
+    Json *row = JSON_NEW({"owner", owner}, {"path", json_text(file_of(pack, json_get_text(cue, "cue"), sound))},
                          {"falloff", json_int(text_index(FALLOFFS, COUNT(FALLOFFS), json_get_text(cue, "falloff")))},
                          {"loop", json_bool(sound->loops)}, {"cents", json_int(sound->cents)},
                          {"loop_start", json_int(sound->loops ? sound->loop_start : 0)},
@@ -151,7 +165,7 @@ static void fill_owner(Pack *pack, CueTable *table, const CueOwner *owner, CueFi
                                  {"falloff", json_text(wish->near ? "steep" : "plain")});
             CueSounds sounds = sounds_of(found, pack, find, wish->number);
             for (size_t k = 0; k < sounds.count; k++) {
-                json_push(table->rows, cue_row(cue, owner->owner, &sounds.items[k]));
+                json_push(table->rows, cue_row(pack, cue, owner->owner, &sounds.items[k]));
             }
         }
         if (table->rows->count == before) {
@@ -227,7 +241,7 @@ void cues_apply(Pack *pack, const Overlay *overlay, CueFinder find)
         CueSounds sounds = find(pack, number);
         NEED(sounds.count, "%s: the sound number %lld plays nothing", id, (long long)number);
         for (size_t k = 0; k < sounds.count; k++) {
-            json_push(table.rows, cue_row(cue, owner, &sounds.items[k]));
+            json_push(table.rows, cue_row(pack, cue, owner, &sounds.items[k]));
         }
     }
     Json *sources = json_list();

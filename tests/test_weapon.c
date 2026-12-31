@@ -43,11 +43,12 @@ static CueSounds one_sound(Pack *pack, int64_t number)
     if (number == 404) { /* a number that plays nothing */
         return out;
     }
-    const char *path = text("audio/demo/%lld.wav", (long long)number);
-    if (!pack_find(pack, path)) {
-        pack_add_from(pack, path, bytes_text("sound"), made_row());
-    }
-    PUSH(&out, (CueSound){.path = path});
+    (void)pack;
+    static const double level[1] = {1000};
+    Json *sources = json_list();
+    json_push(sources, made_row());
+    PUSH(&out, (CueSound){.name = text("%lld", (long long)number), .samples = level, .count = 1, .rate = 22050,
+                          .sources = sources});
     return out;
 }
 

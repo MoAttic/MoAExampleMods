@@ -193,12 +193,13 @@ static void a_listing_names_each_entry_once_and_only_what_the_pack_holds(void)
 static CueSounds one_sound(Pack *pack, int64_t number)
 {
     CueSounds out = {0};
-    const char *path = text("audio/demo/%lld.wav", (long long)number);
-    if (!pack_find(pack, path)) {
-        pack_add_from(pack, path, bytes_text("sound"), made_row());
-    }
+    (void)pack;
     if (number) {
-        PUSH(&out, (CueSound){.path = path, .cents = -50});
+        static const double level[1] = {1000};
+        Json *sources = json_list();
+        json_push(sources, made_row());
+        PUSH(&out, (CueSound){.name = text("%lld", (long long)number), .samples = level, .count = 1, .rate = 22050,
+                              .sources = sources, .cents = -50});
     }
     return out;
 }

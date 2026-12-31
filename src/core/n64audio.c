@@ -1,5 +1,6 @@
 #include "core/n64audio.h"
 
+#include <math.h>
 #include <stdlib.h>
 
 #include "core/files.h"
@@ -109,7 +110,8 @@ static void check_loop(const Bank *bank, const Sound *sound, const int16_t *samp
     }
 }
 
-Bytes bank_wav(const Bank *bank, const Sound *sound)
+/* The samples as the bank holds them, proved against its loop state before anything changes them. */
+static const int16_t *bank_samples(const Bank *bank, const Sound *sound)
 {
     int book[16 * SAMPLES];
     for (size_t i = 0; i < sound->predictors * SAMPLES; i++) {
@@ -119,7 +121,22 @@ Bytes bank_wav(const Bank *bank, const Sound *sound)
     if (sound->loops) {
         check_loop(bank, sound, samples);
     }
-    return wav_write(samples, sound->length / FRAME * SAMPLES, SYNTH_RATE);
+    return samples;
+}
+
+Bytes bank_wav(const Bank *bank, const Sound *sound)
+{
+    return wav_write(bank_samples(bank, sound), sound->length / FRAME * SAMPLES, SYNTH_RATE);
+}
+
+static Voice layer_voice(Bytes layer, const BytesList *pitches, uint32_t key)
+{
+    int preset = be16s(layer, 10), cents = be16s(layer, 16);
+    if (preset != -1) {
+        NEED(preset >= 0 && (size_t)preset < pitches->count, "effect %u names no pitch preset %d", key, preset);
+        cents = (int)whole(be_half(pitches->items[preset], 0));
+    }
+    return (Voice){.number = (int)be16(layer, 0), .cents = cents, .swing_base = be16s(layer, 18), .swing_reach = be16s(layer, 20)};
 }
 
 Voices effect_voices(const Source *source, size_t start, uint32_t key)
@@ -144,35 +161,96 @@ Voices effect_voices(const Source *source, size_t start, uint32_t key)
         if (!layers.count) {
             continue;
         }
-        Bytes layer = layers.items[0];
-        int preset = be16s(layer, 10), cents = be16s(layer, 16);
-        if (preset != -1) {
-            NEED(preset >= 0 && (size_t)preset < pitches.count, "effect %u names no pitch preset %d", key, preset);
-            cents = (int)whole(be_half(pitches.items[preset], 0));
+        Voice voice = layer_voice(layers.items[0], &pitches, key);
+        Voice *over = mem(layers.count - 1, sizeof *over);
+        for (size_t k = 1; k < layers.count; k++) {
+            over[k - 1] = layer_voice(layers.items[k], &pitches, key);
         }
-        PUSH(&out, (Voice){(int)be16(layer, 0), cents, be16s(layer, 18), be16s(layer, 20)});
+        voice.over = over;
+        voice.over_count = layers.count - 1;
+        PUSH(&out, voice);
     }
     return out;
 }
 
-CueSounds bank_cue(Pack *pack, const Bank *bank, const Voices *voices)
+/* A layer of a voice that has samples. */
+typedef struct {
+    const Voice *voice;
+    Sound sound;
+    const int16_t *samples;
+    size_t count;
+} Layer;
+
+typedef struct {
+    Layer *items;
+    size_t count, room;
+} Layers;
+
+static Layers layers_of(const Bank *bank, const Voice *voice)
 {
-    CueSounds out = {0};
-    for (size_t i = 0; i < voices->count; i++) {
-        const Voice *voice = &voices->items[i];
-        NEED(voice->number >= 0 && (size_t)voice->number < bank->sound_count, "the bank holds no sound %d", voice->number);
-        size_t wave_table = bank_at(bank, be32(bank->data, bank_at(bank, bank->sounds[voice->number]) + 8));
+    Layers out = {0};
+    for (size_t i = 0; i <= voice->over_count; i++) {
+        const Voice *part = i ? &voice->over[i - 1] : voice;
+        NEED(part->number >= 0 && (size_t)part->number < bank->sound_count, "the bank holds no sound %d", part->number);
+        size_t wave_table = bank_at(bank, be32(bank->data, bank_at(bank, bank->sounds[part->number]) + 8));
         if (!be32(bank->data, wave_table + 4)) {
             continue;
         }
         Sound sound = bank_wave(bank, wave_table);
-        const char *path = text("audio/%s/%04d.wav", pack->id, voice->number);
-        if (!pack_find(pack, path)) {
-            pack_add_from(pack, path, bank_wav(bank, &sound),
-                          SOURCE_SPAN(pack->source, sound.start, sound.start + sound.length, {"index", voice->number}));
+        PUSH(&out, (Layer){part, sound, bank_samples(bank, &sound), sound.length / FRAME * SAMPLES});
+    }
+    return out;
+}
+
+/* Adds a layer to the mix. It is read at ratio samples for each one of the mix, on the line between two samples. */
+static void mix_in(double *mix, size_t count, const Layer *layer, double ratio, bool repeats)
+{
+    double start = layer->sound.loop_start, end = layer->sound.loop_end;
+    for (size_t i = 0; i < count; i++) {
+        double at = (double)i * ratio;
+        if (repeats && at >= end) {
+            at = start + fmod(at - start, end - start);
         }
-        PUSH(&out, (CueSound){path, sound.loops, sound.loop_start, sound.loop_end, voice->cents, voice->swing_base,
-                              voice->swing_reach});
+        size_t low = (size_t)at;
+        if (low >= layer->count) {
+            break;
+        }
+        double here = layer->samples[low], next = low + 1 < layer->count ? layer->samples[low + 1] : here;
+        mix[i] += here + (next - here) * (at - (double)low);
+    }
+}
+
+CueSounds bank_cue(const Pack *pack, const Bank *bank, const Voices *voices)
+{
+    CueSounds out = {0};
+    for (size_t i = 0; i < voices->count; i++) {
+        Layers layers = layers_of(bank, &voices->items[i]);
+        if (!layers.count) {
+            continue;
+        }
+        const Layer *first = &layers.items[0];
+        const Voice *voice = first->voice;
+        const char *name = text("%04d", voice->number);
+        Json *sources = json_list();
+        double *ratios = mem(layers.count, sizeof *ratios);
+        size_t count = first->count;
+        for (size_t k = 0; k < layers.count; k++) {
+            const Layer *layer = &layers.items[k];
+            int apart = layer->voice->cents - voice->cents;
+            ratios[k] = pow(2, apart / 1200.0);
+            size_t lasts = (size_t)ceil((double)layer->count / ratios[k]);
+            count = !first->sound.loops && lasts > count ? lasts : count;
+            name = k ? text("%s_%04d.%d", name, layer->voice->number, apart) : name;
+            json_push(sources, SOURCE_SPAN(pack->source, layer->sound.start, layer->sound.start + layer->sound.length,
+                                           {"index", layer->voice->number}));
+        }
+        double *mix = mem(count, sizeof *mix);
+        for (size_t k = 0; k < layers.count; k++) {
+            mix_in(mix, count, &layers.items[k], ratios[k], k && first->sound.loops && layers.items[k].sound.loops);
+        }
+        PUSH(&out, (CueSound){.name = name, .samples = mix, .count = count, .rate = SYNTH_RATE, .sources = sources,
+                              .loops = first->sound.loops, .loop_start = first->sound.loop_start, .loop_end = first->sound.loop_end,
+                              .cents = voice->cents, .swing_base = voice->swing_base, .swing_reach = voice->swing_reach});
     }
     return out;
 }
