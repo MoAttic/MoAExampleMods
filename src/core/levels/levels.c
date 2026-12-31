@@ -15,8 +15,7 @@ LevelBank levels_bank(const Layout *layout, const Source *source, void *context)
     Span span = layout_span(layout, source, "levels");
     Spans bank = layout_bank(layout, source, "levels");
     const Json *facts = normalization();
-    return (LevelBank){.count = bank.count, .context = context, .metres = normalization_level_unit(facts, layout->pack),
-                       .unit = normalization_unit(facts, layout->pack),
+    return (LevelBank){.count = bank.count, .context = context, .unit = normalization_unit(facts, layout->pack),
                        .radius = normalization_fact(facts, layout->pack, "body", "player_radius"),
                        .source = SOURCE_SPAN(source, span.start, span.end, {"slot", (int64_t)layout_slot(layout, "levels")})};
 }
@@ -152,6 +151,7 @@ static void add_level(Pack *pack, const LevelBank *bank, size_t number, Arenas *
 {
     json_set(row, "parts", json_int((int64_t)bank->parts(bank->context, number)));
     ArchiveLevel level = bank->read(bank->context, number);
+    NEED(level.metres > 0, "level %zu states no unit", number);
     const char *id = text("a%03zu", number), *base = text("levels/%s/%s", pack->id, id);
     const char *path = text("%s/level.json", base), *model = text("%s/level.glb", base);
     const char *collision = text("%s/collision.bin", base);
@@ -166,6 +166,8 @@ static void add_level(Pack *pack, const LevelBank *bank, size_t number, Arenas *
     json_set(level.light.air, "schema", json_text("motech.atmosphere/1"));
     Bytes written = document_of(document, path), rigs = document_of(lights_of(&level.light), lights);
     Bytes air = document_of(level.light.air, atmosphere);
+    const char *moving = text("%s/mechanisms.json", base);
+    Bytes mechanisms = level.mechanisms ? document_of(level.mechanisms, moving) : (Bytes){0};
     NEED(level.model.size <= MODEL, "level.glb has %zu bytes and the game reads %zu", level.model.size, MODEL);
     NEED(level.collision.size <= COLLISION, "collision.bin has %zu bytes and the game reads %zu", level.collision.size, COLLISION);
     pack_add(pack, model, level.model, level.sources);
@@ -173,6 +175,9 @@ static void add_level(Pack *pack, const LevelBank *bank, size_t number, Arenas *
     pack_add(pack, lights, rigs, level.own);
     pack_add(pack, atmosphere, air, level.own);
     pack_add(pack, path, written, level.own);
+    if (level.mechanisms) {
+        pack_add(pack, moving, mechanisms, level.own);
+    }
     const char *view = level.view.size ? level_view_path(pack->id, id) : nullptr;
     if (view) {
         pack_add(pack, view, level.view, level.own); /* the manifest has no room for the row of each model again */
@@ -181,6 +186,7 @@ static void add_level(Pack *pack, const LevelBank *bank, size_t number, Arenas *
     PUSH(arenas, (Arena){.id = id, .title = title, .level = path, .portrait = view});
     json_set(row, "title", json_text(title));
     json_set(row, "arena", json_text(id));
+    json_set(row, "level_metres_per_unit", json_float(level.metres));
     json_set(row, "starts", json_int((int64_t)level.starts->count));
     if (level.notes.count) {
         json_set(row, "notes", json_texts(level.notes.items, level.notes.count));
@@ -211,7 +217,7 @@ void levels_export(Pack *pack, const LevelBank *bank, Arenas *arenas)
         made += attempt(pack, bank, i, arenas, row);
         json_push(rows, row);
     }
-    Json *report = JSON_NEW({"schema", json_text("modinstaller.levels/1")}, {"arena_metres_per_unit", json_float(bank->metres)},
+    Json *report = JSON_NEW({"schema", json_text("modinstaller.levels/1")},
                             {"metres_per_unit", json_float(bank->unit)},
                             {"player_collision_radius", json_float(bank->radius)},
                             {"archives", json_int((int64_t)bank->count)}, {"arenas", json_int(made)},

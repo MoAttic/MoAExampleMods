@@ -16,13 +16,22 @@ static ArchiveLevel made_level(void *context, size_t archive)
     Json *black = json_floats((double[]){0, 0, 0}, 3);
     Json *fog = JSON_NEW({"color", black}, {"near", json_float(1)}, {"far", json_float(9)});
     Json *air = JSON_NEW({"fog", fog}, {"sky", JSON_NEW({"top", black}, {"horizon", black})}, {"sampling", json_text("three-point")});
-    ArchiveLevel out = {.name = archive == 2 ? "DM-made#The Yard" : nullptr, .surfaces = json_list(), .starts = json_list(),
+    ArchiveLevel out = {.metres = archive == 2 ? 0.05 : 0.04, .name = archive == 2 ? "DM-made#The Yard" : nullptr,
+                        .surfaces = json_list(), .starts = json_list(),
                         .instances = json_list(), .pickups = json_list(), .sources = json_list(), .own = json_list(),
                         .model = bytes_text("glb"), .collision = bytes_text("mtlm"), .baked = "absent",
                         .view = archive == 2 ? bytes_text("png") : (Bytes){0},
                         .light = {json_floats((double[]){0.5, 0.5, 0.5}, 3), json_floats((double[]){1, 1, 1}, 3), {{0, -1, 0}},
                                   air}};
     json_push(out.surfaces, JSON_NEW({"solid", json_bool(true)}));
+    if (archive == 2) {
+        Json *path = JSON_NEW({"rise_m", json_float(-2)}, {"run_m", json_float(0)}, {"heading_rad", json_float(0)},
+                              {"move_s", json_float(3)}, {"go_delay_s", json_float(0.5)}, {"return_delay_s", json_float(0)});
+        Json *platforms = json_list();
+        json_push(platforms, JSON_NEW({"instance", json_int(1)}, {"object", json_int(2)}, {"actor", json_int(3)},
+                                      {"platform_flags", json_int(4)}, {"path", path}));
+        out.mechanisms = JSON_NEW({"schema", json_text("modinstaller.mechanisms/1")}, {"platforms", platforms});
+    }
     json_push(out.sources, JSON_NEW({"slot", json_int(5)}));
     json_push(out.own, JSON_NEW({"slot", json_int(5)}));
     if (archive == 3) {
@@ -38,7 +47,7 @@ static void every_archive_is_an_arena_or_has_a_reason(void)
     Source source = made_source();
     Pack pack = pack_new("demo", &source, "demo", "1");
     Arenas arenas = {0};
-    LevelBank bank = {.count = 4, .metres = 0.04, .unit = 0.02, .radius = 20.48, .source = JSON_NEW({"slot", json_int(5)}), .parts = made_parts,
+    LevelBank bank = {.count = 4, .unit = 0.02, .radius = 20.48, .source = JSON_NEW({"slot", json_int(5)}), .parts = made_parts,
                       .read = made_level};
     levels_export(&pack, &bank, &arenas);
     NEED(arenas.count == 2, "the report is %.*s", (int)pack_bytes(&pack, "data/demo/levels.json").size,
@@ -49,7 +58,10 @@ static void every_archive_is_an_arena_or_has_a_reason(void)
     CHECK(!strcmp(arenas.items[1].portrait, "images/demo/levels/a002.png") && pack_find(&pack, arenas.items[1].portrait));
     const Json *report = pack_json(&pack, "data/demo/levels.json"), *rows = json_get(report, "levels");
     CHECK(json_get_int(report, "archives") == 4 && json_get_int(report, "arenas") == 2 && json_get_int(report, "refused") == 2);
-    CHECK(json_get_number(report, "arena_metres_per_unit") == 0.04 && json_get_number(report, "metres_per_unit") == 0.02);
+    CHECK(json_get_number(report, "metres_per_unit") == 0.02);
+    CHECK(json_get_number(rows->items[0], "level_metres_per_unit") == 0.04);
+    CHECK(json_get_number(rows->items[2], "level_metres_per_unit") == 0.05);
+    CHECK(!pack_find(&pack, "levels/demo/a000/mechanisms.json") && pack_find(&pack, "levels/demo/a002/mechanisms.json"));
     CHECK(json_get_number(report, "player_collision_radius") == 20.48);
     CHECK(strstr(json_get_text(rows->items[1], "reason"), "draws nothing") && json_get_int(rows->items[1], "parts") == 10);
     CHECK(strstr(json_get_text(rows->items[3], "reason"), "the game reads") && !pack_find(&pack, "levels/demo/a003/level.glb"));
@@ -60,7 +72,7 @@ static void an_arena_has_the_light_of_the_cartridge_and_a_shadowed_one(void)
     Source source = made_source();
     Pack pack = pack_new("demo", &source, "demo", "1");
     Arenas arenas = {0};
-    LevelBank bank = {.count = 1, .metres = 0.02, .unit = 0.01, .radius = 40.96, .source = JSON_NEW({"slot", json_int(5)}), .parts = made_parts,
+    LevelBank bank = {.count = 1, .unit = 0.01, .radius = 40.96, .source = JSON_NEW({"slot", json_int(5)}), .parts = made_parts,
                       .read = made_level};
     levels_export(&pack, &bank, &arenas);
     const Json *lights = pack_json(&pack, "levels/demo/a000/lights.json");

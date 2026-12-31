@@ -19,6 +19,7 @@ static const struct {
     {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|skins)\\.json", "motech", nullptr},
     {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/(gibs|weapon)\\.json", "monkeywars", nullptr},
     {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/select_exit\\.json", "motech", "select-exit"},
+    {"levels/[a-z0-9_.-]+/[a-z0-9_.-]+/mechanisms\\.json", "modinstaller", nullptr},
     {"levels/[a-z0-9_.-]+/[a-z0-9_.-]+/(level|spawns|waypoints|lights|light-profile|baked-light|atmosphere|camera-tour)\\.json", "motech",
      nullptr},
 };

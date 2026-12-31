@@ -43,10 +43,18 @@ links. A script of a Trial and one of a level never call each other. The host ha
 `level.json` needs a list of such objects: the instance, the script and entity, its values and its links. MonkeyWars refuses an unknown member,
 so its reader and the schema change together, once something runs a script.
 
-| Value | Turok 3 source | State |
+Until then an archive of Turok 3 with a platform that rises or slides gets `mechanisms.json` beside its `level.json`, under the schema
+`modinstaller.mechanisms/1`. Each entry names the instance, its object and actor, the flags of the platform and a `path` with the members of
+the struct `play::mechanism::Path`. It names no script, since what starts a platform is not read.
+
+| Value | Turok 3 source in the record of type 2 (120 bytes) | State |
 | --- | --- | --- |
-| Rise and slide of a platform | actor record of type 2, floats at `0x44` and `0x48` | read |
-| Speed, waits, what calls it and its sounds | the same record of 120 bytes | not read |
-| Way of a slide | the yaw of the instance or the record | not read |
-| Siren object, its light, colour and rate | an actor of a Chapter 2 archive | not read |
-| Link of a switch to a lift or a siren | instance row of 40 bytes or the actor record | not read |
+| Rise and slide | floats at `0x44` and `0x48`, source units | exported |
+| Time of one way, wait before it leaves, wait before it returns | floats at `0x50`, `0x64` and `0x68`, ticks of 1/15 s | exported |
+| Heading of a slide | float at `0x4C`, radians | exported as stored; how it adds to the yaw of the instance is not proven. No platform of Chapter 2 slides |
+| What starts it | flags at `0x3C` | exported as `platform_flags`; the meaning of the bits is not read |
+| Its sounds | none of the fields of the record names a sound | not found |
+| Siren object, its light, colour and rate | no record of a Chapter 2 archive was identified as one | not found |
+| Link of a switch to a lift or a door | instance row of 40 bytes or the actor record | not read |
+
+The field names of the record follow the actor layouts of the Turok3Decomp repository.

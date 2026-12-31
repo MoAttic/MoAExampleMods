@@ -63,7 +63,7 @@ static ArchiveLevel read_level(void *context, size_t number)
     const LevelFrame frame = {TUROK2_METRES, true};
     Archive archive = turok2_archive(game->pack->source, number);
     ArchiveLevel out = {.name = archive.name, .instances = json_list(), .pickups = json_list(), .sources = json_list(),
-                        .own = json_list()};
+                        .own = json_list(), .metres = frame.metres};
     turok2_check_rows(&archive, cart, archive.name, frame.metres);
     Ints pads = pads_of(game, &archive, number, &out.notes);
     out.starts = levels_starts(&game->warps, number, &pads, &frame);

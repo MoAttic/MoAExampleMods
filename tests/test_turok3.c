@@ -378,10 +378,78 @@ static void a_level_has_the_unit_of_the_normalization(void)
     CHECK(fabs(normalization_level_unit(normalization(), "turok3") - TUROK3_METRES) < 1e-9);
 }
 
+/* A record of an actor with a type, and floats or words at places of it. */
+static Bytes made_record(size_t size, uint32_t type, const struct {
+    size_t at;
+    double value;
+} *floats, size_t count)
+{
+    Buffer out = {0};
+    put_be32(&out, type);
+    put_zeros(&out, size - 4);
+    for (size_t i = 0; i < count; i++) {
+        float value = (float)floats[i].value;
+        uint32_t word;
+        memcpy(&word, &value, sizeof word);
+        for (size_t k = 0; k < 4; k++) {
+            out.data[floats[i].at + k] = (uint8_t)(word >> (24 - 8 * k));
+        }
+    }
+    return bytes_of(&out);
+}
+
+/* The hero of the story, then a lift that rises 814 units in 150 ticks with a wait of 7.5, and a platform that only spins. */
+static BytesList made_actors(void)
+{
+    static const struct {
+        size_t at;
+        double value;
+    } hero[] = {{0xF8, 114.688}}, lift[] = {{0x44, -814}, {0x50, 150}, {0x64, 7.5}}, spinner[] = {{0x50, 15}};
+    BytesList out = {0};
+    Bytes *items = mem(3, sizeof *items);
+    items[0] = made_record(416, ACTOR_PLAYER, (const void *)hero, COUNT(hero));
+    items[1] = made_record(120, ACTOR_PLATFORM, (const void *)lift, COUNT(lift));
+    items[2] = made_record(120, ACTOR_PLATFORM, (const void *)spinner, COUNT(spinner));
+    out.items = items;
+    out.count = 3;
+    return out;
+}
+
+static void a_story_level_holds_its_hero_as_a_match_holds_a_fighter(void)
+{
+    BytesList actors = made_actors();
+    const Json *file = normalization();
+    double tall = normalization_fact(file, "turok3", "body", "player_height");
+    double story = turok3_level_metres(&actors, 14);
+    CHECK(fabs(story * (float)114.688 - TUROK3_METRES * tall) < 1e-9 && story > 0.0321 && story < 0.0322);
+    for (size_t i = 0; i < ARENA_ROWS; i++) {
+        CHECK(turok3_level_metres(&actors, TUROK3_ARENAS[i].archive) == TUROK3_METRES);
+    }
+}
+
+static void a_platform_that_travels_states_its_way(void)
+{
+    Actors actors = {.records = made_actors()};
+    Things instances = {0};
+    PUSH(&instances, (Thing){.object = 9, .actor = 2});
+    PUSH(&instances, (Thing){.object = 8, .actor = 1});
+    const Json *out = turok3_mechanisms(&actors, &instances, 0.03);
+    const Json *platforms = json_get(out, "platforms");
+    CHECK(platforms->count == 1 && json_get_int(platforms->items[0], "instance") == 1);
+    const Json *path = json_get(platforms->items[0], "path");
+    CHECK(fabs(json_get_number(path, "rise_m") + 24.42) < 1e-9 && json_get_number(path, "run_m") == 0);
+    CHECK(json_get_number(path, "move_s") == 10 && json_get_number(path, "go_delay_s") == 0.5);
+    CHECK(json_get_number(path, "return_delay_s") == 0);
+    instances.count = 1;
+    CHECK(!turok3_mechanisms(&actors, &instances, 0.03));
+}
+
 TestList turok3_tests(void)
 {
     static const Test tests[] = {
         {"a_level_has_the_unit_of_the_normalization", a_level_has_the_unit_of_the_normalization},
+        {"a_story_level_holds_its_hero_as_a_match_holds_a_fighter", a_story_level_holds_its_hero_as_a_match_holds_a_fighter},
+        {"a_platform_that_travels_states_its_way", a_platform_that_travels_states_its_way},
         {"a_scene_folds_onto_the_joints_of_a_fighter", a_scene_folds_onto_the_joints_of_a_fighter},
         {"a_scene_stands_as_tall_and_straight_as_a_fighter", a_scene_stands_as_tall_and_straight_as_a_fighter},
         {"the_hands_of_a_scene_close", the_hands_of_a_scene_close},

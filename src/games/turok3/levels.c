@@ -76,15 +76,15 @@ static void add_thing(Export *game, Built *built, const Thing *thing, const Matr
     }
 }
 
-static void add_scenery(Export *game, Built *built, const Archive *archive)
+static void add_scenery(Export *game, Built *built, const Archive *archive, double metres)
 {
     size_t drawing = 0, holding = 0;
     for (size_t i = 0; i < archive->scenery.count; i++) {
         const Thing *thing = &archive->scenery.items[i];
         const SolidModel *model = model_of(game, thing->object);
-        Matrix matrix = level_placement(thing->at, thing->scale, thing->turn, TUROK3_METRES);
+        Matrix matrix = level_placement(thing->at, thing->scale, thing->turn, metres);
         drawing += model->model.batches.count > 0;
-        holding += level_holds(&matrix, thing->bounds, 3, &model->model.batches, TUROK3_METRES);
+        holding += level_holds(&matrix, thing->bounds, 3, &model->model.batches, metres);
         add_thing(game, built, thing, &matrix);
     }
     NEED((double)holding >= HOLDING * (double)drawing, "only %zu of %zu scenery rows hold their mesh", holding, drawing);
@@ -135,15 +135,16 @@ static Bytes main_region(const Export *game, const Archive *archive, size_t numb
 static ArchiveLevel read_level(void *context, size_t number)
 {
     Export *game = context;
-    const LevelFrame frame = {TUROK3_METRES, true};
+    const LevelFrame frame = {turok3_level_metres(&game->actors.records, (int)number), true};
     Archive archive = turok3_archive(game->pack->source, (int)number);
     BytesList parts = levels_parts(&TUROK3, game->pack->source, number);
     Bytes name = plain(member(&parts, PARTS_NAME));
     ArchiveLevel out = {.name = text("%.*s", (int)name.size, (const char *)name.data), .instances = json_list(),
                         .pickups = json_list(), .sources = json_list(), .own = json_list(), .surfaces = json_list(),
-                        .nav = archive.point_count ? nav_of(&archive, &frame) : nullptr};
+                        .nav = archive.point_count ? nav_of(&archive, &frame) : nullptr, .metres = frame.metres,
+                        .mechanisms = turok3_mechanisms(&game->actors, &archive.instances, frame.metres)};
     Built built = {0};
-    add_scenery(game, &built, &archive);
+    add_scenery(game, &built, &archive, frame.metres);
     Ints pads = {0};
     size_t platforms = 0;
     for (size_t i = 0; i < archive.instances.count; i++) {
@@ -157,7 +158,7 @@ static ArchiveLevel read_level(void *context, size_t number)
             }
         }
         if (actor.type == ACTOR_PLATFORM) {
-            Matrix matrix = level_placement(thing->at, thing->scale, yaw_quat(thing->yaw), TUROK3_METRES);
+            Matrix matrix = level_placement(thing->at, thing->scale, yaw_quat(thing->yaw), frame.metres);
             add_thing(game, &built, thing, &matrix);
             platforms++;
         }
@@ -185,11 +186,11 @@ static ArchiveLevel read_level(void *context, size_t number)
     json_push(out.surfaces, JSON_NEW({"solid", json_bool(true)}));
     ease_ramps(&built.solid);
     /* No object of an archive as it is stored is named as the face of a liquid, so each pool stands as high as it says. */
-    liquid_mark(&built.solid, &archive.pools, &(Doubles){0}, TUROK3_METRES, out.surfaces);
+    liquid_mark(&built.solid, &archive.pools, &(Doubles){0}, frame.metres, out.surfaces);
     out.model = level_glb(&built.placed, &game->pictures);
     out.collision = collision_write_triangles(&built.solid);
     out.view = level_view(&built.placed, &game->pictures, &built.solid);
-    out.light = turok3_region_light(game->pack->source, &archive, main_region(game, &archive, number, &out.notes));
+    out.light = turok3_region_light(game->pack->source, &archive, main_region(game, &archive, number, &out.notes), frame.metres);
     size_t coloured = turok3_coloured(&parts, archive.instances.count);
     out.baked = coloured ? "vertex_colors" : "absent";
     if (coloured) {

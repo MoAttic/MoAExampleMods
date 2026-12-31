@@ -13,15 +13,15 @@
 
 static const double NEAR = 16;
 
-LevelLight turok3_region_light(const Source *source, const Archive *archive, Bytes region)
+LevelLight turok3_region_light(const Source *source, const Archive *archive, Bytes region, double metres)
 {
     Bytes block = cut(source->data, WORLD_LIGHT_START, WORLD_LIGHT_END);
-    Json *above = fog_of(region, 0, be32(region, 8), NEAR, be_float(region, 16), TUROK3_METRES), *clear = json_get(above, "color");
+    Json *above = fog_of(region, 0, be32(region, 8), NEAR, be_float(region, 16), metres), *clear = json_get(above, "color");
     Json *air = JSON_NEW({"fog", above}, {"sampling", json_text("three-point")},
                          {"sky", JSON_NEW({"top", clear}, {"horizon", clear})});
     if (archive->pools.count) {
         Bytes wet = archive->regions.items[archive->pools.items[0].region];
-        json_set(air, "underwater", fog_of(wet, 4, be32(wet, 12), NEAR, be_float(wet, 24), TUROK3_METRES));
+        json_set(air, "underwater", fog_of(wet, 4, be32(wet, 12), NEAR, be_float(wet, 24), metres));
     }
     /* The light travels away from where it stands, and z turns over. */
     return (LevelLight){byte_colour(block, 0), byte_colour(block, 8), {{-s8(block, 16), -s8(block, 17), s8(block, 18)}}, air};
@@ -42,7 +42,7 @@ void turok3_lights(Pack *pack, const Overlay *overlay)
     Archive archive = turok3_archive(pack->source, (int)number);
     NEED(index >= 0 && (size_t)index < archive.regions.count, "%s: archive %lld has no region %lld", overlay->file,
          (long long)number, (long long)index);
-    LevelLight light = turok3_region_light(pack->source, &archive, archive.regions.items[index]);
+    LevelLight light = turok3_region_light(pack->source, &archive, archive.regions.items[index], TUROK3_METRES);
     Json *rig = authentic_rig(light.ambient, light.colour, light.travel);
     Json *sources = json_list();
     json_push(sources, overlay->row);

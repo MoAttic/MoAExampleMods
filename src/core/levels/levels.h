@@ -20,14 +20,15 @@ typedef struct {
     LevelLight light; /* of the cartridge */
     const char *baked; /* how the cartridge stores light in the level: absent, light_volumes or vertex_colors */
     Texts notes;      /* what of the archive the level does not hold, for the report */
+    double metres;    /* of a source unit in this level: the scale of its world and of its items */
+    Json *mechanisms; /* mechanisms.json of the level, or NULL for one that holds none */
 } ArchiveLevel;
 
 typedef struct {
     size_t count; /* archives of the level bank */
     void *context;
     Json *source;  /* of the whole bank */
-    double metres; /* of a source unit in the arenas: the scale of the world and of its items */
-    double unit;   /* metres of a source unit at the true size of the game */
+    double unit;  /* metres of a source unit at the true size of the game */
     double radius; /* of the collision of the player, in source units */
     size_t (*parts)(void *context, size_t archive); /* members of the archive */
     ArchiveLevel (*read)(void *context, size_t archive);

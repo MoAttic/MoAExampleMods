@@ -74,6 +74,11 @@ typedef struct {
 
 [[nodiscard]] Archive turok3_archive(const Source *source, int number);
 
+/* The story shows its heroes smaller against its world than a match does: the record of the first one, actor 0, states 114.688 units of
+ * height where a fighter of a match stands 184.32. So a level of the story takes a larger unit, in which that hero stands as high as a
+ * fighter does. An archive that is no arena of the matches is one of the story. */
+[[nodiscard]] double turok3_level_metres(const BytesList *actors, int archive);
+
 enum { ACTOR_PLATFORM = 2, ACTOR_PLAYER = 11 };
 /* The surface of an arena. Those of its liquids come after it. */
 enum { SURFACE_GROUND, SURFACES };
@@ -87,7 +92,10 @@ typedef struct {
     uint32_t type;
     bool hidden;       /* scenery that is solid and never drawn */
     double rise;       /* source units that a platform moves up, negative for down */
-    double slide;
+    double slide;      /* source units that it moves along its heading */
+    double heading;    /* radians of the slide, as the record holds it against the yaw of the instance */
+    double move_s, go_delay_s, return_delay_s; /* the time of one way and the two waits of a platform */
+    uint32_t platform_flags;
 } Actor;
 
 typedef struct {
@@ -97,6 +105,9 @@ typedef struct {
 
 [[nodiscard]] Actors actors_read(const Source *source);
 [[nodiscard]] Actor actor_at(const Actors *actors, int number);
+/* mechanisms.json of a level: each placed platform that rises or slides, with its way in the values of the MoA struct Path, or NULL when
+ * a level places none. instance is the place in the instances of the level, and metres the unit of the level. */
+[[nodiscard]] Json *turok3_mechanisms(const Actors *actors, const Things *instances, double metres);
 /* The picture that an actor shows of each texture, or RUNS_THROUGH. */
 [[nodiscard]] int actor_variation(const Actors *actors, int number);
 
@@ -124,7 +135,7 @@ void turok3_add_arenas(Pack *pack, Arenas *arenas);
 /* Every level archive as an arena of its own, with the report of those that are none. */
 void turok3_export_levels(Pack *pack, Arenas *arenas);
 /* The light of the cartridge in one region of an archive. */
-[[nodiscard]] LevelLight turok3_region_light(const Source *source, const Archive *archive, Bytes region);
+[[nodiscard]] LevelLight turok3_region_light(const Source *source, const Archive *archive, Bytes region, double metres);
 
 /* A fighter of the matches, in the order of the table that the cartridge holds. */
 typedef struct {

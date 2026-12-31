@@ -24,6 +24,9 @@ A fact that nobody read is null or `unproven`. A reader that asks for a null num
 | TimeSplitters | 1.8 | 0.5 | 1 | 2 m |
 
 - A unit is right when the hero stands from 1.7 to 1.9 m tall. The check refuses another one.
+- The table states the unit of a Turok 3 match. Its story shows the hero smaller against the world: actor 0 is 114.688 units tall, and its
+  drawn body measures 114.57, where a fighter of a match stands 184.32. A stored archive that is no arena of the matches takes
+  `0.02 * 184.32 / 114.688` m a unit in a pack, so a fighter fits it. A door of 136.2 units in archive 14 would else be lower than he is.
 - The first four games share an engine, and their player has a radius of 0.4096 m. TimeSplitters does not, so that radius is no rule for it.
 - `world_gain` is 2, since MonkeyWars draws a level at twice its true size. A figure and what it holds take no gain.
 - A model measures `model units * draw_scale * metres_per_unit`. A pickup has 0.35 in all three Turok games, a view model 0.1 in the later

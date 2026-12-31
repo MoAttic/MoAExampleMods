@@ -6,6 +6,8 @@
  * liquid stands. */
 #include <math.h>
 
+#include "core/normalization.h"
+#include "core/number.h"
 #include "games/turok3/turok3.h"
 
 enum {
@@ -20,6 +22,9 @@ enum {
     REGION = 136,    /* bytes of a region record */
     WET = 1,            /* the flag of a region plane under liquid, the same bit as in Turok 2 */
     HURTS = 0x400000,   /* the flag of a region whose liquid does damage */
+    STORY_HERO = 0,     /* the actor of the first hero of the story */
+    PLAYER_RECORD = 416,
+    HERO_HEIGHT = 0xF8,
 };
 
 /* The rows of one table. An empty one is an 8 byte marker. */
@@ -147,10 +152,55 @@ Actor actor_at(const Actors *actors, int number)
     Actor out = {.type = be32(record, 0), .hidden = be32(record, 4) & HIDDEN};
     if (out.type == ACTOR_PLATFORM) {
         NEED(record.size == 120, "platform actor %d holds %zu bytes and not 120", number, record.size);
+        /* The times are counted in the ticks of the effects, 15 a second. */
+        double ticks = normalization_fact(normalization(), TUROK3.pack, "motion", "effect_ticks");
+        out.platform_flags = be32(record, 0x3C);
         out.rise = be_float(record, 0x44);
         out.slide = be_float(record, 0x48);
+        out.heading = be_float(record, 0x4C);
+        out.move_s = be_float(record, 0x50) / ticks;
+        out.go_delay_s = be_float(record, 0x64) / ticks;
+        out.return_delay_s = be_float(record, 0x68) / ticks;
     }
     return out;
+}
+
+Json *turok3_mechanisms(const Actors *actors, const Things *instances, double metres)
+{
+    Json *platforms = json_list();
+    for (size_t i = 0; i < instances->count; i++) {
+        const Thing *thing = &instances->items[i];
+        Actor actor = actor_at(actors, thing->actor);
+        if (actor.type != ACTOR_PLATFORM || (actor.rise == 0 && actor.slide == 0)) {
+            continue;
+        }
+        NEED(actor.move_s > 0 && actor.go_delay_s >= 0 && actor.return_delay_s >= 0, "platform actor %d has no time for its way",
+             thing->actor);
+        Json *path = JSON_NEW({"rise_m", json_float(rounded(actor.rise * metres, 4))},
+                              {"run_m", json_float(rounded(actor.slide * metres, 4))},
+                              {"heading_rad", json_float(rounded(actor.heading, 5))},
+                              {"move_s", json_float(rounded(actor.move_s, 4))},
+                              {"go_delay_s", json_float(rounded(actor.go_delay_s, 4))},
+                              {"return_delay_s", json_float(rounded(actor.return_delay_s, 4))});
+        json_push(platforms, JSON_NEW({"instance", json_int((int64_t)i)}, {"object", json_int(thing->object)},
+                                      {"actor", json_int(thing->actor)}, {"platform_flags", json_int(actor.platform_flags)},
+                                      {"path", path}));
+    }
+    return platforms->count ? JSON_NEW({"schema", json_text("modinstaller.mechanisms/1")}, {"platforms", platforms}) : nullptr;
+}
+
+double turok3_level_metres(const BytesList *actors, int archive)
+{
+    for (size_t i = 0; i < ARENA_ROWS; i++) {
+        if (TUROK3_ARENAS[i].archive == archive) {
+            return TUROK3_METRES;
+        }
+    }
+    Bytes hero = member(actors, STORY_HERO);
+    NEED(hero.size == PLAYER_RECORD && be32(hero, 0) == ACTOR_PLAYER, "actor %d is no hero", STORY_HERO);
+    double height = be_float(hero, HERO_HEIGHT);
+    NEED(height > 0, "the hero of the story has no height");
+    return TUROK3_METRES * normalization_fact(normalization(), TUROK3.pack, "body", "player_height") / height;
 }
 
 int actor_variation(const Actors *actors, int number) { return n64_variation(member(&actors->records, (size_t)number), VARIATION); }

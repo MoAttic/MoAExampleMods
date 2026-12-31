@@ -137,7 +137,8 @@ static ArchiveLevel read_level(void *context, size_t archive)
     Export *game = context;
     const LevelFrame frame = {TUROK1_METRES, false};
     Level level = level_read(game->pack->source, archive);
-    ArchiveLevel out = {.instances = json_list(), .pickups = json_list(), .sources = json_list(), .own = json_list()};
+    ArchiveLevel out = {.instances = json_list(), .pickups = json_list(), .sources = json_list(), .own = json_list(),
+                        .metres = frame.metres};
     Ints pads = {0};
     out.starts = levels_starts(&game->warps, archive, &pads, &frame);
     for (size_t i = 0; i < level.instances.count; i++) {
