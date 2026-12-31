@@ -176,7 +176,7 @@ static Poses read_clip(const Raw *raw, int clip, double metres)
     Poses out = later_clips(raw->clips, &row, 1)->frames;
     for (size_t f = 0; f < out.count; f++) {
         for (size_t i = 0; i < raw->joint_count; i++) {
-            out.items[f][i] = weapon_place(out.items[f][i], metres);
+            out.items[f][i] = weapon_mirrored(weapon_place(out.items[f][i], metres));
         }
     }
     return out;
@@ -245,7 +245,8 @@ Shot later_shot(const LaterArsenal *arsenal, int effect)
         out.speed = fmax(out.speed, fabs(be_half(pool, motion + 4)) * LATER_METRES);
         out.gravity = fmax(out.gravity, fmax(0, -be_half(pool, motion) * LATER_METRES));
         out.life = fmax(out.life, be16s(pool, params) / (double)TICKS);
-        double radius = u8(pool, impact + 8 * FLESH + 4) * LATER_METRES;
+        size_t burst = impact + 8 * FLESH + 4; /* a half word. Where nobody read its scale, the high byte stands for world units */
+        double radius = (arsenal->splash_scale > 0 ? be16(pool, burst) * arsenal->splash_scale : u8(pool, burst)) * LATER_METRES;
         if (radius > 0) {
             out.splash = out.damage;
             out.splash_radius = fmax(out.splash_radius, radius);
@@ -264,6 +265,12 @@ int later_effect_sound(const LaterArsenal *arsenal, int effect)
         }
     }
     return -1;
+}
+
+int later_fire_sound(const LaterArsenal *arsenal, int effect, int clip_sound)
+{
+    int own = later_effect_sound(arsenal, effect);
+    return own > 0 ? own : clip_sound;
 }
 
 /* The sounds of a hit on each surface, each once. */
@@ -395,14 +402,22 @@ static void add_cues(const LaterArsenal *arsenal, Weapon *weapon, const Raw *raw
     add_cue(weapon, "pickup", record->found);
     add_cue(weapon, "charge", weapon_clip(&weapon->clips, "charge") ? first_sound(raw, clip_with(raw, CHARGE, CHARGE)) : -1);
     for (size_t i = 0; i < COUNT(cues) && weapon->row->modes[i].kind; i++) {
-        int clip_sound = first_sound(raw, fire), own = later_effect_sound(arsenal, effects[i]);
-        add_cue(weapon, cues[i], clip_sound > 0 ? clip_sound : own);
+        add_cue(weapon, cues[i], later_fire_sound(arsenal, effects[i], first_sound(raw, fire)));
         bool bursts = weapon->row->modes[i].splash > 0 || weapon->shots[i].splash > 0;
         Ints hits = effect_hits(arsenal, effects[i]);
         for (size_t k = 0; !i && k < hits.count; k++) {
             add_cue(weapon, bursts ? "explode" : "impact", hits.items[k]);
         }
     }
+}
+
+void later_stand(Weapon *weapon, const double shift[static 3])
+{
+    if (!weapon->held.batches.count) { /* a weapon without a pickup is held as the program keeps it */
+        weapon->held = weapon_still(&weapon->view, &weapon->arms);
+    }
+    weapon_mirror(&weapon->view); /* the record shifts it to the right along +x, and +x of a view is to the left */
+    weapon->eye = (Vec){{-shift[0] * SHIFT * EYE, -shift[1] * SHIFT * EYE, shift[2] * SHIFT * EYE}};
 }
 
 Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const WeaponRow *row)
@@ -424,11 +439,11 @@ Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const Weap
     if (row->modes[1].kind) {
         add_clip(&out, &raw, "alt_fire", fire);
     }
-    out.eye = (Vec){{-record->shift[0] * SHIFT * EYE, -record->shift[1] * SHIFT * EYE, record->shift[2] * SHIFT * EYE}};
     out.arms = (WeaponArms){row->hands, arsenal->arms, arsenal->arm_count};
     if (!row->holds_view && has_object(arsenal, record->pickup)) {
         out.held = later_still(arsenal, row->id, later_object(arsenal, record->pickup), LATER_METRES, out.sources);
     }
+    later_stand(&out, record->shift);
     out.icon = later_hud_path(arsenal, record->icon);
     out.crosshair = later_hud_path(arsenal, record->crosshair);
     const int effects[] = {record->effect, record->alt_effect};

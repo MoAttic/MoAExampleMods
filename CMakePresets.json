@@ -1,0 +1,19 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "linux-x86_64-release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "clang-23",
+        "CMAKE_C_COMPILER_LAUNCHER": "ccache",
+        "MODINSTALLER_ITEMS": "ON",
+        "MODINSTALLER_MAPS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [{ "name": "linux-x86_64-release", "configurePreset": "linux-x86_64-release" }],
+  "testPresets": [{ "name": "linux-x86_64-release", "configurePreset": "linux-x86_64-release", "output": { "outputOnFailure": true } }]
+}

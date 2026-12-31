@@ -7,7 +7,8 @@
  * kind, joint, a point and a value. Kind 0 plays the sound of the value, and kind 11 starts the effect of the value.
  *
  * The game draws a first person model at a tenth of its size and moves it by a triple of its record, times 10.24: to the right, down and
- * forward. The clips stand the weapon level with the eye, so without the triple it hides the view.
+ * forward. The clips stand the weapon level with the eye, so without the triple it hides the view. The model and its clips have +x to the
+ * right as the triple has, and a view of MonkeyWars has +x to the left, so each one is mirrored.
  *
  * Slot 4 holds the effects as a pool, their sorted numbers and a row of 60 bytes for each. A number may have several rows, which all start
  * at once. Slot 16 holds the HUD pictures and slot 17 their numbers. */
@@ -27,6 +28,7 @@ typedef struct {
     LevelPictures pictures;
     const int *arms;                /* the numbers of the textures of the arms that the view models show */
     size_t arm_count;
+    double splash_scale; /* world units of one stored unit of a burst radius, or 0 where nobody read it */
 } LaterArsenal;
 
 static const double LATER_METRES = 0.02; /* metres of a unit of the world */
@@ -41,6 +43,8 @@ static const double LATER_METRES = 0.02; /* metres of a unit of the world */
 [[nodiscard]] const char *later_hud_path(LaterArsenal *arsenal, int number);
 /* The sound that an effect starts with, or -1. */
 [[nodiscard]] int later_effect_sound(const LaterArsenal *arsenal, int effect);
+/* The sound of a shot: that of its effect, else the first one of the fire clip, which may be a draw or a click. */
+[[nodiscard]] int later_fire_sound(const LaterArsenal *arsenal, int effect, int clip_sound);
 
 /* What a weapon record of the program says. A number that the record leaves open is -1. */
 typedef struct {
@@ -52,6 +56,8 @@ typedef struct {
     int found;             /* the sound of its pickup */
 } LaterRecord;
 
+/* Stands the view model of a weapon before the eye by the shift of its record. A weapon without a held mesh gets one from the view. */
+void later_stand(Weapon *weapon, const double shift[static 3]);
 /* Reads the weapon of a row. The pickup is held where the cartridge has one, else the first person model without its hands. */
 [[nodiscard]] Weapon later_weapon(LaterArsenal *arsenal, const LaterRecord *record, const WeaponRow *row);
 

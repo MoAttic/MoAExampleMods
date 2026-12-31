@@ -206,6 +206,54 @@ static void each_part_of_the_view_names_its_joint(void)
     }
 }
 
+/* An arsenal with one effect, 7: a hurt of 50 with the stored burst radius of the grenade of the second game, and a sound. */
+static LaterArsenal made_effect(int sound)
+{
+    uint8_t *pool = mem(128, 1), *numbers = mem(12, 1), *row = mem(8 + 60, 1);
+    pool[34] = 50;         /* the hurt of flesh */
+    pool[36] = 10240 >> 8; /* its burst radius */
+    numbers[3] = 4;        /* a table: its stride, its count and its rows */
+    numbers[7] = 1;
+    numbers[11] = 7;
+    row[3] = 60;
+    row[7] = 1;
+    row[8 + 0x0D] = (uint8_t)sound;
+    row[8 + 0x2B] = row[8 + 0x33] = row[8 + 0x3B] = 64; /* direction, motion and parameters */
+    Bytes *parts = mem(3, sizeof *parts);
+    parts[0] = (Bytes){pool, 128};
+    parts[1] = (Bytes){numbers, 12};
+    parts[2] = (Bytes){row, 8 + 60};
+    return (LaterArsenal){.effects = {parts, 3}};
+}
+
+static void a_burst_of_the_second_game_takes_its_whole_half_word(void)
+{
+    LaterArsenal arsenal = made_effect(77);
+    CHECK(fabs(later_shot(&arsenal, 7).splash_radius / LATER_METRES - 40) < 1e-9); /* a scale that nobody read */
+    arsenal.splash_scale = 0.04;
+    CHECK(fabs(later_shot(&arsenal, 7).splash_radius / LATER_METRES - 409.6) < 1e-9);
+}
+
+static void a_click_before_the_shot_is_not_its_sound(void)
+{
+    LaterArsenal shot = made_effect(77), silent = made_effect(0);
+    CHECK(later_fire_sound(&shot, 7, 5) == 77);
+    CHECK(later_fire_sound(&silent, 7, 5) == 5);
+}
+
+static void a_shift_to_the_right_lands_on_the_right(void)
+{
+    Source source = made_source();
+    Pack pack = pack_new("demo", &source, "demo", "1");
+    LevelPictures pictures = {.pack = &pack};
+    Weapon weapon = made_weapon(&LAUNCHER, &pictures);
+    double x = weapon.view.batches.items[1].corners[0].position.v[0];
+    later_stand(&weapon, (const double[]){1, 2, 3});
+    CHECK(weapon.eye.v[0] < 0 && weapon.eye.v[1] < 0 && weapon.eye.v[2] > 0); /* +x of a view is to the left */
+    CHECK(x != 0 && weapon.view.batches.items[1].corners[0].position.v[0] == -x);
+    CHECK(weapon.held.batches.items[0].corners[0].position.v[0] == x); /* what is held stays as it was */
+}
+
 static void a_cue_without_a_sound_is_missing(void)
 {
     Source source = made_source();
@@ -593,6 +641,9 @@ TestList weapon_tests(void)
         {"each_part_of_the_view_names_its_joint", each_part_of_the_view_names_its_joint},
         {"a_mirrored_view_is_the_mirror_image", a_mirrored_view_is_the_mirror_image},
         {"a_cue_without_a_sound_is_missing", a_cue_without_a_sound_is_missing},
+        {"a_burst_of_the_second_game_takes_its_whole_half_word", a_burst_of_the_second_game_takes_its_whole_half_word},
+        {"a_click_before_the_shot_is_not_its_sound", a_click_before_the_shot_is_not_its_sound},
+        {"a_shift_to_the_right_lands_on_the_right", a_shift_to_the_right_lands_on_the_right},
         {"the_barrel_and_the_grip_stand_where_the_contract_wants_them", the_barrel_and_the_grip_stand_where_the_contract_wants_them},
         {"an_object_of_the_world_stands_up", an_object_of_the_world_stands_up},
         {"each_held_weapon_points_ahead", each_held_weapon_points_ahead},

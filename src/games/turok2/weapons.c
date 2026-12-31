@@ -12,6 +12,7 @@
  * game, which is not the order of the records, so a record is found by its model. A beam hurts by the tick, which is no shot, so its
  * row times it. */
 #include "core/later_weapon.h"
+#include "core/normalization.h"
 #include "games/games.h"
 #include "games/turok2/turok2.h"
 
@@ -226,6 +227,7 @@ void turok2_weapons(Pack *pack, CueFinder find)
     LaterArsenal arsenal = later_arsenal(pack, &TUROK2, false);
     arsenal.arms = ARMS;
     arsenal.arm_count = COUNT(ARMS);
+    arsenal.splash_scale = normalization_fact(normalization(), "turok2", "combat", "splash_radius_scale");
     WeaponEntries entries = {0};
     const Json *weapons = json_get(turok2_catalog(pack->source->sha256), "weapons");
     for (size_t i = 0; i < COUNT(ROWS_OF_THE_GAME); i++) {
