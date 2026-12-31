@@ -208,8 +208,8 @@ void turok2_catalog_arena(const Json *catalog, size_t archive);
 typedef struct {
     const char *id;
     const Masses *masses;
-    const Preview *preview; /* NULL leaves the crop of the game as it is */
-    const Framing *face;    /* of the portrait, NULL for the frame of the head */
+    Preview preview; /* its bay of character select */
+    Framing face;    /* its portrait */
 } FighterRow;
 
 typedef struct {

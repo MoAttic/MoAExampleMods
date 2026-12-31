@@ -41,6 +41,8 @@ typedef struct {
 typedef struct {
     double zoom;      /* 1 for the frame of the head, more comes closer */
     double right, up; /* a move of the frame in shares of its side */
+    double yaw;       /* degrees, more turns the face to the right of the picture */
+    double pitch;     /* degrees, more turns the face down */
 } Framing;
 
 typedef struct {

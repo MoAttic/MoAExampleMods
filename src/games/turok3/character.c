@@ -75,33 +75,27 @@ static const struct Build RAPTOR = {
     RAPTOR_NAMES, RAPTOR_JOINTS, 12, RAPTOR_CLIPS, COUNT(RAPTOR_CLIPS), 1, nullptr, nullptr, nullptr, true,
 };
 
-/* The bay of character select, where its own crop hides a face: behind the plates of Spawn, behind the claw of the Legionnaire and behind
- * the snout of the Raptor. */
-static const Preview SPAWN_VIEW = {.zoom = 1.3}, LEGIONNAIRE_VIEW = {.yaw = 30, .zoom = 0.9}, RAPTOR_VIEW = {.yaw = -25, .zoom = 0.75};
-
-/* The portraits. The collar of Danielle belongs to her head, and the others have a high brow or a long snout. */
-static const Framing DANIELLE_FACE = {.zoom = 0.9, .right = -0.05, .up = 0.68}, SPAWN_FACE = {.zoom = 0.95, .up = 0.12},
-                     SPAWN_GRUNT_FACE = {.zoom = 0.95, .up = 0.08}, LEGIONNAIRE_FACE = {.zoom = 0.85, .up = 0.15},
-                     RAPTOR_FACE = {.zoom = 0.95, .up = -0.08};
-
+/* The views look to both sides, as those of Rage Wars do. The bays of three show a face that the crop of the game hides: behind the plates
+ * of Spawn, behind the claw of the Legionnaire and behind the snout of the Raptor. The collar of Danielle belongs to her head, so her
+ * portrait moves up. */
 const FighterRow TUROK3_FIGHTERS[FIGHTER_COUNT] = {
-    {"danielle", "Danielle", &HUMAN, &LIGHT, nullptr, &DANIELLE_FACE},
-    {"joseph", "Joseph", &HUMAN, &LIGHT, nullptr, nullptr},
-    {"joshua", "Joshua", &HUMAN, &HEAVY, nullptr, nullptr},
-    {"adon", "Adon", &HUMAN, &LIGHT, nullptr, nullptr},
-    {"spawn", "Spawn", &HUMAN, &HEAVY, &SPAWN_VIEW, &SPAWN_FACE},
-    {"spawn_grunt", "Spawn Grunt", &HUMAN, &HEAVY, nullptr, &SPAWN_GRUNT_FACE},
-    {"guard", "Guard", &HUMAN, &HEAVY, nullptr, nullptr},
-    {"warrior", "Warrior", &HUMAN, &HEAVY, nullptr, nullptr},
-    {"ancient", "Ancient", &HUMAN, &HEAVY, nullptr, nullptr},
-    {"scientist", "Scientist", &HUMAN, &HEAVY, nullptr, nullptr},
-    {"legionnaire", "Legionnaire", &HUMAN, &HEAVY, &LEGIONNAIRE_VIEW, &LEGIONNAIRE_FACE},
-    {"magmite", "Magmite", &HUMAN, &HEAVY, nullptr, nullptr},
-    {"lost_one", "Lost One", &HUMAN, &HEAVY, nullptr, nullptr},
-    {"infestoid", "Infestoid", &HUMAN, &HEAVY, nullptr, nullptr},
-    {"slave", "Slave", &HUMAN, &HEAVY, nullptr, nullptr},
-    {"swat", "SWAT", &HUMAN, &HEAVY, nullptr, nullptr},
-    {"raptor", "Raptor", &RAPTOR, &BEAST, &RAPTOR_VIEW, &RAPTOR_FACE},
+    {"danielle", "Danielle", &HUMAN, &LIGHT, {.yaw = 14, .zoom = 1}, {.zoom = 0.85, .up = 0.45, .yaw = 26}},
+    {"joseph", "Joseph", &HUMAN, &LIGHT, {.yaw = -12, .zoom = 1}, {.zoom = 1, .yaw = -30}},
+    {"joshua", "Joshua", &HUMAN, &HEAVY, {.yaw = 18, .zoom = 1}, {.zoom = 1, .yaw = 34, .pitch = 4}},
+    {"adon", "Adon", &HUMAN, &LIGHT, {.yaw = -16, .zoom = 1}, {.zoom = 1, .yaw = -22, .pitch = -4}},
+    {"spawn", "Spawn", &HUMAN, &HEAVY, {.yaw = 10, .zoom = 1.3}, {.zoom = 0.78, .up = 0.06, .yaw = 24, .pitch = 4}},
+    {"spawn_grunt", "Spawn Grunt", &HUMAN, &HEAVY, {.yaw = 16, .zoom = 1}, {.zoom = 0.85, .up = 0.08, .yaw = 40}},
+    {"guard", "Guard", &HUMAN, &HEAVY, {.yaw = -18, .zoom = 1}, {.zoom = 1, .yaw = -28}},
+    {"warrior", "Warrior", &HUMAN, &HEAVY, {.yaw = 12, .zoom = 1}, {.zoom = 1, .yaw = 30, .pitch = 6}},
+    {"ancient", "Ancient", &HUMAN, &HEAVY, {.yaw = -8, .zoom = 1}, {.zoom = 1, .yaw = -18, .pitch = 8}},
+    {"scientist", "Scientist", &HUMAN, &HEAVY, {.yaw = 20, .zoom = 1}, {.zoom = 1, .yaw = 36, .pitch = -4}},
+    {"legionnaire", "Legionnaire", &HUMAN, &HEAVY, {.yaw = 30, .zoom = 0.9}, {.zoom = 0.62, .up = 0.05, .yaw = -28}},
+    {"magmite", "Magmite", &HUMAN, &HEAVY, {.yaw = 8, .zoom = 1}, {.zoom = 0.6, .yaw = 28}},
+    {"lost_one", "Lost One", &HUMAN, &HEAVY, {.yaw = 22, .zoom = 1}, {.zoom = 1, .yaw = 44}},
+    {"infestoid", "Infestoid", &HUMAN, &HEAVY, {.yaw = -12, .zoom = 1}, {.zoom = 1.15, .right = 0.03, .up = 0.02, .yaw = -24, .pitch = 4}},
+    {"slave", "Slave", &HUMAN, &HEAVY, {.yaw = -6, .zoom = 1}, {.zoom = 0.85, .yaw = 20, .pitch = 10}},
+    {"swat", "SWAT", &HUMAN, &HEAVY, {.yaw = 16, .zoom = 1}, {.zoom = 1, .yaw = 34}},
+    {"raptor", "Raptor", &RAPTOR, &BEAST, {.yaw = -25, .zoom = 0.75, .right = -0.2}, {.zoom = 0.9, .yaw = 50}},
 };
 
 const char *turok3_character(size_t index) { return index < FIGHTER_COUNT ? TUROK3_FIGHTERS[index].title : nullptr; }
@@ -242,12 +236,12 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
                      .upper_count = build->joints - build->chest, .lower = build->names + 1, .lower_count = build->chest - 1,
                      .stray = build->stray, .twin = build->twin, .shoulder = build->shoulder, .bodies = human_bodies(row->masses),
                      .body_count = BODY_COUNT, .faces_back = build->faces_back, .cuts = CUTS_FLESH,
-                     .face = row->face};
+                     .face = &row->face};
     limbs_check_arms(&figure);
     stand_in_place(figure.clips, figure.clip_count);
     figure.textures = skin_textures(cast, &figure.batches, (size_t)skin, &figure.texture_count, rows);
     Fighter out = figure_write(cast->pack, &figure, rows);
-    out.preview = row->preview;
+    out.preview = &row->preview;
     return out;
 }
 

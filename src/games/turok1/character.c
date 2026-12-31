@@ -63,21 +63,31 @@ struct Role {
     bool jump_travels;          /* the jump clip walks, so it loses its stride as the run does */
     Cut cuts[2];
     size_t cut_count;
+    Preview preview; /* its bay of character select */
+    Framing face;    /* its portrait */
 };
 
 static const Role ROLES[] = {
-    {.id = "turok", .title = "Turok", .object = 482, .metres = 1 / 240.0, .joints = TUROK_JOINTS,
+    {.id = "turok", .preview = {.yaw = 16, .zoom = 1},
+     .face = {.zoom = 0.9, .yaw = 28, .pitch = 4},
+     .title = "Turok", .object = 482, .metres = 1 / 240.0, .joints = TUROK_JOINTS,
      .joint_count = COUNT(TUROK_JOINTS), .chest = 13, .clips = {12, 12, 14, 13, 11, 1}},
     /* The staff in the right hand and the shield on the left forearm. */
-    {.id = "campaigner", .title = "Campaigner", .object = 466, .metres = 1 / 92.0, .joints = CAMPAIGNER_JOINTS,
+    {.id = "campaigner", .preview = {.yaw = -10, .zoom = 1},
+     .face = {.zoom = 0.95, .yaw = 14, .pitch = 6},
+     .title = "Campaigner", .object = 466, .metres = 1 / 92.0, .joints = CAMPAIGNER_JOINTS,
      .joint_count = COUNT(CAMPAIGNER_JOINTS), .chest = 11, .clips = {0, 0, 2, 13, 23, 27}, .jump_travels = true,
      .cuts = {{14, 6, 0x38}, {19, 4, 0x0C}}, .cut_count = 2},
     /* The rifle, which shares the node of the right hand. */
-    {.id = "longhunter", .title = "Longhunter", .object = 479, .metres = 1 / 95.0, .joints = LONGHUNTER_JOINTS,
+    {.id = "longhunter", .preview = {.yaw = 20, .zoom = 1},
+     .face = {.zoom = 1, .yaw = 36},
+     .title = "Longhunter", .object = 479, .metres = 1 / 95.0, .joints = LONGHUNTER_JOINTS,
      .joint_count = COUNT(LONGHUNTER_JOINTS), .chest = 10, .clips = {0, 0, 2, 15, 18, 20}, .jump_travels = true,
      .cuts = {{18, 8, 0xFD}}, .cut_count = 1},
     /* The jump is the flight of the run: no clip of the soldier that keeps its heading leaves the ground. */
-    {.id = "soldier", .title = "Soldier", .object = 476, .metres = 1 / 76.0, .joints = SOLDIER_JOINTS,
+    {.id = "soldier", .preview = {.yaw = -16, .zoom = 1},
+     .face = {.zoom = 0.95, .up = 0.04, .yaw = -24, .pitch = 12},
+     .title = "Soldier", .object = 476, .metres = 1 / 76.0, .joints = SOLDIER_JOINTS,
      .joint_count = COUNT(SOLDIER_JOINTS), .chest = 9, .clips = {0, 0, 2, 2, 15, 46}, .jump_travels = true},
 };
 static_assert(COUNT(ROLES) == TUROK1_FIGHTERS);
@@ -331,9 +341,11 @@ static Fighter read_fighter(Pack *pack, const Role *role)
                      .clips = clips, .clip_count = COUNT(CLIP_ROWS), .hand = "hand_r", .head = "head", .chest = "chest",
                      .upper = role->joints + role->chest, .upper_count = role->joint_count - role->chest, .lower = role->joints + 1,
                      .lower_count = role->chest - 1, .bodies = human_bodies(&masses), .body_count = BODY_COUNT,
-                     .stance = stance, .cuts = CUTS_FLESH};
+                     .stance = stance, .cuts = CUTS_FLESH, .face = &role->face};
     limbs_check_arms(&figure);
-    return figure_write(pack, &figure, rows);
+    Fighter out = figure_write(pack, &figure, rows);
+    out.preview = &role->preview;
+    return out;
 }
 
 void turok1_fighters(Pack *pack, Fighter out[static TUROK1_FIGHTERS])

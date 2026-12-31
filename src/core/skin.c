@@ -5,7 +5,11 @@
 #include "core/files.h"
 #include "core/number.h"
 
-enum { ICON = 128 };
+/* A portrait has the size of those of Rage Wars, which the game stretches into a square tile. It is drawn on a larger square, and each
+ * pixel is the mean of a block of that. */
+enum { PORTRAIT_WIDTH = 27, PORTRAIT_HEIGHT = 30, CANVAS = 270 };
+enum { BLOCK_WIDTH = CANVAS / PORTRAIT_WIDTH, BLOCK_HEIGHT = CANVAS / PORTRAIT_HEIGHT };
+static_assert(BLOCK_WIDTH * PORTRAIT_WIDTH == CANVAS && BLOCK_HEIGHT * PORTRAIT_HEIGHT == CANVAS);
 static const char NUMBERED[] = "move-";
 
 const char *const CLIP_NAMES[13] = {"portrait", "idle_breath", "run",          "run_back", "strafe_left", "strafe_right", "jump",
@@ -449,8 +453,8 @@ static void draw_face(Canvas *canvas, const Part *part, const int *face)
     double x[3], y[3], z[3], shade[3];
     for (int i = 0; i < 3; i++) {
         const double *at = part->positions[face[i]].v, *normal = part->normals[face[i]].v;
-        x[i] = (at[0] - canvas->middle[0]) * canvas->scale + ICON / 2.0;
-        y[i] = ICON / 2.0 - (at[1] - canvas->middle[1]) * canvas->scale;
+        x[i] = (at[0] - canvas->middle[0]) * canvas->scale + CANVAS / 2.0;
+        y[i] = CANVAS / 2.0 - (at[1] - canvas->middle[1]) * canvas->scale;
         z[i] = at[2];
         shade[i] = 0.45 + 0.65 * fmax(total((double[]){normal[0] * light[0], normal[1] * light[1], normal[2] * light[2]}, 3), 0);
     }
@@ -460,13 +464,13 @@ static void draw_face(Canvas *canvas, const Part *part, const int *face)
     }
     int left = (int)fmin(fmin(x[0], x[1]), x[2]), right = (int)fmax(fmax(x[0], x[1]), x[2]);
     int top = (int)fmin(fmin(y[0], y[1]), y[2]), bottom = (int)fmax(fmax(y[0], y[1]), y[2]);
-    for (int row = top < 0 ? 0 : top; row <= bottom && row < ICON; row++) {
-        for (int column = left < 0 ? 0 : left; column <= right && column < ICON; column++) {
+    for (int row = top < 0 ? 0 : top; row <= bottom && row < CANVAS; row++) {
+        for (int column = left < 0 ? 0 : left; column <= right && column < CANVAS; column++) {
             double px = column + 0.5, py = row + 0.5;
             double b = ((px - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (py - y[0])) / area;
             double c = ((x[1] - x[0]) * (py - y[0]) - (px - x[0]) * (y[1] - y[0])) / area;
             double weights[3] = {1 - b - c, b, c};
-            size_t pixel = (size_t)(row * ICON + column);
+            size_t pixel = (size_t)(row * CANVAS + column);
             if (fmin(fmin(weights[0], b), c) < -1e-6) {
                 continue;
             }
@@ -488,24 +492,24 @@ static void draw_face(Canvas *canvas, const Part *part, const int *face)
 
 static Canvas canvas_of(double scale, double x, double y)
 {
-    Canvas out = {mem(ICON * ICON, 4), mem(ICON * ICON, sizeof(double)), scale, {x, y}};
-    for (size_t i = 0; i < ICON * ICON; i++) {
+    Canvas out = {mem(CANVAS * CANVAS, 4), mem(CANVAS * CANVAS, sizeof(double)), scale, {x, y}};
+    for (size_t i = 0; i < CANVAS * CANVAS; i++) {
         out.depth[i] = -INFINITY;
     }
     return out;
 }
 
 /* From the first to behind the last line that holds the share of what the fullest one holds. */
-static void full_lines(const int counts[static ICON], double share, int out[static 2])
+static void full_lines(const int counts[static CANVAS], double share, int out[static 2])
 {
     int most = 0;
-    for (int i = 0; i < ICON; i++) {
+    for (int i = 0; i < CANVAS; i++) {
         most = counts[i] > most ? counts[i] : most;
     }
     NEED(most > 0, "the head to frame shows nothing");
-    out[0] = ICON;
+    out[0] = CANVAS;
     out[1] = 0;
-    for (int i = 0; i < ICON; i++) {
+    for (int i = 0; i < CANVAS; i++) {
         if (counts[i] >= share * most) {
             out[0] = i < out[0] ? i : out[0];
             out[1] = i + 1;
@@ -514,19 +518,17 @@ static void full_lines(const int counts[static ICON], double share, int out[stat
 }
 
 /* The frame of the face. A column counts as the head when it holds half as much of it as the fullest one, which leaves out feathers,
- * braids and rims. The frame is a little wider than those columns and stands on the chin, so a tall hat or crown runs out of it. */
-static Canvas face_canvas(const Figure *figure, const Part *parts, int head)
+ * braids and rims. The frame leaves room at both sides of them and under the chin, so a tall hat or crown runs out of it. */
+static Canvas face_canvas(const Figure *figure, const Part *parts, int head, const Framing *face)
 {
     static const double SIDE = 0.5, CHIN = 0.25; /* shares of the fullest column and row */
-    static const double WIDTH = 0.8, UNDER = 0.03; /* the head and the room under the chin in shares of the frame */
-    static const Framing plain = {.zoom = 1};
-    const Framing *face = figure->face ? figure->face : &plain;
+    static const double WIDTH = 0.64, UNDER = 0.14; /* the head and the room under the chin in shares of the frame */
     Cloud cloud = cloud_of(figure, parts, head);
     double low[3], high[3];
     cloud_box(&cloud, low, high);
     double extent = fmax(high[0] - low[0], high[1] - low[1]);
     NEED(extent > 0, "the points to frame have no size");
-    Canvas whole = canvas_of(ICON / extent, (low[0] + high[0]) / 2, (low[1] + high[1]) / 2);
+    Canvas whole = canvas_of(CANVAS / extent, (low[0] + high[0]) / 2, (low[1] + high[1]) / 2);
     for (size_t i = 0; i < figure->batches.count; i++) {
         const Batch *batch = parts[i].batch;
         for (size_t f = 0; f < batch->faces.count; f++) {
@@ -537,20 +539,20 @@ static Canvas face_canvas(const Figure *figure, const Part *parts, int head)
             }
         }
     }
-    int columns[ICON] = {0}, rows[ICON] = {0}, across[2], down[2];
-    for (int i = 0; i < ICON * ICON; i++) {
-        columns[i % ICON] += whole.rgba[4 * i + 3] > 0;
+    int columns[CANVAS] = {0}, rows[CANVAS] = {0}, across[2], down[2];
+    for (int i = 0; i < CANVAS * CANVAS; i++) {
+        columns[i % CANVAS] += whole.rgba[4 * i + 3] > 0;
     }
     full_lines(columns, SIDE, across);
-    for (int i = 0; i < ICON * ICON; i++) {
-        rows[i / ICON] += i % ICON >= across[0] && i % ICON < across[1] && whole.rgba[4 * i + 3] > 0;
+    for (int i = 0; i < CANVAS * CANVAS; i++) {
+        rows[i / CANVAS] += i % CANVAS >= across[0] && i % CANVAS < across[1] && whole.rgba[4 * i + 3] > 0;
     }
     full_lines(rows, CHIN, down);
     double side = (across[1] - across[0]) / WIDTH;
     double x = (across[0] + across[1]) / 2.0 + face->right * side;
     double y = fmax((down[0] + down[1]) / 2.0, down[1] + (UNDER - 0.5) * side) - face->up * side;
-    return canvas_of(whole.scale * ICON / side * face->zoom, whole.middle[0] + (x - ICON / 2.0) / whole.scale,
-                     whole.middle[1] - (y - ICON / 2.0) / whole.scale);
+    return canvas_of(whole.scale * CANVAS / side * face->zoom, whole.middle[0] + (x - CANVAS / 2.0) / whole.scale,
+                     whole.middle[1] - (y - CANVAS / 2.0) / whole.scale);
 }
 
 /* Whether each joint belongs to an arm with its shoulder. */
@@ -565,11 +567,58 @@ static const bool *arms_of(const Figure *figure)
     return out;
 }
 
-/* The parts seen from the front, framed on the face and lit by their normals. An arm that the pose holds before the face is left out. */
-static Bytes icon_file(const Figure *figure, const Part *parts)
+/* The parts of the figure after it turns to the side and nods as its framing says. */
+static const Part *turned_parts(const Figure *figure, const Part *parts, const Framing *face)
 {
+    double side = face->yaw * (M_PI / 180) / 2, nod = face->pitch * (M_PI / 180) / 2;
+    Quat turn = quat_multiply((Quat){{sin(nod), 0, 0, cos(nod)}}, (Quat){{0, sin(side), 0, cos(side)}});
+    Part *out = mem(figure->batches.count, sizeof *out);
+    for (size_t i = 0; i < figure->batches.count; i++) {
+        size_t count = parts[i].batch->corner_count;
+        out[i] = parts[i];
+        out[i].positions = mem(count, sizeof(Vec));
+        out[i].normals = mem(count, sizeof(Vec));
+        for (size_t k = 0; k < count; k++) {
+            out[i].positions[k] = quat_rotate(turn, parts[i].positions[k]);
+            out[i].normals[k] = quat_rotate(turn, parts[i].normals[k]);
+        }
+    }
+    return out;
+}
+
+/* The canvas at the size of a portrait. A pixel has the mean colour of what its block shows, and is as solid as the block is full. */
+static Bytes portrait_file(const Canvas *canvas)
+{
+    uint8_t *out = mem(PORTRAIT_WIDTH * PORTRAIT_HEIGHT, 4);
+    for (int i = 0; i < PORTRAIT_WIDTH * PORTRAIT_HEIGHT; i++) {
+        int sums[3] = {0}, count = 0;
+        for (int k = 0; k < BLOCK_WIDTH * BLOCK_HEIGHT; k++) {
+            int row = i / PORTRAIT_WIDTH * BLOCK_HEIGHT + k / BLOCK_WIDTH, column = i % PORTRAIT_WIDTH * BLOCK_WIDTH + k % BLOCK_WIDTH;
+            const uint8_t *pixel = canvas->rgba + 4 * (row * CANVAS + column);
+            if (pixel[3]) {
+                count++;
+                for (int c = 0; c < 3; c++) {
+                    sums[c] += pixel[c];
+                }
+            }
+        }
+        for (int c = 0; count && c < 3; c++) {
+            out[4 * i + c] = (uint8_t)(sums[c] / count);
+        }
+        out[4 * i + 3] = (uint8_t)(255 * count / (BLOCK_WIDTH * BLOCK_HEIGHT));
+    }
+    return png_write(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, out);
+}
+
+/* The parts turned as the framing says, framed on the face and lit by their normals. An arm that the pose holds before the face is left
+ * out. */
+static Bytes icon_file(const Figure *figure, const Part *bound)
+{
+    static const Framing plain = {.zoom = 1};
+    const Framing *face = figure->face ? figure->face : &plain;
+    const Part *parts = turned_parts(figure, bound, face);
     int head = joint_index(figure->joints, figure->joint_count, figure->head);
-    Canvas canvas = face_canvas(figure, parts, head);
+    Canvas canvas = face_canvas(figure, parts, head, face);
     Cloud cloud = cloud_of(figure, parts, head);
     const bool *arms = arms_of(figure);
     double front = box_centre(&cloud).v[2];
@@ -587,7 +636,7 @@ static Bytes icon_file(const Figure *figure, const Part *parts)
             }
         }
     }
-    return png_write(ICON, ICON, canvas.rgba);
+    return portrait_file(&canvas);
 }
 
 double figure_lowest(const Figure *figure)

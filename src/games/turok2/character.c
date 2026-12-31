@@ -29,28 +29,19 @@ static const Masses WOMAN = {.pelvis = 10, .chest = 18, .head = 4.5, .upper_arm 
 static const Masses BRUTE = {.pelvis = 18, .chest = 38, .head = 7, .upper_arm = 5, .forearm = 3, .hand = 1.2, .thigh = 13, .shin = 7,
                              .foot = 2.5};
 
-/* The bay of character select for the fighters whose shoulders stand as high as their heads, which the crop of the game takes for a head. */
-static const Preview FLESH_EATER_VIEW = {.yaw = 10, .zoom = 0.78, .right = 0, .up = 0};
-static const Preview PURR_LIN_VIEW = {.yaw = 14, .zoom = 1.5, .right = 0, .up = 0.08};
-static const Preview END_TRAIL_VIEW = {.yaw = 8, .zoom = 1.1, .right = 0, .up = 0};
-static const Preview FIREBORN_VIEW = {.yaw = 8, .zoom = 1.1, .right = 0, .up = 0};
-
-/* The portraits of a low snout under a crest, of a high brow and of eyes at the sides of a skull. */
-static const Framing GANT_FACE = {.zoom = 0.95, .up = -0.1}, FLESH_EATER_FACE = {.zoom = 0.9, .up = 0.15},
-                     END_TRAIL_FACE = {.zoom = 0.9, .up = 0.12};
-
-/* In the order of the players. The catalog names each. */
+/* In the order of the players. The catalog names each. The views look to both sides, as those of Rage Wars do. The crop of the game takes
+ * shoulders that stand as high as a head for the head, so the bays of those fighters have a zoom of their own. */
 static const FighterRow ROSTER[] = {
-    {"turok", &MAN, nullptr, nullptr},
-    {"adon", &WOMAN, nullptr, nullptr},
-    {"gant", &BRUTE, nullptr, &GANT_FACE},
-    {"flesh_eater", &BRUTE, &FLESH_EATER_VIEW, &FLESH_EATER_FACE},
-    {"purr_lin", &BRUTE, &PURR_LIN_VIEW, nullptr},
-    {"end_trail", &BRUTE, &END_TRAIL_VIEW, &END_TRAIL_FACE},
-    {"fireborn", &BRUTE, &FIREBORN_VIEW, nullptr},
-    {"iggy", &MAN, nullptr, nullptr},
-    {"campaigner", &MAN, nullptr, nullptr},
-    {"telset", &MAN, nullptr, nullptr},
+    {"turok", &MAN, {.yaw = -14, .zoom = 1}, {.zoom = 1, .yaw = -26}},
+    {"adon", &WOMAN, {.yaw = 18, .zoom = 1}, {.zoom = 1, .yaw = 32, .pitch = -4}},
+    {"gant", &BRUTE, {.yaw = 12, .zoom = 1}, {.zoom = 0.8, .up = -0.04, .yaw = 38}},
+    {"flesh_eater", &BRUTE, {.yaw = -10, .zoom = 0.78}, {.zoom = 0.7, .up = 0.15, .yaw = -30}},
+    {"purr_lin", &BRUTE, {.yaw = 14, .zoom = 1.5, .up = 0.08}, {.zoom = 0.78, .up = 0.04, .yaw = 24, .pitch = 6}},
+    {"end_trail", &BRUTE, {.yaw = 18, .zoom = 1.1}, {.zoom = 0.62, .up = 0.04, .yaw = 34}},
+    {"fireborn", &BRUTE, {.yaw = -8, .zoom = 1.1}, {.zoom = 0.62, .yaw = -24}},
+    {"iggy", &MAN, {.yaw = 10, .zoom = 1}, {.zoom = 1, .yaw = 30, .pitch = -4}},
+    {"campaigner", &MAN, {.yaw = 6, .zoom = 1}, {.zoom = 0.75, .up = 0.06, .yaw = 22, .pitch = 10}},
+    {"telset", &MAN, {.yaw = -18, .zoom = 1}, {.zoom = 1, .yaw = -30}},
 };
 
 const FighterRow *turok2_roster(size_t *count)
@@ -197,7 +188,7 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
                      .clips = later_clips(member(&parts, 2), CLIPS, COUNT(CLIPS)), .clip_count = COUNT(CLIPS), .hand = "hand_r",
                      .head = "head", .chest = "chest", .upper = NAMES + 10, .upper_count = JOINTS - 10, .lower = NAMES + 2,
                      .lower_count = 8, .stray = "hand_r", .twin = "hand_l", .bodies = human_bodies(row->masses),
-                     .body_count = BODY_COUNT, .cuts = CUTS_FLESH, .face = row->face};
+                     .body_count = BODY_COUNT, .cuts = CUTS_FLESH, .face = &row->face};
     limbs_check_arms(&figure);
     turok2_fold_ends(&figure);
     turok2_face_out(&figure);
@@ -205,7 +196,7 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
     pick_pictures(cart, textures, figure.texture_count, look.picture);
     figure.textures = textures;
     Fighter out = figure_write(pack, &figure, rows);
-    out.preview = row->preview;
+    out.preview = &row->preview;
     return out;
 }
 

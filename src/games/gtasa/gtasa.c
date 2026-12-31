@@ -36,8 +36,12 @@ static const char *const NAMES[GTASA_FIGHTERS] = {"Carl Johnson", "Big Smoke"};
 static const char *character(size_t index) { return index < GTASA_FIGHTERS ? NAMES[index] : nullptr; }
 
 /* The bay of character select for each fighter, read on the portrait that its clip overlay makes. */
-static const Preview PLAYER_VIEW = {.yaw = -4, .zoom = 1.12, .right = 0.04, .up = -0.044};
-static const Preview SMOKE_VIEW = {.yaw = -4, .zoom = 0.96, .right = -0.025, .up = -0.044};
+static const Preview PLAYER_VIEW = {.yaw = 12, .zoom = 1.12, .right = 0.04, .up = -0.044};
+static const Preview SMOKE_VIEW = {.yaw = -18, .zoom = 0.96, .right = -0.025, .up = -0.044};
+
+/* The portraits. The jaw has a joint of its own, which hangs under the frame of the head. */
+static const Framing PLAYER_FACE = {.zoom = 0.95, .up = -0.08, .yaw = 30};
+static const Framing SMOKE_FACE = {.zoom = 0.92, .up = -0.08, .yaw = -26, .pitch = 4};
 
 /* The bike of the player and the clip of riding it. */
 static Ride read_ride(DiscReader *reader)
@@ -121,6 +125,7 @@ static Fighter add_player(Pack *pack)
         textures[i] = figure_texture((int)i, picture);
     }
     Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[0], NAMES[0], parts, numbers, COUNT(OUTFIT), textures, clips, COUNT(CLIPS) + 1);
+    figure.face = &PLAYER_FACE;
     Fighter out = figure_write(pack, &figure, reader.rows);
     out.preview = &PLAYER_VIEW;
     ride_write(pack, &ride, GTASA_FIGHTER_IDS[0], bike.rows);
@@ -135,6 +140,7 @@ static Fighter add_smoke(Pack *pack)
     SkinnedMesh mesh = mesh_read(reader_entry(&reader, MODELS, "smoke.dff"), nullptr);
     FigureTexture texture = figure_texture(number, read_texture(&reader, MODELS, "smoke"));
     Figure figure = gtasa_figure(GTASA_FIGHTER_IDS[1], NAMES[1], &mesh, &number, 1, &texture, clips, COUNT(CLIPS));
+    figure.face = &SMOKE_FACE;
     Fighter out = figure_write(pack, &figure, reader.rows);
     out.preview = &SMOKE_VIEW;
     return out;
