@@ -238,6 +238,8 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
                      .body_count = BODY_COUNT, .faces_back = build->faces_back, .cuts = CUTS_FLESH,
                      .face = &row->face};
     limbs_check_arms(&figure);
+    figure.still = still_of(row->id, &row->face, &later_clips(member(&parts, 2), &(ClipRow){"portrait", row->face.clip}, 1)->frames,
+                            figure.joint_count);
     stand_in_place(figure.clips, figure.clip_count);
     figure.textures = skin_textures(cast, &figure.batches, (size_t)skin, &figure.texture_count, rows);
     Fighter out = figure_write(cast->pack, &figure, rows);

@@ -343,6 +343,9 @@ static Fighter read_fighter(Pack *pack, const Role *role)
                      .lower_count = role->chest - 1, .bodies = human_bodies(&masses), .body_count = BODY_COUNT,
                      .stance = stance, .cuts = CUTS_FLESH, .face = &role->face};
     limbs_check_arms(&figure);
+    Poses shown = turok1_clip(member(&moves, (size_t)role->face.clip));
+    limbs_keep_bones("the portrait", &shown, idle.items[0], parents, role->joint_count);
+    figure.still = still_of(role->id, &role->face, &shown, role->joint_count);
     Fighter out = figure_write(pack, &figure, rows);
     out.preview = &role->preview;
     return out;

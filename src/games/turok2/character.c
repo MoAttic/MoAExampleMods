@@ -190,6 +190,8 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
                      .lower_count = 8, .stray = "hand_r", .twin = "hand_l", .bodies = human_bodies(row->masses),
                      .body_count = BODY_COUNT, .cuts = CUTS_FLESH, .face = &row->face};
     limbs_check_arms(&figure);
+    figure.still = still_of(row->id, &row->face, &later_clips(member(&parts, 2), &(ClipRow){"portrait", row->face.clip}, 1)->frames,
+                            figure.joint_count);
     turok2_fold_ends(&figure);
     turok2_face_out(&figure);
     FigureTexture *textures = later_textures(source, &cart->pictures.bank, &figure.batches, &figure.texture_count, rows);

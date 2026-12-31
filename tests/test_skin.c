@@ -281,10 +281,12 @@ static void add_square(Figure *figure, int joint, const double from[static 2], c
     PUSH(&figure->batches, batch);
 }
 
-/* The portrait of a red face of 20 by 25 with a blue nose, a green crown over it, blue feathers at one side and a white arm before it. */
-static Picture made_portrait(const Framing *framing)
+/* The portrait of a red face of 20 by 25 with a blue nose, a green crown over it, blue feathers at one side and a white arm before it.
+ * still is its pose, or NULL for that of the idle clip. */
+static Picture made_portrait(const Framing *framing, Place *still)
 {
     Figure figure = made_figure();
+    figure.still = still;
     figure.batches = (Batches){0};
     figure.face = framing;
     add_square(&figure, 2, (double[]){-2, 10}, (double[]){4, 4}, 12, (uint8_t[]){0, 0, 200});
@@ -301,7 +303,7 @@ static Picture made_portrait(const Framing *framing)
     return png_read(pack_bytes(&pack, "images/demo/made.png"));
 }
 
-enum { PORTRAIT_COLUMNS = 27, PORTRAIT_ROWS = 30 }; /* as the portraits of Rage Wars have */
+enum { PORTRAIT = 180 };
 
 /* Where a portrait shows a colour, 0 for red to 2 for blue. A line counts as much as its most solid pixel of the colour, so a pixel at
  * the edge of a part, which the part only touches, adds what it covers and not a whole line. */
@@ -311,15 +313,14 @@ typedef struct {
 
 static Spot spot_of(const Picture *picture, int colour)
 {
-    static const size_t sizes[2] = {PORTRAIT_COLUMNS, PORTRAIT_ROWS};
-    CHECK(picture->width == PORTRAIT_COLUMNS && picture->height == PORTRAIT_ROWS);
+    CHECK(picture->width == PORTRAIT && picture->height == PORTRAIT);
     Spot out = {0};
     for (size_t way = 0; way < 2; way++) {
         double lines = 0, sum = 0;
-        for (size_t a = 0; a < sizes[way]; a++) {
+        for (size_t a = 0; a < PORTRAIT; a++) {
             uint8_t solid = 0;
-            for (size_t b = 0; b < sizes[1 - way]; b++) {
-                const uint8_t *pixel = picture->rgba + 4 * (way ? a * PORTRAIT_COLUMNS + b : b * PORTRAIT_COLUMNS + a);
+            for (size_t b = 0; b < PORTRAIT; b++) {
+                const uint8_t *pixel = picture->rgba + 4 * (way ? a * PORTRAIT + b : b * PORTRAIT + a);
                 if (pixel[colour] > 100 && !pixel[(colour + 1) % 3] && !pixel[(colour + 2) % 3] && pixel[3] > solid) {
                     solid = pixel[3];
                 }
@@ -327,15 +328,15 @@ static Spot spot_of(const Picture *picture, int colour)
             lines += solid / 255.0;
             sum += solid / 255.0 * (double)a;
         }
-        out.share[way] = lines / (double)sizes[way];
-        out.middle[way] = lines > 0 ? (sum / lines + 0.5) / (double)sizes[way] : 0;
+        out.share[way] = lines / PORTRAIT;
+        out.middle[way] = lines > 0 ? (sum / lines + 0.5) / PORTRAIT : 0;
     }
     return out;
 }
 
 static void a_face_has_room_in_its_portrait_under_a_crown_and_behind_an_arm(void)
 {
-    const Picture plain = made_portrait(nullptr), wide = made_portrait(&(Framing){.zoom = 0.5});
+    const Picture plain = made_portrait(nullptr, nullptr), wide = made_portrait(&(Framing){.zoom = 0.5}, nullptr);
     const Spot face = spot_of(&plain, 0), crown = spot_of(&plain, 1), far = spot_of(&wide, 0);
     CHECK(fabs(face.share[0] - 0.64) < 0.05 && fabs(face.share[1] - 0.8) < 0.05);
     CHECK(fabs(face.middle[0] - 0.5) < 0.03 && fabs(face.middle[1] - 0.46) < 0.04);
@@ -345,12 +346,57 @@ static void a_face_has_room_in_its_portrait_under_a_crown_and_behind_an_arm(void
 
 static void a_face_looks_where_its_framing_turns_it(void)
 {
-    const Picture plain = made_portrait(nullptr), right = made_portrait(&(Framing){.zoom = 1, .yaw = 30});
-    const Picture left = made_portrait(&(Framing){.zoom = 1, .yaw = -30}), down = made_portrait(&(Framing){.zoom = 1, .pitch = 20});
+    const Picture plain = made_portrait(nullptr, nullptr), right = made_portrait(&(Framing){.zoom = 1, .yaw = 30}, nullptr);
+    const Picture left = made_portrait(&(Framing){.zoom = 1, .yaw = -30}, nullptr), down = made_portrait(&(Framing){.zoom = 1, .pitch = 20}, nullptr);
     const Spot front = spot_of(&plain, 2);
     CHECK(fabs(front.middle[0] - 0.5) < 0.03);
     CHECK(spot_of(&right, 2).middle[0] > 0.55 && spot_of(&left, 2).middle[0] < 0.45);
     CHECK(spot_of(&down, 2).middle[1] > front.middle[1] + 0.03);
+}
+
+/* The head of the still looks aside, so the nose does too, while the figure itself idles. */
+static void a_portrait_has_a_pose_of_its_own(void)
+{
+    const Figure figure = made_figure();
+    const Framing face = {.zoom = 1, .clip = 7}, late = {.zoom = 1, .clip = 7, .frame = 1};
+    Place *still = still_of("made", &face, &figure.clips[0].frames, JOINTS);
+    const Picture plain = made_portrait(&face, nullptr), same = made_portrait(&face, still);
+    CHECK(!memcmp(plain.rgba, same.rgba, 4 * PORTRAIT * PORTRAIT));
+    still[2].turn = (Quat){{0, 0, sin(0.3), cos(0.3)}};
+    const Picture aside = made_portrait(&face, still);
+    CHECK(fabs(spot_of(&aside, 2).middle[0] - spot_of(&plain, 2).middle[0]) > 0.05);
+    REFUSED("the clip 7 has 1 frames, and the portrait takes the frame 1", (void)still_of("made", &late, &figure.clips[0].frames, JOINTS));
+}
+
+/* A texture of a dark and a light texel gives every tone between the two, so no texel shows as a block. */
+static void a_portrait_is_smooth_between_texels(void)
+{
+    static uint8_t pixels[2 * 4] = {40, 40, 40, 255, 200, 200, 200, 255};
+    static uint8_t *frames[1] = {pixels};
+    static const FigureTexture texture = {3, {2, 1, frames, 1, 1}};
+    static const double corners[4][2] = {{0.5, 0.5}, {1.5, 0.5}, {1.5, 0.5}, {0.5, 0.5}};
+    Figure figure = made_figure();
+    figure.batches = (Batches){0};
+    figure.textures = &texture;
+    figure.texture_count = 1;
+    for (int joint = 0; joint < JOINTS; joint++) {
+        add_square(&figure, joint, (double[]){-10, 0}, (double[]){20, 20}, joint == 2 ? 5 : 0, (uint8_t[]){0, 0, 0});
+    }
+    figure.batches.items[2].skin.texture = 3;
+    for (int k = 0; k < 4; k++) {
+        memcpy(figure.batches.items[2].corners[k].uv, corners[k], sizeof corners[k]);
+    }
+    Pack pack = written(&figure);
+    const Picture out = png_read(pack_bytes(&pack, "images/demo/made.png"));
+    size_t tones = 0;
+    for (size_t x = 1; x < PORTRAIT; x++) {
+        const uint8_t *left = out.rgba + 4 * (PORTRAIT * PORTRAIT / 2 + x - 1), *right = left + 4;
+        if (left[3] == 255 && right[3] == 255) {
+            CHECK(right[0] >= left[0] && right[0] - left[0] < 8);
+            tones += right[0] > left[0];
+        }
+    }
+    CHECK(tones > 80);
 }
 
 /* A pack with one pickup of each kind that a game may have. */
@@ -550,6 +596,8 @@ TestList skin_tests(void)
         {"authored_arms_stand_with_their_numbers_alone", authored_arms_stand_with_their_numbers_alone},
         {"a_face_has_room_in_its_portrait_under_a_crown_and_behind_an_arm",
          a_face_has_room_in_its_portrait_under_a_crown_and_behind_an_arm},
+        {"a_portrait_has_a_pose_of_its_own", a_portrait_has_a_pose_of_its_own},
+        {"a_portrait_is_smooth_between_texels", a_portrait_is_smooth_between_texels},
         {"a_face_looks_where_its_framing_turns_it", a_face_looks_where_its_framing_turns_it},
         {"a_pickup_turns_and_sounds_as_in_its_game", a_pickup_turns_and_sounds_as_in_its_game},
     };

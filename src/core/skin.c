@@ -5,11 +5,14 @@
 #include "core/files.h"
 #include "core/number.h"
 
-/* A portrait has the size of those of Rage Wars, which the game stretches into a square tile. It is drawn on a larger square, and each
- * pixel is the mean of a block of that. */
-enum { PORTRAIT_WIDTH = 27, PORTRAIT_HEIGHT = 30, CANVAS = 270 };
-enum { BLOCK_WIDTH = CANVAS / PORTRAIT_WIDTH, BLOCK_HEIGHT = CANVAS / PORTRAIT_HEIGHT };
-static_assert(BLOCK_WIDTH * PORTRAIT_WIDTH == CANVAS && BLOCK_HEIGHT * PORTRAIT_HEIGHT == CANVAS);
+/* The game shows a portrait in a square tile, 135 pixels wide on a screen of 1080 lines and 270 on one of 2160. It is drawn on a larger
+ * square, and each pixel is the mean of a block of that. */
+enum { PORTRAIT = 180, BLOCK = 4, CANVAS = PORTRAIT * BLOCK };
+
+/* The light of a portrait, after those of Rage Wars: a strong lamp on the side that the face looks to, a weak one on the other side,
+ * and a glow of amber along the edge. */
+static const double AMBIENT = 0.36, KEY = 0.88, FILL = 0.16, GLOW = 0.75;
+static const double AMBER[3] = {255, 150, 60};
 static const char NUMBERED[] = "move-";
 
 const char *const CLIP_NAMES[13] = {"portrait", "idle_breath", "run",          "run_back", "strafe_left", "strafe_right", "jump",
@@ -426,6 +429,7 @@ typedef struct {
     uint8_t *rgba;
     double *depth;
     double scale, middle[2];
+    double side; /* where the strong lamp stands: 1 at the right of the picture, -1 at the left */
 } Canvas;
 
 static double weighed(const double weights[static 3], double a, double b, double c)
@@ -433,30 +437,80 @@ static double weighed(const double weights[static 3], double a, double b, double
     return total((double[]){weights[0] * a, weights[1] * b, weights[2] * c}, 3);
 }
 
-static const uint8_t *texel_at(const Part *part, const int *face, const double weights[static 3])
+/* The two texels beside a place along one side of a picture, and the share of the second one. */
+typedef struct {
+    size_t texel[2];
+    double share;
+} Beside;
+
+/* A face whose corners all lie in the picture holds at its edge. Any other one repeats the picture, or turns it at each edge. */
+static Beside beside(const Part *part, const int *face, const double weights[static 3], int axis, size_t size)
 {
-    const Batch *batch = part->batch;
-    if (!part->picture) {
-        return batch->colour;
+    double low = INFINITY, high = -INFINITY;
+    for (int i = 0; i < 3; i++) {
+        low = fmin(low, part->uvs[face[i]][axis]);
+        high = fmax(high, part->uvs[face[i]][axis]);
     }
-    double u = weighed(weights, part->uvs[face[0]][0], part->uvs[face[1]][0], part->uvs[face[2]][0]);
-    double v = weighed(weights, part->uvs[face[0]][1], part->uvs[face[1]][1], part->uvs[face[2]][1]);
-    u = batch->mirror ? 1 - fabs(modulo(u, 2) - 1) : modulo(u, 1);
-    size_t width = part->picture->width, height = part->picture->height;
-    size_t x = (size_t)(u * (double)width), y = (size_t)(modulo(v, 1) * (double)height);
-    return part->picture->frames[0] + 4 * ((y < height ? y : height - 1) * width + (x < width ? x : width - 1));
+    bool mirror = !axis && part->batch->mirror, inside = low > -1e-3 && high < 1 + 1e-3;
+    double at = weighed(weights, part->uvs[face[0]][axis], part->uvs[face[1]][axis], part->uvs[face[2]][axis]);
+    at = mirror ? 1 - fabs(modulo(at, 2) - 1) : inside ? at : modulo(at, 1);
+    double place = at * (double)size - 0.5, first = floor(place);
+    Beside out = {.share = place - first};
+    for (int i = 0; i < 2; i++) {
+        long texel = (long)first + i, last = (long)size - 1;
+        long held = texel < 0 ? 0 : texel > last ? last : texel;
+        out.texel[i] = (size_t)(mirror || inside ? held : (texel + last + 1) % (last + 1));
+    }
+    return out;
+}
+
+/* The colour and the alpha at a place of a face, smooth between the texels. A clear texel gives no colour. */
+static void colour_at(const Part *part, const int *face, const double weights[static 3], double out[static 4])
+{
+    if (!part->picture) {
+        for (int k = 0; k < 4; k++) {
+            out[k] = part->batch->colour[k];
+        }
+        return;
+    }
+    const Beside across = beside(part, face, weights, 0, part->picture->width), down = beside(part, face, weights, 1, part->picture->height);
+    double sums[4] = {0};
+    for (int i = 0; i < 4; i++) {
+        const uint8_t *texel = part->picture->frames[0] + 4 * (down.texel[i / 2] * part->picture->width + across.texel[i % 2]);
+        double share = (i % 2 ? across.share : 1 - across.share) * (i / 2 ? down.share : 1 - down.share) * texel[3];
+        sums[3] += share;
+        for (int k = 0; k < 3; k++) {
+            sums[k] += share * texel[k];
+        }
+    }
+    for (int k = 0; k < 3; k++) {
+        out[k] = sums[3] > 0 ? sums[k] / sums[3] : 0;
+    }
+    out[3] = sums[3];
+}
+
+/* Lights a colour that faces along a normal of any length. */
+static void put_lit(uint8_t *pixel, const double *colour, Vec normal, double side)
+{
+    double length = vec_length(normal);
+    Vec facing = length > 0 ? vec_scaled(normal, 1 / length) : (Vec){{0, 0, 1}};
+    double lit = AMBIENT + KEY * fmax(vec_dot(facing, (Vec){{0.5 * side, 0.5, 0.7071}}), 0) +
+                 FILL * fmax(vec_dot(facing, (Vec){{-0.8 * side, 0.1, 0.59}}), 0);
+    double edge = 1 - fmin(fabs(facing.v[2]), 1), glow = GLOW * edge * edge * edge * edge;
+    for (int k = 0; k < 3; k++) {
+        pixel[k] = (uint8_t)fmin(colour[k] * lit + AMBER[k] * glow, 255);
+    }
+    pixel[3] = 255;
 }
 
 static void draw_face(Canvas *canvas, const Part *part, const int *face)
 {
-    static const double light[3] = {0.4, 0.5, 0.77};
-    double x[3], y[3], z[3], shade[3];
+    double x[3], y[3], z[3];
     for (int i = 0; i < 3; i++) {
-        const double *at = part->positions[face[i]].v, *normal = part->normals[face[i]].v;
+        const double *at = part->positions[face[i]].v;
         x[i] = (at[0] - canvas->middle[0]) * canvas->scale + CANVAS / 2.0;
         y[i] = CANVAS / 2.0 - (at[1] - canvas->middle[1]) * canvas->scale;
         z[i] = at[2];
-        shade[i] = 0.45 + 0.65 * fmax(total((double[]){normal[0] * light[0], normal[1] * light[1], normal[2] * light[2]}, 3), 0);
     }
     double area = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]);
     if (fabs(area) < 1e-9) {
@@ -474,25 +528,27 @@ static void draw_face(Canvas *canvas, const Part *part, const int *face)
             if (fmin(fmin(weights[0], b), c) < -1e-6) {
                 continue;
             }
-            double depth = weighed(weights, z[0], z[1], z[2]);
-            const uint8_t *texel = depth > canvas->depth[pixel] ? texel_at(part, face, weights) : nullptr;
-            if (!texel || texel[3] < 128) {
+            double depth = weighed(weights, z[0], z[1], z[2]), colour[4];
+            if (depth <= canvas->depth[pixel]) {
                 continue;
             }
-            double lit = weighed(weights, shade[0], shade[1], shade[2]);
-            canvas->depth[pixel] = depth;
-            for (int k = 0; k < 3; k++) {
-                int value = (int)(texel[k] * lit);
-                canvas->rgba[4 * pixel + (size_t)k] = (uint8_t)(value > 255 ? 255 : value);
+            colour_at(part, face, weights, colour);
+            if (colour[3] < 128) {
+                continue;
             }
-            canvas->rgba[4 * pixel + 3] = 255;
+            Vec normal = {0};
+            for (int i = 0; i < 3; i++) {
+                normal = vec_add(normal, vec_scaled(part->normals[face[i]], weights[i]));
+            }
+            canvas->depth[pixel] = depth;
+            put_lit(canvas->rgba + 4 * pixel, colour, normal, canvas->side);
         }
     }
 }
 
-static Canvas canvas_of(double scale, double x, double y)
+static Canvas canvas_of(double scale, double x, double y, double side)
 {
-    Canvas out = {mem(CANVAS * CANVAS, 4), mem(CANVAS * CANVAS, sizeof(double)), scale, {x, y}};
+    Canvas out = {mem(CANVAS * CANVAS, 4), mem(CANVAS * CANVAS, sizeof(double)), scale, {x, y}, side};
     for (size_t i = 0; i < CANVAS * CANVAS; i++) {
         out.depth[i] = -INFINITY;
     }
@@ -528,7 +584,7 @@ static Canvas face_canvas(const Figure *figure, const Part *parts, int head, con
     cloud_box(&cloud, low, high);
     double extent = fmax(high[0] - low[0], high[1] - low[1]);
     NEED(extent > 0, "the points to frame have no size");
-    Canvas whole = canvas_of(CANVAS / extent, (low[0] + high[0]) / 2, (low[1] + high[1]) / 2);
+    Canvas whole = canvas_of(CANVAS / extent, (low[0] + high[0]) / 2, (low[1] + high[1]) / 2, 1);
     for (size_t i = 0; i < figure->batches.count; i++) {
         const Batch *batch = parts[i].batch;
         for (size_t f = 0; f < batch->faces.count; f++) {
@@ -552,7 +608,7 @@ static Canvas face_canvas(const Figure *figure, const Part *parts, int head, con
     double x = (across[0] + across[1]) / 2.0 + face->right * side;
     double y = fmax((down[0] + down[1]) / 2.0, down[1] + (UNDER - 0.5) * side) - face->up * side;
     return canvas_of(whole.scale * CANVAS / side * face->zoom, whole.middle[0] + (x - CANVAS / 2.0) / whole.scale,
-                     whole.middle[1] - (y - CANVAS / 2.0) / whole.scale);
+                     whole.middle[1] - (y - CANVAS / 2.0) / whole.scale, face->yaw < 0 ? -1 : 1);
 }
 
 /* Whether each joint belongs to an arm with its shoulder. */
@@ -567,11 +623,12 @@ static const bool *arms_of(const Figure *figure)
     return out;
 }
 
-/* The parts of the figure after it turns to the side and nods as its framing says. */
+/* The parts of the figure after it turns to the side, nods and leans as its framing says. */
 static const Part *turned_parts(const Figure *figure, const Part *parts, const Framing *face)
 {
-    double side = face->yaw * (M_PI / 180) / 2, nod = face->pitch * (M_PI / 180) / 2;
+    double side = face->yaw * (M_PI / 180) / 2, nod = face->pitch * (M_PI / 180) / 2, lean = face->roll * (M_PI / 180) / 2;
     Quat turn = quat_multiply((Quat){{sin(nod), 0, 0, cos(nod)}}, (Quat){{0, sin(side), 0, cos(side)}});
+    turn = quat_multiply((Quat){{0, 0, sin(lean), cos(lean)}}, turn);
     Part *out = mem(figure->batches.count, sizeof *out);
     for (size_t i = 0; i < figure->batches.count; i++) {
         size_t count = parts[i].batch->corner_count;
@@ -589,11 +646,11 @@ static const Part *turned_parts(const Figure *figure, const Part *parts, const F
 /* The canvas at the size of a portrait. A pixel has the mean colour of what its block shows, and is as solid as the block is full. */
 static Bytes portrait_file(const Canvas *canvas)
 {
-    uint8_t *out = mem(PORTRAIT_WIDTH * PORTRAIT_HEIGHT, 4);
-    for (int i = 0; i < PORTRAIT_WIDTH * PORTRAIT_HEIGHT; i++) {
+    uint8_t *out = mem(PORTRAIT * PORTRAIT, 4);
+    for (int i = 0; i < PORTRAIT * PORTRAIT; i++) {
         int sums[3] = {0}, count = 0;
-        for (int k = 0; k < BLOCK_WIDTH * BLOCK_HEIGHT; k++) {
-            int row = i / PORTRAIT_WIDTH * BLOCK_HEIGHT + k / BLOCK_WIDTH, column = i % PORTRAIT_WIDTH * BLOCK_WIDTH + k % BLOCK_WIDTH;
+        for (int k = 0; k < BLOCK * BLOCK; k++) {
+            int row = i / PORTRAIT * BLOCK + k / BLOCK, column = i % PORTRAIT * BLOCK + k % BLOCK;
             const uint8_t *pixel = canvas->rgba + 4 * (row * CANVAS + column);
             if (pixel[3]) {
                 count++;
@@ -605,9 +662,9 @@ static Bytes portrait_file(const Canvas *canvas)
         for (int c = 0; count && c < 3; c++) {
             out[4 * i + c] = (uint8_t)(sums[c] / count);
         }
-        out[4 * i + 3] = (uint8_t)(255 * count / (BLOCK_WIDTH * BLOCK_HEIGHT));
+        out[4 * i + 3] = (uint8_t)(255 * count / (BLOCK * BLOCK));
     }
-    return png_write(PORTRAIT_WIDTH, PORTRAIT_HEIGHT, out);
+    return png_write(PORTRAIT, PORTRAIT, out);
 }
 
 /* The parts turned as the framing says, framed on the face and lit by their normals. An arm that the pose holds before the face is left
@@ -616,7 +673,15 @@ static Bytes icon_file(const Figure *figure, const Part *bound)
 {
     static const Framing plain = {.zoom = 1};
     const Framing *face = figure->face ? figure->face : &plain;
-    const Part *parts = turned_parts(figure, bound, face);
+    const Part *shown = bound;
+    if (figure->still) {
+        Place *still = mem(figure->joint_count, sizeof *still);
+        for (size_t i = 0; i < figure->joint_count; i++) {
+            still[i] = converted(figure->still[i], figure->metres);
+        }
+        shown = posed(figure, world_of(figure->parents, still, figure->joint_count));
+    }
+    const Part *parts = turned_parts(figure, shown, face);
     int head = joint_index(figure->joints, figure->joint_count, figure->head);
     Canvas canvas = face_canvas(figure, parts, head, face);
     Cloud cloud = cloud_of(figure, parts, head);
@@ -637,6 +702,15 @@ static Bytes icon_file(const Figure *figure, const Part *bound)
         }
     }
     return portrait_file(&canvas);
+}
+
+Place *still_of(const char *id, const Framing *face, const Poses *frames, size_t joints)
+{
+    NEED(face->frame >= 0 && (size_t)face->frame < frames->count, "%s: the clip %d has %zu frames, and the portrait takes the frame %d", id,
+         face->clip, frames->count, face->frame);
+    Place *out = mem(joints, sizeof *out);
+    memcpy(out, frames->items[face->frame], joints * sizeof *out);
+    return out;
 }
 
 double figure_lowest(const Figure *figure)
@@ -686,6 +760,10 @@ static void repivot(Figure *figure)
             Place *place = &figure->clips[i].frames.items[f][joint];
             place->at = vec_add(place->at, quat_rotate(place->turn, shift));
         }
+    }
+    if (figure->still) {
+        Place *place = &figure->still[joint];
+        place->at = vec_add(place->at, quat_rotate(place->turn, shift));
     }
     for (size_t i = 0; i < figure->batches.count; i++) {
         for (size_t k = 0; k < figure->batches.items[i].corner_count; k++) {

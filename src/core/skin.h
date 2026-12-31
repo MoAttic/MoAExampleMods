@@ -43,6 +43,8 @@ typedef struct {
     double right, up; /* a move of the frame in shares of its side */
     double yaw;       /* degrees, more turns the face to the right of the picture */
     double pitch;     /* degrees, more turns the face down */
+    double roll;      /* degrees, more leans the head to the left of the picture */
+    int clip, frame;  /* the pose: the number of a clip of the source, which may be one that the pack leaves out, and its frame */
 } Framing;
 
 typedef struct {
@@ -71,10 +73,14 @@ typedef struct {
     const char *twin;      /* the joint of the other side that shows where the stray one belongs */
     const char *shoulder;  /* the side whose upper arm ring stays on the torso, r or l, or NULL */
     const Framing *face;   /* NULL leaves the frame of the head as it is */
+    Place *still;          /* the pose of the portrait. NULL takes the bind pose */
 } Figure;
 
 /* Adds the files of the figure to the pack and answers its entry for pack.json. */
 [[nodiscard]] Fighter figure_write(Pack *pack, Figure *figure, Json *sources);
+
+/* The pose of a frame of a clip, for the portrait. A frame that the clip does not have is refused. */
+[[nodiscard]] Place *still_of(const char *id, const Framing *face, const Poses *frames, size_t joints);
 
 /* The height of the lowest vertex of a figure with a rest pose, in metres. */
 [[nodiscard]] double figure_lowest(const Figure *figure);
