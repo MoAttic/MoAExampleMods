@@ -427,7 +427,8 @@ static void a_view_shows_the_walls_around_a_floor(void)
     for (int w = 0; w < 4; w++) {
         for (int k = 0; k < 4; k++) {
             int end = k == 1 || k == 2 ? 2 : 0;
-            corners[w][k] = (Corner){.position = {{side[w][end], k < 2 ? 0 : 6, side[w][end + 1]}}};
+            /* The walls reach under the floor, so the middle of a view that looks a little down meets one. */
+            corners[w][k] = (Corner){.position = {{side[w][end], k < 2 ? -6 : 6, side[w][end + 1]}}};
         }
         walls[w] = (Batch){.skin = {.texture = NO_TEXTURE}, .colour = {200, 0, 0, 255}, .double_sided = true,
                            .corners = corners[w], .corner_count = 4, .faces = {faces, 2, 2}};
