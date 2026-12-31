@@ -15,7 +15,7 @@ static const struct {
 } PACK_FILES[] = {
     {"data/[a-z0-9_.-]+/(pack|cues)\\.json", "motech", nullptr},
     {"data/[a-z0-9_.-]+/pickups\\.json", "motech", "pickup"},
-    {"data/[a-z0-9_.-]+/(extract-manifest|levels|sounds)\\.json", "modinstaller", nullptr},
+    {"data/[a-z0-9_.-]+/(extract-manifest|levels|sounds|pictures|shapes)\\.json", "modinstaller", nullptr},
     {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/(rig|ragdoll|clips|gibs|skins|weapon)\\.json", "motech", nullptr},
     {"data/[a-z0-9_.-]+/[a-z0-9_.-]+/select_exit\\.json", "motech", "select-exit"},
     {"levels/[a-z0-9_.-]+/[a-z0-9_.-]+/(level|spawns|waypoints|lights|light-profile|baked-light|atmosphere|camera-tour)\\.json", "motech",
