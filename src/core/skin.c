@@ -838,6 +838,9 @@ static void write_costumes(Pack *pack, const Figure *figure, const Place *bind, 
     Json *rows = json_list();
     for (size_t i = 0; i < figure->costume_count; i++) {
         const Costume *costume = &figure->costumes[i];
+        for (size_t k = 0; k < i; k++) {
+            NEED(strcmp(figure->costumes[k].id, costume->id), "%s has two looks named %s", figure->id, costume->id);
+        }
         Figure worn = *figure;
         worn.batches = costume->batches.count ? costume->batches : figure->batches;
         worn.textures = costume->textures;

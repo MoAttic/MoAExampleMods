@@ -1,8 +1,8 @@
 {"type": "object", "additionalProperties": false, "required": ["schema", "skins"], "properties": {
  "schema": {"const": "motech.skins/1"},
- "skins": {"type": "array", "minItems": 1, "maxItems": 15,
-  "description": "The further looks of a character, which share its rig, clips, ragdoll and gib sheet.",
-  "items": {"type": "object", "additionalProperties": false, "required": ["id", "title", "model", "portrait"], "properties": {
+ "skins": {"type": "array", "minItems": 1, "description": "The further looks of a character, numbered from 1 in this order.",
+  "items": {"type": "object", "additionalProperties": false, "required": ["id", "title", "model"], "properties": {
   "id": {"$ref": "id"}, "title": {"type": "string", "pattern": ".+", "maxBytes": 39},
-  "model": {"type": "string", "pattern": "models/.+\\.glb"}, "portrait": {"type": "string", "pattern": "images/.+\\.png"}}}}
+  "model": {"type": "string", "pattern": "models/.+\\.glb", "maxBytes": 159},
+  "portrait": {"type": "string", "pattern": "images/.+\\.png", "maxBytes": 159}}}}
 }}
