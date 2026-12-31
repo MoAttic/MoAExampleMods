@@ -174,7 +174,7 @@ static ArchiveLevel read_level(void *context, size_t archive)
 void turok1_export_levels(Pack *pack, Arenas *arenas)
 {
     Export game = {.pack = pack, .library = library_open(pack), .warps = warps_read(&TUROK1, pack->source)};
-    LevelBank bank = levels_bank(&TUROK1, pack->source, &game, TUROK1_METRES, 20.48);
+    LevelBank bank = levels_bank(&TUROK1, pack->source, &game);
     bank.parts = parts_of;
     bank.read = read_level;
     levels_export(pack, &bank, arenas);

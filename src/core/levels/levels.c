@@ -2,20 +2,22 @@
 
 #include "core/level.h"
 #include "core/level_view.h"
+#include "core/normalization.h"
 #include "core/number.h"
 #include "core/schema.h"
 
 /* The most bytes of a JSON document that the game parses, and of the files of a level that it reads. */
 static const size_t DOCUMENT = 1u << 20, MODEL = 64u << 20, COLLISION = 32u << 20;
-/* Metres of the collision radius of a player, by which the normalization contract measures a unit of each game. */
-static const double PLAYER = 0.4096;
 enum { TITLE = 32 };
 
-LevelBank levels_bank(const Layout *layout, const Source *source, void *context, double metres, double radius)
+LevelBank levels_bank(const Layout *layout, const Source *source, void *context)
 {
     Span span = layout_span(layout, source, "levels");
     Spans bank = layout_bank(layout, source, "levels");
-    return (LevelBank){.count = bank.count, .context = context, .metres = metres, .radius = radius,
+    const Json *facts = normalization();
+    return (LevelBank){.count = bank.count, .context = context, .metres = normalization_level_unit(facts, layout->pack),
+                       .unit = normalization_unit(facts, layout->pack),
+                       .radius = normalization_fact(facts, layout->pack, "body", "player_radius"),
                        .source = SOURCE_SPAN(source, span.start, span.end, {"slot", (int64_t)layout_slot(layout, "levels")})};
 }
 
@@ -210,11 +212,9 @@ void levels_export(Pack *pack, const LevelBank *bank, Arenas *arenas)
         json_push(rows, row);
     }
     Json *report = JSON_NEW({"schema", json_text("modinstaller.levels/1")}, {"arena_metres_per_unit", json_float(bank->metres)},
+                            {"metres_per_unit", json_float(bank->unit)},
+                            {"player_collision_radius", json_float(bank->radius)},
                             {"archives", json_int((int64_t)bank->count)}, {"arenas", json_int(made)},
                             {"refused", json_int((int64_t)bank->count - made)}, {"levels", rows});
-    if (bank->radius > 0) {
-        json_set(report, "player_collision_radius", json_float(bank->radius));
-        json_set(report, "metres_per_unit", json_float(rounded(PLAYER / bank->radius, 6)));
-    }
     pack_add_from(pack, text("data/%s/levels.json", pack->id), json_write(report, false), bank->source);
 }

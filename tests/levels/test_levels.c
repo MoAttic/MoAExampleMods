@@ -38,7 +38,7 @@ static void every_archive_is_an_arena_or_has_a_reason(void)
     Source source = made_source();
     Pack pack = pack_new("demo", &source, "demo", "1");
     Arenas arenas = {0};
-    LevelBank bank = {.count = 4, .metres = 0.04, .radius = 20.48, .source = JSON_NEW({"slot", json_int(5)}), .parts = made_parts,
+    LevelBank bank = {.count = 4, .metres = 0.04, .unit = 0.02, .radius = 20.48, .source = JSON_NEW({"slot", json_int(5)}), .parts = made_parts,
                       .read = made_level};
     levels_export(&pack, &bank, &arenas);
     NEED(arenas.count == 2, "the report is %.*s", (int)pack_bytes(&pack, "data/demo/levels.json").size,
@@ -50,6 +50,7 @@ static void every_archive_is_an_arena_or_has_a_reason(void)
     const Json *report = pack_json(&pack, "data/demo/levels.json"), *rows = json_get(report, "levels");
     CHECK(json_get_int(report, "archives") == 4 && json_get_int(report, "arenas") == 2 && json_get_int(report, "refused") == 2);
     CHECK(json_get_number(report, "arena_metres_per_unit") == 0.04 && json_get_number(report, "metres_per_unit") == 0.02);
+    CHECK(json_get_number(report, "player_collision_radius") == 20.48);
     CHECK(strstr(json_get_text(rows->items[1], "reason"), "draws nothing") && json_get_int(rows->items[1], "parts") == 10);
     CHECK(strstr(json_get_text(rows->items[3], "reason"), "the game reads") && !pack_find(&pack, "levels/demo/a003/level.glb"));
 }
@@ -59,7 +60,7 @@ static void an_arena_has_the_light_of_the_cartridge_and_a_shadowed_one(void)
     Source source = made_source();
     Pack pack = pack_new("demo", &source, "demo", "1");
     Arenas arenas = {0};
-    LevelBank bank = {.count = 1, .metres = 0.02, .source = JSON_NEW({"slot", json_int(5)}), .parts = made_parts,
+    LevelBank bank = {.count = 1, .metres = 0.02, .unit = 0.01, .radius = 40.96, .source = JSON_NEW({"slot", json_int(5)}), .parts = made_parts,
                       .read = made_level};
     levels_export(&pack, &bank, &arenas);
     const Json *lights = pack_json(&pack, "levels/demo/a000/lights.json");
@@ -71,7 +72,6 @@ static void an_arena_has_the_light_of_the_cartridge_and_a_shadowed_one(void)
     const Json *lighting = json_get(pack_json(&pack, "levels/demo/a000/level.json"), "lighting");
     CHECK(!strcmp(json_get_text(json_get(lighting, "light_rig"), "form"), "level"));
     CHECK(!strcmp(json_get_text(json_get(lighting, "baked"), "form"), "absent"));
-    CHECK(!json_find(pack_json(&pack, "data/demo/levels.json"), "metres_per_unit"));
 }
 
 static void warps_give_the_starts_that_no_pad_leads_to(void)

@@ -40,6 +40,21 @@ static void the_converters_use_the_facts_of_the_file(void)
     }
 }
 
+/* A level of each game leaves a hero as much room as one of Rage Wars does: he is as wide there, and within 4 percent as tall. */
+static void a_hero_fills_a_level_as_one_of_rage_wars_does(void)
+{
+    const Json *file = normalization();
+    double unit = normalization_level_unit(file, "ragewars");
+    double wide = unit * normalization_fact(file, "ragewars", "body", "player_radius");
+    double tall = unit * normalization_fact(file, "ragewars", "body", "player_height");
+    CHECK(near(wide, 0.8192) && near(tall, 3.6864));
+    for (size_t i = 0; i < COUNT(TUROKS); i++) {
+        double metres = normalization_level_unit(file, TUROKS[i]);
+        CHECK(near(metres * normalization_fact(file, TUROKS[i], "body", "player_radius"), wide));
+        CHECK(fabs(metres * normalization_fact(file, TUROKS[i], "body", "player_height") / tall - 1) < 0.04);
+    }
+}
+
 static void a_hurt_takes_the_same_share_of_health(void)
 {
     const Json *file = normalization();
@@ -90,6 +105,7 @@ TestList normalization_tests(void)
     static const Test tests[] = {
         {"one_engine_has_one_player_radius", one_engine_has_one_player_radius},
         {"the_converters_use_the_facts_of_the_file", the_converters_use_the_facts_of_the_file},
+        {"a_hero_fills_a_level_as_one_of_rage_wars_does", a_hero_fills_a_level_as_one_of_rage_wars_does},
         {"a_hurt_takes_the_same_share_of_health", a_hurt_takes_the_same_share_of_health},
         {"a_stored_splash_radius_becomes_metres", a_stored_splash_radius_becomes_metres},
         {"a_fact_that_nobody_read_is_refused", a_fact_that_nobody_read_is_refused},

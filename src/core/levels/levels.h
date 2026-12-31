@@ -27,7 +27,8 @@ typedef struct {
     void *context;
     Json *source;  /* of the whole bank */
     double metres; /* of a source unit in the arenas: the scale of the world and of its items */
-    double radius; /* of the collision of the player, in source units, or 0 where it is not read */
+    double unit;   /* metres of a source unit at the true size of the game */
+    double radius; /* of the collision of the player, in source units */
     size_t (*parts)(void *context, size_t archive); /* members of the archive */
     ArchiveLevel (*read)(void *context, size_t archive);
 } LevelBank;
@@ -36,8 +37,8 @@ typedef struct {
  * those that the list holds, so call it after the music of the list. */
 void levels_export(Pack *pack, const LevelBank *bank, Arenas *arenas);
 
-/* The bank of the levels of a layout, without its two functions. */
-[[nodiscard]] LevelBank levels_bank(const Layout *layout, const Source *source, void *context, double metres, double radius);
+/* The bank of the levels of a layout, without its two functions. catalogs/normalization.json gives its scale. */
+[[nodiscard]] LevelBank levels_bank(const Layout *layout, const Source *source, void *context);
 /* The members of one archive of the level bank. */
 [[nodiscard]] BytesList levels_parts(const Layout *layout, const Source *source, size_t archive);
 

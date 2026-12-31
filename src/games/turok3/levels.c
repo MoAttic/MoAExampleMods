@@ -215,7 +215,7 @@ void turok3_export_levels(Pack *pack, Arenas *arenas)
                    .object_count = layout_bank(&TUROK3, pack->source, "objects").count,
                    .grey = grey_pictures(pack->source)};
     game.models = mem(game.object_count, sizeof *game.models);
-    LevelBank bank = levels_bank(&TUROK3, pack->source, &game, TUROK3_METRES, 0); /* the radius of its player is not read yet */
+    LevelBank bank = levels_bank(&TUROK3, pack->source, &game);
     bank.parts = parts_of;
     bank.read = read_level;
     levels_export(pack, &bank, arenas);

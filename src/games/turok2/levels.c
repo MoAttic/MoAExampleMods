@@ -119,7 +119,7 @@ void turok2_export_levels(Pack *pack, Cart *cart, Arenas *arenas)
     /* An archive as it is stored names no set of the matches, so it keeps all pictures of a texture. */
     cart->pictures.sets = 0;
     cart->pictures.list.count = 0;
-    LevelBank bank = levels_bank(&TUROK2, pack->source, &game, TUROK2_METRES, 40.96);
+    LevelBank bank = levels_bank(&TUROK2, pack->source, &game);
     bank.parts = parts_of;
     bank.read = read_level;
     levels_export(pack, &bank, arenas);

@@ -1,5 +1,5 @@
 {"type": "object", "additionalProperties": false,
- "required": ["schema", "arena_metres_per_unit", "archives", "arenas", "refused", "levels"], "properties": {
+ "required": ["schema", "arena_metres_per_unit", "metres_per_unit", "player_collision_radius", "archives", "arenas", "refused", "levels"], "properties": {
  "schema": {"const": "modinstaller.levels/1"}, "arena_metres_per_unit": {"type": "number", "minimum": 0},
  "player_collision_radius": {"type": "number", "minimum": 0}, "metres_per_unit": {"type": "number", "minimum": 0},
  "archives": {"type": "integer", "minimum": 0}, "arenas": {"type": "integer", "minimum": 0}, "refused": {"type": "integer", "minimum": 0},
