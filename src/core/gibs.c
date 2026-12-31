@@ -51,13 +51,20 @@ typedef struct {
     double clear; /* the least way from the plane to a corner of a face that it cuts */
 } Ring;
 
+/* One look of the fighter. */
 typedef struct {
-    const GibSkin *skin;
-    const int *owners;
+    GibSkin skin;
     GibSearch search;
     double *areas; /* of each face */
     bool *taken;   /* the vertices of the parts before */
     End *ends;
+} PlannedLook;
+
+/* The looks of a fighter, which share their joints. */
+typedef struct {
+    PlannedLook *looks;
+    size_t count;
+    const int *owners;
 } Planner;
 
 typedef struct {
@@ -124,10 +131,10 @@ static int end_at(End *ends, size_t *count, int a, int b)
 }
 
 /* Follows the plane over each face that has skin on both sides of the cut. */
-static Ring ring_of(Planner *planner, const GibRegion *region)
+static Ring ring_of(PlannedLook *look, const GibRegion *region)
 {
-    const GibSkin *skin = planner->skin;
-    const bool *part = planner->search.part;
+    const GibSkin *skin = &look->skin;
+    const bool *part = look->search.part;
     Ring out = {.clear = INFINITY};
     size_t count = 0;
     for (size_t f = 0; f < skin->face_count; f++) {
@@ -142,58 +149,62 @@ static Ring ring_of(Planner *planner, const GibRegion *region)
             double from = gib_beyond(region, skin->places[a]), to = gib_beyond(region, skin->places[b]);
             out.clear = fmin(out.clear, fmin(fabs(from), fabs(to)));
             at[held] = vec_add(skin->places[a], vec_scaled(vec_minus(skin->places[b], skin->places[a]), from / (from - to)));
-            ends[held++] = end_at(planner->ends, &count, a, b);
+            ends[held++] = end_at(look->ends, &count, a, b);
         }
         if (held == 2) {
-            int one = end_root(planner->ends, ends[0]), other = end_root(planner->ends, ends[1]);
-            planner->ends[one].root = other;
+            int one = end_root(look->ends, ends[0]), other = end_root(look->ends, ends[1]);
+            look->ends[one].root = other;
             out.length += vec_apart(at[0], at[1]);
         }
     }
     for (size_t i = 0; i < count; i++) {
-        out.loops += planner->ends[i].root == (int)i;
-        out.loose += planner->ends[i].uses % 2;
+        out.loops += look->ends[i].root == (int)i;
+        out.loose += look->ends[i].uses % 2;
     }
     return out;
 }
 
 /* The skin on the wrong side of a cut in square metres, and how much of it is of another part. */
-static void misplaced(const Planner *planner, int part, double *wrong, double *stray)
+static void misplaced(const PlannedLook *look, const int *owners, int part, double *wrong, double *stray)
 {
-    const GibSkin *skin = planner->skin;
+    const GibSkin *skin = &look->skin;
     *wrong = *stray = 0;
     for (size_t f = 0; f < skin->face_count; f++) {
         double inside = 0, own = 0, other = 0;
         for (int k = 0; k < 3; k++) {
-            int vertex = skin->faces[f].corner[k], owner = planner->owners[skin->bones[vertex]];
-            inside += planner->search.part[vertex];
+            int vertex = skin->faces[f].corner[k], owner = owners[skin->bones[vertex]];
+            inside += look->search.part[vertex];
             own += owner == part;
             other += owner != part && owner != TORSO;
         }
-        *wrong += planner->areas[f] * (own * (3 - inside) + (3 - own) * inside) / 9;
-        *stray += planner->areas[f] * other * inside / 9;
+        *wrong += look->areas[f] * (own * (3 - inside) + (3 - own) * inside) / 9;
+        *stray += look->areas[f] * other * inside / 9;
     }
 }
 
-/* Weighs one plane and keeps it when it costs less than the best one. */
+/* Weighs one plane and keeps it when it costs less than the best one. It has to cut every look of the fighter, and costs the mean of them. */
 static void try_plane(Planner *planner, int part, Vec point, Vec way, double least, double detour, Best *best)
 {
-    const GibSkin *skin = planner->skin;
     GibRegion region = {.low = {{-INFINITY, -INFINITY, -INFINITY}}, .high = {{INFINITY, INFINITY, INFINITY}}, .point = vec_rounded(point),
                         .normal = vec_rounded(vec_scaled(way, 1 / vec_length(way)))};
-    gib_search(&planner->search, skin, &region, planner->owners, part);
-    for (size_t i = 0; i < skin->count; i++) {
-        if (planner->search.part[i] && planner->taken[i]) {
+    double cost = 0;
+    for (size_t n = 0; n < planner->count; n++) {
+        PlannedLook *look = &planner->looks[n];
+        gib_search(&look->search, &look->skin, &region, planner->owners, part);
+        for (size_t i = 0; i < look->skin.count; i++) {
+            if (look->search.part[i] && look->taken[i]) {
+                return;
+            }
+        }
+        Ring ring = ring_of(look, &region);
+        double wrong, stray;
+        misplaced(look, planner->owners, part, &wrong, &stray);
+        if (!ring.loops || ring.length < least || ring.clear < CLEAR || stray > STRAY) {
             return;
         }
+        cost += ring.length + PER_AREA * wrong + PER_STRAY * stray + PER_LOOP * (double)(ring.loops - 1 + ring.loose);
     }
-    Ring ring = ring_of(planner, &region);
-    double wrong, stray;
-    misplaced(planner, part, &wrong, &stray);
-    if (!ring.loops || ring.length < least || ring.clear < CLEAR || stray > STRAY) {
-        return;
-    }
-    double cost = ring.length + PER_AREA * wrong + PER_STRAY * stray + PER_LOOP * (double)(ring.loops - 1 + ring.loose) + detour;
+    cost = cost / (double)planner->count + detour;
     if (!best->found || cost < best->cost) {
         *best = (Best){true, cost, region};
     }
@@ -204,18 +215,23 @@ static void try_head(Planner *planner, const char *fighter, Best *best)
 {
     static const double up_front[][2] = {{0.97, -0.26}, {1, 0}, {0.97, 0.26}, {0.87, 0.5}, {0.71, 0.71}, {0.5, 0.87}, {0.26, 0.97}, {0, 1}};
     static const double aside[] = {-0.2, 0, 0.2};
-    const GibSkin *skin = planner->skin;
+    const GibSkin *skin = &planner->looks[0].skin;
     Vec from = vec_scaled(vec_add(stand_of(skin, fighter, LIMBS[LEFT_ARM][0]), stand_of(skin, fighter, LIMBS[RIGHT_ARM][0])), 0.5);
-    Vec middle = {0};
-    double count = 0;
-    for (size_t i = 0; i < skin->count; i++) {
-        if (planner->owners[skin->bones[i]] == HEAD) {
-            middle = vec_add(middle, skin->places[i]);
-            count++;
+    Vec middles = {0};
+    for (size_t n = 0; n < planner->count; n++) {
+        const GibSkin *worn = &planner->looks[n].skin;
+        Vec middle = {0};
+        double count = 0;
+        for (size_t i = 0; i < worn->count; i++) {
+            if (planner->owners[worn->bones[i]] == HEAD) {
+                middle = vec_add(middle, worn->places[i]);
+                count++;
+            }
         }
+        NEED(count > 0, "%s has no skin on its head", fighter);
+        middles = vec_add(middles, vec_scaled(middle, 1 / count));
     }
-    NEED(count > 0, "%s has no skin on its head", fighter);
-    Vec line = vec_minus(vec_scaled(middle, 1 / count), from);
+    Vec line = vec_minus(vec_scaled(middles, 1 / (double)planner->count), from);
     for (int step = 0; step < STEPS; step++) {
         double share = step * STEP;
         for (size_t u = 0; u < COUNT(up_front); u++) {
@@ -232,8 +248,9 @@ static void try_limb(Planner *planner, const char *fighter, int part, Best *best
 {
     static const double outward[] = {0, 0.25, 0.5, 0.8, 1.2, 2, 4}, front[] = {0, -0.3, 0.3};
     double side = part == LEFT_ARM || part == LEFT_LEG ? 1 : -1;
-    Vec from = stand_of(planner->skin, fighter, LIMBS[part][0]);
-    Vec line = vec_minus(stand_of(planner->skin, fighter, LIMBS[part][1]), from);
+    const GibSkin *skin = &planner->looks[0].skin;
+    Vec from = stand_of(skin, fighter, LIMBS[part][0]);
+    Vec line = vec_minus(stand_of(skin, fighter, LIMBS[part][1]), from);
     double length = vec_length(line);
     NEED(length > 0, "%s: the joint %s has no length", fighter, LIMBS[part][0]);
     for (int step = 0; step < STEPS; step++) {
@@ -247,11 +264,9 @@ static void try_limb(Planner *planner, const char *fighter, int part, Best *best
     }
 }
 
-/* Lays the bounds around the vertices of the faces that are chosen or, for the torso, are not. */
+/* Widens the bounds so that they hold the vertices of the faces that are chosen or, for the torso, are not. */
 static void bound(const GibSkin *skin, const bool *chosen, bool wanted, GibRegion *region)
 {
-    region->low = (Vec){{INFINITY, INFINITY, INFINITY}};
-    region->high = (Vec){{-INFINITY, -INFINITY, -INFINITY}};
     for (size_t i = 0; i < 3 * skin->face_count; i++) {
         int vertex = skin->faces[i / 3].corner[i % 3];
         for (int axis = 0; chosen[vertex] == wanted && axis < 3; axis++) {
@@ -261,32 +276,53 @@ static void bound(const GibSkin *skin, const bool *chosen, bool wanted, GibRegio
     }
 }
 
-static Sheet plan(const GibSkin *skin, const char *fighter)
+static const GibRegion NOWHERE = {.low = {{INFINITY, INFINITY, INFINITY}}, .high = {{-INFINITY, -INFINITY, -INFINITY}}};
+
+static PlannedLook planned_look(const Pack *pack, const char *fighter, const char *model)
 {
-    Sheet out = {.owners = owners_of(skin, fighter)};
-    Planner planner = {.skin = skin, .owners = out.owners, .search = gib_search_new(skin), .areas = mem(skin->face_count, sizeof(double)),
-                       .taken = mem(skin->count, sizeof(bool)), .ends = mem(3 * skin->face_count, sizeof(End))};
+    PlannedLook out = {.skin = gib_skin_read(pack, fighter, model)};
+    const GibSkin *skin = &out.skin;
+    gib_skin_weld(&out.skin, GIB_WELD);
+    out.search = gib_search_new(skin);
+    out.areas = mem(skin->face_count, sizeof *out.areas);
+    out.taken = mem(skin->count, sizeof *out.taken);
+    out.ends = mem(3 * skin->face_count, sizeof *out.ends);
     for (size_t f = 0; f < skin->face_count; f++) {
         const int *corner = skin->faces[f].corner;
         Vec first = skin->places[corner[0]];
-        planner.areas[f] = vec_length(vec_cross(vec_minus(skin->places[corner[1]], first), vec_minus(skin->places[corner[2]], first))) / 2;
+        out.areas[f] = vec_length(vec_cross(vec_minus(skin->places[corner[1]], first), vec_minus(skin->places[corner[2]], first))) / 2;
     }
+    return out;
+}
+
+static Sheet plan(Planner *planner, const char *fighter)
+{
+    Sheet out = {.owners = owners_of(&planner->looks[0].skin, fighter)};
+    planner->owners = out.owners;
     for (int part = HEAD; part < PARTS; part++) {
         Best best = {0};
         if (part == HEAD) {
-            try_head(&planner, fighter, &best);
+            try_head(planner, fighter, &best);
         } else {
-            try_limb(&planner, fighter, part, &best);
+            try_limb(planner, fighter, part, &best);
         }
         NEED(best.found, "%s: no plane cuts its %s from its torso", fighter, PART_NAMES[part]);
-        gib_search(&planner.search, skin, &best.region, out.owners, part);
-        for (size_t i = 0; i < skin->count; i++) {
-            planner.taken[i] = planner.taken[i] || planner.search.part[i];
-        }
-        bound(skin, planner.search.part, true, &best.region);
         out.regions[part] = best.region;
+        out.regions[part].low = NOWHERE.low;
+        out.regions[part].high = NOWHERE.high;
+        for (size_t n = 0; n < planner->count; n++) {
+            PlannedLook *look = &planner->looks[n];
+            gib_search(&look->search, &look->skin, &best.region, out.owners, part);
+            for (size_t i = 0; i < look->skin.count; i++) {
+                look->taken[i] = look->taken[i] || look->search.part[i];
+            }
+            bound(&look->skin, look->search.part, true, &out.regions[part]);
+        }
     }
-    bound(skin, planner.taken, false, &out.regions[TORSO]);
+    out.regions[TORSO] = NOWHERE;
+    for (size_t n = 0; n < planner->count; n++) {
+        bound(&planner->looks[n].skin, planner->looks[n].taken, false, &out.regions[TORSO]);
+    }
     return out;
 }
 
@@ -325,18 +361,21 @@ static Json *skin_row(Cuts cuts)
 
 static const char *model_path(const Pack *pack, const char *fighter) { return text("models/%s/%s.glb", pack->id, fighter); }
 
-void gibs_add(Pack *pack, const char *fighter, Cuts cuts, Json *sources)
+void gibs_add(Pack *pack, const char *fighter, const char *const *models, size_t count, Cuts cuts, Json *sources)
 {
     NEED(cuts == CUTS_NONE || cuts == CUTS_FLESH || cuts == CUTS_METAL, "%s does not say what its cuts show", fighter);
     if (cuts == CUTS_NONE) {
         return;
     }
-    GibSkin skin = gib_skin_read(pack, fighter, model_path(pack, fighter));
-    gib_skin_weld(&skin, GIB_WELD);
-    const Sheet sheet = plan(&skin, fighter);
+    NEED(count, "%s has no model to cut", fighter);
+    Planner planner = {.looks = mem(count, sizeof *planner.looks), .count = count};
+    for (size_t i = 0; i < count; i++) {
+        planner.looks[i] = planned_look(pack, fighter, models[i]);
+    }
+    const Sheet sheet = plan(&planner, fighter);
     Json *parts = json_list();
     for (int part = 0; part < PARTS; part++) {
-        json_push(parts, part_row(&skin, &sheet, part));
+        json_push(parts, part_row(&planner.looks[0].skin, &sheet, part));
     }
     const Json *file = JSON_NEW({"schema", json_text("motech.gibs/1")}, {"parts", parts}, {"skin", skin_row(cuts)});
     pack_add(pack, sheet_path(pack, fighter), json_write(file, false), sources);
@@ -382,45 +421,6 @@ static Sheet read_sheet(const GibSkin *skin, const Json *file, const char *path)
         NEED(held[part], "%s: %s is missing", path, PART_NAMES[part]);
     }
     return out;
-}
-
-void gibs_widen(Pack *pack, const char *fighter, const char *model)
-{
-    const char *path = sheet_path(pack, fighter);
-    PackFile *file = pack_find(pack, path);
-    if (!file) {
-        return;
-    }
-    Json *document = pack_json(pack, path);
-    const Json *rows = json_get(document, "parts");
-    GibSkin skin = gib_skin_read(pack, fighter, model);
-    gib_skin_weld(&skin, GIB_WELD);
-    const Sheet sheet = read_sheet(&skin, document, path);
-    GibSearch search = gib_search_new(&skin);
-    bool *taken = mem(skin.count, sizeof *taken);
-    GibRegion held[PARTS];
-    for (int part = HEAD; part < PARTS; part++) {
-        GibRegion open = sheet.regions[part];
-        open.low = (Vec){{-INFINITY, -INFINITY, -INFINITY}};
-        open.high = (Vec){{INFINITY, INFINITY, INFINITY}};
-        gib_search(&search, &skin, &open, sheet.owners, part);
-        bound(&skin, search.part, true, &held[part]);
-        for (size_t i = 0; i < skin.count; i++) {
-            taken[i] = taken[i] || search.part[i];
-        }
-    }
-    bound(&skin, taken, false, &held[TORSO]);
-    for (size_t i = 0; i < rows->count; i++) {
-        const int part = text_index(PART_NAMES, PARTS, json_get_text(rows->items[i], "part"));
-        Vec low = sheet.regions[part].low, high = sheet.regions[part].high;
-        for (int axis = 0; axis < 3; axis++) {
-            low.v[axis] = fmin(low.v[axis], held[part].low.v[axis]);
-            high.v[axis] = fmax(high.v[axis], held[part].high.v[axis]);
-        }
-        json_set(rows->items[i], "low", json_floats(low.v, 3));
-        json_set(rows->items[i], "high", json_floats(high.v, 3));
-    }
-    file->data = json_write(document, false);
 }
 
 /* Each part has skin, one cut and room in its bounds, and shares no skin. */

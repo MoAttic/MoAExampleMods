@@ -37,8 +37,9 @@ static Batch box_on(int joint)
     return out;
 }
 
-/* A pack with one fighter of a box on each joint. One without its left arm has its joints all the same. */
-static Pack boxed_pack(Cuts cuts, bool armless)
+/* A pack with one fighter of a box on each joint. One without its left arm has its joints all the same. wider is over 0 for a fighter with a
+ * further look, whose thighs reach that many centimetres further to each side. */
+static Pack boxed_pack(Cuts cuts, bool armless, double wider)
 {
     static const Masses masses = {10, 20, 5, 2, 1, 0.5, 8, 4, 1};
     static const char *const upper[] = {"chest"}, *const lower[] = {"thigh_l"};
@@ -59,6 +60,16 @@ static Pack boxed_pack(Cuts cuts, bool armless)
     figure.clip_count = 1;
     figure.clips[0] = (FigureClip){.name = "idle_breath"};
     PUSH(&figure.clips[0].frames, idle);
+    Costume wide = {.id = "wide", .title = "Wide"};
+    for (int j = 0; j < JOINTS; j++) {
+        Batch box = box_on(j);
+        for (int c = 0; c < CORNERS && (j == 10 || j == 13); c++) {
+            box.corners[c].position.v[0] *= 1 + wider / BODY[j].half;
+        }
+        PUSH(&wide.batches, box);
+    }
+    figure.costumes = &wide;
+    figure.costume_count = wider > 0;
     Pack pack = pack_new("demo", &source, "demo", "1");
     Json *rows = json_list();
     json_push(rows, JSON_NEW({"overlay", json_text("overlays/demo/boxes")}));
@@ -91,7 +102,7 @@ static bool names_exactly(const Json *row, const char *const *joints, size_t cou
 
 static void a_sheet_cuts_five_parts_from_the_torso(void)
 {
-    Pack pack = boxed_pack(CUTS_FLESH, false);
+    Pack pack = boxed_pack(CUTS_FLESH, false, 0);
     const Json *sheet = pack_json(&pack, SHEET), *skin = json_get(sheet, "skin");
     CHECK(!strcmp(json_get_text(sheet, "schema"), "motech.gibs/1") && json_get(sheet, "parts")->count == 6);
     CHECK(!strcmp(json_get_text(skin, "texture"), "textures/gibs/flesh.png") && !json_get(skin, "oil")->truth && !json_find(skin, "color"));
@@ -108,7 +119,7 @@ static void a_sheet_cuts_five_parts_from_the_torso(void)
 
 static void a_machine_shows_metal_and_oil(void)
 {
-    Pack pack = boxed_pack(CUTS_METAL, false);
+    Pack pack = boxed_pack(CUTS_METAL, false, 0);
     const Json *skin = json_get(pack_json(&pack, SHEET), "skin");
     CHECK(!strcmp(json_get_text(skin, "texture"), "textures/gibs/metal.png") && json_get(skin, "oil")->truth);
     CHECK(json_get(skin, "color")->count == 3);
@@ -116,21 +127,31 @@ static void a_machine_shows_metal_and_oil(void)
 
 static void a_figure_says_what_its_cuts_show(void)
 {
-    REFUSED("does not say what its cuts show", (void)boxed_pack(CUTS_UNNAMED, false));
-    Pack pack = boxed_pack(CUTS_NONE, false);
+    REFUSED("does not say what its cuts show", (void)boxed_pack(CUTS_UNNAMED, false, 0));
+    Pack pack = boxed_pack(CUTS_NONE, false, 0);
     CHECK(!pack_find(&pack, SHEET));
     catalog_check(&pack);
 }
 
 static void a_body_that_no_plane_fits_is_refused(void)
 {
-    REFUSED("no plane cuts its left_arm from its torso", (void)boxed_pack(CUTS_FLESH, true));
+    REFUSED("no plane cuts its left_arm from its torso", (void)boxed_pack(CUTS_FLESH, true, 0));
 }
 
 static void equal_bodies_get_equal_sheets(void)
 {
-    Pack one = boxed_pack(CUTS_FLESH, false), other = boxed_pack(CUTS_FLESH, false);
+    Pack one = boxed_pack(CUTS_FLESH, false, 0), other = boxed_pack(CUTS_FLESH, false, 0);
     CHECK(same_bytes(pack_bytes(&one, SHEET), pack_bytes(&other, SHEET)));
+}
+
+/* The bounds of a leg hold the wider thigh of a further look too, and both looks fit the one sheet. */
+static void a_sheet_fits_every_look(void)
+{
+    Pack one = boxed_pack(CUTS_FLESH, false, 0), both = boxed_pack(CUTS_FLESH, false, 1.5);
+    const double plain = numbers_of(row_of(pack_json(&one, SHEET), "left_leg"), "high").v[0];
+    const double wide = numbers_of(row_of(pack_json(&both, SHEET), "left_leg"), "high").v[0];
+    CHECK(pack_find(&both, "models/demo/boxes_wide.glb") && fabs(wide - plain - 0.015) < 1e-4);
+    catalog_check(&both);
 }
 
 static Json *vec3(double x, double y, double z) { return json_floats((const double[]){x, y, z}, 3); }
@@ -155,7 +176,7 @@ static void a_sheet_that_does_not_fit_its_skin_is_refused(void)
         {"right_leg", JSON_NEW({"point", vec3(0, 5, 0)}, {"low", vec3(-9, -9, -9)}, {"high", vec3(9, 9, 9)}), "right_leg is cut where it has no skin"},
     };
     for (size_t i = 0; i < COUNT(breaks); i++) {
-        Pack pack = boxed_pack(CUTS_FLESH, false);
+        Pack pack = boxed_pack(CUTS_FLESH, false, 0);
         const Json *sheet = pack_json(&pack, SHEET), *fields = breaks[i].fields;
         Json *row = row_of(sheet, breaks[i].part);
         for (size_t k = 0; k < fields->count; k++) {
@@ -174,6 +195,7 @@ TestList gibs_tests(void)
         {"a_figure_says_what_its_cuts_show", a_figure_says_what_its_cuts_show},
         {"a_body_that_no_plane_fits_is_refused", a_body_that_no_plane_fits_is_refused},
         {"equal_bodies_get_equal_sheets", equal_bodies_get_equal_sheets},
+        {"a_sheet_fits_every_look", a_sheet_fits_every_look},
         {"a_sheet_that_does_not_fit_its_skin_is_refused", a_sheet_that_does_not_fit_its_skin_is_refused},
     };
     return (TestList){tests, COUNT(tests)};

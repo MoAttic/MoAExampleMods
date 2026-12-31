@@ -285,13 +285,14 @@ typedef struct {
     size_t count, room;
 } Cloud;
 
-/* The vertices that a joint carries. */
+/* The vertices that a joint carries, without what hangs loose from it. */
 static Cloud cloud_of(const Figure *figure, const Part *parts, int joint)
 {
     Cloud out = {0};
     for (size_t i = 0; i < figure->batches.count; i++) {
         for (size_t k = 0; k < parts[i].batch->corner_count; k++) {
-            if (parts[i].batch->corners[k].joint == joint) {
+            const Corner *corner = &parts[i].batch->corners[k];
+            if (corner->joint == joint && !corner->loose) {
                 PUSH(&out, parts[i].positions[k]);
             }
         }
@@ -589,8 +590,11 @@ static Canvas face_canvas(const Figure *figure, const Part *parts, int head, con
         const Batch *batch = parts[i].batch;
         for (size_t f = 0; f < batch->faces.count; f++) {
             const int *corner = batch->faces.items[f].corner;
-            if (batch->corners[corner[0]].joint == head && batch->corners[corner[1]].joint == head &&
-                batch->corners[corner[2]].joint == head) {
+            bool held = true;
+            for (int k = 0; k < 3; k++) {
+                held = held && batch->corners[corner[k]].joint == head && !batch->corners[corner[k]].loose;
+            }
+            if (held) {
                 draw_face(&whole, &parts[i], corner);
             }
         }
@@ -869,8 +873,8 @@ Costume costume_of(const Figure *figure, const char *id, const char *title, cons
     return (Costume){.id = id, .title = title, .batches = batches, .textures = textures, .texture_count = changed};
 }
 
-/* The model and the portrait of each further look, and their list. */
-static void write_costumes(Pack *pack, const Figure *figure, const Place *bind, const Place *rest, Json *sources)
+/* The model and the portrait of each further look, and their list. models gets the path of each model. */
+static void write_costumes(Pack *pack, const Figure *figure, const Place *bind, const Place *rest, const char **models, Json *sources)
 {
     Json *rows = json_list();
     for (size_t i = 0; i < figure->costume_count; i++) {
@@ -888,7 +892,7 @@ static void write_costumes(Pack *pack, const Figure *figure, const Place *bind, 
         const char *portrait = text("images/%s/%s_%s.png", pack->id, figure->id, costume->id);
         pack_add(pack, model, model_file(pack, &worn, parts, bind, rest), json_copy(sources));
         pack_add(pack, portrait, icon_file(&worn, parts), json_copy(sources));
-        gibs_widen(pack, figure->id, model);
+        models[i] = model;
         json_push(rows, JSON_NEW({"id", json_text(costume->id)}, {"title", json_text(costume->title)}, {"model", json_text(model)},
                                  {"portrait", json_text(portrait)}));
     }
@@ -925,8 +929,10 @@ Fighter figure_write(Pack *pack, Figure *figure, Json *sources)
     Bytes clips = clips_file(figure, tracks, &listing, &out.moves);
     pack_add(pack, out.model, model_file(pack, figure, parts, bind, rest), json_copy(sources));
     pack_add(pack, text("%s/rig.json", base), json_write(rig_file(figure, parts, bind, stance_of(figure, rest)), false), json_copy(sources));
-    gibs_add(pack, figure->id, figure->cuts, json_copy(sources));
-    write_costumes(pack, figure, bind, rest, sources);
+    const char **models = mem(figure->costume_count + 1, sizeof *models);
+    models[0] = out.model;
+    write_costumes(pack, figure, bind, rest, models + 1, sources);
+    gibs_add(pack, figure->id, models, figure->costume_count + 1, figure->cuts, json_copy(sources));
     pack_add(pack, text("%s/ragdoll.json", base), json_write(ragdoll_file(figure, parts), false), sources);
     pack_add(pack, tracks, clips, json_copy(sources));
     pack_add(pack, text("%s/clips.json", base), json_write(listing, false), json_copy(sources));

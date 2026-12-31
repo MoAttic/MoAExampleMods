@@ -138,6 +138,33 @@ typedef struct {
 [[nodiscard]] int turok3_fighter_actor(const Actors *actors, unsigned id);
 /* The body of its model that an actor wears. A fighter wears one for all four teams. */
 [[nodiscard]] unsigned turok3_fighter_body(const Actors *actors, int number);
+/* A joint of a scene that a joint of a fighter stands for. */
+typedef struct {
+    int joint;
+    const char *name;
+} SceneJoint;
+
+/* The joints of a hero in the scenes of the story. Those that core leaves out fold onto the nearest one above them. */
+enum { SCENE_CORE = 16, SCENE_FINGERS = 3 };
+typedef struct {
+    SceneJoint core[SCENE_CORE];
+    int fingers[2][SCENE_FINGERS]; /* the first links of the right and of the left hand, the thumb last */
+} SceneRig;
+
+/* A body that a fighter wears from a scene of the story. */
+typedef struct {
+    const char *fighter, *id, *title; /* id and title are NULL for the first look */
+    int object;
+    size_t joints;
+    const SceneRig *rig;
+} SceneLook;
+enum { SCENE_LOOKS = 7 };
+extern const SceneLook TUROK3_SCENES[SCENE_LOOKS];
+/* The faces of a scene on the joints of a fighter, whose places as he stands straight are stands. rest is any pose of the scene, of which the
+ * ways between its joints count. */
+[[nodiscard]] Batches scene_onto(const SceneRig *rig, const Batches *scene, const int *parents, const Place *rest, size_t joints,
+                                 const char *const *names, const Place *stands, size_t count);
+
 /* Adds the files of all fighters and answers their FIGHTER_COUNT entries. */
 [[nodiscard]] Fighter *turok3_characters(Pack *pack);
 

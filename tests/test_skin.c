@@ -355,6 +355,41 @@ static void a_face_looks_where_its_framing_turns_it(void)
     CHECK(spot_of(&down, 2).middle[1] > front.middle[1] + 0.03);
 }
 
+/* A red face with a blue braid behind it that reaches far below the chin. */
+static Pack braided_pack(bool braid, bool loose)
+{
+    Figure figure = made_figure();
+    add_square(&figure, 2, (double[]){-10, 0}, (double[]){20, 25}, 5, (uint8_t[]){200, 0, 0});
+    if (braid) {
+        add_square(&figure, 2, (double[]){-8, -60}, (double[]){16, 80}, -5, (uint8_t[]){0, 0, 200});
+        const Batch *hair = &figure.batches.items[figure.batches.count - 1];
+        for (size_t i = 0; i < hair->corner_count; i++) {
+            hair->corners[i].loose = loose;
+        }
+    }
+    return written(&figure);
+}
+
+static Vec head_tag(Pack *pack)
+{
+    const Json *tag = json_get(pack_json(pack, "data/demo/made/rig.json"), "tags")->items[2];
+    CHECK(!strcmp(json_get_text(tag, "tag"), "tag_head"));
+    Vec out;
+    json_numbers(json_get(tag, "position"), out.v, 3);
+    return out;
+}
+
+static void a_braid_moves_neither_the_portrait_nor_the_middle_of_the_head(void)
+{
+    Pack plain = braided_pack(false, false), loose = braided_pack(true, true), stiff = braided_pack(true, false);
+    const Picture shown[] = {png_read(pack_bytes(&plain, "images/demo/made.png")), png_read(pack_bytes(&loose, "images/demo/made.png")),
+                             png_read(pack_bytes(&stiff, "images/demo/made.png"))};
+    const Spot face = spot_of(&shown[0], 0), same = spot_of(&shown[1], 0), moved = spot_of(&shown[2], 0);
+    CHECK(fabs(face.middle[1] - same.middle[1]) < 1e-9 && fabs(face.share[1] - same.share[1]) < 1e-9 && spot_of(&shown[1], 2).share[1] > 0);
+    CHECK(fabs(face.middle[1] - moved.middle[1]) > 0.1);
+    CHECK(vec_apart(head_tag(&plain), head_tag(&loose)) < 1e-9 && vec_apart(head_tag(&plain), head_tag(&stiff)) > 0.1);
+}
+
 /* The head of the still looks aside, so the nose does too, while the figure itself idles. */
 static void a_portrait_has_a_pose_of_its_own(void)
 {
@@ -627,6 +662,7 @@ TestList skin_tests(void)
         {"a_face_has_room_in_its_portrait_under_a_crown_and_behind_an_arm",
          a_face_has_room_in_its_portrait_under_a_crown_and_behind_an_arm},
         {"a_portrait_has_a_pose_of_its_own", a_portrait_has_a_pose_of_its_own},
+        {"a_braid_moves_neither_the_portrait_nor_the_middle_of_the_head", a_braid_moves_neither_the_portrait_nor_the_middle_of_the_head},
         {"a_look_has_its_own_pictures_model_and_portrait", a_look_has_its_own_pictures_model_and_portrait},
         {"a_portrait_is_smooth_between_texels", a_portrait_is_smooth_between_texels},
         {"a_face_looks_where_its_framing_turns_it", a_face_looks_where_its_framing_turns_it},

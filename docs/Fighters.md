@@ -4,7 +4,8 @@
 
 MonkeyWars cuts a fighter into head, torso, arms and legs by its `gibs.json`, and keeps one without that file whole. `src/core/gibs.c`
 makes the file from the model and the rig as they stand in the pack. For each part it tries planes along the bone, from the joint
-outward, and keeps the one with the shortest closed ring and the least skin on the wrong side. A body that no plane fits is refused.
+outward, and keeps the one with the shortest closed ring and the least skin on the wrong side. All looks of a fighter share one sheet, so a
+plane has to fit each of them. A body that no plane fits is refused.
 
 Each figure names what its cuts show: `CUTS_FLESH`, `CUTS_METAL` for a machine, which runs with oil, or `CUTS_NONE` for a body that
 stays whole. None of the fighters so far is a machine, for those in armour are alive under it.
@@ -40,6 +41,21 @@ fighter has his own, as those of Rage Wars do.
 
 `data/<pack>/<fighter>/skins.json` (`motech.skins/1`) lists the looks of a fighter beside his first one, numbered from 1 in its order. A look
 has a model and a portrait, and shares the rig, the clips, the ragdoll and the gib sheet. The bounds of that sheet hold every look, and the check of a pack fits it to each.
+
+Danielle, Joseph, Joshua and Adon of `turok3` wear their bodies of the story, which hold 1357 to 1711 triangles where those of the matches
+hold 219 to 268. `src/games/turok3/scenes.c` lays them on the 17 joints of a match, so the clips, the weapon hold and the sounds stay those of
+the matches. Face, hair and finger joints fold onto the head and the hands, and the hands close. A braid or a tail does
+not count for the frame of a portrait.
+
+| Fighter | First look | Further looks |
+|---|---|---|
+| Danielle | object 519, 1711 triangles | `civilian` 520, 1494 triangles, and `classic` |
+| Joseph | object 541, 1607 triangles | `civilian` 521, 1420 triangles, and `classic` |
+| Joshua | object 529, 1357 triangles | `classic` |
+| Adon | object 513, 1691 triangles | `dark` 571, 1662 triangles, and `classic` |
+
+`classic` is the body of the matches. The story holds these bodies more than once: 542 and 543 are Adon and Danielle again, 523 and 528 are Joseph
+and Joshua with a pistol in the hand, and 524 is Joseph with his chest on the pelvis. The pack takes none of those.
 
 ## The import audit
 

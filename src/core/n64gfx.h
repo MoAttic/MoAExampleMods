@@ -37,6 +37,7 @@ typedef struct {
     uint8_t stored[3]; /* the bytes of the normal of its vertex, unsigned */
     int added[3];      /* of its vertex */
     size_t vertex;     /* the number of its vertex in the block */
+    bool loose;        /* hangs from its joint, as a braid does from a head, and does not count for the size of that part */
 } Corner;
 
 /* The colour of white, then of black, each as red, green, blue and alpha in one word. */

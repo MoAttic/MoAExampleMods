@@ -1,4 +1,4 @@
-/* Turok 3: its arenas and their liquids. */
+/* Turok 3: its arenas with their liquids, and its fighters. */
 #include <math.h>
 
 #include "core/assets.h"
@@ -215,6 +215,144 @@ static void the_pack_holds_exactly_the_allowed_fighters(void)
     }
 }
 
+/* A scene of a trunk with a head, a lock of hair and two arms, whose hands have three fingers of two links. The first joint is the root. */
+enum { ROOT, PELVIS, CHEST, HEAD, LOCK, TAIL, ARMS, ARM_JOINTS = 9, MADE_JOINTS = ARMS + 2 * ARM_JOINTS };
+static const char *const MADE_NAMES[] = {"pelvis", "chest", "head", "forearm_r", "hand_r", "forearm_l", "hand_l"};
+enum { MADE_COUNT = COUNT(MADE_NAMES) };
+#define NO_JOINT {-1, "pelvis"}
+static const SceneRig MADE_RIG = {
+    {{PELVIS, "pelvis"}, {CHEST, "chest"}, {HEAD, "head"}, {ARMS, "forearm_r"}, {ARMS + ARM_JOINTS, "forearm_l"},
+     {ARMS + ARM_JOINTS + 1, "hand_l"}, NO_JOINT, NO_JOINT, NO_JOINT, NO_JOINT, NO_JOINT, NO_JOINT, NO_JOINT, NO_JOINT, NO_JOINT, NO_JOINT},
+    {{ARMS + 3, ARMS + 5, ARMS + 7}, {ARMS + ARM_JOINTS + 3, ARMS + ARM_JOINTS + 5, ARMS + ARM_JOINTS + 7}},
+};
+
+typedef struct {
+    int parents[MADE_JOINTS];
+    Place rest[MADE_JOINTS], stands[MADE_COUNT];
+    Corner corners[MADE_JOINTS];
+    Batch batch;
+    Batches scene;
+} MadeScene;
+
+/* One vertex 10 units ahead of each joint. Every joint but the root rests turned, which the retarget has to ignore. */
+static void make_scene(MadeScene *out)
+{
+    static const Vec ways[] = {{{500, 70, 9}}, {{30, -40, 1000}}, {{0, 0, 400}}, {{0, 0, 300}}, {{0, 80, -100}}, {{0, 20, -100}}};
+    static const Vec links[ARM_JOINTS] = {{{200, 0, 100}}, {{0, 0, -300}}, {{0, 0, -20}}, {{0, 0, -20}}, {{0, 0, -50}},
+                                          {{0, 10, -20}},  {{0, 0, -50}},  {{0, -30, 0}}, {{0, 0, -50}}};
+    static const int above[ARM_JOINTS] = {-1, 0, 1, 1, 3, 1, 5, 1, 7};
+    for (int i = 0; i < MADE_JOINTS; i++) {
+        const int arm = (i - ARMS) / ARM_JOINTS, link = (i - ARMS) % ARM_JOINTS;
+        out->parents[i] = i < ARMS ? i - 1 : above[link] < 0 ? CHEST : ARMS + arm * ARM_JOINTS + above[link];
+        out->rest[i] = (Place){i < ARMS ? ways[i] : links[link], {{0.5, 0.5, 0.5, 0.5}}};
+        out->rest[i].at.v[0] *= i >= ARMS && !arm ? -1 : 1;
+        out->corners[i] = (Corner){.joint = i, .position = {{0, -10, 0}}, .normal = {{0, -127, 0}}, .vertex = (size_t)i};
+    }
+    out->corners[ROOT].joint = PELVIS;
+    out->corners[ROOT].position = (Vec){{0, 0, -1000}}; /* a sole */
+    out->batch = (Batch){.skin = {.texture = 7}, .corners = out->corners, .corner_count = MADE_JOINTS};
+    out->scene = (Batches){&out->batch, 1, 1};
+    static const Vec stands[MADE_COUNT] = {{{0, 6.6, 69.8}}, {{0, 6, 85}}, {{2, 6.6, 116}}, {{-16, 12, 78}}, {{-11, 0, 28}}, {{16, 12, 78}}, {{16, 6, 54}}};
+    for (size_t i = 0; i < MADE_COUNT; i++) {
+        out->stands[i] = (Place){stands[i], NO_TURN};
+    }
+}
+
+static Batches fitted_scene(const SceneRig *rig, const MadeScene *made)
+{
+    return scene_onto(rig, &made->scene, made->parents, made->rest, MADE_JOINTS, MADE_NAMES, made->stands, MADE_COUNT);
+}
+
+/* Where a corner stands as the fighter stands straight. */
+static Vec stood(const MadeScene *made, const Batches *worn, int corner)
+{
+    const Corner *at = &worn->items[0].corners[corner];
+    return vec_add(made->stands[at->joint].at, at->position);
+}
+
+static void a_scene_folds_onto_the_joints_of_a_fighter(void)
+{
+    MadeScene made;
+    make_scene(&made);
+    const Batches worn = fitted_scene(&MADE_RIG, &made);
+    const Corner *corners = worn.items[0].corners;
+    CHECK(worn.count == 1 && worn.items[0].skin.texture == 7 && worn.items[0].corner_count == MADE_JOINTS);
+    CHECK(corners[PELVIS].joint == 0 && corners[CHEST].joint == 1 && corners[HEAD].joint == 2 && corners[LOCK].joint == 2);
+    CHECK(corners[TAIL].joint == 2 && corners[TAIL].loose && !corners[LOCK].loose && !corners[HEAD].loose && !corners[CHEST].loose);
+    for (int i = 0; i < ARM_JOINTS; i++) {
+        CHECK(corners[ARMS + i].joint == 3); /* the right hand joint carries the weapon alone */
+        CHECK(corners[ARMS + ARM_JOINTS + i].joint == (i ? 6 : 5));
+    }
+    CHECK(made.corners[LOCK].joint == LOCK && made.corners[HEAD].position.v[1] == -10); /* the scene itself stays as it is */
+}
+
+/* The scene is 1700 units tall from its sole to its head joint, and a fighter 130.47. */
+static void a_scene_stands_as_tall_and_straight_as_a_fighter(void)
+{
+    MadeScene made;
+    make_scene(&made);
+    const Batches worn = fitted_scene(&MADE_RIG, &made);
+    const double scale = 130.47 / 1700;
+    const Vec sole = stood(&made, &worn, ROOT), head = stood(&made, &worn, HEAD), chest = stood(&made, &worn, CHEST);
+    CHECK(fabs(sole.v[2] + 9.42) < 1e-9 && fabs(head.v[2] - 121.05) < 1e-9 && fabs(sole.v[1] - 6.6) < 1e-9);
+    CHECK(fabs(chest.v[0]) < 1e-9 && fabs(chest.v[1] - (6.6 - 10 * scale)) < 1e-9 && fabs(chest.v[2] - (-9.42 + 1400 * scale)) < 1e-9);
+    CHECK(fabs(head.v[0] - 2) < 1e-9 && head.v[1] < chest.v[1]); /* over the neck of the fighter */
+    CHECK(fabs(stood(&made, &worn, LOCK).v[2] - (121.05 - 100 * scale)) < 1e-9);
+}
+
+/* The links of the fingers turn to the body, on the left as on the right. */
+static void the_hands_of_a_scene_close(void)
+{
+    MadeScene made;
+    make_scene(&made);
+    const Batches worn = fitted_scene(&MADE_RIG, &made);
+    const int right = ARMS, left = ARMS + ARM_JOINTS;
+    for (int link = 0; link < ARM_JOINTS; link++) {
+        const Vec a = stood(&made, &worn, right + link), b = stood(&made, &worn, left + link);
+        CHECK(fabs(a.v[0] + b.v[0]) < 1e-9 && fabs(a.v[1] - b.v[1]) < 1e-9 && fabs(a.v[2] - b.v[2]) < 1e-9);
+    }
+    CHECK(stood(&made, &worn, left + 4).v[0] < stood(&made, &worn, left + 3).v[0] - 2);
+    CHECK(stood(&made, &worn, left + 8).v[0] < stood(&made, &worn, left + 7).v[0]);
+}
+
+static void a_scene_with_other_joints_is_refused(void)
+{
+    MadeScene made;
+    make_scene(&made);
+    SceneRig short_hand = MADE_RIG, headless = MADE_RIG;
+    short_hand.fingers[1][2] = MADE_JOINTS;
+    headless.core[2] = (SceneJoint){MADE_JOINTS, "head"};
+    REFUSED("has no finger", (void)fitted_scene(&short_hand, &made));
+    REFUSED("has no head", (void)fitted_scene(&headless, &made));
+    made.corners[CHEST].joint = MADE_JOINTS;
+    REFUSED("a vertex of a scene follows the joint", (void)fitted_scene(&MADE_RIG, &made));
+}
+
+/* Each hero has one first look and further ones with names of their own, and every joint of a match but the right hand is named once. */
+static void the_heroes_wear_their_bodies_of_the_story(void)
+{
+    static const char *const heroes[] = {"danielle", "joseph", "joshua", "adon"}, *const joints[SCENE_CORE] = {
+        "pelvis", "thigh_r", "shin_r", "foot_r", "thigh_l", "shin_l", "foot_l", "chest", "clavicle_r", "upper_arm_r", "forearm_r",
+        "clavicle_l", "upper_arm_l", "forearm_l", "hand_l", "head"};
+    size_t firsts[COUNT(heroes)] = {0};
+    for (size_t i = 0; i < SCENE_LOOKS; i++) {
+        const SceneLook *look = &TUROK3_SCENES[i];
+        const int hero = text_index(heroes, COUNT(heroes), look->fighter);
+        CHECK(hero >= 0 && !look->id == !look->title && (!look->id || strcmp(look->id, "classic")));
+        firsts[hero < 0 ? 0 : hero] += !look->id;
+        for (size_t k = 0; k < SCENE_CORE; k++) {
+            size_t named = 0;
+            for (size_t n = 0; n < SCENE_CORE; n++) {
+                named += !strcmp(look->rig->core[n].name, joints[k]);
+            }
+            CHECK(named == 1 && look->rig->core[k].joint > 0 && (size_t)look->rig->core[k].joint < look->joints);
+        }
+    }
+    for (size_t i = 0; i < COUNT(heroes); i++) {
+        CHECK(firsts[i] == 1);
+    }
+}
+
 static void a_level_has_the_unit_of_the_normalization(void)
 {
     CHECK(fabs(normalization_level_unit(normalization(), "turok3") - TUROK3_METRES) < 1e-9);
@@ -224,6 +362,11 @@ TestList turok3_tests(void)
 {
     static const Test tests[] = {
         {"a_level_has_the_unit_of_the_normalization", a_level_has_the_unit_of_the_normalization},
+        {"a_scene_folds_onto_the_joints_of_a_fighter", a_scene_folds_onto_the_joints_of_a_fighter},
+        {"a_scene_stands_as_tall_and_straight_as_a_fighter", a_scene_stands_as_tall_and_straight_as_a_fighter},
+        {"the_hands_of_a_scene_close", the_hands_of_a_scene_close},
+        {"a_scene_with_other_joints_is_refused", a_scene_with_other_joints_is_refused},
+        {"the_heroes_wear_their_bodies_of_the_story", the_heroes_wear_their_bodies_of_the_story},
         {"the_pack_holds_exactly_the_allowed_fighters", the_pack_holds_exactly_the_allowed_fighters},
         {"the_colours_of_a_level_are_counted_by_placed_object", the_colours_of_a_level_are_counted_by_placed_object},
         {"every_arena_is_a_level_of_the_matches_with_a_name_of_its_own", every_arena_is_a_level_of_the_matches_with_a_name_of_its_own},
