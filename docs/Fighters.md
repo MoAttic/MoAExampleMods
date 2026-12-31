@@ -11,6 +11,36 @@ stays whole. None of the fighters so far is a machine, for those in armour are a
 
 The check of a pack reads each sheet back against the skin once the overlays lie on it, by the rules of the game.
 
+## The clips
+
+The game plays 13 named clips. A clip comes from the source when the source has one, and an overlay in `overlays/<pack>/anims/` makes the
+others over it. These are made, since no clip of the source shows them:
+
+| Fighters | Made over another clip |
+|---|---|
+| Turok of `turok1` | `run_back`, `strafe_left`, `strafe_right`, `climb`, `swim_idle`, `shoot` |
+| the others of `turok1` | the same and `swim_forward` |
+| `turok2` | `shoot` |
+| the humans of `turok3` | `run_back`, `shoot` |
+| the Raptor of `turok3` | `strafe_left`, `strafe_right`, `climb`, `shoot` |
+| `gtasa` | `jump`, `climb`, `shoot` |
+
+- The sources of `turok2` and `gtasa` hold shots. They move the arms alone, and the weapon hold sets the arms, so the kick is made instead.
+- In a match each fighter breathes in the idle clip that his game shows him armed in. In the bay of character select Big Smoke stands in
+  `Idlestance_fat` and Carl Johnson in `IDLE_stance`.
+- A source also holds clips that the game has no name for, such as a crouch, a swim back and further falls. The pack leaves them out.
+
+## The portraits
+
+A portrait is a picture of 180 by 180 pixels with a clear background. `src/core/skin.c` draws it from the model as the pack is made, so it
+needs no picture of ours. The `Framing` of a fighter names a clip of the source and its frame for the pose, then the size and the view. Each
+fighter has his own, as those of Rage Wars do.
+
+## Further looks
+
+`data/<pack>/<fighter>/skins.json` (`motech.skins/1`) lists the looks of a fighter beside his first one, numbered from 1 in its order. A look
+has a model and a portrait, and shares the rig, the clips, the ragdoll and the gib sheet. The check of a pack fits that sheet to each look.
+
 ## The import audit
 
 Every pack is audited as it is made, and one that no longer looks like its game is refused. `src/core/audit.h` states the measures, which are

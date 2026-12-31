@@ -6,6 +6,7 @@
 #include "core/clip_patch.h"
 #include "core/files.h"
 #include "core/limbs.h"
+#include "core/schema.h"
 #include "core/skin.h"
 #include "core/stance.h"
 #include "test.h"
@@ -368,6 +369,37 @@ static void a_portrait_has_a_pose_of_its_own(void)
     REFUSED("the clip 7 has 1 frames, and the portrait takes the frame 1", (void)still_of("made", &late, &figure.clips[0].frames, JOINTS));
 }
 
+/* A second look keeps the pictures it shares under their numbers and gives the others numbers of its own. */
+static void a_look_has_its_own_pictures_model_and_portrait(void)
+{
+    static uint8_t red[4] = {200, 0, 0, 255}, blue[4] = {0, 0, 200, 255}, grey[4] = {90, 90, 90, 255};
+    static uint8_t *reds[1] = {red}, *blues[1] = {blue}, *greys[1] = {grey};
+    static const FigureTexture textures[] = {{3, {1, 1, reds, 1, 1}}, {5, {1, 1, greys, 1, 1}}};
+    static const Texture worn[] = {{1, 1, blues, 1, 1}, {1, 1, greys, 1, 1}};
+    Figure figure = made_figure();
+    figure.textures = textures;
+    figure.texture_count = 2;
+    for (size_t i = 0; i < figure.batches.count; i++) {
+        figure.batches.items[i].skin.texture = i == 2 ? 3 : 5;
+    }
+    Costume looks[2] = {costume_of(&figure, "blue", "Blue", worn, 1), costume_of(&figure, "plain", "Plain", worn, 2)};
+    CHECK(looks[0].textures[0].number == 5 && looks[0].textures[1].number == 10003 && looks[1].textures[1].number == 20003);
+    CHECK(figure.batches.items[2].skin.texture == 3 && looks[0].batches.items[2].skin.texture == 10003);
+    CHECK(looks[0].batches.items[0].corners != figure.batches.items[0].corners);
+    figure.costumes = looks;
+    figure.costume_count = 2;
+    Pack pack = written(&figure);
+    const Json *file = pack_json(&pack, "data/demo/made/skins.json"), *rows = json_get(file, "skins");
+    schema_check(file, schema_load("motech.skins/1"), "skins.json");
+    CHECK(rows->count == 2 && !strcmp(json_get_text(rows->items[0], "id"), "blue") && !strcmp(json_get_text(rows->items[1], "title"), "Plain"));
+    CHECK(!strcmp(json_get_text(rows->items[0], "model"), "models/demo/made_blue.glb") && pack_find(&pack, "models/demo/made_blue.glb"));
+    const Picture first = png_read(pack_bytes(&pack, "images/demo/made.png"));
+    const Picture second = png_read(pack_bytes(&pack, json_get_text(rows->items[0], "portrait")));
+    CHECK(memcmp(first.rgba, second.rgba, 4 * PORTRAIT * PORTRAIT) != 0);
+    looks[1].id = "blue";
+    REFUSED("made has two looks named blue", (void)written(&figure));
+}
+
 /* A texture of a dark and a light texel gives every tone between the two, so no texel shows as a block. */
 static void a_portrait_is_smooth_between_texels(void)
 {
@@ -595,6 +627,7 @@ TestList skin_tests(void)
         {"a_face_has_room_in_its_portrait_under_a_crown_and_behind_an_arm",
          a_face_has_room_in_its_portrait_under_a_crown_and_behind_an_arm},
         {"a_portrait_has_a_pose_of_its_own", a_portrait_has_a_pose_of_its_own},
+        {"a_look_has_its_own_pictures_model_and_portrait", a_look_has_its_own_pictures_model_and_portrait},
         {"a_portrait_is_smooth_between_texels", a_portrait_is_smooth_between_texels},
         {"a_face_looks_where_its_framing_turns_it", a_face_looks_where_its_framing_turns_it},
         {"a_pickup_turns_and_sounds_as_in_its_game", a_pickup_turns_and_sounds_as_in_its_game},
