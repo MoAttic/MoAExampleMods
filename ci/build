@@ -1,14 +1,16 @@
 #!/bin/sh
 # The check of this repository: the program and its tests with Clang 23, or the compiler that CC names, then the unit tests and the content
 # gate, once as a default build, which makes characters alone, and once with items and maps. They need no ROM, no disc and no display. JOBS
-# caps the cores.
+# caps the cores. CI_BUILD_DIR names the folder it builds in, which may hold an earlier build, or it is build-ci.
 set -eu
 cd "$(dirname "$0")/.."
-build=$(mktemp -d)
-trap 'rm -rf "$build"' EXIT
-# The first pass names no switch, so it proves what a build makes by default.
+top=${CI_BUILD_DIR:-$PWD/build-ci}
+# The first pass names no switch, so it proves what a build makes by default. Each pass has a folder of its own and forgets the switches
+# an earlier build kept there.
 for more in "" "-DMODINSTALLER_ITEMS=ON -DMODINSTALLER_MAPS=ON"; do
-    CC=${CC:-clang-23} cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=Release $more
+    build=$top/default
+    [ -z "$more" ] || build=$top/full
+    CC=${CC:-clang-23} cmake -U 'MODINSTALLER_*' -S . -B "$build" -DCMAKE_BUILD_TYPE=Release $more
     [ -n "$more" ] || [ "$(grep -cxE 'MODINSTALLER_(ITEMS|MAPS):BOOL=OFF' "$build/CMakeCache.txt")" = 2 ]
     cmake --build "$build" --parallel "${JOBS:-$(getconf _NPROCESSORS_ONLN)}"
     ctest --test-dir "$build" --output-on-failure --no-tests=error

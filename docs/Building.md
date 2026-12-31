@@ -24,6 +24,8 @@ cmake --build build-windows --parallel --target modinstaller
 ```
 
 `CC=gcc ci/build` runs what CI runs: a default build and one with items and maps, each with the unit tests and the content gate.
+It builds in `build-ci`, or in the folder that `CI_BUILD_DIR` names, and a second run compiles only what changed. The environment variable
+`FETCHCONTENT_BASE_DIR` names one folder for the pinned sources of all builds. Without it each build folder fetches its own copy.
 
 A default build makes packs with characters alone, with their sounds and clips. `-DMODINSTALLER_ITEMS=ON` also makes the weapons and the pickup
 looks, and what [Items](Items.md) says of those holds for such a build alone.

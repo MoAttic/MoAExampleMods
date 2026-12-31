@@ -21,13 +21,23 @@ endif()
 # Shimmy at one pinned commit brings the payload reader and the windows of the wizard. FETCHCONTENT_SOURCE_DIR_SHIMMY names a local
 # checkout for an offline build.
 include(FetchContent)
+include(cmake/shared_source.cmake)
+# pinned_source(<name> <repository> <commit>): declares one pinned source. It is read from the folder that the environment variable
+# FETCHCONTENT_BASE_DIR names, where all builds of a machine share it. Without the variable the build tree fetches its own copy.
+macro(pinned_source name repository commit)
+    string(TOUPPER "${name}" pinned_upper)
+    if(NOT FETCHCONTENT_SOURCE_DIR_${pinned_upper})
+        motech_shared_source(pinned_folder ${name} GIT_REPOSITORY "${repository}" GIT_TAG "${commit}")
+        if(pinned_folder)
+            set(FETCHCONTENT_SOURCE_DIR_${pinned_upper} "${pinned_folder}")
+        endif()
+    endif()
+    FetchContent_Declare(${name} GIT_REPOSITORY "${repository}" GIT_TAG "${commit}" EXCLUDE_FROM_ALL)
+endmacro()
 set(MODINSTALLER_TESTS ${BUILD_TESTING})
 set(BUILD_TESTING OFF)
 set(SHIMMY_BUILD_GUI ON CACHE BOOL "The wizard needs a window" FORCE)
-FetchContent_Declare(shimmy
-    GIT_REPOSITORY https://github.com/MoAttic/Shimmy.git
-    GIT_TAG d838cf768746bcf115d054c3478fd5df7a21d87f
-    EXCLUDE_FROM_ALL)
+pinned_source(shimmy https://github.com/MoAttic/Shimmy.git d838cf768746bcf115d054c3478fd5df7a21d87f)
 FetchContent_MakeAvailable(shimmy)
 set(BUILD_TESTING ${MODINSTALLER_TESTS})
 
@@ -101,10 +111,7 @@ if(MODINSTALLER_BAKE)
     file(STRINGS bake/recast.h recast_line REGEX "define RECAST_COMMIT")
     string(REGEX REPLACE ".*\"([0-9a-f]+)\".*" "\\1" recast_commit "${recast_line}")
     set(BUILD_TESTING OFF)
-    FetchContent_Declare(recast
-        GIT_REPOSITORY https://github.com/recastnavigation/recastnavigation.git
-        GIT_TAG ${recast_commit}
-        EXCLUDE_FROM_ALL)
+    pinned_source(recast https://github.com/recastnavigation/recastnavigation.git ${recast_commit})
     FetchContent_MakeAvailable(recast)
     set(BUILD_TESTING ${MODINSTALLER_TESTS})
     add_library(recast_tile STATIC bake/recast.cpp)
