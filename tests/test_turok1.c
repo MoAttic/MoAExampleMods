@@ -58,7 +58,7 @@ static void each_fighter_of_turok_1_names_every_cue(void)
 }
 
 /* A made program at the addresses that the reader knows: the jump table, the three numbers and two cases. */
-enum : uint32_t { MADE_BASE = 0x80001300, MADE_CASES = 0x800F3584, MADE_VALUES = 0x800F35C0, MADE_NEAR = 0x80058A50 };
+enum : uint32_t { MADE_BASE = 0x80001300, MADE_CASES = 0x800F3584, MADE_VALUES = 0x800F35C0, MADE_NEAR = 0x80058A80 }; /* five words before the meeting point */
 enum : size_t { MADE_SIZE = 0x800F3650 + 8 - MADE_BASE };
 
 static void made_word(uint8_t *program, uint32_t address, uint32_t word)
