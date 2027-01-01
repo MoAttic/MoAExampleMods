@@ -1,4 +1,4 @@
-An example repository for character, weapon, level, and scripting mods for [MoTech](https://github.com/MoAttic/MoTech) engine games, extracting packs locally from your own ROM and disc images.
+An example repository for character, weapon, level, and scripting mods for [MoTech](https://github.com/MoAttic/MoTech) engine games.
 
 > This repository contains code, schemas, and overlays only. No copyrighted game assets are included.
 
@@ -7,10 +7,6 @@ An example repository for character, weapon, level, and scripting mods for [MoTe
 - [MonkeyWars](https://github.com/MoAttic/MonkeyWars)
 
 ## Supported images
-
-Every release of a game makes the same pack, so one of them is enough. A cartridge may be a `.z64`, `.v64` or `.n64`, a disc a `.iso`, `.bin`,
-`.cue` or `.chd`, and either may lie in a `.zip`. The digest is the SHA-256 of a cartridge in big endian order, or of the sectors of a disc.
-[Editions](docs/Editions.md) says more.
 
 | Pack | Release | Serial | SHA-256 |
 | --- | --- | --- | --- |
