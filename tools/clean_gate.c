@@ -5,10 +5,9 @@
 enum { LARGEST = 1 << 20, LONGEST_LINE = 2000, VOLUME_AT = 0x8001 };
 static const char NAV_MARK[] = "MTNV"; /* the header of a navmesh, the one binary file allowed */
 static const char NAV_PATH[] = "overlays/[a-z0-9_-]+/nav/[a-z0-9][a-z0-9_-]{0,63}/navmesh\\.bin";
-static const char BANNER_PATH[] = "docs/assets/motech-example-mods-banner.png";
 /* the achievement badges of the sample mod, drawn for this repository */
 static const char BADGE_PATH[] = "examples/mods/Arcade/textures/arcade/(first_win|hundred_kills)\\.png";
-static const char PNG_MARK[] = "\x89PNG\r\n\x1a\n"; /* the header of the banner and the badges, the pictures allowed */
+static const char PNG_MARK[] = "\x89PNG\r\n\x1a\n"; /* the header of the badges, the pictures allowed */
 
 static const struct {
     const char *mark;
@@ -56,7 +55,7 @@ static size_t letter_size(Bytes data, size_t at)
 
 const char *gate_judge(const char *path, Bytes data)
 {
-    if (!strcmp(path, BANNER_PATH) || pattern_fits(BADGE_PATH, path)) {
+    if (pattern_fits(BADGE_PATH, path)) {
         if (data.size > LARGEST) {
             return "a file over 1 MiB";
         }
