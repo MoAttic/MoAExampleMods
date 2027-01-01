@@ -137,7 +137,7 @@ static const Handler HANDLERS[] = {
 };
 
 static const Shift SAME[] = {{0xFCBFB4, 0xFCBFB4}, {0x1EAD0C, 0x1EAD0C}, {0x1E0014, 0x1E0014}, {SAMPLES, SAMPLES}, {SOUND_FILE, SOUND_FILE}};
-static const Shift GERMAN[] = {{0xFCBFB4, 0xEA10DC}, {0x1EAD0C, 0x1EAD0C}, {0x1E0014, 0x1E0014}, {SAMPLES, 0x20E8FC}, {SOUND_FILE, 0xBA0B98}};
+static const Shift GERMAN[] = {{0xFCBFB4, 0xEA10DC}, {0x1EAD0C, 0x1EAD0C}, {0x1E0014, 0x1E0014}, {SAMPLES, 0x20E8FC}, {SOUND_FILE, 0xBA0BAC}};
 
 /* The pictures of the reference image that an edition lacks are texts in its four languages, and it has others in their place. */
 static const Run FULL_ENGLISH[] = {{0, 0, 1599}, {1600, 1601, 239}};
@@ -147,6 +147,9 @@ static const Run GERMAN_OBJECTS[] = {{80, 2363, 1}, {83, 1155, 1}, {103, 1093, 1
 static const Run GERMAN_ACTORS[] = {{29, 502, 10}};
 static const Numbering GERMAN_MEMBERS[] = {{"objects", GERMAN_OBJECTS, COUNT(GERMAN_OBJECTS)}, {"actors", GERMAN_ACTORS, COUNT(GERMAN_ACTORS)}};
 enum { PICTURES = 1842 };
+/* What the fighters say as they are picked. */
+static const Line GERMAN_LINES[] = {{15313, 831, 0xFA46}, {15413, 832, 0xFA46}, {15513, 833, 0xFA46}, {15613, 212, 0xFD43}, {15713, 834, 0xFA46},
+                                    {15813, 107, 0xFD43}, {15913, 835, 0xFA46}, {16115, 829, 0xFD43}, {16213, 830, 0xFA46}};
 
 static const char *const CARTS[] = {"NT2", "NTY"};
 static const Edition EDITIONS[] = {
@@ -157,9 +160,9 @@ static const Edition EDITIONS[] = {
      .shifts = SAME, .shift_count = COUNT(SAME), .pictures = FIRST_ENGLISH, .picture_runs = COUNT(FIRST_ENGLISH), .picture_count = PICTURES},
     {.sha256 = "cb62df8e8085fc1828b943723b2cd164aeabbe53b2940314189d4133233dfb86", .serial = "NUS-NT2E-USA", .name = "USA Rev 1", .revision = 1,
      .shifts = SAME, .shift_count = COUNT(SAME), .pictures = FULL_ENGLISH, .picture_runs = COUNT(FULL_ENGLISH), .picture_count = PICTURES},
-    {.sha256 = "7545e13528bad67c540668777322ed82e69d7d76efdcd46e6bf46a48a1289f5d", .serial = "NUS-NT2D-NOE", .name = "Germany", .apart = "stores the same triangles in another order, and rounds otherwise",
+    {.sha256 = "7545e13528bad67c540668777322ed82e69d7d76efdcd46e6bf46a48a1289f5d", .serial = "NUS-NT2D-NOE", .name = "Germany", .apart = "has other cries of pain and death, stores triangles in another order and rounds otherwise",
      .shifts = GERMAN, .shift_count = COUNT(GERMAN), .pictures = IN_GERMAN, .picture_runs = COUNT(IN_GERMAN), .picture_count = PICTURES,
-     .members = GERMAN_MEMBERS, .member_banks = COUNT(GERMAN_MEMBERS)},
+     .members = GERMAN_MEMBERS, .member_banks = COUNT(GERMAN_MEMBERS), .lines = GERMAN_LINES, .line_count = COUNT(GERMAN_LINES)},
     {.sha256 = "59ef6223fec824af3499ec37d08432190c648c1061aa877d0373da3e918443a1", .serial = "NUS-NTYE-USA", .name = "USA, kiosk demo",
      .refusal = "a demo, which lacks most of the game"},
     {.sha256 = "9b3cda34ff7926fd0d39ac6d97dff4736ac0ab024a4c69fa0b7ce5ad03634357", .serial = "NUS-NTYP-EUR", .name = "Europe, kiosk demo",

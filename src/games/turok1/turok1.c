@@ -103,7 +103,10 @@ static const Run IN_GERMAN[] = {{0, 0, 58}, {59, 58, 2}, {62, 60, 15}, {78, 75, 
 enum { PICTURES = 1033 };
 /* The clips 22 and 47 of the Soldier, in which he dies, are not on it. */
 static const Run GERMAN_SOLDIER[] = {{0, 0, 22}, {23, 22, 24}, {48, 46, 12}};
-static const Numbering GERMAN_MEMBERS[] = {{"soldier", GERMAN_SOLDIER, COUNT(GERMAN_SOLDIER)}};
+/* The hand of the Longhunter stands behind the parts of his gun. */
+static const Run GERMAN_HAND[] = {{0, 0, 1}, {1, 7, 1}, {2, 1, 6}};
+static const Numbering GERMAN_MEMBERS[] = {{"soldier", GERMAN_SOLDIER, COUNT(GERMAN_SOLDIER)},
+                                           {"longhunter joint 18", GERMAN_HAND, COUNT(GERMAN_HAND)}};
 
 static const char *const CARTS[] = {"NTU"};
 static const Edition EDITIONS[] = {
@@ -118,13 +121,13 @@ static const Edition EDITIONS[] = {
      .shifts = SAME, .shift_count = COUNT(SAME)},
     {.sha256 = "3f46508afd36173886f8a6ea65066663c431be9e1edb8d299356569d87e48bab", .serial = "NUS-NTUE-USA", .name = "USA Rev 2", .revision = 2,
      .shifts = SAME, .shift_count = COUNT(SAME)},
-    {.sha256 = "5bf631a7a35a44ce8f5f29e30c6882bb533a7ec09074549e21d32f8163d1ecf0", .serial = "NUS-NTUD-NOE", .name = "Germany", .apart = "has other bodies for the Soldier and the Longhunter, and rounds otherwise",
+    {.sha256 = "5bf631a7a35a44ce8f5f29e30c6882bb533a7ec09074549e21d32f8163d1ecf0", .serial = "NUS-NTUD-NOE", .name = "Germany", .apart = "has robots for the Soldier and the Longhunter, and rounds otherwise",
      .shifts = GERMAN, .shift_count = COUNT(GERMAN), .pictures = IN_GERMAN, .picture_runs = COUNT(IN_GERMAN), .picture_count = PICTURES,
      .members = GERMAN_MEMBERS, .member_banks = COUNT(GERMAN_MEMBERS)},
-    {.sha256 = "516cd32e66166cce82e49c4b6bb8054a677fb482141282b1cc682bff6dce1371", .serial = "NUS-NTUD-NOE", .name = "Germany Rev 1", .apart = "has other bodies for the Soldier and the Longhunter, and rounds otherwise", .revision = 1,
+    {.sha256 = "516cd32e66166cce82e49c4b6bb8054a677fb482141282b1cc682bff6dce1371", .serial = "NUS-NTUD-NOE", .name = "Germany Rev 1", .apart = "has robots for the Soldier and the Longhunter, and rounds otherwise", .revision = 1,
      .shifts = GERMAN, .shift_count = COUNT(GERMAN), .pictures = IN_GERMAN, .picture_runs = COUNT(IN_GERMAN), .picture_count = PICTURES,
      .members = GERMAN_MEMBERS, .member_banks = COUNT(GERMAN_MEMBERS)},
-    {.sha256 = "f608a67ab6c3262683da4d207c029ff8d2a08e5aa6375e583935c094503b10b7", .serial = "NUS-NTUD-NOE", .name = "Germany Rev 2", .apart = "has other bodies for the Soldier and the Longhunter, and rounds otherwise", .revision = 2,
+    {.sha256 = "f608a67ab6c3262683da4d207c029ff8d2a08e5aa6375e583935c094503b10b7", .serial = "NUS-NTUD-NOE", .name = "Germany Rev 2", .apart = "has robots for the Soldier and the Longhunter, and rounds otherwise", .revision = 2,
      .shifts = GERMAN, .shift_count = COUNT(GERMAN), .pictures = IN_GERMAN, .picture_runs = COUNT(IN_GERMAN), .picture_count = PICTURES,
      .members = GERMAN_MEMBERS, .member_banks = COUNT(GERMAN_MEMBERS)},
 };

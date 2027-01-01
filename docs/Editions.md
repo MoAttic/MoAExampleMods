@@ -30,12 +30,13 @@ itself a release and is no good dump of it.
 - Turok 3 of Europe and of the USA
 - San Andreas v1.03 and v3.00, in every form of the image
 
-Four releases hold the same fighters, moves and sounds under the same names, and are not equal byte for byte. Each row says so in `apart`:
+The others hold the same fighters, moves and sounds under the same names and are not equal byte for byte. Each row says so in `apart`:
 
 - **Turok 2, USA:** its models have the same triangles in another order, and a few corners are rounded otherwise.
-- **Turok 2, Germany:** its banks have another order too.
-- **Turok 1, Germany:** the Soldier and the Longhunter have other bodies on this cartridge, and the ones of the other regions are nowhere on
-  it. Their moves are the same.
+- **Turok 2, Germany:** its banks have another order too, and it has other recordings for the cries of pain and death and for what Turok says
+  as he is picked.
+- **Turok 1, Germany:** the Soldier and the Longhunter are robots on this cartridge, and the men of the other regions are nowhere on it. Their
+  moves are the same.
 
 The pictures, shapes, sounds and figures that a pack lists by the number of the cartridge are those of the one image, and no game reads them.
 

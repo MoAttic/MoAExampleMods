@@ -39,18 +39,24 @@ static Images find_images(const char *folder)
     return out;
 }
 
-static ZipFiles pack_of(const Image *image)
+/* What a game reads of the pack of an image, or the reason why there is none. */
+typedef struct {
+    const Image *image;
+    ZipFiles files;
+} Made;
+
+static void make(void *context)
 {
+    Made *made = context;
+    const Image *image = made->image;
     const ZipFiles all = zip_read(pack_build(image->game, image->path));
     store_close_all();
-    ZipFiles out = {0};
     for (size_t i = 0; i < all.count; i++) {
         const char *name = all.items[i].name, *file = path_name(name);
         if (!pack_is_stored(name) && strcmp(file, "extract-manifest.json") != 0) {
-            PUSH(&out, all.items[i]);
+            PUSH(&made->files, all.items[i]);
         }
     }
-    return out;
 }
 
 static const ZipFile *file_named(const ZipFiles *files, const char *name)
@@ -85,7 +91,9 @@ static int check(const char *folder)
         if (reference->edition != &reference->game->editions[0]) {
             continue;
         }
-        const ZipFiles wanted = pack_of(reference);
+        Made first = {.image = reference};
+        make(&first);
+        const ZipFiles wanted = first.files;
         printf("%s: %s, %zu files that a game reads\n", reference->game->id, reference->edition->name, wanted.count);
         for (size_t k = 0; k < images.count; k++) {
             const Image *image = &images.items[k];
@@ -98,7 +106,16 @@ static int check(const char *folder)
                 continue;
             }
             const MemMark mark = mem_mark();
-            const ZipFiles ours = pack_of(image);
+            Made made = {.image = image};
+            if (!run_trapped(make, &made)) {
+                printf("  %s (%s): no pack, %s, WRONG\n", image->edition->name, image->edition->serial, fail_message);
+                bad++;
+                store_close_all();
+                mem_free_since(mark);
+                assets_forget();
+                continue;
+            }
+            const ZipFiles ours = made.files;
             size_t wrong = 0;
             const size_t apart = compare(&ours, &wanted, &wrong);
             const bool good = !wrong && (image->edition->apart || (!apart && ours.count == wanted.count));

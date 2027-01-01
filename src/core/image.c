@@ -50,8 +50,7 @@ Source n64_source(Bytes raw)
     char serial[5] = {0};
     for (size_t i = 0; i < 4; i++) {
         unsigned letter = u8(out.data, 0x3B + i);
-        NEED(letter >= 0x20 && letter < 0x7F, "the image names no serial number");
-        serial[i] = (char)letter;
+        serial[i] = letter >= 0x20 && letter < 0x7F ? (char)letter : '-'; /* a beta may name none, and its digest tells it */
     }
     out.identity = JSON_NEW({"kind", json_text("n64-z64")}, {"serial", json_text(text("%s", serial))},
                             {"revision", json_int(u8(out.data, 0x3F))}, {"size", json_int((int64_t)out.data.size)},

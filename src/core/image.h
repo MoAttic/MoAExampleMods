@@ -28,6 +28,12 @@ typedef struct {
     uint32_t flip;
 } Mend;
 
+/* A sound key that an edition does not list, though it holds the recording: the number of that and two words of the row that it lacks. */
+typedef struct {
+    uint32_t key;
+    uint16_t number, pitch;
+} Line;
+
 /* One release of a game: a region with its revision. The code of a converter names the places of one reference image, and an edition tells
  * where each of them lies in its own. */
 typedef struct {
@@ -47,6 +53,8 @@ typedef struct {
     size_t member_banks;
     const Mend *mends;
     size_t mend_count;
+    const Line *lines;
+    size_t line_count;
 } Edition;
 
 /* A disc is read in parts, a cartridge is in memory as a whole. */

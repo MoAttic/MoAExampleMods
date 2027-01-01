@@ -313,8 +313,25 @@ static Place *middle_of(const Poses *frames, size_t joints)
     return out;
 }
 
-static Fighter read_fighter(Pack *pack, const Role *role)
+/* The role with its cuts in the numbers that an image gives the batches of a joint. */
+static Role role_here(const Source *source, const Role *role)
 {
+    Role out = *role;
+    for (size_t i = 0; i < out.cut_count; i++) {
+        unsigned dropped = 0;
+        for (size_t k = 0; k < out.cuts[i].batches; k++) {
+            if (role->cuts[i].dropped >> k & 1) {
+                dropped |= 1u << source_member(source, text("%s joint %d", role->id, role->cuts[i].joint), (int)k);
+            }
+        }
+        out.cuts[i].dropped = dropped;
+    }
+    return out;
+}
+
+static Fighter read_fighter(Pack *pack, const Role *reference)
+{
+    const Role here = role_here(pack->source, reference), *role = &here;
     const Source *source = pack->source;
     Spans objects = layout_bank(&TUROK1, source, "objects"), bank = layout_bank(&TUROK1, source, "pictures");
     Span span = span_at(&objects, source_member(source, "objects", role->object), "object");

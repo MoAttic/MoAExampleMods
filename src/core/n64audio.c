@@ -192,6 +192,18 @@ Voices effect_voices(const Source *source, size_t start, uint32_t key)
         voice.over_count = layers.count - 1;
         PUSH(&out, voice);
     }
+    for (size_t i = 0; source->edition && i < source->edition->line_count; i++) {
+        const Line *line = &source->edition->lines[i];
+        if (line->key == key) {
+            /* The row that every line of a fighter has: full volume, no delay and no layer over it. */
+            uint8_t row[] = {0, 0, 0, 0, 0x50, 0x64, 0x46, 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x02, 0xFA, 0, 0, 0, 0, 0, 0, 0x42, 0};
+            row[0] = (uint8_t)(line->number >> 8);
+            row[1] = (uint8_t)line->number;
+            row[16] = (uint8_t)(line->pitch >> 8);
+            row[17] = (uint8_t)line->pitch;
+            PUSH(&out, layer_voice((Bytes){row, sizeof row}, &volumes, &pitches, key));
+        }
+    }
     return out;
 }
 
