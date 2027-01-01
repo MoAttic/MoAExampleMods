@@ -1,5 +1,7 @@
 #include "core/store.h"
 
+#include <stdlib.h>
+
 #include "core/deflate.h"
 #include "core/system.h"
 
@@ -15,7 +17,7 @@ enum { END = 22, END_TAIL = 0xFFFF, FAR_END = 56, FAR_LOCATOR = 20, ENTRY = 46, 
 static const uint32_t END_MARK = 0x06054b50, FAR_END_MARK = 0x06064b50, FAR_LOCATOR_MARK = 0x07064b50, ENTRY_MARK = 0x02014b50,
                       LOCAL_MARK = 0x04034b50, IN_FAR = 0xFFFFFFFF;
 
-/* The open file, which the files of an archive share. */
+/* The open file, which the files of an archive share. It outlives the memory of a run that is refused, so that it is closed after one. */
 typedef struct Held Held;
 struct Held {
     FILE *file;
@@ -57,9 +59,13 @@ Store *store_open(const char *path)
 {
     FileFacts facts;
     NEED(file_facts(path, &facts) && !facts.folder, "%s: there is no such file", path);
-    Held *held = mem(1, sizeof *held);
-    held->file = file_open(path, FILE_TO_READ);
-    held->other = opened;
+    FILE *file = file_open(path, FILE_TO_READ);
+    Held *held = malloc(sizeof *held);
+    if (!held) {
+        (void)fclose(file);
+        fail("there is no memory for %s", path);
+    }
+    *held = (Held){file, opened};
     opened = held;
     Store *out = mem(1, sizeof *out);
     const char *name = path_name(path);
@@ -69,8 +75,11 @@ Store *store_open(const char *path)
 
 void store_close_all(void)
 {
-    for (; opened; opened = opened->other) {
-        (void)fclose(opened->file);
+    while (opened) {
+        Held *last = opened;
+        opened = last->other;
+        (void)fclose(last->file);
+        free(last);
     }
 }
 

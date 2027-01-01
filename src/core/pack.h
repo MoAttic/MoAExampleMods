@@ -56,7 +56,11 @@ void pack_apply_overlays(Pack *pack, const Handler *handlers, size_t count);
 /* A build without maps refuses a pack that holds anything of one: a level, its music or an arena of the listing. One without items
  * refuses a weapon and a pickup. */
 void pack_check_scope(const Pack *pack);
-/* Writes the manifest. It names no time, host, user or folder, so equal input gives an equal pack. */
+/* True for a file that holds what the cartridge stores as it is stored: each picture, shape, sound and figure by its number. No game reads
+ * it, and its numbers and its content are those of the one image. All other files are what a game reads. */
+[[nodiscard]] bool pack_is_stored(const char *path);
+/* Writes the manifest. It names no time, host, user or folder, so equal input gives an equal pack. canonical_sha256 is the digest of all that
+ * a game reads, by which the packs of two editions are told to be the same. */
 void pack_finish(Pack *pack);
 /* The finished pack as a stored ZIP file, the one form that the game reads. */
 [[nodiscard]] Bytes pack_archive(const Pack *pack);

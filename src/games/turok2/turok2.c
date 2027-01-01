@@ -153,13 +153,17 @@ static const Edition EDITIONS[] = {
     {.sha256 = "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b", .serial = "NUS-NT2X-EUR", .name = "Europe (En, Fr, Es, It)"},
     {.sha256 = "6c8ec2083adeb6eb7bc0aad865384f77a8f89a98ff21b74a630dd85e8256ebf8", .serial = "NUS-NT2P-EUR", .name = "Europe",
      .shifts = SAME, .shift_count = COUNT(SAME), .pictures = FULL_ENGLISH, .picture_runs = COUNT(FULL_ENGLISH), .picture_count = PICTURES},
-    {.sha256 = "a182ff273697bd337c17be427041a1dee6dec0f90d7d62407843c5eabb7e6ef0", .serial = "NUS-NT2E-USA", .name = "USA",
+    {.sha256 = "a182ff273697bd337c17be427041a1dee6dec0f90d7d62407843c5eabb7e6ef0", .serial = "NUS-NT2E-USA", .name = "USA", .apart = "stores the same triangles in another order, and rounds otherwise",
      .shifts = SAME, .shift_count = COUNT(SAME), .pictures = FIRST_ENGLISH, .picture_runs = COUNT(FIRST_ENGLISH), .picture_count = PICTURES},
     {.sha256 = "cb62df8e8085fc1828b943723b2cd164aeabbe53b2940314189d4133233dfb86", .serial = "NUS-NT2E-USA", .name = "USA Rev 1", .revision = 1,
      .shifts = SAME, .shift_count = COUNT(SAME), .pictures = FULL_ENGLISH, .picture_runs = COUNT(FULL_ENGLISH), .picture_count = PICTURES},
-    {.sha256 = "7545e13528bad67c540668777322ed82e69d7d76efdcd46e6bf46a48a1289f5d", .serial = "NUS-NT2D-NOE", .name = "Germany",
+    {.sha256 = "7545e13528bad67c540668777322ed82e69d7d76efdcd46e6bf46a48a1289f5d", .serial = "NUS-NT2D-NOE", .name = "Germany", .apart = "stores the same triangles in another order, and rounds otherwise",
      .shifts = GERMAN, .shift_count = COUNT(GERMAN), .pictures = IN_GERMAN, .picture_runs = COUNT(IN_GERMAN), .picture_count = PICTURES,
      .members = GERMAN_MEMBERS, .member_banks = COUNT(GERMAN_MEMBERS)},
+    {.sha256 = "59ef6223fec824af3499ec37d08432190c648c1061aa877d0373da3e918443a1", .serial = "NUS-NTYE-USA", .name = "USA, kiosk demo",
+     .refusal = "a demo, which lacks most of the game"},
+    {.sha256 = "9b3cda34ff7926fd0d39ac6d97dff4736ac0ab024a4c69fa0b7ce5ad03634357", .serial = "NUS-NTYP-EUR", .name = "Europe, kiosk demo",
+     .refusal = "a demo, which lacks most of the game"},
 };
 
 /* Its fighters idle armed. All pickups turn, and each has a sound as it comes back. */

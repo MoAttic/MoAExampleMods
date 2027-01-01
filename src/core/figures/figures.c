@@ -117,10 +117,15 @@ static void check_weapon(const FigureReader *reader, Bytes object, size_t varian
     mem_free_since(mark);
 }
 
+static bool is_cast(const Pack *pack, const FigureReader *reader, size_t number)
+{
+    return reader->cast && source_member(pack->source, "objects", reader->cast->object) == number;
+}
+
 static Json *variant_list(const Pack *pack, const FigureReader *reader, Bytes object, size_t number)
 {
     size_t count = reader->shapes->variants(object);
-    const FigureCast *cast = reader->cast && reader->cast->object == (int)number ? reader->cast : nullptr;
+    const FigureCast *cast = is_cast(pack, reader, number) ? reader->cast : nullptr;
     NEED(!cast || count == cast->characters + cast->weapons, "the cast object %zu holds %zu variants and not %zu characters and %zu weapons",
          number, count, cast ? cast->characters : 0, cast ? cast->weapons : 0);
     Json *out = json_list();
@@ -216,7 +221,7 @@ void figures_export(Pack *pack, const Layout *layout, const FigureReader *reader
         if (row) {
             json_push(rows, row);
             figures++;
-            cast_found = cast_found || (reader->cast && reader->cast->object == (int)object);
+            cast_found = cast_found || is_cast(pack, reader, object);
         }
     }
     NEED(!reader->cast || cast_found, "the cast object %d is no figure", reader->cast ? reader->cast->object : 0);

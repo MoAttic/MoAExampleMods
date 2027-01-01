@@ -39,6 +39,48 @@ Spans layout_bank(const Layout *layout, const Source *source, const char *name)
     return named;
 }
 
+/* A copy of a set in which the word of a mend is that of the reference image. */
+static Bytes mended(Bytes data, const Mend *mend, size_t depth)
+{
+    data = plain(data);
+    if (depth == mend->depth) {
+        uint8_t *out = mem(data.size, 1);
+        memcpy(out, data.data, data.size);
+        const uint32_t word = be32(data, mend->at) ^ mend->flip;
+        for (size_t i = 0; i < 4; i++) {
+            out[mend->at + i] = (uint8_t)(word >> (24 - 8 * i));
+        }
+        return (Bytes){out, data.size};
+    }
+    BytesList parts = members(data);
+    (void)member(&parts, mend->path[depth]);
+    parts.items[mend->path[depth]] = mended(parts.items[mend->path[depth]], mend, depth + 1);
+    Buffer out = {0};
+    size_t at = 8 + 4 * parts.count;
+    put_be32(&out, (uint32_t)parts.count);
+    put_be32(&out, (uint32_t)at);
+    for (size_t i = 0; i < parts.count; i++) {
+        at += parts.items[i].size;
+        put_be32(&out, (uint32_t)at);
+    }
+    for (size_t i = 0; i < parts.count; i++) {
+        put_bytes(&out, parts.items[i]);
+    }
+    return bytes_of(&out);
+}
+
+BytesList object_parts(const Source *source, Span span, int reference)
+{
+    Bytes data = cut(source->data, span.start, span.end);
+    const Edition *edition = source->edition;
+    for (size_t i = 0; edition && i < edition->mend_count; i++) {
+        if (edition->mends[i].object == reference) {
+            data = mended(data, &edition->mends[i], 0);
+        }
+    }
+    return members(data);
+}
+
 static const char *listing_path(const Pack *pack) { return text("data/%s/pack.json", pack->id); }
 
 static Json *track_row(const Track *track)

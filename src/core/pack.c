@@ -176,7 +176,9 @@ void pack_apply_overlays(Pack *pack, const Handler *handlers, size_t count)
         const char *have = !strcmp(overlay.base, "source") ? pack->source->sha256
                                                            : sha256_text(under ? under->data : (Bytes){0});
         const char *want = json_get_text(base, "sha256");
-        NEED(!strcmp(have, want), "%s: made for %s %s, and this one is %s", file, overlay.base, want, have);
+        /* The digest of the base holds the author to the reference image. An edition with other rounding has a base of its own. */
+        const Edition *edition = pack->source->edition;
+        NEED(!strcmp(have, want) || (edition && edition->apart && !strcmp(kind, "clip-patch")), "%s: made for %s %s, and this one is %s", file, overlay.base, want, have);
         const char *target = strrchr(overlay.to, '/') + 1;
         const Handler *handler = nullptr;
         for (size_t k = 0; k < count; k++) {
@@ -241,13 +243,20 @@ static PackFile *sorted(const Pack *pack)
     return out;
 }
 
+bool pack_is_stored(const char *path)
+{
+    return pattern_fits("(textures/[a-z0-9_-]+/pictures|models/[a-z0-9_-]+/shapes|audio/[a-z0-9_-]+/(sfx|instruments)|data/[a-z0-9_-]+/figures)/.*|"
+                        "data/[a-z0-9_-]+/(pictures|shapes|sounds|figures)\\.json", path);
+}
+
 void pack_finish(Pack *pack)
 {
     NEED(pack->count, "the pack holds no file");
     const PackFile *files = sorted(pack);
     Json *listed = json_object_of(nullptr, 0);
-    Sha256 tree;
+    Sha256 tree, canonical;
     sha256_start(&tree);
+    sha256_start(&canonical);
     for (size_t i = 0; i < pack->count; i++) {
         const PackFile *file = &files[i];
         if (ends(file->path, ".json")) {
@@ -261,15 +270,21 @@ void pack_finish(Pack *pack)
         sha256_add(&tree, file->path, strlen(file->path) + 1);
         tell(MOA_MODS_INDEXING, nullptr, i + 1, pack->count);
         sha256_add(&tree, digest, sizeof digest);
+        if (!pack_is_stored(file->path)) {
+            sha256_add(&canonical, file->path, strlen(file->path) + 1);
+            sha256_add(&canonical, digest, sizeof digest);
+        }
         json_set(listed, file->path, JSON_NEW({"sha256", json_text(hex_text(digest))}, {"sources", file->sources}));
     }
-    uint8_t digest[32];
+    uint8_t digest[32], read[32];
     sha256_end(&tree, digest);
+    sha256_end(&canonical, read);
     Json *manifest = JSON_NEW(
         {"schema", json_text("modinstaller.extract-manifest/1")},
         {"converter", JSON_NEW({"name", json_text(pack->converter)}, {"version", json_text(pack->version)},
                                {"build", json_text(installer_build)})},
         {"source", pack->source->identity}, {"overlays", pack->overlays}, {"output_sha256", json_text(hex_text(digest))},
+        {"canonical_sha256", json_text(hex_text(read))},
         {"files", listed});
     pack_add_from(pack, text("data/%s/extract-manifest.json", pack->id), json_write(manifest, false),
                   JSON_NEW({"made", json_text("manifest")}));

@@ -1,7 +1,7 @@
 {
  "schema": "modinstaller.cues/1",
  "owner": {"kind": "character", "id": "big_smoke"},
- "source_sha256": "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7",
+ "source_sha256": "0d6ed8e0a4ca46ba3f241a09045253bb676d96edaeec19ea5e68493c7d476a71",
  "quip": {"chance": 0.35, "cooldown": 20},
  "cues": [
   {"cue": "footstep", "source": {"bank": "sfx", "key": 1}, "gain": 1.0, "pick": "random"},

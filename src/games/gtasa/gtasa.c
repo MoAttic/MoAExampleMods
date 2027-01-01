@@ -198,7 +198,10 @@ static void apply_cues(Pack *pack, const Overlay *overlay) { cues_apply(pack, ov
 static const Handler HANDLERS[] = {{"cues", nullptr, apply_cues}, {"clip-patch", nullptr, clip_patch_apply}};
 
 static const Edition EDITIONS[] = {
-    {.sha256 = "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7", .serial = "SLUS-20946", .name = "USA v1.03"},
+    {.sha256 = "0d6ed8e0a4ca46ba3f241a09045253bb676d96edaeec19ea5e68493c7d476a71", .mark = "68c3bede5d6efb8301aa86e92451bf1813d2565675b5646b6b61a1c564539365",
+     .serial = "SLUS-20946", .name = "USA v1.03"},
+    {.sha256 = "c94e9b16ffab9ab04dbf15109e8716a2bf0a853a246bd3d2641bf354a5068e6d", .mark = "73d26cd19e0440b33008e77cc1933cc173d06c9bc983ad2cf9479afeb38ce97e",
+     .serial = "SLUS-20946", .name = "USA v3.00"},
 };
 
 /* Its fighters idle armed, with the weapon across the body in both hands. The pack has no pickup. */

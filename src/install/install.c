@@ -442,7 +442,7 @@ static const Edition *named_edition(const Converter *game, const ImageFacts *ima
     for (size_t i = 0; image->cart && i < game->edition_count; i++) {
         const Edition *edition = &game->editions[i];
         const char *id = strchr(edition->serial, '-');
-        if (id && !strncmp(id + 1, image->cart, strlen(image->cart)) && edition->revision == image->revision) {
+        if (id && !strncmp(id + 1, image->cart, strlen(image->cart)) && edition->revision == image->revision && !edition->refusal) {
             return edition;
         }
     }
@@ -465,7 +465,7 @@ static void identify(void *context)
         }
         match.edition = named_edition(match.game, &image);
         question->answer = match.edition ? MOA_MODS_DAMAGED : MOA_MODS_UNSUPPORTED;
-        why = match.edition ? "no good dump of this cartridge" : "this release is not supported";
+        why = match.edition ? "no good dump of this cartridge" : "this release is not supported"; /* for a list with little room */
         match.edition = match.edition ? match.edition : &match.game->editions[0];
     }
     name_rom(question->out, &match, question->path);

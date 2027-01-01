@@ -1,6 +1,6 @@
 {"type": "object", "additionalProperties": false,
- "required": ["schema", "converter", "source", "overlays", "output_sha256", "files"], "properties": {
- "schema": {"const": "modinstaller.extract-manifest/1"}, "output_sha256": {"$ref": "sha256"},
+ "required": ["schema", "converter", "source", "overlays", "output_sha256", "canonical_sha256", "files"], "properties": {
+ "schema": {"const": "modinstaller.extract-manifest/1"}, "output_sha256": {"$ref": "sha256"}, "canonical_sha256": {"$ref": "sha256"},
  "converter": {"type": "object", "additionalProperties": false, "required": ["name", "version", "build"], "properties": {
   "name": {"$ref": "id"}, "build": {"$ref": "sha256"}, "version": {"type": "string", "pattern": "[0-9]+(\\.[0-9]+)*"}}},
  "source": {"type": "object", "additionalProperties": false, "required": ["kind", "size", "sha256"], "properties": {

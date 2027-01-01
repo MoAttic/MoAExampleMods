@@ -4,22 +4,22 @@
  "files": [
   {
    "file": "audio/cj.json",
-   "sha256": "d1fca69e0daab0d4a72e2e30c8f14b0d3df6bee319ae5fed3df00f5d8b033b57",
+   "sha256": "6d7f1518680a622636d2331253fd05f3ca2beb677aa70ec065863ca20cbfa092",
    "kind": "cues",
    "to": "data/gtasa/cues.json",
    "base": {
     "path": "source",
-    "sha256": "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"
+    "sha256": "0d6ed8e0a4ca46ba3f241a09045253bb676d96edaeec19ea5e68493c7d476a71"
    }
   },
   {
    "file": "audio/big_smoke.json",
-   "sha256": "f72140d4ee21e430dddca9fc2314f5f55cd7ffeacf511f8463bc21dd0bd1a012",
+   "sha256": "c0b15846f8f6882f32bf12673e9c2560e07bf39bc6f99717ef664ec0d43e9d79",
    "kind": "cues",
    "to": "data/gtasa/cues.json",
    "base": {
     "path": "source",
-    "sha256": "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"
+    "sha256": "0d6ed8e0a4ca46ba3f241a09045253bb676d96edaeec19ea5e68493c7d476a71"
    }
   },
   {

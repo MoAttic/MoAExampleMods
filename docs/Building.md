@@ -20,7 +20,9 @@ build/modinstaller --roms <folder with your images> --user <the user folder of t
 It makes each pack that is missing or out of date, and a second run makes none. A pack names in `converter.build` of its manifest the digest of
 the converters, the assets and the switches that made it. Another digest makes it out of date.
 
-With `--report <file>` the same command is the gate of an author. Put the three Turok cartridges into the folder:
+Any release that [Editions](Editions.md) lists will do, in any form of its file. `build/modinstaller --look <image>` tells what a file is.
+
+With `--report <file>` the same command is the gate of an author. Put the reference image of each of the three Turok games into the folder:
 
 ```sh
 build/modinstaller --roms <folder with the cartridges> --user <a folder> --report counts.json
@@ -30,7 +32,8 @@ The report (`modinstaller.asset-counts/1`) says for each Turok pack how many lev
 empty in the image, and hold bytes that the pack does not take. Only a build with maps counts levels. A pack with any count below
 `catalogs/asset-counts.json` is not installed, and the command ends with status 1. A missing cartridge ends it as well, without a report.
 A change that moves the counts on purpose replaces that file with the report of a build with `-DMODINSTALLER_MAPS=ON`.
-The gate knows a pack by its id alone and never by its image, so each image that makes a pack is held to the same counts.
+The gate knows a pack by its id alone and never by its image. The counts are those of the reference images, and another release may hold a few
+pictures less.
 
 The library is built for Windows on Linux with MinGW-w64, from the Debian package `gcc-mingw-w64-x86-64-posix`:
 

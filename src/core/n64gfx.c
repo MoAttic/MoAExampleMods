@@ -137,6 +137,9 @@ static Bytes texture_part(const BytesList *parts, size_t index)
 
 bool n64_is_grey(Bytes member)
 {
+    if (!member.size) {
+        return false; /* a picture that an edition lacks */
+    }
     BytesList parts = members(member);
     return u8(texture_part(&parts, 0), 0) == GREY;
 }

@@ -20,6 +20,14 @@ typedef struct {
     size_t count;
 } Numbering;
 
+/* Bits of one big endian word of an object that an edition rounds otherwise than the reference image. The path leads through its sets. */
+typedef struct {
+    int object;
+    uint8_t path[4], depth;
+    uint16_t at;
+    uint32_t flip;
+} Mend;
+
 /* One release of a game: a region with its revision. The code of a converter names the places of one reference image, and an edition tells
  * where each of them lies in its own. */
 typedef struct {
@@ -28,7 +36,8 @@ typedef struct {
     const char *serial; /* of the image, such as NUS-NTUP-EUR. Its second part is the one that a cartridge holds */
     int revision;
     const char *name;   /* for a person, such as Europe Rev 1 */
-    const char *refusal; /* why no pack is made from it, or NULL */
+    const char *refusal; /* why no pack is made from it, in at most 63 bytes, or NULL */
+    const char *apart;   /* how what the game reads of its pack differs from that of the reference image, or NULL when it is the same */
     const Shift *shifts;  /* NULL for the reference image, where every place lies as it is named */
     size_t shift_count;
     const Run *pictures; /* NULL when it numbers them as the reference image does */
@@ -36,6 +45,8 @@ typedef struct {
     int picture_count;   /* of the reference image. A picture that it lacks gets a number from here on */
     const Numbering *members; /* of the other banks, for the members that a converter names */
     size_t member_banks;
+    const Mend *mends;
+    size_t mend_count;
 } Edition;
 
 /* A disc is read in parts, a cartridge is in memory as a whole. */

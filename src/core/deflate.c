@@ -28,15 +28,34 @@ static const Step DISTANCE_STEPS[DISTANCES] = {{1, 0},     {2, 0},     {3, 0},  
                                                {4097, 11}, {6145, 11}, {8193, 12}, {12289, 12}, {16385, 13}, {24577, 13}};
 static const uint8_t WIDTH_ORDER[WIDTH_CODES] = {16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15};
 
+/* Eight bytes in one step, each through a table of its own. */
 uint32_t crc32_add(uint32_t crc, Bytes data)
 {
-    static const uint32_t table[16] = {0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C,
-                                       0xEDB88320, 0xF00F9344, 0xD6D6A3E8, 0xCB61B38C, 0x9B64C2B0, 0x86D3D2D4, 0xA00AE278, 0xBDBDF21C};
+    enum { STEP = 8, VALUES = 256 };
+    static thread_local uint32_t tables[STEP][VALUES];
+    if (!tables[0][1]) {
+        for (uint32_t i = 0; i < VALUES; i++) {
+            uint32_t value = i;
+            for (int bit = 0; bit < 8; bit++) {
+                value = value >> 1 ^ (value & 1 ? 0xEDB88320 : 0);
+            }
+            tables[0][i] = value;
+        }
+        for (size_t k = 1; k < STEP; k++) {
+            for (size_t i = 0; i < VALUES; i++) {
+                tables[k][i] = tables[k - 1][i] >> 8 ^ tables[0][tables[k - 1][i] & 0xFF];
+            }
+        }
+    }
     crc = ~crc;
-    for (size_t i = 0; i < data.size; i++) {
-        crc ^= data.data[i];
-        crc = crc >> 4 ^ table[crc & 15];
-        crc = crc >> 4 ^ table[crc & 15];
+    size_t at = 0;
+    for (; data.size - at >= STEP; at += STEP) {
+        const uint32_t low = crc ^ le32(data, at), high = le32(data, at + 4);
+        crc = tables[7][low & 0xFF] ^ tables[6][low >> 8 & 0xFF] ^ tables[5][low >> 16 & 0xFF] ^ tables[4][low >> 24] ^
+              tables[3][high & 0xFF] ^ tables[2][high >> 8 & 0xFF] ^ tables[1][high >> 16 & 0xFF] ^ tables[0][high >> 24];
+    }
+    for (; at < data.size; at++) {
+        crc = crc >> 8 ^ tables[0][(crc ^ data.data[at]) & 0xFF];
     }
     return ~crc;
 }

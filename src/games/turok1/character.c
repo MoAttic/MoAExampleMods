@@ -343,13 +343,13 @@ static Fighter read_fighter(Pack *pack, const Role *role)
     FigureClip clips[COUNT(CLIP_ROWS)];
     size_t clip_count = 0;
     const Place *stance = nullptr;
-    Poses idle = turok1_clip(member(&moves, (size_t)role->clips[IDLE]));
+    Poses idle = turok1_clip(member(&moves, source_member(source, role->id, role->clips[IDLE])));
     for (size_t i = 0; i < COUNT(CLIP_ROWS); i++) {
         if (role->clips[i] == NONE) {
             continue;
         }
         FigureClip *clip = &clips[clip_count++];
-        *clip = (FigureClip){CLIP_ROWS[i], role->clips[i], turok1_clip(member(&moves, (size_t)role->clips[i]))};
+        *clip = (FigureClip){CLIP_ROWS[i], role->clips[i], turok1_clip(member(&moves, source_member(source, role->id, role->clips[i])))};
         limbs_keep_bones(clip->name, &clip->frames, idle.items[0], parents, role->joint_count);
         if (!strcmp(clip->name, "run") || (role->jump_travels && !strcmp(clip->name, "jump"))) {
             keep_in_place(&clip->frames, parents, role->joint_count);
@@ -372,7 +372,7 @@ static Fighter read_fighter(Pack *pack, const Role *role)
                      .bodies = human_bodies(&masses), .body_count = BODY_COUNT,
                      .stance = stance, .cuts = CUTS_FLESH, .face = &role->face};
     limbs_check_arms(&figure);
-    Poses shown = turok1_clip(member(&moves, (size_t)role->face.clip));
+    Poses shown = turok1_clip(member(&moves, source_member(source, role->id, (int)role->face.clip)));
     limbs_keep_bones("the portrait", &shown, idle.items[0], parents, role->joint_count);
     figure.still = still_of(role->id, &role->face, &shown, role->joint_count);
     Costume damaged;

@@ -81,11 +81,20 @@ static const Handler HANDLERS[] = {
 static const Shift AMERICAN[] = {{0xDD59A4, 0xDD5934}, {0x1E8F94, 0x1E8F94}, {0x1E0034, 0x1E0034}, {SAMPLES, SAMPLES}, {SOUND_FILE, SOUND_FILE},
                                 {TUROK3_PLAYERS, 0x100140}};
 
+/* The clip 10 of the Raptor. */
+static const Mend AMERICAN_MENDS[] = {{2, {2, 10, 5, 1}, 4, 0x28C, 0x10}, {2, {2, 10, 5, 1}, 4, 0x300, 0x600}};
+
 static const char *const CARTS[] = {"NTK"};
 static const Edition EDITIONS[] = {
     {.sha256 = "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706", .serial = "NUS-NTKP-EUR", .name = "Europe"},
     {.sha256 = "9ac5a8049d6c0dce16fd0ac2898fb42fec42455ca8497d3244de215df1e6e096", .serial = "NUS-NTKE-USA", .name = "USA",
-     .shifts = AMERICAN, .shift_count = COUNT(AMERICAN)},
+     .shifts = AMERICAN, .shift_count = COUNT(AMERICAN), .mends = AMERICAN_MENDS, .mend_count = COUNT(AMERICAN_MENDS)},
+    {.sha256 = "c7ca62ac76c1e96181094c9b34f4991d2d927c2043013c0a9064b615f4514cd8", .serial = "NUS-NTKP-EUR", .name = "Europe, beta of 2000-05-31",
+     .refusal = "a beta, whose fighters are not finished"},
+    {.sha256 = "6b56c8c5a2e9c8ee4a2333acdc71f1ddaeb8c2636a660b386257ab951e60fff4", .serial = "NUS-NTKP-EUR", .name = "Europe, beta of 2000-06-06",
+     .refusal = "a beta, whose fighters are not finished"},
+    {.sha256 = "49be8c172cfcbc4045efac35a4c9b423788e1721360a138af76c7d5e8ddaad8a", .serial = "NUS-NTKP-EUR", .name = "Europe, beta of 2000-07-10",
+     .refusal = "a beta, whose fighters are not finished"},
 };
 
 /* Its fighters idle armed. In the story the life force alone turns. A match turns all but the flags and gives them a sound as they come back. */

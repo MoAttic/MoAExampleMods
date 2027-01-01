@@ -29,6 +29,9 @@ typedef struct {
 /* The byte ranges of the members of a bank that is not packed as a whole. */
 [[nodiscard]] Spans layout_bank(const Layout *layout, const Source *source, const char *name);
 
+/* The parts of an object, whose number is that of the reference image, with the rounding of that one. */
+[[nodiscard]] BytesList object_parts(const Source *source, Span span, int reference);
+
 /* How the bay of character select shows a fighter, beside the crop that the game takes itself. */
 typedef struct {
     double yaw;       /* degrees, more turns the face to the right of the picture */

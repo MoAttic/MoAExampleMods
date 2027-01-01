@@ -365,6 +365,7 @@
 #define normalization_unit moa_mods_normalization_unit
 #define number_text moa_mods_number_text
 #define object_faces moa_mods_object_faces
+#define object_parts moa_mods_object_parts
 #define pack_add moa_mods_pack_add
 #define pack_add_from moa_mods_pack_add_from
 #define pack_apply_overlays moa_mods_pack_apply_overlays
@@ -377,6 +378,7 @@
 #define pack_finish moa_mods_pack_finish
 #define pack_ground moa_mods_pack_ground
 #define pack_install moa_mods_pack_install
+#define pack_is_stored moa_mods_pack_is_stored
 #define pack_json moa_mods_pack_json
 #define pack_new moa_mods_pack_new
 #define pack_overlays moa_mods_pack_overlays

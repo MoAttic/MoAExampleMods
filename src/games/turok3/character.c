@@ -308,7 +308,7 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
     NEED(size > 0 && skin >= 0, "%s has the size %g and the skin %d", row->id, size, skin);
     size_t place = model_place(&cast->models, ids.model);
     Span span = span_at(&cast->objects, place, "object");
-    BytesList parts = members(cut(source->data, span.start, span.end));
+    BytesList parts = object_parts(source, span, (int)place);
     const Mesh mesh = read_mesh(&parts, body);
     NEED(mesh.joints == build->joints, "%s has %zu joints and not %zu", row->id, mesh.joints, build->joints);
     const size_t table = source_place(source, TUROK3_PLAYERS);

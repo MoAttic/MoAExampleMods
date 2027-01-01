@@ -88,6 +88,8 @@ modinstaller_program(name_gate tools/name_gate.c tools/name_gate_main.c)
 add_custom_command(TARGET name_gate POST_BUILD COMMAND name_gate "${CMAKE_NM}" "$<TARGET_FILE:moa_example_mods>" VERBATIM)
 # The port witness of cakeunbake parity.
 modinstaller_program(packfacts parity/main.c parity/facts.c)
+# Holds the pack of each edition against that of the reference image, with the images of the author.
+modinstaller_program(editions parity/editions.c)
 # The bakes of the author. The navmesh bake alone needs C++, for Recast.
 modinstaller_program(groundpack bake/ground.c)
 option(MODINSTALLER_BAKE "Build the navmesh bake" OFF)
@@ -132,6 +134,10 @@ if(BUILD_TESTING)
         target_include_directories(recast_tests PRIVATE tests bake)
         target_link_libraries(recast_tests PRIVATE recast_tile)
         add_test(NAME recast COMMAND recast_tests)
+    endif()
+    set(MODINSTALLER_IMAGES "" CACHE PATH "A folder with images of the games, whose packs the test editions compares")
+    if(MODINSTALLER_IMAGES)
+        add_test(NAME editions COMMAND editions "${MODINSTALLER_IMAGES}")
     endif()
     add_test(NAME clean_gate COMMAND clean_gate "${CMAKE_CURRENT_SOURCE_DIR}")
     # A game of its own that takes the library as MonkeyWars does.
