@@ -329,9 +329,8 @@ static Role role_here(const Source *source, const Role *role)
     return out;
 }
 
-static Fighter read_fighter(Pack *pack, const Role *reference)
+static Fighter read_fighter(Pack *pack, const Role *role)
 {
-    const Role here = role_here(pack->source, reference), *role = &here;
     const Source *source = pack->source;
     Spans objects = layout_bank(&TUROK1, source, "objects"), bank = layout_bank(&TUROK1, source, "pictures");
     Span span = span_at(&objects, source_member(source, "objects", role->object), "object");
@@ -343,7 +342,8 @@ static Fighter read_fighter(Pack *pack, const Role *reference)
     int *parents = mem(nodes.count, sizeof *parents);
     memset(parents, -1, nodes.count * sizeof *parents);
     Ints used = {0};
-    Batches batches = turok1_nodes(role, &nodes, parents, &used);
+    const Role here = role_here(source, role);
+    Batches batches = turok1_nodes(&here, &nodes, parents, &used);
     FigureTexture *textures = mem(used.count, sizeof *textures);
     Texture *second = mem(used.count, sizeof *second);
     for (size_t i = 0; i < used.count; i++) {
