@@ -2,7 +2,7 @@
 cmake_minimum_required(VERSION 3.25)
 project(Host LANGUAGES C)
 add_subdirectory(../.. moa_example_mods)
-foreach(name modinstaller clean_gate packfacts groundpack modinstaller_tests)
+foreach(name modinstaller clean_gate name_gate packfacts groundpack modinstaller_tests)
     if(TARGET ${name})
         message(FATAL_ERROR "a host gets the target ${name}")
     endif()

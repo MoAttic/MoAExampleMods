@@ -7,6 +7,7 @@
 #include "games/games.h"
 #include "install/install.h"
 #include "install/seen.h"
+#include "name_gate.h"
 #include "test.h"
 
 static const char DISC[] = "MComprHD and the rest of a disc";
@@ -286,6 +287,15 @@ static void the_name_of_a_path_is_its_last_part(void)
     CHECK(line_put(out, sizeof out, "%d", 123) && !line_put(out, sizeof out, "%d", 1234) && !strcmp(out, "123"));
 }
 
+static void an_external_name_has_the_prefix_of_the_library(void)
+{
+    NameReport good = names_judge("\ncommon.c.o:\n0000000000000010 T moa_mods_text\n0000000000000000 D moa_mods_files\n");
+    CHECK(good.names == 2 && !*good.wrong);
+    NameReport wrong = names_judge("common.c.o:\n0000000000000010 T text\n0000000000000000 B moa_mods_files\n0000000000000020 R put");
+    CHECK(wrong.names == 3 && !strcmp(wrong.wrong, "#define text moa_mods_text\n#define put moa_mods_put\n"));
+    CHECK(!names_judge("").names);
+}
+
 #define TEST(name) {#name, name}
 TestList install_tests(void)
 {
@@ -293,6 +303,6 @@ TestList install_tests(void)
                                  TEST(a_changed_file_is_looked_at_again), TEST(an_image_that_is_refused_does_not_stop_the_others),
                                  TEST(a_host_may_stop_the_work_at_any_report), TEST(a_cartridge_is_known_in_every_form_of_its_file),
                                  TEST(a_wrong_call_is_answered), TEST(each_game_lists_the_characters_of_its_pack),
-                                 TEST(the_name_of_a_path_is_its_last_part)};
+                                 TEST(the_name_of_a_path_is_its_last_part), TEST(an_external_name_has_the_prefix_of_the_library)};
     return (TestList){tests, COUNT(tests)};
 }

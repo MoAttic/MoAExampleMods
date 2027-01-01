@@ -83,6 +83,8 @@ if(WIN32)
 endif()
 # Refuses game content in this repository.
 modinstaller_program(clean_gate tools/clean_gate.c tools/clean_gate_main.c)
+# Refuses an external name of the library that a host could have too.
+modinstaller_program(name_gate tools/name_gate.c tools/name_gate_main.c)
 # The port witness of cakeunbake parity.
 modinstaller_program(packfacts parity/main.c parity/facts.c)
 # The bakes of the author. The navmesh bake alone needs C++, for Recast.
@@ -117,7 +119,7 @@ endif()
 
 if(BUILD_TESTING)
     file(GLOB test_sources CONFIGURE_DEPENDS tests/*.c tests/levels/*.c tests/sounds/*.c tests/shapes/*.c tests/figures/*.c)
-    modinstaller_program(modinstaller_tests ${test_sources} parity/facts.c tools/clean_gate.c bake/falls.c bake/links.c)
+    modinstaller_program(modinstaller_tests ${test_sources} parity/facts.c tools/clean_gate.c tools/name_gate.c bake/falls.c bake/links.c)
     target_include_directories(modinstaller_tests PRIVATE tests tools bake parity)
     # GCC warns in the tests about locals around the setjmp of a refusal and reads a pushed triangle as too small.
     if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
@@ -131,8 +133,7 @@ if(BUILD_TESTING)
         add_test(NAME recast COMMAND recast_tests)
     endif()
     add_test(NAME clean_gate COMMAND clean_gate "${CMAKE_CURRENT_SOURCE_DIR}")
-    add_test(NAME symbols COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}" "-DLIBRARY=$<TARGET_FILE:moa_example_mods>"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_symbols.cmake")
+    add_test(NAME name_gate COMMAND name_gate "${CMAKE_NM}" "$<TARGET_FILE:moa_example_mods>")
     # A game of its own that takes the library as MonkeyWars does.
     add_test(NAME host COMMAND "${CMAKE_CTEST_COMMAND}" --build-and-test "${CMAKE_CURRENT_SOURCE_DIR}/tests/host"
         "${CMAKE_CURRENT_BINARY_DIR}/host" --build-generator "${CMAKE_GENERATOR}" --build-options "-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}"
