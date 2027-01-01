@@ -5,6 +5,7 @@
 
 #include "core/skin.h"
 #include "core/store.h"
+#include "core/system.h"
 #include "disc/disc.h"
 #include "games/games.h"
 #include "games/gtasa/gtasa.h"
