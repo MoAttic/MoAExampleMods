@@ -122,7 +122,9 @@ typedef struct {
 
 /* The light block that the game hands to the chip for a level: the ambient colour twice, then the colour of one directional light twice
  * and its direction, each in four bytes. */
-enum { WORLD_LIGHT_START = 0x00103F20, WORLD_LIGHT_END = 0x00103F38 };
+enum { WORLD_LIGHT = 0x00103F20, WORLD_LIGHT_SIZE = 0x18 };
+/* The table of the fighters of a match in the program. */
+enum { TUROK3_PLAYERS = 0x100150 };
 
 /* Lowers the top of each ramp of 45 degrees by 1 cm. A fighter stands on a face up to 45.6 degrees, and the bake of the bots on one of less
  * than 45, and the matches have many ramps right on that edge. */
@@ -154,7 +156,7 @@ typedef struct {
     unsigned actor, model;
 } FighterIds;
 /* The ids that a row of the table names, for an image in big endian order. The row has to name the fighter of that place. */
-[[nodiscard]] FighterIds turok3_fighter_ids(Bytes image, size_t row);
+[[nodiscard]] FighterIds turok3_fighter_ids(const Source *source, size_t row);
 /* The number of the record of the fighter with an actor id. The two are not always the same. */
 [[nodiscard]] int turok3_fighter_actor(const Actors *actors, unsigned id);
 /* The body of its model that an actor wears. A fighter wears one for all four teams. */

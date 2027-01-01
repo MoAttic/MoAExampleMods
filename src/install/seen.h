@@ -4,9 +4,16 @@
 
 #include "core/system.h"
 
-/* The digest of the cartridge or disc image in a file, or "-" for a file that is none. For a cartridge it is that of its big endian form,
- * also out of a ZIP archive. Refused when the file cannot be read or the host stops the work. */
-[[nodiscard]] const char *image_digest(const char *path, const FileFacts *facts);
+/* What a file of the player holds. The key is that of an Edition: of a cartridge the digest of its big endian form, and of a disc the mark of
+ * its volume, which reads few sectors. */
+typedef struct {
+    const char *key;  /* "-" for a file that is no image */
+    const char *cart; /* the id that a cartridge holds, such as NTUP, or NULL */
+    int revision;
+    const char *volume; /* of a disc, or NULL */
+} ImageFacts;
+/* Looks at a file, also inside a ZIP archive. Refused when the host stops the work. */
+[[nodiscard]] ImageFacts image_look(const char *path);
 
 typedef struct {
     uint64_t size;

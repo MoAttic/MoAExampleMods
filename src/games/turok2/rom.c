@@ -8,7 +8,7 @@
 
 #include "games/turok2/turok2.h"
 
-enum { PARTS = 9, ACTORS_START = 0x0171BB84, ACTORS_END = 0x0171F88C, NEGATIVE_X = 16, NEGATIVE_Z = 32, VARIATION = 18 };
+enum { PARTS = 9, NEGATIVE_X = 16, NEGATIVE_Z = 32, VARIATION = 18 };
 enum { HEIGHT = 0x1C };       /* of a prop, in the record of its actor */
 static const double FIXED = 0.029296875; /* source units for one step of a vertex of the walked mesh */
 static const double LENGTH = 2.384185791015625e-05, ANGLE = 9.313225746154785e-09; /* source units and radians of a step of a light volume */
@@ -208,7 +208,8 @@ Archive turok2_archive(const Source *source, size_t number)
                                          {"index", (int64_t)number})};
     read_walked(&out, parts.items[1], number);
     BytesList cells = members(parts.items[5]), instances = table_rows(parts.items[3], 40, true);
-    BytesList actors = members(cut(source->data, ACTORS_START, ACTORS_END));
+    Span cast = layout_span(&TUROK2, source, "actors");
+    BytesList actors = members(cut(source->data, cast.start, cast.end));
     read_grid(&out, parts.items[4], &cells, number);
     for (size_t i = 0; i < instances.count; i++) {
         Bytes row = instances.items[i];
@@ -296,9 +297,10 @@ static Batch lit_vertices(const N64Vertices *block, const Batches *batches)
 Cart cart_open(Pack *pack)
 {
     const Source *source = pack->source;
+    const Span actors = layout_span(&TUROK2, source, "actors");
     Cart out = {.source = source, .objects = layout_bank(&TUROK2, source, "objects"),
-                .actors = members(cut(source->data, ACTORS_START, ACTORS_END)),
-                .actor_source = SOURCE_SPAN(source, ACTORS_START, ACTORS_END, {"slot", 1}),
+                .actors = members(cut(source->data, actors.start, actors.end)),
+                .actor_source = SOURCE_SPAN(source, actors.start, actors.end, {"slot", 1}),
                 .pictures = {.pack = pack, .bank = layout_bank(&TUROK2, source, "pictures"),
                              .slot = (int64_t)layout_slot(&TUROK2, "pictures")}};
     out.models = mem(out.objects.count, sizeof *out.models);

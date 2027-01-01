@@ -202,7 +202,7 @@ static int number_at(Bytes record, size_t at)
 static LaterRecord read_record(const Source *source, int view, int pickup)
 {
     for (size_t i = 0; i < COUNT_OF_RECORDS; i++) {
-        size_t start = RECORDS - PROGRAM + i * RECORD;
+        size_t start = source_place(source, RECORDS - PROGRAM) + i * RECORD;
         Bytes record = cut(source->data, start, start + RECORD);
         if (number_at(record, 4) != view) {
             continue;

@@ -4,7 +4,9 @@
 #include <stdlib.h>
 
 #include "core/parallel.h"
+#include "disc/disc.h"
 #include "install/install.h"
+#include "install/seen.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -23,9 +25,11 @@ static int usage(FILE *out)
 {
     (void)fprintf(out,
                   "Makes packs from the cartridge and disc images in a folder, for each pack that is missing or out of date.\n\n"
-                  "modinstaller --roms <folder> --user <the user folder of the game> [--report <file>]\n\n"
+                  "modinstaller --roms <folder> --user <the user folder of the game> [--report <file>]\n"
+                  "modinstaller --look <image>\n\n"
                   "--report <file> writes how many assets of the three Turok cartridges are read, empty and unread. It installs no pack\n"
-                  "with a count below catalogs/asset-counts.json.\n%s",
+                  "with a count below catalogs/asset-counts.json.\n"
+                  "--look <image> says what a file is, with what an edition in the table of its game is known by.\n%s",
                   JOBS_USAGE);
     return out == stdout ? 0 : 2;
 }
@@ -79,8 +83,39 @@ static int work(const MoaModsFolders *folders, const char *report)
     return status != MOA_MODS_OK;
 }
 
+static void tell_disc(void *context)
+{
+    const char *path = context;
+    Disc *disc = disc_open(path);
+    (void)printf("volume %s\nmark %s\nsectors %zu\nsha256 %s\n", disc->volume, disc_mark(disc), disc->sectors, disc_prove(disc));
+}
+
+static int look(char *path)
+{
+    static const char *const answers[] = {[MOA_MODS_OK] = "makes a pack", [MOA_MODS_UNKNOWN] = "is no image of a game here",
+                                          [MOA_MODS_UNSUPPORTED] = "makes no pack", [MOA_MODS_DAMAGED] = "makes no pack"};
+    static MoaModsRom rom;
+    const MoaModsStatus status = moa_mods_identify(path, &rom);
+    if (status == MOA_MODS_FAILED) {
+        (void)fprintf(stderr, "modinstaller: %s\n", rom.message);
+        return 1;
+    }
+    (void)printf("%s %s %s %s\n", path_name(path), answers[status], rom.id ? rom.serial : "", rom.message);
+    const ImageFacts facts = image_look(path);
+    if (facts.cart) {
+        (void)printf("cartridge %s revision %d\nsha256 %s\n", facts.cart, facts.revision, facts.key);
+    } else if (facts.volume && !run_trapped(tell_disc, path)) {
+        (void)fprintf(stderr, "modinstaller: %s\n", fail_message);
+        return 1;
+    }
+    return 0;
+}
+
 static int start(int count, char **arguments)
 {
+    if (count == 3 && !strcmp(arguments[1], "--look")) {
+        return look(arguments[2]);
+    }
     MoaModsFolders folders = {0};
     const char *jobs = nullptr, *report = nullptr;
     for (int i = 1; i < count; i++) {

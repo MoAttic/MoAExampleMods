@@ -287,18 +287,49 @@ Bytes pack_archive(const Pack *pack)
     return zip_write(&out);
 }
 
+const Edition *edition_find(const Converter *converter, const char *sha256)
+{
+    for (size_t i = 0; i < converter->edition_count; i++) {
+        if (!strcmp(converter->editions[i].sha256, sha256)) {
+            return &converter->editions[i];
+        }
+    }
+    return nullptr;
+}
+
+const Edition *edition_known(const Converter *converter, const char *key)
+{
+    for (size_t i = 0; i < converter->edition_count; i++) {
+        const Edition *edition = &converter->editions[i];
+        if (!strcmp(edition->mark ? edition->mark : edition->sha256, key)) {
+            return edition;
+        }
+    }
+    return nullptr;
+}
+
+/* Reads an image and names its edition. */
+static Source read_edition(const Converter *converter, const char *path)
+{
+    Source out = converter->read(path);
+    out.edition = edition_find(converter, out.sha256);
+    NEED(out.edition, "this is no good dump of %s. Its SHA-256 is %s", converter->title, out.sha256);
+    NEED(!out.edition->refusal, "%s", out.edition->refusal);
+    out.sha256 = converter->editions[0].sha256;
+    return out;
+}
+
 static Pack converted(const Converter *converter, const Source *source)
 {
-    NEED(text_index(converter->sources, converter->source_count, source->sha256) >= 0,
-         "%s has no proof for a source with SHA-256 %s", converter->id, source->sha256);
     Pack out = pack_new(converter->id, source, converter->id, converter->version);
+    pictures_of(source->edition);
     converter->convert(&out);
     return out;
 }
 
 Bytes pack_ground(const Converter *converter, const char *source_path)
 {
-    Source source = converter->read(source_path);
+    Source source = read_edition(converter, source_path);
     Pack pack = converted(converter, &source);
     pack_finish(&pack);
     return pack_archive(&pack);
@@ -306,7 +337,7 @@ Bytes pack_ground(const Converter *converter, const char *source_path)
 
 Bytes pack_build(const Converter *converter, const char *source_path)
 {
-    Source source = converter->read(source_path);
+    Source source = read_edition(converter, source_path);
     Pack pack = converted(converter, &source);
     const AuditFigures figures = audit_figures(&pack);
     pack_apply_overlays(&pack, converter->handlers, converter->handler_count);
@@ -320,7 +351,7 @@ Bytes pack_build(const Converter *converter, const char *source_path)
 
 Json *pack_audit(const Converter *converter, const char *source_path)
 {
-    Source source = converter->read(source_path);
+    Source source = read_edition(converter, source_path);
     Pack pack = converted(converter, &source);
     const AuditFigures figures = audit_figures(&pack);
     pack_apply_overlays(&pack, converter->handlers, converter->handler_count);

@@ -77,7 +77,7 @@ static Pictures export_pictures(Pack *pack, const Layout *layout)
     for (size_t i = 0; i < bank.count; i++) {
         Span span = bank.items[i];
         Json *row = JSON_NEW({"picture", json_int((int64_t)i)});
-        if (shapes_blank(cut(pack->source->data, span.start, span.end))) {
+        if (span.start == span.end || shapes_blank(cut(pack->source->data, span.start, span.end))) {
             json_set(row, "empty", json_bool(true));
         } else {
             add_picture(pack, layout, span, i, &out.items[i], row);

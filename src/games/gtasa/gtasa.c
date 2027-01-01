@@ -182,26 +182,28 @@ static void convert(Pack *pack)
     catalog_add(pack, "rompack", gtasa_converter.title, fighters, COUNT(fighters), &(Arenas){0});
 }
 
-/* Hashes the file and its data track, and checks the SHA-1 that the image holds of itself. */
+/* Hashes the sectors of the volume, which are the same in every form of the image, and checks what that form holds to prove itself. */
 static Source read_source(const char *path)
 {
     Disc *disc = disc_open(path);
-    uint64_t size;
     NEED(disc_find(disc, SERIAL), "the disc has no boot program %s", SERIAL);
-    Source out = {.sha256 = disc_digest(disc, &size), .disc = disc};
-    out.identity = JSON_NEW({"kind", json_text("ps2-chd")}, {"serial", json_text(SERIAL)}, {"size", json_int((int64_t)size)},
-                            {"sha256", json_text(out.sha256)}, {"track_sha256", json_text(disc_verify(disc))});
+    Source out = {.sha256 = disc_prove(disc), .disc = disc};
+    out.identity = JSON_NEW({"kind", json_text("ps2-disc")}, {"serial", json_text(SERIAL)}, {"size", json_int((int64_t)disc->sectors * DISC_SECTOR)},
+                            {"sha256", json_text(out.sha256)});
     return out;
 }
 
 static void apply_cues(Pack *pack, const Overlay *overlay) { cues_apply(pack, overlay, gtasa_cue); }
 
 static const Handler HANDLERS[] = {{"cues", nullptr, apply_cues}, {"clip-patch", nullptr, clip_patch_apply}};
-static const char *const SOURCES[] = {"3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7"};
+
+static const Edition EDITIONS[] = {
+    {.sha256 = "3327c6ac90120448e3514f00f54234dfa0232a557b147a79be602d87076784b7", .serial = "SLUS-20946", .name = "USA v1.03"},
+};
 
 /* Its fighters idle armed, with the weapon across the body in both hands. The pack has no pickup. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 45};
 
-const Converter gtasa_converter = {.id = "gtasa", .version = "1", .title = "San Andreas", .serial = "SLUS-20946", .ending = "rompack", .sources = SOURCES,
-                                   .source_count = COUNT(SOURCES), .read = read_source, .convert = convert, .character = character, .handlers = HANDLERS,
+const Converter gtasa_converter = {.id = "gtasa", .version = "1", .title = "San Andreas", .ending = "rompack", .editions = EDITIONS,
+                                   .edition_count = COUNT(EDITIONS), .volume = "SAN_ANDREAS", .read = read_source, .convert = convert, .character = character, .handlers = HANDLERS,
                                    .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

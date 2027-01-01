@@ -14,7 +14,7 @@ const Layout TUROK3 = {
     .pack = "turok3",
     .sha256 = "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706",
     .root = 0xDD59A4,
-    .slots = {{"objects", 0}, {"actors", 1}, {"pictures", 3}, {"levels", 5}, {"warps", 8}},
+    .slots = {{"objects", 0}, {"actors", 1}, {"models", 2}, {"pictures", 3}, {"levels", 5}, {"warps", 8}},
     .planes = false,
     .colour_word = 3,
     .flag_word = 1,
@@ -77,11 +77,20 @@ static const Handler HANDLERS[] = {
     {"seeded", "spawns.json", seeds_apply},
     {"seeded", "light-profile.json", light_level_apply},
 };
-static const char *const SOURCES[] = {"26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706"};
+
+static const Shift AMERICAN[] = {{0xDD59A4, 0xDD5934}, {0x1E8F94, 0x1E8F94}, {0x1E0034, 0x1E0034}, {SAMPLES, SAMPLES}, {SOUND_FILE, SOUND_FILE},
+                                {TUROK3_PLAYERS, 0x100140}};
+
+static const char *const CARTS[] = {"NTK"};
+static const Edition EDITIONS[] = {
+    {.sha256 = "26520b99cbadf6a2f095ec94d898907901a9541703c34976f5f8c926bc90b706", .serial = "NUS-NTKP-EUR", .name = "Europe"},
+    {.sha256 = "9ac5a8049d6c0dce16fd0ac2898fb42fec42455ca8497d3244de215df1e6e096", .serial = "NUS-NTKE-USA", .name = "USA",
+     .shifts = AMERICAN, .shift_count = COUNT(AMERICAN)},
+};
 
 /* Its fighters idle armed. In the story the life force alone turns. A match turns all but the flags and gives them a sound as they come back. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 30, .story = {0, false}, .match = {PICKUP_SPIN, true}, .turning = "life_force"};
 
-const Converter turok3_converter = {.id = "turok3", .version = "1", .title = "Turok 3", .serial = "NUS-NTKP-EUR", .ending = "rompack", .sources = SOURCES,
-                                    .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .character = turok3_character, .handlers = HANDLERS,
+const Converter turok3_converter = {.id = "turok3", .version = "1", .title = "Turok 3", .ending = "rompack", .editions = EDITIONS,
+                                    .edition_count = COUNT(EDITIONS), .carts = CARTS, .cart_count = COUNT(CARTS), .read = load_n64, .convert = convert, .character = turok3_character, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

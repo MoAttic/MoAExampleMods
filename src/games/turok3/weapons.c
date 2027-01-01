@@ -162,7 +162,7 @@ static int number_at(Bytes record, size_t at)
 static LaterRecord read_record(const Source *source, int view)
 {
     for (size_t i = 0; i < COUNT_OF_RECORDS; i++) {
-        size_t start = be32(source->data, LIST - PROGRAM + 4 * i) - PROGRAM;
+        size_t start = be32(source->data, source_place(source, LIST - PROGRAM) + 4 * i) - PROGRAM;
         Bytes record = cut(source->data, start, start + RECORD);
         int full = number_at(record, 12), light = number_at(record, 14);
         if (full != view && (full >= 0 || light != view)) {

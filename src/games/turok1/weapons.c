@@ -148,7 +148,7 @@ static const Row ROWS_OF_THE_GAME[] = {
 Turok1Arsenal turok1_arsenal(Pack *pack)
 {
     const Source *source = pack->source;
-    Spans root = spans(source->data, TUROK1.root);
+    Spans root = spans(source->data, source_place(source, TUROK1.root));
     Span numbers = span_at(&root, NUMBERS, "bank"), effects = span_at(&root, EFFECTS, "bank");
     Turok1Arsenal out = {.pack = pack, .objects = layout_bank(&TUROK1, source, "objects"),
                          .numbers = rows(cut(source->data, numbers.start, numbers.end), 2),
@@ -347,7 +347,7 @@ void turok1_weapons(Pack *pack, CueFinder find)
 {
     Turok1Arsenal arsenal = turok1_arsenal(pack);
     WeaponEntries entries = {0};
-    Bytes program = rnc_unpack(cut(pack->source->data, PROGRAM, pack->source->data.size));
+    Bytes program = rnc_unpack(cut(pack->source->data, source_place(pack->source, PROGRAM), pack->source->data.size));
     for (size_t i = 0; i < COUNT(ROWS_OF_THE_GAME); i++) {
         Weapon weapon = read_weapon(&arsenal, program, &ROWS_OF_THE_GAME[i]);
         PUSH(&entries, weapon_write(pack, &arsenal.pictures, &weapon, find));

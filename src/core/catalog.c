@@ -18,13 +18,25 @@ size_t layout_slot(const Layout *layout, const char *name)
 Span layout_span(const Layout *layout, const Source *source, const char *name)
 {
     NEED(!strcmp(source->sha256, layout->sha256), "the layout of %s is made for another cartridge", layout->pack);
-    Spans root = spans(source->data, layout->root);
+    Spans root = spans(source->data, source_place(source, layout->root));
     return span_at(&root, layout_slot(layout, name), "bank");
 }
 
 Spans layout_bank(const Layout *layout, const Source *source, const char *name)
 {
-    return spans(source->data, layout_span(layout, source, name).start);
+    Spans out = spans(source->data, layout_span(layout, source, name).start);
+    const Edition *edition = source->edition;
+    if (!edition || !edition->pictures || strcmp(name, "pictures") != 0) {
+        return out;
+    }
+    /* In the numbers of the reference image. A picture that this one lacks has no bytes. */
+    Spans named = {.items = mem((size_t)edition->picture_count + out.count, sizeof *named.items), .count = (size_t)edition->picture_count};
+    for (size_t i = 0; i < out.count; i++) {
+        const size_t number = (size_t)picture_number((int)i);
+        named.items[number] = out.items[i];
+        named.count = number < named.count ? named.count : number + 1;
+    }
+    return named;
 }
 
 static const char *listing_path(const Pack *pack) { return text("data/%s/pack.json", pack->id); }

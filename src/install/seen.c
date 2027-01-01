@@ -1,90 +1,52 @@
 #include "install/seen.h"
 
 #include <inttypes.h>
-#include <pthread.h>
 #include <time.h>
 
 #include "core/image.h"
 #include "core/progress.h"
-#include "core/sha256.h"
+#include "disc/disc.h"
 
-static const char DISC_MARK[] = "MComprHD", NO_IMAGE[] = "-", HEAD[] = "moa_example_mods.seen 1\n";
-enum { MARK = sizeof DISC_MARK - 1, CARTRIDGE_MOST = 64 << 20, PART = 1 << 20, DIGEST = 64 };
-
-typedef struct {
-    FILE *file;
-    const char *name;
-    uint64_t size;
-    const char *digest;
-} Look;
-
-static void hash_disc(void *context)
-{
-    static uint8_t part[PART];
-    Look *look = context;
-    Sha256 hash;
-    uint8_t digest[32];
-    sha256_start(&hash);
-    file_seek(look->file, 0);
-    for (size_t held; (held = fread(part, 1, sizeof part, look->file)) > 0;) {
-        sha256_add(&hash, part, held);
-        tell(MOA_MODS_CHECKING, look->name, hash.length / PART, look->size / PART);
-    }
-    NEED(hash.length == look->size, "%s cannot be read to its end", look->name);
-    sha256_end(&hash, digest);
-    look->digest = hex_text(digest);
-}
+static const char NO_IMAGE[] = "-", HEAD[] = "moa_example_mods.seen 2\n";
+enum { PART = 1 << 20, DIGEST = 64 };
 
 typedef struct {
     const char *path;
-    char digest[DIGEST + 1];
-} Cartridge;
+    char key[DIGEST + 1], cart[5], volume[33];
+    int revision;
+} Look;
 
-static void hash_cartridge(void *context)
+static void look_at(void *context)
 {
-    Cartridge *cartridge = context;
-    const Source source = load_n64(cartridge->path);
-    NEED(line_put(cartridge->digest, sizeof cartridge->digest, "%s", source.sha256), "a digest is too long");
+    Look *look = context;
+    Store *file = store_open(look->path);
+    if (n64_is_in(file)) {
+        const Source source = load_n64(look->path);
+        NEED(line_put(look->key, sizeof look->key, "%s", source.sha256) &&
+                 line_put(look->cart, sizeof look->cart, "%s", json_get_text(source.identity, "serial")),
+             "a name of the image is too long");
+        look->revision = (int)json_get_int(source.identity, "revision");
+    } else if (disc_is_in(file)) {
+        const Disc *disc = disc_open_store(file);
+        NEED(line_put(look->key, sizeof look->key, "%s", disc_mark(disc)) && line_put(look->volume, sizeof look->volume, "%s", disc->volume),
+             "a name of the image is too long");
+    }
 }
 
-/* A file may start as an image does and still be none, such as an archive of other files. */
-static const char *cartridge_digest(const char *path)
+/* A file may start as an image does and still be none, such as a program that holds the mark of an archive. */
+ImageFacts image_look(const char *path)
 {
-    Cartridge cartridge = {.path = path};
+    Look look = {.path = path};
+    tell(MOA_MODS_CHECKING, path_name(path), 1, 1);
     const MemMark mark = mem_mark();
-    bool good = run_trapped(hash_cartridge, &cartridge);
+    const bool good = run_trapped(look_at, &look);
+    store_close_all();
     mem_free_since(mark); /* a folder may hold many images */
-    return good ? text("%s", cartridge.digest) : NO_IMAGE;
-}
-
-static bool starts_as_cartridge(const uint8_t *mark)
-{
-    static const uint8_t marks[][4] = {{0x80, 0x37, 0x12, 0x40}, {0x37, 0x80, 0x40, 0x12}, {0x40, 0x12, 0x37, 0x80}, {'P', 'K', 3, 4}};
-    for (size_t i = 0; i < COUNT(marks); i++) {
-        if (!memcmp(mark, marks[i], sizeof marks[i])) {
-            return true;
-        }
+    if (!good || !*look.key) {
+        return (ImageFacts){.key = NO_IMAGE};
     }
-    return false;
-}
-
-const char *image_digest(const char *path, const FileFacts *facts)
-{
-    uint8_t mark[MARK];
-    Look look = {.file = file_open(path, FILE_TO_READ), .name = path_name(path), .size = facts->size};
-    bool marked = fread(mark, 1, MARK, look.file) == MARK;
-    bool disc = marked && !memcmp(mark, DISC_MARK, MARK);
-    bool good = !disc || run_trapped(hash_disc, &look);
-    (void)fclose(look.file);
-    NEED(good, "%s", text("%s", fail_message));
-    if (disc) {
-        return look.digest;
-    }
-    if (!marked || facts->size > CARTRIDGE_MOST || !starts_as_cartridge(mark)) {
-        return NO_IMAGE;
-    }
-    tell(MOA_MODS_CHECKING, look.name, 1, 1);
-    return cartridge_digest(path);
+    return (ImageFacts){.key = text("%s", look.key), .cart = *look.cart ? text("%s", look.cart) : nullptr,
+                        .volume = *look.volume ? text("%s", look.volume) : nullptr, .revision = look.revision};
 }
 
 static const char *memory_path(const char *user) { return text("%s/cache/moa_example_mods.seen", user); }

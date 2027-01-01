@@ -14,8 +14,6 @@ enum {
     PARTS = 15,
     COLOURS = 14,     /* the part of the vertex colours of the placed objects */
     COLOUR_KINDS = 2, /* the last kind of a colour record. Kind 0 holds one set of colours, kinds 1 and 2 hold two */
-    ACTORS_START = 0x016FFD4C, /* one packed set */
-    ACTORS_END = 0x017041DC,
     HIDDEN = 0x1000, /* the flag of an actor that the game leaves out when it lists what to draw. Level makers stretched crates and beams
                         into walls that a player can not see */
     VARIATION = 22,  /* the variation byte of an actor, one word further than in Turok 2 */
@@ -143,7 +141,8 @@ size_t turok3_coloured(const BytesList *parts, size_t placed)
 
 Actors actors_read(const Source *source)
 {
-    return (Actors){members(cut(source->data, ACTORS_START, ACTORS_END)), SOURCE_SPAN(source, ACTORS_START, ACTORS_END, {"slot", 1})};
+    const Span at = layout_span(&TUROK3, source, "actors"); /* one packed set */
+    return (Actors){members(cut(source->data, at.start, at.end)), SOURCE_SPAN(source, at.start, at.end, {"slot", 1})};
 }
 
 Actor actor_at(const Actors *actors, int number)

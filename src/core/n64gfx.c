@@ -387,7 +387,7 @@ Batches n64_batches(const N64Vertices *block, const BytesList *commands, size_t 
             continue;
         }
         uint32_t flags = be32(head, 4 * flag_word), first = be32(head, 0);
-        Batch batch = {.skin = {.texture = (int)first}, .colour = {255, 255, 255, 255}, .mirror = flags & FLAG_MIRROR,
+        Batch batch = {.skin = {.texture = picture_number((int)first)}, .colour = {255, 255, 255, 255}, .mirror = flags & FLAG_MIRROR,
                        .double_sided = flags & FLAG_DOUBLE, .blend = flags & FLAG_BLEND};
         if (first == UINT32_MAX) {
             memcpy(batch.colour, head.data + 4 * colour_word, 4);

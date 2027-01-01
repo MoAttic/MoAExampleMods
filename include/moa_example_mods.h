@@ -9,7 +9,7 @@
  *       (void)moa_mods_install(&folders, &scan, progress, context);
  *   }
  *
- * The pack of a game goes to <user>/packs/<id>/<id>.rompack, one stored ZIP that is alone in its folder. It is written beside its place and
+ * Every retail region and revision of a game makes the same pack, whose output_sha256 tells that. The pack of a game goes to <user>/packs/<id>/<id>.rompack, one stored ZIP that is alone in its folder. It is written beside its place and
  * then put over the old one in one step. <user>/cache/moa_example_mods.seen keeps the digest of each file of the ROM folders by its path,
  * size and time, so a later scan reads only new ones. An image of the player is only read: it is never moved, changed or deleted.
  *
@@ -35,7 +35,9 @@ typedef enum MoaModsStatus {
     MOA_MODS_BUSY,      /* another call runs */
     MOA_MODS_STOPPED,   /* the host stopped the work. Installed packs stay, and the other rows still wait */
     MOA_MODS_FAILED,    /* something went wrong, which the message of the scan or of a row tells */
-    MOA_MODS_UNKNOWN    /* the file is no image that a pack is made from */
+    MOA_MODS_UNKNOWN,   /* the file is no image of one of the games */
+    MOA_MODS_UNSUPPORTED, /* it is one, and no pack is made from this release, such as a demo. The message tells why */
+    MOA_MODS_DAMAGED      /* it calls itself a release that a pack is made from, and it is no good dump */
 } MoaModsStatus;
 
 typedef struct MoaModsFolders {
@@ -94,6 +96,9 @@ typedef struct MoaModsProgress {
 /* Called often, on the thread of the caller. False stops the work. It must return, and may not leave by longjmp or an exception. */
 typedef bool (*MoaModsProgressFn)(const MoaModsProgress *progress, void *context);
 
+/* An image may be a cartridge in any of the three dump orders (.z64, .v64, .n64), a disc as a CHD, a plain image (.iso, .bin) or the sheet of
+ * one (.cue), or a ZIP archive that holds one of them. The ending of a name decides nothing but for a sheet. */
+
 /* Finds the images in the ROM folders whose pack is missing or out of date. A pack is out of date once this library would make another one.
  * It reads no image when every pack is up to date. progress may be NULL. */
 MoaModsStatus moa_mods_scan(const MoaModsFolders *folders, MoaModsProgressFn progress, void *context, MoaModsScan *out);
@@ -101,7 +106,8 @@ MoaModsStatus moa_mods_scan(const MoaModsFolders *folders, MoaModsProgressFn pro
 /* Installs the pack of each row that waits. One that is refused does not stop the others, and the call then answers MOA_MODS_FAILED. */
 MoaModsStatus moa_mods_install(const MoaModsFolders *folders, MoaModsScan *scan, MoaModsProgressFn progress, void *context);
 
-/* Tells whether a pack is made from a file, so that a host leaves that file where it is. It fills id, title, serial and path. */
+/* Tells what a file is. Any edition of a game in any form of its file makes the same pack, so its id alone tells two of them as one. It fills
+ * id, title, serial and path, also for an image that is refused, whose message then is a few words for a player. */
 MoaModsStatus moa_mods_identify(const char *path, MoaModsRom *out);
 
 #ifdef __cplusplus

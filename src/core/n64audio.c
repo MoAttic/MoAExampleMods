@@ -50,7 +50,8 @@ size_t bank_at(const Bank *bank, uint32_t pointer)
 
 Bank bank_open(const Source *source, BankPlace place)
 {
-    Bank out = {.data = source->data, .control = place.control, .base = place.base, .samples = place.samples};
+    Bank out = {.data = source->data, .control = source_place(source, place.control), .base = place.base,
+                .samples = source_place(source, place.samples)};
     NEED(be16(out.data, out.control) == 0x4231 && u8(out.data, out.control + 3) == 1, "%#zx is no bank file with one bank",
          out.control);
     out.bank = bank_at(&out, be32(out.data, out.control + 4));
@@ -161,6 +162,7 @@ static Voice layer_voice(Bytes layer, const BytesList *volumes, const BytesList 
 
 Voices effect_voices(const Source *source, size_t start, uint32_t key)
 {
+    start = source_place(source, start);
     Spans top = spans(source->data, start);
     Spans parts = top.count == 2 ? spans(source->data, top.items[0].start) : (Spans){0};
     NEED(parts.count == 6, "%#zx holds no effect tables", start);

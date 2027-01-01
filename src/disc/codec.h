@@ -18,6 +18,8 @@ typedef struct {
 void lzma_unpack(Bytes in, uint8_t *out, size_t size);
 /* FLAC frames of 16 bit stereo with no stream header. The samples come out big endian. Answers the bytes of the input that they took. */
 [[nodiscard]] size_t flac_unpack(Bytes in, uint8_t *out, size_t size);
+/* 256 codes, whose widths stand before the stream. */
+void huffman_unpack(Bytes in, uint8_t *out, size_t size);
 /* Raw deflate. */
 void deflate_unpack(Bytes in, uint8_t *out, size_t size);
 

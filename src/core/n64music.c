@@ -391,7 +391,7 @@ static void add_bank(Pack *pack, const Bank *bank, const Ints *instruments)
 Songs table_songs(const Source *source, size_t start)
 {
     /* The header holds the volume in percent and, as the upper half of a float, the seconds of the fade. */
-    Spans top = spans(source->data, start);
+    Spans top = spans(source->data, source_place(source, start));
     NEED(top.count == 2, "%#zx holds no sound data file", start);
     Spans parts = spans(source->data, top.items[1].start);
     NEED(parts.count == 2, "%#zx holds no songs", start);

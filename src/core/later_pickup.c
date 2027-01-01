@@ -5,7 +5,7 @@ ItemFacts later_item(const Source *source, const ItemRules *rules, int number)
     for (size_t i = 0; i < rules->table_count; i++) {
         const ItemTable *table = &rules->tables[i];
         for (size_t k = 0; k < table->count; k++) {
-            size_t at = table->at - rules->program + k * table->stride;
+            size_t at = source_place(source, table->at - rules->program) + k * table->stride;
             if (be16s(source->data, at + 4) == number) {
                 return (ItemFacts){{at, at + table->stride}, be16s(source->data, at + 6)};
             }

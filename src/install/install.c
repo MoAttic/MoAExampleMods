@@ -6,7 +6,7 @@
 #include "core/progress.h"
 #include "core/sha256.h"
 #include "core/zip.h"
-#include "disc/disc.h"
+#include "core/store.h"
 #include "games/games.h"
 #include "install/seen.h"
 
@@ -71,7 +71,7 @@ static void check_installed(void *context)
     const Json *manifest = json_read(zip_peek(pack->path, path), path), *made_by = json_get(manifest, "converter");
     NEED(!strcmp(json_get_text(made_by, "name"), pack->game->id) && !strcmp(json_get_text(made_by, "build"), pack->shelf->build_id),
          "another build made the pack");
-    NEED(text_index(pack->game->sources, pack->game->source_count, json_get_text(json_get(manifest, "source"), "sha256")) >= 0,
+    NEED(edition_find(pack->game, json_get_text(json_get(manifest, "source"), "sha256")),
          "the pack is from another image");
 }
 
@@ -162,7 +162,7 @@ static MoaModsStatus run(Report *report, void (*work)(void *context), void *cont
     listener = &own;
     bool good = run_trapped(work, context);
     listener = nullptr;
-    disc_close_all();
+    store_close_all();
     assets_forget();
     mem_free_since(mark);
     atomic_flag_clear(&busy);
@@ -178,19 +178,26 @@ typedef struct {
     Report *report;
 } Scan;
 
-static const Converter *game_of(const Shelf *shelf, const char *digest)
+/* A game with the edition that an image is. */
+typedef struct {
+    const Converter *game;
+    const Edition *edition;
+} Match;
+
+static Match match_of(const Shelf *shelf, const char *key)
 {
     for (size_t i = 0; i < shelf->count; i++) {
-        if (text_index(shelf->games[i]->sources, shelf->games[i]->source_count, digest) >= 0) {
-            return shelf->games[i];
+        const Edition *edition = edition_known(shelf->games[i], key);
+        if (edition) {
+            return (Match){shelf->games[i], edition};
         }
     }
-    return nullptr;
+    return (Match){0};
 }
 
-static void name_rom(MoaModsRom *out, const Converter *game, const char *path)
+static void name_rom(MoaModsRom *out, const Match *match, const char *path)
 {
-    *out = (MoaModsRom){.id = game->id, .title = game->title, .serial = game->serial};
+    *out = (MoaModsRom){.id = match->game->id, .title = match->game->title, .serial = match->edition->serial};
     NEED(line_put(out->path, sizeof out->path, "%s", path), "the path %s is too long", path);
 }
 
@@ -261,12 +268,13 @@ static void scan_folders(void *context)
         SeenFile *file = &files.items[i];
         scan->report->row = i;
         if (!file->digest) {
-            file->digest = image_digest(file->path, &(FileFacts){.size = file->size, .changed = file->changed});
+            file->digest = image_look(file->path).key;
             fresh = true;
         }
-        const Converter *game = game_of(scan->shelf, file->digest);
-        if (game && waits(wanted, count, game) && !is_listed(scan->out, game)) {
-            name_rom(&scan->out->roms[scan->out->count++], game, file->path);
+        /* Every edition of a game makes the same pack, so the first one that is found does. */
+        const Match match = match_of(scan->shelf, file->digest);
+        if (match.game && !match.edition->refusal && waits(wanted, count, match.game) && !is_listed(scan->out, match.game)) {
+            name_rom(&scan->out->roms[scan->out->count++], &match, file->path);
         }
     }
     if (fresh) {
@@ -408,17 +416,60 @@ typedef struct {
     const Shelf *shelf;
     const char *path;
     MoaModsRom *out;
+    MoaModsStatus answer;
 } Question;
+
+/* The game that an unknown image is a release of, by the id of its cartridge or the name of its disc. */
+static const Converter *kin_of(const Shelf *shelf, const ImageFacts *image)
+{
+    for (size_t i = 0; i < shelf->count; i++) {
+        const Converter *game = shelf->games[i];
+        for (size_t k = 0; image->cart && k < game->cart_count; k++) {
+            if (!strncmp(image->cart, game->carts[k], strlen(game->carts[k]))) {
+                return game;
+            }
+        }
+        if (image->volume && game->volume && !strcmp(image->volume, game->volume)) {
+            return game;
+        }
+    }
+    return nullptr;
+}
+
+/* The edition whose id and revision an image names without being a good dump of it. */
+static const Edition *named_edition(const Converter *game, const ImageFacts *image)
+{
+    for (size_t i = 0; image->cart && i < game->edition_count; i++) {
+        const Edition *edition = &game->editions[i];
+        const char *id = strchr(edition->serial, '-');
+        if (id && !strncmp(id + 1, image->cart, strlen(image->cart)) && edition->revision == image->revision) {
+            return edition;
+        }
+    }
+    return nullptr;
+}
 
 static void identify(void *context)
 {
-    const Question *question = context;
+    Question *question = context;
     FileFacts facts;
     NEED(file_facts(question->path, &facts) && !facts.folder, "there is no file %s", question->path);
-    const Converter *game = game_of(question->shelf, image_digest(question->path, &facts));
-    if (game) {
-        name_rom(question->out, game, question->path);
+    const ImageFacts image = image_look(question->path);
+    Match match = match_of(question->shelf, image.key);
+    const char *why = match.edition ? match.edition->refusal : nullptr;
+    question->answer = !match.edition ? MOA_MODS_UNKNOWN : why ? MOA_MODS_UNSUPPORTED : MOA_MODS_OK;
+    if (!match.game) {
+        match.game = kin_of(question->shelf, &image);
+        if (!match.game) {
+            return;
+        }
+        match.edition = named_edition(match.game, &image);
+        question->answer = match.edition ? MOA_MODS_DAMAGED : MOA_MODS_UNSUPPORTED;
+        why = match.edition ? "no good dump of this cartridge" : "this release is not supported";
+        match.edition = match.edition ? match.edition : &match.game->editions[0];
     }
+    name_rom(question->out, &match, question->path);
+    NEED(!why || line_put(question->out->message, sizeof question->out->message, "%s", why), "a message is too long");
 }
 
 MoaModsStatus shelf_identify(const Shelf *shelf, const char *path, MoaModsRom *out)
@@ -428,11 +479,11 @@ MoaModsStatus shelf_identify(const Shelf *shelf, const char *path, MoaModsRom *o
     }
     *out = (MoaModsRom){0};
     Report report = {.rows = 1};
-    Question question = {shelf, path, out};
+    Question question = {.shelf = shelf, .path = path, .out = out};
     const MoaModsStatus status = run(&report, identify, &question);
     if (status == MOA_MODS_FAILED) {
         *out = (MoaModsRom){0};
         (void)line_put(out->message, sizeof out->message, "%s", fail_message);
     }
-    return status == MOA_MODS_OK && !out->id ? MOA_MODS_UNKNOWN : status;
+    return status == MOA_MODS_OK ? question.answer : status;
 }

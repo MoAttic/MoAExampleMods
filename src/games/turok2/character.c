@@ -232,7 +232,7 @@ static void wear_story(const Cart *cart, Figure *figure, const Ints *motions, Js
         return;
     }
     const Source *source = cart->source;
-    const Span span = span_at(&cart->objects, (size_t)look->object, "object");
+    const Span span = span_at(&cart->objects, source_member(source, "objects", look->object), "object");
     BytesList parts = members(cut(source->data, span.start, span.end));
     const Mesh mesh = read_mesh(&parts, 0);
     NEED(mesh.joints == look->joints, "the story object %d has %zu joints and not %zu", look->object, mesh.joints, look->joints);
@@ -263,11 +263,11 @@ static Fighter add_fighter(Pack *pack, const Cart *cart, size_t player)
 {
     const Source *source = pack->source;
     const FighterRow *row = &ROSTER[player];
-    const PlayerLook look = turok2_player(member(&cart->actors, FIRST_ACTOR + player), player);
+    const PlayerLook look = turok2_player(member(&cart->actors, source_member(source, "actors", (int)(FIRST_ACTOR + player))), player);
     const Json *facts = json_get(turok2_catalog(source->sha256), "characters")->items[player];
     NEED(json_get_int(facts, "actor") == (int64_t)(FIRST_ACTOR + player) && json_get_int(facts, "variant") == (int64_t)look.variant,
          "the catalog gives %s another actor or variant than the cartridge", row->id);
-    Span span = span_at(&cart->objects, OBJECT, "object");
+    Span span = span_at(&cart->objects, source_member(source, "objects", OBJECT), "object");
     Json *rows = json_list();
     json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", 0}, {"index", OBJECT}));
     json_push(rows, json_copy(cart->actor_source));

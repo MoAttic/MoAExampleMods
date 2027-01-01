@@ -91,12 +91,42 @@ static const Handler HANDLERS[] = {
     {"cues", nullptr, apply_cues},
     {"clip-patch", nullptr, clip_patch_apply},
 };
-static const char *const SOURCES[] = {"0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44"};
+
+/* Every image of Europe and of the USA holds the same banks at the same places, and another program. */
+static const Shift SAME[] = {{0x1F00, 0x1F00}, {0x667230, 0x667230}, {0x672500, 0x672500}, {0x626DD0, 0x626DD0}, {0x628350, 0x628350}};
+/* The three images of Germany hold the banks of their own, which are the same in all of them. */
+static const Shift GERMAN[] = {{0x1F00, 0x1F00}, {0x667230, 0x649650}, {0x672500, 0x654730}, {0x626DD0, 0x6091F0}, {0x628350, 0x60A770}};
+
+static const Run IN_GERMAN[] = {{0, 0, 58}, {59, 58, 2}, {62, 60, 15}, {78, 75, 239}, {330, 316, 1}, {332, 318, 1}, {338, 320, 60}, {399, 381, 342},
+                                {745, 723, 1}, {758, 725, 3}, {764, 728, 7}, {772, 736, 5}, {778, 742, 84}, {871, 826, 14}, {887, 840, 12},
+                                {900, 852, 5}, {906, 858, 127}};
+enum { PICTURES = 1033 };
+
+static const char *const CARTS[] = {"NTU"};
+static const Edition EDITIONS[] = {
+    {.sha256 = "0b55834cd737391353c2359f225253e6a2e9bf2121080d376aef7f9a36871d44", .serial = "NUS-NTUP-EUR", .name = "Europe Rev 1", .revision = 1},
+    {.sha256 = "9c9ea5dffe062ebc5038827a5b1d16100752561de6d904eec4186620bc351a0a", .serial = "NUS-NTUP-EUR", .name = "Europe",
+     .shifts = SAME, .shift_count = COUNT(SAME)},
+    {.sha256 = "4c12397d7a85896e488df15f1329f7fe66502323fcec589b7e0c726a1c93c969", .serial = "NUS-NTUP-EUR", .name = "Europe Rev 2", .revision = 2,
+     .shifts = SAME, .shift_count = COUNT(SAME)},
+    {.sha256 = "4111045ae8e05da883037906dc9f693d8e6f55ad6b3a0c43a9472c632486e082", .serial = "NUS-NTUE-USA", .name = "USA",
+     .shifts = SAME, .shift_count = COUNT(SAME)},
+    {.sha256 = "876dc5e9962962b3fdf6248b7611c62b0df117a855d987b39cf8ee1fb3257f96", .serial = "NUS-NTUE-USA", .name = "USA Rev 1", .revision = 1,
+     .shifts = SAME, .shift_count = COUNT(SAME)},
+    {.sha256 = "3f46508afd36173886f8a6ea65066663c431be9e1edb8d299356569d87e48bab", .serial = "NUS-NTUE-USA", .name = "USA Rev 2", .revision = 2,
+     .shifts = SAME, .shift_count = COUNT(SAME)},
+    {.sha256 = "5bf631a7a35a44ce8f5f29e30c6882bb533a7ec09074549e21d32f8163d1ecf0", .serial = "NUS-NTUD-NOE", .name = "Germany",
+     .shifts = GERMAN, .shift_count = COUNT(GERMAN), .pictures = IN_GERMAN, .picture_runs = COUNT(IN_GERMAN), .picture_count = PICTURES},
+    {.sha256 = "516cd32e66166cce82e49c4b6bb8054a677fb482141282b1cc682bff6dce1371", .serial = "NUS-NTUD-NOE", .name = "Germany Rev 1", .revision = 1,
+     .shifts = GERMAN, .shift_count = COUNT(GERMAN), .pictures = IN_GERMAN, .picture_runs = COUNT(IN_GERMAN), .picture_count = PICTURES},
+    {.sha256 = "f608a67ab6c3262683da4d207c029ff8d2a08e5aa6375e583935c094503b10b7", .serial = "NUS-NTUD-NOE", .name = "Germany Rev 2", .revision = 2,
+     .shifts = GERMAN, .shift_count = COUNT(GERMAN), .pictures = IN_GERMAN, .picture_runs = COUNT(IN_GERMAN), .picture_count = PICTURES},
+};
 
 /* Its fighters let their fists hang or hold a staff or a rifle across the body, so their elbows say nothing of a weapon that points ahead.
  * All pickups turn, and none has a sound as it comes back. */
 static const AuditRules AUDIT = {.reach = 0.7, .story = {PICKUP_SPIN, false}, .match = {PICKUP_SPIN, false}};
 
-const Converter turok1_converter = {.id = "turok1", .version = "1", .title = "Turok 1", .serial = "NUS-NTUP-EUR", .ending = "rompack", .sources = SOURCES,
-                                    .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .character = turok1_character, .handlers = HANDLERS,
+const Converter turok1_converter = {.id = "turok1", .version = "1", .title = "Turok 1", .ending = "rompack", .editions = EDITIONS,
+                                    .edition_count = COUNT(EDITIONS), .carts = CARTS, .cart_count = COUNT(CARTS), .read = load_n64, .convert = convert, .character = turok1_character, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

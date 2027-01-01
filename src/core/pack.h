@@ -68,10 +68,12 @@ typedef struct AuditRules AuditRules;
 typedef struct {
     const char *id, *version;
     const char *title; /* of its game, as the pack and the host show it */
-    const char *serial; /* of the image, as the screen of a host names it */
     const char *ending; /* rompack for a pack made from a cartridge or disc of the player, modpak for original work */
-    const char *const *sources; /* SHA-256 of each source that it was proved on */
-    size_t source_count;
+    const Edition *editions; /* each image that it was proved on or that it refuses by name. The first is the reference */
+    size_t edition_count;
+    const char *const *carts; /* how the ids of its cartridges start, which every release of the game has, or NULL for a disc */
+    size_t cart_count;
+    const char *volume; /* what every release calls its disc, or NULL for a cartridge */
     Source (*read)(const char *path);
     void (*convert)(Pack *pack);
     const char *(*character)(size_t index); /* the name of a character in menu order, or NULL past the last one */
@@ -79,6 +81,11 @@ typedef struct {
     size_t handler_count;
     const AuditRules *audit;
 } Converter;
+
+/* The edition that an image is, by its digest, or NULL. */
+[[nodiscard]] const Edition *edition_find(const Converter *converter, const char *sha256);
+/* The edition by what a scan knows an image by, or NULL. */
+[[nodiscard]] const Edition *edition_known(const Converter *converter, const char *key);
 
 /* The digest of all that decides what a pack holds: the sources of the converters, the assets and the switches of the build. */
 extern const char installer_build[];

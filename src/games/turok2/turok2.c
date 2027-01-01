@@ -14,7 +14,7 @@ const Layout TUROK2 = {
     .pack = "turok2",
     .sha256 = "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b",
     .root = 0xFCBFB4,
-    .slots = {{"objects", 0}, {"pictures", 3}, {"levels", 5}, {"warps", 8}},
+    .slots = {{"objects", 0}, {"actors", 1}, {"pictures", 3}, {"levels", 5}, {"warps", 8}},
     .planes = true,
     .colour_word = 3,
     .flag_word = 2,
@@ -135,11 +135,36 @@ static const Handler HANDLERS[] = {
     {"seeded", "spawns.json", seeds_apply},
     {"seeded", "light-profile.json", light_level_apply},
 };
-static const char *const SOURCES[] = {"9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b"};
+
+static const Shift SAME[] = {{0xFCBFB4, 0xFCBFB4}, {0x1EAD0C, 0x1EAD0C}, {0x1E0014, 0x1E0014}, {SAMPLES, SAMPLES}, {SOUND_FILE, SOUND_FILE}};
+static const Shift GERMAN[] = {{0xFCBFB4, 0xEA10DC}, {0x1EAD0C, 0x1EAD0C}, {0x1E0014, 0x1E0014}, {SAMPLES, 0x20E8FC}, {SOUND_FILE, 0xBA0B98}};
+
+/* The pictures of the reference image that an edition lacks are texts in its four languages, and it has others in their place. */
+static const Run FULL_ENGLISH[] = {{0, 0, 1599}, {1600, 1601, 239}};
+static const Run FIRST_ENGLISH[] = {{0, 0, 607}, {608, 608, 991}, {1600, 1601, 238}};
+static const Run IN_GERMAN[] = {{0, 0, 275}, {276, 276, 618}, {895, 895, 167}, {1066, 1066, 14}, {1082, 1082, 247}, {1331, 1329, 511}};
+static const Run GERMAN_OBJECTS[] = {{80, 2363, 1}, {83, 1155, 1}, {103, 1093, 1}, {107, 1166, 1}, {110, 757, 1}, {118, 1679, 1}, {323, 225, 1}};
+static const Run GERMAN_ACTORS[] = {{29, 502, 10}};
+static const Numbering GERMAN_MEMBERS[] = {{"objects", GERMAN_OBJECTS, COUNT(GERMAN_OBJECTS)}, {"actors", GERMAN_ACTORS, COUNT(GERMAN_ACTORS)}};
+enum { PICTURES = 1842 };
+
+static const char *const CARTS[] = {"NT2", "NTY"};
+static const Edition EDITIONS[] = {
+    {.sha256 = "9bf5a28d059f0a2ce8a5bfb8aaa9ba2bfbd204c1bc889198ed70fcb18db2647b", .serial = "NUS-NT2X-EUR", .name = "Europe (En, Fr, Es, It)"},
+    {.sha256 = "6c8ec2083adeb6eb7bc0aad865384f77a8f89a98ff21b74a630dd85e8256ebf8", .serial = "NUS-NT2P-EUR", .name = "Europe",
+     .shifts = SAME, .shift_count = COUNT(SAME), .pictures = FULL_ENGLISH, .picture_runs = COUNT(FULL_ENGLISH), .picture_count = PICTURES},
+    {.sha256 = "a182ff273697bd337c17be427041a1dee6dec0f90d7d62407843c5eabb7e6ef0", .serial = "NUS-NT2E-USA", .name = "USA",
+     .shifts = SAME, .shift_count = COUNT(SAME), .pictures = FIRST_ENGLISH, .picture_runs = COUNT(FIRST_ENGLISH), .picture_count = PICTURES},
+    {.sha256 = "cb62df8e8085fc1828b943723b2cd164aeabbe53b2940314189d4133233dfb86", .serial = "NUS-NT2E-USA", .name = "USA Rev 1", .revision = 1,
+     .shifts = SAME, .shift_count = COUNT(SAME), .pictures = FULL_ENGLISH, .picture_runs = COUNT(FULL_ENGLISH), .picture_count = PICTURES},
+    {.sha256 = "7545e13528bad67c540668777322ed82e69d7d76efdcd46e6bf46a48a1289f5d", .serial = "NUS-NT2D-NOE", .name = "Germany",
+     .shifts = GERMAN, .shift_count = COUNT(GERMAN), .pictures = IN_GERMAN, .picture_runs = COUNT(IN_GERMAN), .picture_count = PICTURES,
+     .members = GERMAN_MEMBERS, .member_banks = COUNT(GERMAN_MEMBERS)},
+};
 
 /* Its fighters idle armed. All pickups turn, and each has a sound as it comes back. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 30, .story = {PICKUP_SPIN, true}, .match = {PICKUP_SPIN, true}};
 
-const Converter turok2_converter = {.id = "turok2", .version = "1", .title = "Turok 2", .serial = "NUS-NT2X-EUR", .ending = "rompack", .sources = SOURCES,
-                                    .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .character = turok2_character, .handlers = HANDLERS,
+const Converter turok2_converter = {.id = "turok2", .version = "1", .title = "Turok 2", .ending = "rompack", .editions = EDITIONS,
+                                    .edition_count = COUNT(EDITIONS), .carts = CARTS, .cart_count = COUNT(CARTS), .read = load_n64, .convert = convert, .character = turok2_character, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

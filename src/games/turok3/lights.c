@@ -15,7 +15,8 @@ static const double NEAR = 16;
 
 LevelLight turok3_region_light(const Source *source, const Archive *archive, Bytes region, double metres)
 {
-    Bytes block = cut(source->data, WORLD_LIGHT_START, WORLD_LIGHT_END);
+    const size_t at = source_place(source, WORLD_LIGHT);
+    Bytes block = cut(source->data, at, at + WORLD_LIGHT_SIZE);
     Json *above = fog_of(region, 0, be32(region, 8), NEAR, be_float(region, 16), metres), *clear = json_get(above, "color");
     Json *air = JSON_NEW({"fog", above}, {"sampling", json_text("three-point")},
                          {"sky", JSON_NEW({"top", clear}, {"horizon", clear})});
@@ -47,6 +48,7 @@ void turok3_lights(Pack *pack, const Overlay *overlay)
     Json *sources = json_list();
     json_push(sources, overlay->row);
     json_push(sources, archive.source);
-    json_push(sources, SOURCE_SPAN(pack->source, WORLD_LIGHT_START, WORLD_LIGHT_END, {"slot", 2}));
+    const size_t at = source_place(pack->source, WORLD_LIGHT);
+    json_push(sources, SOURCE_SPAN(pack->source, at, at + WORLD_LIGHT_SIZE, {"slot", 2}));
     light_rig_add(pack, &files, json_get(spec, "dynamic"), rig, light.air, sources);
 }

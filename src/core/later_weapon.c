@@ -25,7 +25,7 @@ LaterArsenal later_arsenal(Pack *pack, const Layout *layout, bool meshes)
 {
     const Source *source = pack->source;
     NEED(!strcmp(source->sha256, layout->sha256), "the layout of %s is made for another cartridge", layout->pack);
-    Spans root = spans(source->data, layout->root);
+    Spans root = spans(source->data, source_place(source, layout->root));
     LaterArsenal out = {.pack = pack, .layout = layout, .meshes = meshes,
                         .objects = spans(source->data, span_at(&root, OBJECTS, "bank").start),
                         .huds = spans(source->data, span_at(&root, HUDS, "bank").start),

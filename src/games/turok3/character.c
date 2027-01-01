@@ -15,15 +15,12 @@
 #include "games/turok3/turok3.h"
 
 enum {
-    TABLE = 0x100150, /* of the rows, in the image */
     ROW = 28,         /* bytes: the number of the row from 1, two masks of weapons, the name, the actor of the story, the actor of a
                          match and the model */
     ROW_NAME = 12,
     ROW_ACTOR = 20,
     ROW_MODEL = 24,
     PROGRAM = 0x80000400 - 0x1000, /* what a pointer of the program adds to the place in the image */
-    MODELS_START = 0x017041DC,     /* the ids of the models, one packed table */
-    MODELS_END = 0x0170486C,
     ACTOR_ID = 0x10,
     ACTOR_BODY = 0x12, /* for the first team */
     ACTOR_SIZE = 0x100,
@@ -106,11 +103,12 @@ const FighterRow TUROK3_FIGHTERS[FIGHTER_COUNT] = {
 
 const char *turok3_character(size_t index) { return index < FIGHTER_COUNT ? TUROK3_FIGHTERS[index].title : nullptr; }
 
-FighterIds turok3_fighter_ids(Bytes image, size_t row)
+FighterIds turok3_fighter_ids(const Source *source, size_t row)
 {
+    const Bytes image = source->data;
     NEED(row < FIGHTER_COUNT, "there is no fighter %zu", row);
     const char *title = TUROK3_FIGHTERS[row].title;
-    size_t at = TABLE + row * ROW, name = (size_t)be32(image, at + ROW_NAME) - PROGRAM, size = strlen(title) + 1;
+    size_t at = source_place(source, TUROK3_PLAYERS) + row * ROW, name = (size_t)be32(image, at + ROW_NAME) - PROGRAM, size = strlen(title) + 1;
     Bytes listed = cut(image, name, name + size), known = {(const uint8_t *)title, size};
     NEED(be32(image, at) == row + 1 && same_bytes(listed, known), "row %zu of the fighters is not %s", row, title);
     return (FighterIds){be32(image, at + ROW_ACTOR), be32(image, at + ROW_MODEL)};
@@ -164,6 +162,7 @@ static size_t model_place(const BytesList *ids, unsigned id)
 typedef struct {
     Pack *pack;
     Spans objects, pictures;
+    Span model_ids; /* of the models, one packed table */
     Actors actors;
     BytesList models;
 } Cast;
@@ -312,11 +311,12 @@ static Fighter write_fighter(const Cast *cast, const FighterRow *row, FighterIds
     BytesList parts = members(cut(source->data, span.start, span.end));
     const Mesh mesh = read_mesh(&parts, body);
     NEED(mesh.joints == build->joints, "%s has %zu joints and not %zu", row->id, mesh.joints, build->joints);
+    const size_t table = source_place(source, TUROK3_PLAYERS);
     Json *rows = json_list();
     json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", (int64_t)layout_slot(&TUROK3, "objects")},
                                 {"index", (int64_t)place}));
-    json_push(rows, source_span_of(source, TABLE, TABLE + FIGHTER_COUNT * ROW, nullptr, 0));
-    json_push(rows, source_span_of(source, MODELS_START, MODELS_END, nullptr, 0));
+    json_push(rows, source_span_of(source, table, table + FIGHTER_COUNT * ROW, nullptr, 0));
+    json_push(rows, source_span_of(source, cast->model_ids.start, cast->model_ids.end, nullptr, 0));
     json_push(rows, cast->actors.source);
     Figure figure = {.id = row->id, .title = row->title, .metres = size / UNITS_AT_ONE, .joints = build->names, .parents = mesh.parents,
                      .joint_count = build->joints,
@@ -360,11 +360,12 @@ Fighter *turok3_characters(Pack *pack)
     const Source *source = pack->source;
     Cast cast = {.pack = pack, .objects = layout_bank(&TUROK3, source, "objects"), .actors = actors_read(source),
                  .pictures = layout_bank(&TUROK3, source, "pictures"),
-                 .models = rows(cut(source->data, MODELS_START, MODELS_END), 2)};
+                 .model_ids = layout_span(&TUROK3, source, "models")};
+    cast.models = rows(cut(source->data, cast.model_ids.start, cast.model_ids.end), 2);
     NEED(cast.models.count == cast.objects.count, "%zu ids name %zu models", cast.models.count, cast.objects.count);
     Fighter *out = mem(FIGHTER_COUNT, sizeof *out);
     for (size_t i = 0; i < FIGHTER_COUNT; i++) {
-        out[i] = write_fighter(&cast, &TUROK3_FIGHTERS[i], turok3_fighter_ids(source->data, i));
+        out[i] = write_fighter(&cast, &TUROK3_FIGHTERS[i], turok3_fighter_ids(source, i));
     }
     return out;
 }

@@ -228,7 +228,7 @@ static Batch read_batch(Bytes raw, int joint)
     for (size_t i = 0; i < count; i++) {
         row[i] = (uint16_t)be16(words, 8 + 2 * i);
     }
-    Batch out = {.skin = {.texture = (int)be32(head, 0), .tint = {be32(head, 8), be32(head, 12)}},
+    Batch out = {.skin = {.texture = picture_number((int)be32(head, 0)), .tint = {be32(head, 8), be32(head, 12)}},
                  .blend = be32(head, 4) & FLAG_BLEND, .colour = {255, 255, 255, 255}, .corner_count = points.count,
                  .corners = mem(points.count, sizeof *out.corners), .faces = n64_ring_faces(row, count, points.count)};
     /* The words wind clockwise seen from the side of the normals, and a model file winds the other way. */
@@ -317,7 +317,7 @@ static Fighter read_fighter(Pack *pack, const Role *role)
 {
     const Source *source = pack->source;
     Spans objects = layout_bank(&TUROK1, source, "objects"), bank = layout_bank(&TUROK1, source, "pictures");
-    Span span = span_at(&objects, (size_t)role->object, "object");
+    Span span = span_at(&objects, source_member(source, "objects", role->object), "object");
     Json *rows = json_list();
     json_push(rows, SOURCE_SPAN(source, span.start, span.end, {"slot", 0}, {"index", role->object}));
     BytesList parts = members(cut(source->data, span.start, span.end));

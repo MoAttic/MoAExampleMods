@@ -52,24 +52,25 @@ static uint32_t turned(uint32_t code, unsigned width)
 
 /* ---- reading ---- */
 
-typedef struct {
-    Bytes in;
-    size_t at;
-    uint64_t held;
-    unsigned count; /* bits held */
-    uint8_t *out;
-    size_t room, made;
-    bool broken;
-} Reader;
+typedef Inflater Reader;
+typedef InflateCode Code;
+static_assert(INFLATE_FAST == FAST && INFLATE_WIDEST == WIDEST && INFLATE_LITERALS == LITERALS);
 
-typedef struct {
-    uint16_t fast[1 << FAST]; /* symbol and width, or 0 for a longer code */
-    uint16_t counts[WIDEST + 1], symbols[LITERALS];
-} Code;
+/* Takes the next part of a stream that is fed. False at its end. */
+static bool feed(Reader *r)
+{
+    if (!r->feed) {
+        return false;
+    }
+    r->taken += r->in.size;
+    r->in = r->feed(r->context);
+    r->at = 0;
+    return r->in.size > 0;
+}
 
 static void fill(Reader *r)
 {
-    while (r->count <= 56 && r->at < r->in.size) {
+    while (r->count <= 56 && (r->at < r->in.size || feed(r))) {
         r->held |= (uint64_t)r->in.data[r->at++] << r->count;
         r->count += 8;
     }
@@ -157,25 +158,47 @@ static unsigned decode(Reader *r, const Code *code)
     return 0;
 }
 
-static void read_stored(Reader *r)
+static void open_stored(Reader *r)
 {
     drop(r, r->count % 8);
     unsigned size = take(r, 16), check = take(r, 16);
-    r->at -= r->count / 8; /* the bytes that were held go back */
-    r->held = 0;
-    r->count = 0;
-    if (r->broken || size != (check ^ 0xFFFF) || size > r->in.size - r->at || size > r->room - r->made) {
-        r->broken = true;
-        return;
-    }
-    if (size) {
-        memcpy(r->out + r->made, r->in.data + r->at, size);
-    }
-    r->at += size;
-    r->made += size;
+    r->broken = r->broken || size != (check ^ 0xFFFF);
+    r->stored = size;
+    r->phase = INFLATE_STORED;
 }
 
-static void copy_match(Reader *r, unsigned symbol, const Code *distances)
+static void read_stored(Reader *r)
+{
+    while (r->stored && r->made < r->room) {
+        if (r->count) { /* the bytes that are held come first */
+            r->out[r->made++] = (uint8_t)(r->held & 0xFF);
+            drop(r, 8);
+            r->stored--;
+            continue;
+        }
+        if (r->at == r->in.size && !feed(r)) {
+            r->broken = true;
+            return;
+        }
+        size_t size = r->in.size - r->at;
+        size = size < r->stored ? size : r->stored;
+        size = size < r->room - r->made ? size : r->room - r->made;
+        memcpy(r->out + r->made, r->in.data + r->at, size);
+        r->at += size;
+        r->made += size;
+        r->stored -= size;
+    }
+    r->phase = r->stored ? INFLATE_STORED : INFLATE_BETWEEN;
+}
+
+static void copy_match(Reader *r)
+{
+    for (; r->match && r->made < r->room; r->match--, r->made++) {
+        r->out[r->made] = r->out[r->made - r->back];
+    }
+}
+
+static void read_match(Reader *r, unsigned symbol)
 {
     if (symbol - END - 1 >= LENGTHS) {
         r->broken = true;
@@ -183,26 +206,36 @@ static void copy_match(Reader *r, unsigned symbol, const Code *distances)
     }
     const Step length = LENGTH_STEPS[symbol - END - 1];
     size_t size = length.base + take(r, length.extra);
-    unsigned code = decode(r, distances);
+    unsigned code = decode(r, &r->distances);
     if (r->broken || code >= DISTANCES) {
         r->broken = true;
         return;
     }
     size_t back = DISTANCE_STEPS[code].base + take(r, DISTANCE_STEPS[code].extra);
-    if (r->broken || back > r->made || size > r->room - r->made) {
+    if (r->broken || back > r->made) {
         r->broken = true;
         return;
     }
-    for (size_t i = 0; i < size; i++, r->made++) {
-        r->out[r->made] = r->out[r->made - back];
-    }
+    r->match = size;
+    r->back = back;
+    copy_match(r);
 }
 
-static void read_symbols(Reader *r, const Code *literals, const Code *distances)
+/* Reads symbols to the end of the block or of the room. A stream that is not fed has to end inside the room. */
+static void read_symbols(Reader *r)
 {
-    for (unsigned symbol; symbol = decode(r, literals), !r->broken && symbol != END;) {
+    copy_match(r);
+    while (!r->broken && !r->match && (r->made < r->room || !r->feed)) {
+        unsigned symbol = decode(r, &r->literals);
+        if (r->broken) {
+            return;
+        }
+        if (symbol == END) {
+            r->phase = INFLATE_BETWEEN;
+            return;
+        }
         if (symbol > END) {
-            copy_match(r, symbol, distances);
+            read_match(r, symbol);
         } else if (r->made < r->room) {
             r->out[r->made++] = (uint8_t)symbol;
         } else {
@@ -211,18 +244,17 @@ static void read_symbols(Reader *r, const Code *literals, const Code *distances)
     }
 }
 
-static void read_fixed(Reader *r)
+static void open_fixed(Reader *r)
 {
     uint8_t widths[LITERALS];
     for (size_t i = 0; i < LITERALS; i++) {
         widths[i] = i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8;
     }
-    Code literals, distances;
-    bool good = code_make(&literals, widths, LITERALS, true);
+    bool good = code_make(&r->literals, widths, LITERALS, true);
     memset(widths, 5, 32); /* two codes of the 32 are never used */
-    good = code_make(&distances, widths, 32, true) && good;
+    good = code_make(&r->distances, widths, 32, true) && good;
     r->broken = r->broken || !good;
-    read_symbols(r, &literals, &distances);
+    r->phase = INFLATE_SYMBOLS;
 }
 
 /* The widths of both tables of a block stand as one run. */
@@ -251,7 +283,7 @@ static void read_widths(Reader *r, uint8_t *widths, size_t total)
     }
 }
 
-static void read_dynamic(Reader *r)
+static void open_dynamic(Reader *r)
 {
     size_t literal_count = take(r, 5) + 257, distance_count = take(r, 5) + 1;
     uint8_t widths[LITERALS + 32] = {0};
@@ -260,33 +292,60 @@ static void read_dynamic(Reader *r)
         return;
     }
     read_widths(r, widths, literal_count + distance_count);
-    Code literals, distances;
-    if (r->broken || !widths[END] || !code_make(&literals, widths, literal_count, false) ||
-        !code_make(&distances, widths + literal_count, distance_count, false)) {
+    if (r->broken || !widths[END] || !code_make(&r->literals, widths, literal_count, false) ||
+        !code_make(&r->distances, widths + literal_count, distance_count, false)) {
         r->broken = true;
         return;
     }
-    read_symbols(r, &literals, &distances);
+    r->phase = INFLATE_SYMBOLS;
+}
+
+static void open_block(Reader *r)
+{
+    if (r->last) {
+        r->phase = INFLATE_DONE;
+        return;
+    }
+    r->last = take(r, 1);
+    switch (take(r, 2)) {
+    case STORED:
+        open_stored(r);
+        break;
+    case FIXED:
+        open_fixed(r);
+        break;
+    case DYNAMIC:
+        open_dynamic(r);
+        break;
+    default:
+        r->broken = true;
+    }
+}
+
+/* One step: the head of a block, or its bytes as far as the room goes. */
+static void step(Reader *r)
+{
+    switch (r->phase) {
+    case INFLATE_BETWEEN:
+        open_block(r);
+        break;
+    case INFLATE_STORED:
+        read_stored(r);
+        break;
+    case INFLATE_SYMBOLS:
+        read_symbols(r);
+        break;
+    case INFLATE_DONE:
+        break;
+    }
 }
 
 bool deflate_read(Bytes stream, uint8_t *out, size_t room, size_t *made, size_t *used)
 {
     Reader r = {.in = stream, .out = out, .room = room};
-    for (bool last = false; !last && !r.broken;) {
-        last = take(&r, 1);
-        switch (take(&r, 2)) {
-        case STORED:
-            read_stored(&r);
-            break;
-        case FIXED:
-            read_fixed(&r);
-            break;
-        case DYNAMIC:
-            read_dynamic(&r);
-            break;
-        default:
-            r.broken = true;
-        }
+    while (!r.broken && r.phase != INFLATE_DONE) {
+        step(&r);
+        r.broken = r.broken || (r.made == r.room && (r.match || (r.phase == INFLATE_STORED && r.stored)));
     }
     *made = r.made;
     if (used) {
@@ -294,6 +353,25 @@ bool deflate_read(Bytes stream, uint8_t *out, size_t room, size_t *made, size_t 
     }
     return !r.broken;
 }
+
+void inflate_start(Inflater *r, Bytes (*next)(void *context), void *context, unsigned skip)
+{
+    *r = (Inflater){.feed = next, .context = context};
+    (void)take(r, skip);
+}
+
+size_t inflate_some(Inflater *r, uint8_t *out, size_t from, size_t to, bool pauses)
+{
+    r->out = out;
+    r->made = from;
+    r->room = to;
+    do {
+        step(r);
+    } while (!r->broken && r->made < r->room && r->phase != INFLATE_DONE && !(pauses && r->phase == INFLATE_BETWEEN));
+    return r->made;
+}
+
+uint64_t inflate_place(const Inflater *r) { return 8 * (r->taken + r->at) - r->count; }
 
 /* ---- writing ---- */
 

@@ -52,7 +52,7 @@ static SceneBatch read_batch(Bytes raw)
     size_t count = be32(words, 4);
     NEED(be32(words, 0) == 2 && words.size >= 8 + 2 * count, "a batch holds no word leaf");
     uint32_t texture = be32(head, 0), scale = be32(head, 16);
-    SceneBatch out = {.texture = texture == UINT32_MAX ? NO_TEXTURE : (int)texture, .flags = (int)be32(head, 4),
+    SceneBatch out = {.texture = texture == UINT32_MAX ? NO_TEXTURE : picture_number((int)texture), .flags = (int)be32(head, 4),
                       .scale = {(scale >> 16) / 65536.0 / 32, (scale & 0xFFFF) / 65536.0 / 32},
                       .vertices = n64_vertices(plain(parts.items[2]), true), .tint = {be32(head, 8), be32(head, 12)}};
     uint16_t *row = mem(count, sizeof *row);
