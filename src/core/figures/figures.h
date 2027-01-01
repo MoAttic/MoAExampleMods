@@ -4,7 +4,8 @@
  * the parent of every joint, its moves and its variants. data/<pack>/figures/<object>.bin holds the moves one after the other, all as
  * little endian floats of the decoded numbers: the rest places of the move, then each frame, then the turn of the root of each frame for a
  * game that keeps one. A place is the offset from the parent and a rotation x, y, z, w. Nothing is scaled, posed or turned. A move may
- * hold fewer places than the figure has joints.
+ * hold fewer places than the figure has joints. The list also counts the empty moves of all objects, and as unread those moves that hold
+ * bytes and belong to an object without joints.
  *
  * A variant points at the file that the shapes export made of it. The variants of a cast object are characters and then the weapons that
  * sit on the hand joint. Each bin is read back against what was decoded. One that does not read refuses the pack. */

@@ -20,6 +20,23 @@ static const Converter *const GAMES[] = {&CARTRIDGE, &DISC_GAME};
 
 static const char *refused_game; /* whose pack cannot be made */
 
+static int made_pictures; /* how many the lists of a pack count, or 0 for a pack without lists */
+
+static void add_lists(Pack *pack)
+{
+    Json *row = JSON_NEW({"overlay", json_text("overlays/made/made")});
+    const char *const lists[][2] = {
+        {"levels", "\"metres_per_unit\": 1, \"player_collision_radius\": 1, \"archives\": 0, \"arenas\": 0, \"refused\": 0, \"levels\": []"},
+        {"figures", "\"objects\": 0, \"figures\": 0, \"moves\": 0, \"empty\": 0, \"unread\": 0, \"rows\": []"},
+        {"pictures", text("\"pictures\": %d, \"written\": %d, \"empty\": 0, \"rows\": []", made_pictures, made_pictures)},
+        {"shapes", "\"objects\": 0, \"shapes\": 0, \"written\": 0, \"empty\": 0, \"rows\": []"},
+        {"sounds", "\"rate\": 22050, \"effects\": [], \"instruments\": []"}};
+    for (size_t i = 0; i < COUNT(lists); i++) {
+        pack_add_from(pack, text("data/%s/%s.json", pack->id, lists[i][0]),
+                      bytes_text(text("{\"schema\": \"modinstaller.%s/1\", %s}", lists[i][0], lists[i][1])), row);
+    }
+}
+
 static Bytes made_build(const Converter *game, const char *source)
 {
     FileFacts facts;
@@ -31,11 +48,14 @@ static Bytes made_build(const Converter *game, const char *source)
     for (int i = 0; i < 20; i++) {
         pack_add_from(&pack, text("textures/%s/%d.png", game->id, i), bytes_text("x"), JSON_NEW({"overlay", json_text("overlays/made/made")}));
     }
+    if (made_pictures) {
+        add_lists(&pack);
+    }
     pack_finish(&pack);
     return pack_archive(&pack);
 }
 
-static const Shelf SHELF = {GAMES, COUNT(GAMES), made_build, installer_build};
+static const Shelf SHELF = {GAMES, COUNT(GAMES), made_build, installer_build, nullptr};
 
 /* What a host saw. */
 typedef struct {
@@ -77,6 +97,7 @@ static Home *open_home(void)
 {
     Home *out = mem(1, sizeof *out);
     refused_game = nullptr;
+    made_pictures = 0;
     memcpy(out->top, "/tmp/moa-mods-test-XXXXXX", 26);
     NEED(mkdtemp(out->top), "no folder for the test");
     out->roms = text("%s/roms", out->top);
@@ -94,7 +115,8 @@ static Home *open_home(void)
 static void close_home(const Home *home)
 {
     static const char *const files[] = {"roms/a.z64", "roms/b.zip", "roms/notes.txt", "roms/other.z64", "extra/disc.chd",
-                                        "user/cache/moa_example_mods.seen", "user/packs/one/one.rompack", "user/packs/two/two.rompack"};
+                                        "user/cache/moa_example_mods.seen", "user/packs/one/one.rompack", "user/packs/two/two.rompack",
+                                        "report.json"};
     static const char *const folders[] = {"roms", "extra", "user/cache", "user/packs/one", "user/packs/two", "user/packs", "user", "."};
     for (size_t i = 0; i < COUNT(files); i++) {
         file_delete(text("%s/%s", home->top, files[i]));
@@ -146,7 +168,7 @@ static void a_pack_of_another_build_or_a_damaged_one_is_made_again(void)
     Host host = {0};
     CHECK(shelf_scan(&SHELF, &home->folders, nullptr, nullptr, &scan) == MOA_MODS_OK &&
           shelf_install(&SHELF, &home->folders, &scan, nullptr, nullptr) == MOA_MODS_OK);
-    const Shelf newer = {GAMES, COUNT(GAMES), made_build, "another build"};
+    const Shelf newer = {GAMES, COUNT(GAMES), made_build, "another build", nullptr};
     CHECK(shelf_scan(&newer, &home->folders, watch, &host, &scan) == MOA_MODS_OK && scan.count == 2 && !host.calls); /* no file is read again */
 
     const char *place = text("%s/packs/two/two.rompack", home->user);
@@ -187,6 +209,50 @@ static void an_image_that_is_refused_does_not_stop_the_others(void)
     CHECK(scan.roms[1].state == MOA_MODS_INSTALLED && !scan.roms[1].message[0]);
     refused_game = nullptr;
     CHECK(shelf_install(&SHELF, &home->folders, &scan, nullptr, nullptr) == MOA_MODS_OK && scan.roms[0].state == MOA_MODS_INSTALLED);
+    close_home(home);
+}
+
+#define NO_ASSETS "{\"read\": 0, \"empty\": 0, \"unread\": 0}"
+static Bytes made_baseline(void)
+{
+    return bytes_text("{\"schema\": \"modinstaller.asset-counts/1\", \"packs\": {\"one\": {\"level\": " NO_ASSETS ", \"move\": " NO_ASSETS
+                      ", \"picture\": {\"read\": 4, \"empty\": 0, \"unread\": 0}, \"shape\": " NO_ASSETS ", \"sound\": " NO_ASSETS "}}}");
+}
+
+static int64_t reported_pictures(const char *path)
+{
+    const Json *packs = json_get(json_read(read_file(path), path), "packs");
+    return packs->count == 1 ? json_get_int(json_get(json_get(packs, "one"), "picture"), "read") : -1;
+}
+
+static void a_pack_whose_counts_fell_is_not_installed(void)
+{
+    const Home *home = open_home();
+    fill_home(home);
+    Ledger ledger = {.baseline = made_baseline};
+    const Shelf shelf = {GAMES, COUNT(GAMES), made_build, installer_build, &ledger};
+    const char *path = text("%s/report.json", home->top);
+    char message[MOA_MODS_MESSAGE_BYTES];
+    FileFacts facts;
+    CHECK(shelf_report(&shelf, home->user, path, message) == MOA_MODS_FAILED && strstr(message, "the pack one is not up to date") &&
+          !file_facts(path, &facts));
+
+    made_pictures = 3;
+    CHECK(shelf_scan(&shelf, &home->folders, nullptr, nullptr, &scan) == MOA_MODS_OK && scan.count == 2);
+    CHECK(shelf_install(&shelf, &home->folders, &scan, nullptr, nullptr) == MOA_MODS_FAILED);
+    CHECK(scan.roms[0].state == MOA_MODS_REFUSED && strstr(scan.roms[0].message, "picture read fell from 4 to 3"));
+    CHECK(scan.roms[1].state == MOA_MODS_INSTALLED && !folder_files(text("%s/packs/one", home->user)).count);
+    CHECK(shelf_report(&shelf, home->user, path, message) == MOA_MODS_OK && reported_pictures(path) == 3);
+
+    made_pictures = 4;
+    CHECK(shelf_install(&shelf, &home->folders, &scan, nullptr, nullptr) == MOA_MODS_OK);
+    CHECK(shelf_report(&shelf, home->user, path, message) == MOA_MODS_OK && reported_pictures(path) == 4);
+    const Bytes first = read_file(path);
+
+    ledger = (Ledger){.baseline = made_baseline}; /* a later run finds the pack up to date and counts it as it is installed */
+    CHECK(shelf_scan(&shelf, &home->folders, nullptr, nullptr, &scan) == MOA_MODS_OK && !scan.count && !ledger.count);
+    CHECK(shelf_report(&shelf, home->user, path, message) == MOA_MODS_OK && same_bytes(read_file(path), first));
+    CHECK(shelf_report(&SHELF, home->user, path, message) == MOA_MODS_INVALID);
     close_home(home);
 }
 
@@ -301,7 +367,8 @@ TestList install_tests(void)
 {
     static const Test tests[] = {TEST(what_is_found_is_installed_once), TEST(a_pack_of_another_build_or_a_damaged_one_is_made_again),
                                  TEST(a_changed_file_is_looked_at_again), TEST(an_image_that_is_refused_does_not_stop_the_others),
-                                 TEST(a_host_may_stop_the_work_at_any_report), TEST(a_cartridge_is_known_in_every_form_of_its_file),
+                                 TEST(a_pack_whose_counts_fell_is_not_installed), TEST(a_host_may_stop_the_work_at_any_report),
+                                 TEST(a_cartridge_is_known_in_every_form_of_its_file),
                                  TEST(a_wrong_call_is_answered), TEST(each_game_lists_the_characters_of_its_pack),
                                  TEST(the_name_of_a_path_is_its_last_part), TEST(an_external_name_has_the_prefix_of_the_library)};
     return (TestList){tests, COUNT(tests)};

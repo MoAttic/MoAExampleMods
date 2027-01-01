@@ -1,0 +1,7 @@
+{"type": "object", "additionalProperties": false, "required": ["schema", "packs"], "properties": {
+ "schema": {"const": "modinstaller.asset-counts/1"},
+ "packs": {"type": "object", "description": "by pack id, then by kind of asset", "additionalProperties": {"type": "object", "additionalProperties": false,
+  "required": ["move", "picture", "shape", "sound"], "properties": {
+  "level": {"$ref": "asset_counts"}, "move": {"$ref": "asset_counts"}, "picture": {"$ref": "asset_counts"}, "shape": {"$ref": "asset_counts"},
+  "sound": {"$ref": "asset_counts"}}}}
+}}

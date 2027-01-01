@@ -10,6 +10,11 @@ typedef struct {
     size_t frames, joints, offset, turn_offset;
 } Row;
 
+/* The moves of all objects. The unread ones hold bytes and belong to an object without joints, which is no figure. */
+typedef struct {
+    int64_t written, empty, unread;
+} MoveCount;
+
 /* The moves of an object: the members of its third part. */
 static BytesList moves_of(Bytes object)
 {
@@ -149,7 +154,7 @@ static size_t skeleton_of(const FigureReader *reader, Bytes object, const int **
 }
 
 /* Adds the bin of one object and answers its row, or NULL for an object that is no figure. */
-static Json *add_figure(Pack *pack, const Layout *layout, const FigureReader *reader, Span span, size_t number, int64_t *written)
+static Json *add_figure(Pack *pack, const Layout *layout, const FigureReader *reader, Span span, size_t number, MoveCount *count)
 {
     Bytes object = cut(pack->source->data, span.start, span.end);
     if (shapes_blank(object)) {
@@ -158,13 +163,19 @@ static Json *add_figure(Pack *pack, const Layout *layout, const FigureReader *re
     BytesList moves = moves_of(object);
     const int *parents = nullptr;
     size_t joints = moves.count ? skeleton_of(reader, object, &parents) : 0;
+    int64_t empty = 0;
+    for (size_t i = 0; i < moves.count; i++) {
+        empty += shapes_blank(moves.items[i]);
+    }
+    const int64_t held = (int64_t)moves.count - empty;
+    count->empty += empty;
     if (!joints) {
+        count->unread += held;
         return nullptr;
     }
     Row *rows = mem(moves.count, sizeof *rows);
     MemMark mark = mem_mark();
     Buffer out = {0};
-    int64_t held = 0;
     for (size_t i = 0; i < moves.count; i++) {
         if (shapes_blank(moves.items[i])) {
             rows[i].empty = true;
@@ -172,7 +183,6 @@ static Json *add_figure(Pack *pack, const Layout *layout, const FigureReader *re
         }
         FigureMove move = reader->move(moves.items[i]);
         rows[i] = put_move(&out, &move, number, i);
-        held++;
     }
     if (!out.size) {
         mem_free_since(mark);
@@ -183,7 +193,7 @@ static Json *add_figure(Pack *pack, const Layout *layout, const FigureReader *re
     pack_add_from(pack, path, file,
                   SOURCE_SPAN(pack->source, span.start, span.end, {"slot", (int64_t)layout_slot(layout, "objects")},
                               {"index", (int64_t)number}));
-    *written += held;
+    count->written += held;
     Json *up = json_list();
     for (size_t j = 0; j < joints; j++) {
         json_push(up, json_int(parents[j]));
@@ -198,7 +208,8 @@ void figures_export(Pack *pack, const Layout *layout, const FigureReader *reader
     NEED(pack_find(pack, text("data/%s/shapes.json", pack->id)), "the figures need the shapes of the pack before them");
     Spans bank = layout_bank(layout, pack->source, "objects");
     Json *rows = json_list();
-    int64_t figures = 0, moves = 0;
+    int64_t figures = 0;
+    MoveCount moves = {0};
     bool cast_found = false;
     for (size_t object = 0; object < bank.count; object++) {
         Json *row = add_figure(pack, layout, reader, bank.items[object], object, &moves);
@@ -211,7 +222,8 @@ void figures_export(Pack *pack, const Layout *layout, const FigureReader *reader
     NEED(!reader->cast || cast_found, "the cast object %d is no figure", reader->cast ? reader->cast->object : 0);
     Span span = layout_span(layout, pack->source, "objects");
     Json *report = JSON_NEW({"schema", json_text("modinstaller.figures/1")}, {"objects", json_int((int64_t)bank.count)},
-                            {"figures", json_int(figures)}, {"moves", json_int(moves)}, {"rows", rows});
+                            {"figures", json_int(figures)}, {"moves", json_int(moves.written)}, {"empty", json_int(moves.empty)},
+                            {"unread", json_int(moves.unread)}, {"rows", rows});
     pack_add_from(pack, text("data/%s/figures.json", pack->id), json_write(report, false),
                   SOURCE_SPAN(pack->source, span.start, span.end, {"slot", (int64_t)layout_slot(layout, "objects")}));
 }

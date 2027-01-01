@@ -1,9 +1,10 @@
-/* What a host does at its start, from a terminal: modinstaller --roms <folder> --user <the user folder of the game> */
+/* What a host does at its start, from a terminal: modinstaller --roms <folder> --user <the user folder of the game>
+ * With --report <file> it also counts the assets of the Turok packs and installs none whose counts fell. */
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "core/parallel.h"
-#include "moa_example_mods.h"
+#include "install/install.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -22,7 +23,9 @@ static int usage(FILE *out)
 {
     (void)fprintf(out,
                   "Makes packs from the cartridge and disc images in a folder, for each pack that is missing or out of date.\n\n"
-                  "modinstaller --roms <folder> --user <the user folder of the game>\n\n%s",
+                  "modinstaller --roms <folder> --user <the user folder of the game> [--report <file>]\n\n"
+                  "--report <file> writes how many assets of the three Turok cartridges are read, empty and unread. It installs no pack\n"
+                  "with a count below catalogs/asset-counts.json.\n%s",
                   JOBS_USAGE);
     return out == stdout ? 0 : 2;
 }
@@ -41,18 +44,21 @@ static bool show(const MoaModsProgress *progress, void *context)
     return true;
 }
 
-static int work(const MoaModsFolders *folders)
+static int work(const MoaModsFolders *folders, const char *report)
 {
+    Ledger ledger = {.baseline = ledger_baseline};
+    Shelf shelf = *shelf_here();
+    shelf.ledger = report ? &ledger : nullptr;
     static MoaModsScan scan;
     int shown = -1;
-    MoaModsStatus status = moa_mods_scan(folders, show, &shown, &scan);
+    MoaModsStatus status = shelf_scan(&shelf, folders, show, &shown, &scan);
     if (status != MOA_MODS_OK) {
         (void)fprintf(stderr, "modinstaller: %s\n", scan.message);
         return 1;
     }
     (void)printf("%zu packs are up to date, %zu images wait\n", scan.current, scan.count);
     shown = -1;
-    status = moa_mods_install(folders, &scan, show, &shown);
+    status = shelf_install(&shelf, folders, &scan, show, &shown);
     for (size_t i = 0; i < scan.count; i++) {
         const MoaModsRom *rom = &scan.roms[i];
         if (rom->state == MOA_MODS_INSTALLED) {
@@ -62,13 +68,21 @@ static int work(const MoaModsFolders *folders)
             (void)fprintf(stderr, "modinstaller: %s from %s: %s\n", rom->id, rom->path, rom->message);
         }
     }
+    if (report) {
+        char message[MOA_MODS_MESSAGE_BYTES];
+        if (shelf_report(&shelf, folders->user, report, message) != MOA_MODS_OK) {
+            (void)fprintf(stderr, "modinstaller: %s\n", message);
+            return 1;
+        }
+        (void)printf("The counts of the assets are in %s\n", report);
+    }
     return status != MOA_MODS_OK;
 }
 
 static int start(int count, char **arguments)
 {
     MoaModsFolders folders = {0};
-    const char *jobs = nullptr;
+    const char *jobs = nullptr, *report = nullptr;
     for (int i = 1; i < count; i++) {
         const char *name = arguments[i];
         if (!strcmp(name, "--help")) {
@@ -76,6 +90,7 @@ static int start(int count, char **arguments)
         }
         const char **value = !strcmp(name, "--roms")        ? &folders.roms
                              : !strcmp(name, "--user")      ? &folders.user
+                             : !strcmp(name, "--report")    ? &report
                              : *JOBS && !strcmp(name, JOBS) ? &jobs
                                                             : nullptr;
         if (!value || i + 1 == count) {
@@ -85,11 +100,11 @@ static int start(int count, char **arguments)
         *value = arguments[++i];
     }
     const long threads = jobs ? strtol(jobs, nullptr, 10) : 0;
-    if (!folders.roms || !folders.user || (jobs && threads <= 0)) {
+    if (!folders.roms || !folders.user || (jobs && threads <= 0) || (report && !*report)) {
         return usage(stderr);
     }
     parallel_limit((size_t)threads);
-    return work(&folders);
+    return work(&folders, report);
 }
 
 #ifdef _WIN32

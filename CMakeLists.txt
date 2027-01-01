@@ -60,8 +60,8 @@ endfunction()
 file(GLOB core_sources CONFIGURE_DEPENDS src/core/*.c src/core/levels/*.c src/core/sounds/*.c src/core/shapes/*.c src/core/figures/*.c
     src/disc/*.c src/ps2/*.c)
 file(GLOB_RECURSE game_sources CONFIGURE_DEPENDS src/games/*.c)
-add_library(moa_example_mods STATIC ${core_sources} ${game_sources} src/install/install.c src/install/library.c src/install/seen.c
-    "${assets_c}")
+add_library(moa_example_mods STATIC ${core_sources} ${game_sources} src/install/install.c src/install/ledger.c src/install/library.c
+    src/install/seen.c "${assets_c}")
 target_include_directories(moa_example_mods PUBLIC include)
 target_link_libraries(moa_example_mods PRIVATE Threads::Threads $<$<BOOL:${UNIX}>:m>)
 modinstaller_options(moa_example_mods)

@@ -70,6 +70,7 @@ typedef struct {
 [[nodiscard]] TestList scope_tests(void);
 [[nodiscard]] TestList deflate_tests(void);
 [[nodiscard]] TestList install_tests(void);
+[[nodiscard]] TestList ledger_tests(void);
 [[nodiscard]] TestList weapon_tests(void);
 [[nodiscard]] TestList pickup_tests(void);
 [[nodiscard]] TestList skin_tests(void);

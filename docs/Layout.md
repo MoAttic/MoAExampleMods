@@ -3,14 +3,16 @@
 ## Folders
 
 - `include/`: the one header of the library.
-- `src/install/`: the scan of the ROM folders, the install of a pack and the memory of the files. `main.c` is the same from a terminal.
+- `src/install/`: the scan of the ROM folders, the install of a pack, the memory of the files and the counts of the assets. `main.c` is
+  the same from a terminal.
 - `src/core/`: readers, writers, the pack with its manifest, and overlay apply. It names no game. `levels/` writes every level archive, `shapes/` every
   picture and shape as the cartridge stores it, and
   `figures/` every object with joints and moves, with its moves and the weapons it holds.
 - `src/disc/`, `src/ps2/`: disc images with their codecs, and the forms of the console.
 - `src/games/<game>/`: one converter each, which uses no other game.
 - `catalogs/`: the facts of a decomp catalog that a converter reads. It holds no coordinate. `turok2.json` (`modinstaller.turok2-catalog/1`)
-  is an extract of the catalog of a Turok 2 decomp, and no other schema is read.
+  is an extract of the catalog of a Turok 2 decomp, and no other schema is read. `asset-counts.json` holds the least counts of the
+  [gate](Building.md) over the assets.
 - `overlays/<pack>/`: `overlay.json` lists each overlay with its digest and the digest of its base. A seeded overlay names
   source placements by number, so no extracted coordinate is tracked.
 - `schemas/`: one schema for each JSON file, named by the text of its field `schema`: `motech.rig/1` stands in

@@ -1,0 +1,86 @@
+{
+ "packs": {
+  "turok1": {
+   "level": {
+    "empty": 0,
+    "read": 48,
+    "unread": 3
+   },
+   "move": {
+    "empty": 0,
+    "read": 724,
+    "unread": 0
+   },
+   "picture": {
+    "empty": 0,
+    "read": 1033,
+    "unread": 0
+   },
+   "shape": {
+    "empty": 43,
+    "read": 631,
+    "unread": 0
+   },
+   "sound": {
+    "empty": 0,
+    "read": 252,
+    "unread": 0
+   }
+  },
+  "turok2": {
+   "level": {
+    "empty": 0,
+    "read": 158,
+    "unread": 7
+   },
+   "move": {
+    "empty": 0,
+    "read": 1857,
+    "unread": 0
+   },
+   "picture": {
+    "empty": 0,
+    "read": 1842,
+    "unread": 0
+   },
+   "shape": {
+    "empty": 81,
+    "read": 2805,
+    "unread": 0
+   },
+   "sound": {
+    "empty": 0,
+    "read": 1115,
+    "unread": 0
+   }
+  },
+  "turok3": {
+   "level": {
+    "empty": 0,
+    "read": 118,
+    "unread": 8
+   },
+   "move": {
+    "empty": 0,
+    "read": 1701,
+    "unread": 0
+   },
+   "picture": {
+    "empty": 0,
+    "read": 2313,
+    "unread": 0
+   },
+   "shape": {
+    "empty": 0,
+    "read": 2582,
+    "unread": 0
+   },
+   "sound": {
+    "empty": 1188,
+    "read": 1034,
+    "unread": 0
+   }
+  }
+ },
+ "schema": "modinstaller.asset-counts/1"
+}

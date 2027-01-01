@@ -110,6 +110,7 @@ static void a_figure_lists_its_moves_and_weapons(void)
 
     const Json *report = pack_json(&pack, "data/demo/figures.json"), *rows = json_get(report, "rows");
     CHECK(json_get_int(report, "objects") == 3 && json_get_int(report, "figures") == 1 && json_get_int(report, "moves") == 1);
+    CHECK(json_get_int(report, "empty") == 1 && json_get_int(report, "unread") == 0);
     const Json *figure = rows->items[0], *moves = json_get(figure, "moves"), *variants = json_get(figure, "variants");
     CHECK(json_get_int(figure, "joints") == 2 && json_get(figure, "parents")->count == 2);
     CHECK(moves->count == 2 && json_get(moves->items[1], "empty")->truth);
@@ -124,6 +125,26 @@ static void a_figure_lists_its_moves_and_weapons(void)
     CHECK(le_float(bin, 0) == 1 && le_float(bin, 24) == 1);   /* the rest place */
     CHECK(le_float(bin, 28) == 5 && le_float(bin, 56) == 6); /* the frames */
     CHECK(le_float(bin, 84) == -32768 && le_float(bin, 88) == 900);
+}
+
+static size_t no_joints(Bytes object, const int **parents)
+{
+    (void)object;
+    *parents = nullptr;
+    return 0;
+}
+
+static void the_moves_of_an_object_without_joints_are_unread(void)
+{
+    static const uint8_t hand = 1;
+    Source source;
+    Layout layout = made_layout(&source, made_objects(&hand));
+    Pack pack = made_pack(&source, &layout);
+    const FigureReader reader = {no_joints, made_move, &MADE_SHAPES, nullptr};
+    figures_export(&pack, &layout, &reader);
+    const Json *report = pack_json(&pack, "data/demo/figures.json");
+    CHECK(!json_get(report, "rows")->count && json_get_int(report, "moves") == 0);
+    CHECK(json_get_int(report, "empty") == 1 && json_get_int(report, "unread") == 1);
 }
 
 static void what_does_not_fit_refuses_the_pack(void)
@@ -225,6 +246,7 @@ TestList figures_tests(void)
 {
     static const Test tests[] = {
         {"a_figure_lists_its_moves_and_weapons", a_figure_lists_its_moves_and_weapons},
+        {"the_moves_of_an_object_without_joints_are_unread", the_moves_of_an_object_without_joints_are_unread},
         {"what_does_not_fit_refuses_the_pack", what_does_not_fit_refuses_the_pack},
         {"a_first_game_move_keeps_the_turn_of_its_root", a_first_game_move_keeps_the_turn_of_its_root},
         {"each_game_keeps_its_joints_its_own_way", each_game_keeps_its_joints_its_own_way},

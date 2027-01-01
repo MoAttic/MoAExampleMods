@@ -33,7 +33,7 @@ const Converter *converter_find(const char *id)
 
 const Shelf *shelf_here(void)
 {
-    static const Shelf shelf = {CONVERTERS, COUNT(CONVERTERS), pack_build, installer_build};
+    static const Shelf shelf = {CONVERTERS, COUNT(CONVERTERS), pack_build, installer_build, nullptr};
     return &shelf;
 }
 
@@ -309,6 +309,10 @@ static void install_row(void *context)
     }
     NEED(game, "no game offers the pack %s", row->rom->id);
     const Bytes archive = row->shelf->build(game, row->rom->path);
+    if (row->shelf->ledger) {
+        const ZipFiles files = zip_read(archive);
+        ledger_take(row->shelf->ledger, game->id, &files);
+    }
     const char *path = pack_install(game, archive, row->user);
     NEED(is_current(row->shelf, game, row->user), "%s was written and does not read back: %s", path, text("%s", fail_message));
     NEED(line_put(row->rom->pack_path, sizeof row->rom->pack_path, "%s", path), "the path %s is too long", path);
@@ -345,6 +349,57 @@ MoaModsStatus shelf_install(const Shelf *shelf, const MoaModsFolders *folders, M
         }
     }
     return good ? MOA_MODS_OK : MOA_MODS_FAILED;
+}
+
+/* ---- the report ---- */
+
+typedef struct {
+    const Shelf *shelf;
+    const char *user, *path;
+} Wanted;
+
+static void count_installed(const Shelf *shelf, const char *pack, const char *user)
+{
+    const Converter *game = nullptr;
+    for (size_t i = 0; i < shelf->count; i++) {
+        game = !strcmp(shelf->games[i]->id, pack) ? shelf->games[i] : game;
+    }
+    NEED(game, "no game offers the pack %s, which the baseline names", pack);
+    NEED(is_current(shelf, game, user), "there is no report, for the pack %s is not up to date. Put an image of %s into the ROM folder", pack,
+         game->title);
+    const MemMark mark = mem_mark();
+    const ZipFiles files = zip_read(read_file(pack_place(game, game->ending, user)));
+    ledger_take(shelf->ledger, game->id, &files);
+    mem_free_since(mark);
+    assets_forget(); /* the schemas stood in that memory */
+}
+
+static void write_report(void *context)
+{
+    const Wanted *wanted = context;
+    Ledger *ledger = wanted->shelf->ledger;
+    const Json *packs = json_get(json_read(ledger->baseline(), "the baseline"), "packs");
+    for (size_t i = 0; i < packs->count; i++) {
+        if (!ledger_find(ledger, packs->keys[i])) {
+            count_installed(wanted->shelf, packs->keys[i], wanted->user);
+        }
+    }
+    write_in_one_step(wanted->path, ledger_report(ledger));
+}
+
+MoaModsStatus shelf_report(const Shelf *shelf, const char *user, const char *path, char message[static MOA_MODS_MESSAGE_BYTES])
+{
+    message[0] = '\0';
+    if (!shelf->ledger || !user || !*user || !path || !*path) {
+        return MOA_MODS_INVALID;
+    }
+    Report report = {.rows = 1};
+    Wanted wanted = {shelf, user, path};
+    const MoaModsStatus status = run(&report, write_report, &wanted);
+    if (status == MOA_MODS_FAILED) {
+        (void)line_put(message, MOA_MODS_MESSAGE_BYTES, "%s", fail_message);
+    }
+    return status;
 }
 
 /* ---- one file ---- */

@@ -236,6 +236,11 @@
 #define le32 moa_mods_le32
 #define le_float moa_mods_le_float
 #define length_of moa_mods_length_of
+#define ledger_baseline moa_mods_ledger_baseline
+#define ledger_find moa_mods_ledger_find
+#define ledger_makes moa_mods_ledger_makes
+#define ledger_report moa_mods_ledger_report
+#define ledger_take moa_mods_ledger_take
 #define level_files moa_mods_level_files
 #define level_glb moa_mods_level_glb
 #define level_heading moa_mods_level_heading
@@ -447,6 +452,7 @@
 #define shelf_here moa_mods_shelf_here
 #define shelf_identify moa_mods_shelf_identify
 #define shelf_install moa_mods_shelf_install
+#define shelf_report moa_mods_shelf_report
 #define shelf_scan moa_mods_shelf_scan
 #define sight_add_drawn moa_mods_sight_add_drawn
 #define sight_blocked moa_mods_sight_blocked

@@ -1,6 +1,7 @@
-{"type": "object", "additionalProperties": false, "required": ["schema", "objects", "figures", "moves", "rows"], "properties": {
+{"type": "object", "additionalProperties": false, "required": ["schema", "objects", "figures", "moves", "empty", "unread", "rows"], "properties": {
  "schema": {"const": "modinstaller.figures/1"}, "objects": {"type": "integer", "minimum": 0}, "figures": {"type": "integer", "minimum": 0},
- "moves": {"type": "integer", "minimum": 0},
+ "moves": {"type": "integer", "minimum": 0}, "empty": {"type": "integer", "minimum": 0},
+ "unread": {"type": "integer", "minimum": 0, "description": "moves that hold bytes, of the objects without joints"},
  "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false,
   "required": ["object", "joints", "parents", "file", "moves", "variants"], "properties": {
   "object": {"type": "integer", "minimum": 0}, "joints": {"type": "integer", "minimum": 1},
