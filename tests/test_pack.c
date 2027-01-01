@@ -82,16 +82,16 @@ static Bytes made_fighter(unsigned type, unsigned id, unsigned body, unsigned la
 
 static void the_table_of_turok_3_names_the_actor_and_the_model_of_each_fighter(void)
 {
-    Bytes program = made_program();
+    const Source program = {.data = made_program()};
     for (size_t i = 0; i < FIGHTER_COUNT; i++) {
-        FighterIds ids = turok3_fighter_ids(program, i);
+        FighterIds ids = turok3_fighter_ids(&program, i);
         CHECK(ids.actor == i + 10 && ids.model == i + 100);
     }
-    REFUSED("there is no fighter 17", (void)turok3_fighter_ids(program, FIGHTER_COUNT));
-    uint8_t *other = mem(program.size, 1);
-    memcpy(other, program.data, program.size);
+    REFUSED("there is no fighter 17", (void)turok3_fighter_ids(&program, FIGHTER_COUNT));
+    uint8_t *other = mem(program.data.size, 1);
+    memcpy(other, program.data.data, program.data.size);
     other[0x101000 + 32] = 'j';
-    REFUSED("is not Joseph", (void)turok3_fighter_ids((Bytes){other, program.size}, 1));
+    REFUSED("is not Joseph", (void)turok3_fighter_ids(&(Source){.data = {other, program.data.size}}, 1));
 }
 
 /* The record at a place may have another id, as the one of the cartridge at place 26 has. */

@@ -6,16 +6,24 @@
 #include "core/zip.h"
 #include "games/games.h"
 #include "install/install.h"
+#include "disc/disc.h"
 #include "install/seen.h"
+#include "made_disc.h"
 #include "name_gate.h"
 #include "test.h"
 
-static const char DISC[] = "MComprHD and the rest of a disc";
-static const char *cartridge_sources[1], *disc_sources[1];
-static const Converter CARTRIDGE = {.id = "one", .version = "1", .title = "One", .serial = "NUS-NTST-EUR", .ending = "rompack",
-                                    .sources = cartridge_sources, .source_count = 1};
-static const Converter DISC_GAME = {.id = "two", .version = "1", .title = "Two", .serial = "SLUS-00000", .ending = "rompack",
-                                    .sources = disc_sources, .source_count = 1};
+/* A game with two editions and a demo, and one with a disc. */
+enum { OTHER_REGION = 0x1800, DEMO = 0x1400 }; /* the bytes of their images */
+static Edition cartridge_editions[] = {{.serial = "NUS-NTST-EUR", .revision = 2},
+                                       {.serial = "NUS-NTSE-USA"},
+                                       {.serial = "NUS-NTSY-USA", .refusal = "a demo, which lacks most of the game"}};
+static Edition disc_editions[] = {{.serial = "SLUS-00000"}};
+static const char *const CARTS[] = {"NTS"};
+static const Converter CARTRIDGE = {.id = "one", .version = "1", .title = "One", .ending = "rompack", .editions = cartridge_editions,
+                                    .edition_count = COUNT(cartridge_editions), .carts = CARTS, .cart_count = COUNT(CARTS)};
+static const Converter DISC_GAME = {.id = "two", .version = "1", .title = "Two", .ending = "rompack", .editions = disc_editions,
+                                    .edition_count = COUNT(disc_editions), .volume = "MADE"};
+static Bytes disc_image(void) { return made_iso("MADE", "one"); }
 static const Converter *const GAMES[] = {&CARTRIDGE, &DISC_GAME};
 
 static const char *refused_game; /* whose pack cannot be made */
@@ -43,7 +51,7 @@ static Bytes made_build(const Converter *game, const char *source)
     NEED(file_facts(source, &facts), "the image is gone");
     NEED(!refused_game || strcmp(refused_game, game->id) != 0, "the image has a surprise");
     Source read = made_source();
-    json_set(read.identity, "sha256", json_text(game->sources[0]));
+    json_set(read.identity, "sha256", json_text(game->editions[0].sha256));
     Pack pack = pack_new(game->id, &read, game->id, game->version);
     for (int i = 0; i < 20; i++) {
         pack_add_from(&pack, text("textures/%s/%d.png", game->id, i), bytes_text("x"), JSON_NEW({"overlay", json_text("overlays/made/made")}));
@@ -107,14 +115,22 @@ static Home *open_home(void)
     folder_make(out->extra);
     folder_make(out->user);
     out->folders = (MoaModsFolders){.roms = out->roms, .extra_roms = out->extra, .user = out->user};
-    cartridge_sources[0] = sha256_text(made_cartridge(0x1000));
-    disc_sources[0] = sha256_text(bytes_text(DISC));
+    static const size_t sizes[] = {0x1000, OTHER_REGION, DEMO};
+    for (size_t i = 0; i < COUNT(sizes); i++) {
+        cartridge_editions[i].sha256 = sha256_text(made_cartridge(sizes[i]));
+    }
+    const char *path = text("%s/disc.chd", out->extra);
+    write_file(path, disc_image());
+    disc_editions[0].sha256 = sha256_text(disc_image());
+    disc_editions[0].mark = disc_mark(disc_open(path));
+    store_close_all();
+    file_delete(path);
     return out;
 }
 
 static void close_home(const Home *home)
 {
-    static const char *const files[] = {"roms/a.z64", "roms/b.zip", "roms/notes.txt", "roms/other.z64", "extra/disc.chd",
+    static const char *const files[] = {"roms/a.z64", "roms/b.zip", "roms/notes.txt", "roms/other.z64", "extra/disc.chd", "extra/disc.iso",
                                         "user/cache/moa_example_mods.seen", "user/packs/one/one.rompack", "user/packs/two/two.rompack",
                                         "report.json"};
     static const char *const folders[] = {"roms", "extra", "user/cache", "user/packs/one", "user/packs/two", "user/packs", "user", "."};
@@ -131,7 +147,7 @@ static void close_home(const Home *home)
 static void fill_home(const Home *home)
 {
     write_file(text("%s/a.z64", home->roms), made_cartridge(0x1000));
-    write_file(text("%s/disc.chd", home->extra), bytes_text(DISC));
+    write_file(text("%s/disc.chd", home->extra), made_chd(disc_image()));
     write_file(text("%s/notes.txt", home->roms), bytes_text("no image"));
     write_file(text("%s/other.z64", home->roms), made_cartridge(0x2000)); /* a cartridge of another game */
 }
@@ -185,11 +201,11 @@ static void a_changed_file_is_looked_at_again(void)
 {
     const Home *home = open_home();
     Host host = {0};
-    write_file(text("%s/disc.chd", home->extra), bytes_text("MComprHD of another game"));
+    write_file(text("%s/disc.chd", home->extra), made_chd(made_iso("MADE", "another one")));
     CHECK(shelf_scan(&SHELF, &home->folders, watch, &host, &scan) == MOA_MODS_OK && !scan.count && host.seen[MOA_MODS_CHECKING]);
     host = (Host){0};
     CHECK(shelf_scan(&SHELF, &home->folders, watch, &host, &scan) == MOA_MODS_OK && !scan.count && !host.calls);
-    write_file(text("%s/disc.chd", home->extra), bytes_text(DISC));
+    write_file(text("%s/disc.chd", home->extra), made_chd(disc_image()));
     CHECK(shelf_scan(&SHELF, &home->folders, watch, &host, &scan) == MOA_MODS_OK && scan.count == 1 && host.calls);
     write_file(text("%s/cache/moa_example_mods.seen", home->user), bytes_text("of no use\n"));
     host = (Host){0};
@@ -298,9 +314,75 @@ static void a_cartridge_is_known_in_every_form_of_its_file(void)
         CHECK(shelf_identify(&SHELF, path, &rom) == MOA_MODS_OK && !strcmp(rom.serial, "NUS-NTST-EUR"));
         PUSH(&files, (ZipFile){"more.txt", bytes_text("more")});
         write_file(path, zip_write(&files));
-        CHECK(shelf_identify(&SHELF, path, &rom) == MOA_MODS_UNKNOWN && !rom.id);
+        CHECK(shelf_identify(&SHELF, path, &rom) == MOA_MODS_OK && !strcmp(rom.id, "one")); /* a text beside the image is none */
+        PUSH(&files, (ZipFile){"more.z64", image});
+        write_file(path, zip_write(&files));
+        CHECK(shelf_identify(&SHELF, path, &rom) == MOA_MODS_UNKNOWN && !rom.id); /* nothing tells which of two is meant */
     }
     close_home(home);
+}
+
+/* Each region and each form of a file is the same game, which is installed once. */
+static void editions_of_one_game_make_one_pack(void)
+{
+    const Home *home = open_home();
+    write_file(text("%s/a.z64", home->roms), made_cartridge(OTHER_REGION));
+    write_file(text("%s/other.z64", home->roms), made_cartridge(0x1000));
+    const MadeFile zipped[] = {{"game.v64", made_cartridge(0x1000)}};
+    write_file(text("%s/b.zip", home->roms), made_zip(zipped, 1, false));
+    write_file(text("%s/disc.chd", home->extra), made_chd(disc_image()));
+    write_file(text("%s/disc.iso", home->extra), disc_image());
+    CHECK(shelf_scan(&SHELF, &home->folders, nullptr, nullptr, &scan) == MOA_MODS_OK && scan.count == 2);
+    CHECK(!strcmp(scan.roms[0].id, "one") && !strcmp(scan.roms[0].serial, "NUS-NTSE-USA"));
+    CHECK(!strcmp(scan.roms[1].id, "two") && !strcmp(scan.roms[1].path, text("%s/disc.chd", home->extra)));
+    CHECK(shelf_install(&SHELF, &home->folders, &scan, nullptr, nullptr) == MOA_MODS_OK);
+    file_delete(text("%s/a.z64", home->roms)); /* the other region finds the pack that is there */
+    CHECK(shelf_scan(&SHELF, &home->folders, nullptr, nullptr, &scan) == MOA_MODS_OK && !scan.count && scan.current == 2);
+    close_home(home);
+}
+
+static void a_release_without_a_pack_says_why(void)
+{
+    const Home *home = open_home();
+    const char *path = text("%s/a.z64", home->roms);
+    static MoaModsRom rom;
+    write_file(path, made_cartridge(DEMO));
+    CHECK(shelf_identify(&SHELF, path, &rom) == MOA_MODS_UNSUPPORTED && !strcmp(rom.message, "a demo, which lacks most of the game"));
+    CHECK(shelf_scan(&SHELF, &home->folders, nullptr, nullptr, &scan) == MOA_MODS_OK && !scan.count);
+    write_file(path, made_cartridge(0x2000)); /* it names the id and the revision of the first edition */
+    CHECK(shelf_identify(&SHELF, path, &rom) == MOA_MODS_DAMAGED && !strcmp(rom.message, "no good dump of this cartridge") &&
+          !strcmp(rom.serial, "NUS-NTST-EUR"));
+    uint8_t *other = mem(0x2000, 1);
+    memcpy(other, made_cartridge(0x2000).data, 0x2000);
+    other[0x3E] = 'J';
+    write_file(path, (Bytes){other, 0x2000});
+    CHECK(shelf_identify(&SHELF, path, &rom) == MOA_MODS_UNSUPPORTED && !strcmp(rom.message, "this release is not supported"));
+    other[0x3B] = 'X';
+    write_file(path, (Bytes){other, 0x2000});
+    CHECK(shelf_identify(&SHELF, path, &rom) == MOA_MODS_UNKNOWN && !rom.id && !rom.message[0]);
+    write_file(path, made_iso("MADE", "another release"));
+    CHECK(shelf_identify(&SHELF, path, &rom) == MOA_MODS_UNSUPPORTED && !strcmp(rom.id, "two"));
+    write_file(path, made_iso("SOMETHING", "one"));
+    CHECK(shelf_identify(&SHELF, path, &rom) == MOA_MODS_UNKNOWN);
+    close_home(home);
+}
+
+/* What the tables of the games say of themselves. */
+static void every_edition_is_told_apart(void)
+{
+    size_t count;
+    const Converter *const *games = converters(&count);
+    for (size_t g = 0; g < count; g++) {
+        const Converter *game = games[g];
+        CHECK(game->edition_count && !game->editions[0].shifts && !game->editions[0].refusal && (game->cart_count != 0) == !game->volume);
+        for (size_t i = 0; i < game->edition_count; i++) {
+            const Edition *edition = &game->editions[i];
+            CHECK(strlen(edition->sha256) == 64 && edition->serial && edition->name && edition_find(game, edition->sha256) == edition);
+            CHECK((edition->mark != nullptr) == (game->volume != nullptr) && edition_known(game, edition->mark ? edition->mark : edition->sha256) == edition);
+            CHECK(!edition->refusal || strlen(edition->refusal) < 64); /* what the list of a host has room for */
+            CHECK(!i || game->volume || edition->refusal || edition->shifts);
+        }
+    }
 }
 
 static void a_wrong_call_is_answered(void)
@@ -342,7 +424,7 @@ static void each_game_lists_the_characters_of_its_pack(void)
     const Converter *const *games = converters(&count);
     CHECK(count == MOA_MODS_PACKS && games[0] == &turok1_converter && games[3] == &gtasa_converter);
     for (size_t i = 0; i < count; i++) {
-        CHECK(games[i]->serial && games[i]->source_count == 1);
+        CHECK(games[i]->editions[0].serial);
     }
 }
 
@@ -369,6 +451,7 @@ TestList install_tests(void)
                                  TEST(a_changed_file_is_looked_at_again), TEST(an_image_that_is_refused_does_not_stop_the_others),
                                  TEST(a_pack_whose_counts_fell_is_not_installed), TEST(a_host_may_stop_the_work_at_any_report),
                                  TEST(a_cartridge_is_known_in_every_form_of_its_file),
+                                 TEST(editions_of_one_game_make_one_pack), TEST(a_release_without_a_pack_says_why), TEST(every_edition_is_told_apart),
                                  TEST(a_wrong_call_is_answered), TEST(each_game_lists_the_characters_of_its_pack),
                                  TEST(the_name_of_a_path_is_its_last_part), TEST(an_external_name_has_the_prefix_of_the_library)};
     return (TestList){tests, COUNT(tests)};

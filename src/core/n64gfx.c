@@ -1,3 +1,4 @@
+#include "core/image.h"
 #include "core/n64gfx.h"
 
 #include <math.h>

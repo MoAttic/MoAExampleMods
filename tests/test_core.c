@@ -37,6 +37,27 @@ static void a_source_names_its_serial_and_refuses_spans_outside(void)
     REFUSED("leaves the image", (void)source_span_of(&source, 8, 8, nullptr, 0));
 }
 
+static void an_edition_tells_where_a_place_and_a_member_lie(void)
+{
+    static const Shift shifts[] = {{0x100, 0x180}};
+    static const Run objects[] = {{5, 20, 1}, {7, 3, 2}}, pictures[] = {{0, 0, 4}, {5, 6, 3}};
+    static const Numbering members[] = {{"objects", objects, COUNT(objects)}};
+    static const Edition edition = {.serial = "NUS-NTSE-USA", .shifts = shifts, .shift_count = 1, .pictures = pictures, .picture_runs = COUNT(pictures),
+                                    .picture_count = 9, .members = members, .member_banks = 1};
+    const Source plain = {0}, other = {.edition = &edition};
+    CHECK(source_place(&plain, 0x100) == 0x100 && source_place(&other, 0x100) == 0x180);
+    REFUSED("where 0x104 lies", (void)source_place(&other, 0x104));
+    CHECK(source_member(&plain, "objects", 8) == 8 && source_member(&other, "objects", 8) == 4 && source_member(&other, "objects", 5) == 20);
+    CHECK(source_member(&other, "actors", 8) == 8); /* a bank that it does not name has the numbers of the reference */
+    REFUSED("which of its objects is the 6", (void)source_member(&other, "objects", 6));
+    pictures_of(&edition);
+    /* The reference lacks the pictures 4 and 5 of this one, which get the numbers 9 and 10, and then 9 of it gets 11. */
+    CHECK(picture_number(-1) == -1 && picture_number(3) == 3 && picture_number(4) == 9 && picture_number(5) == 10);
+    CHECK(picture_number(6) == 5 && picture_number(8) == 7 && picture_number(9) == 11);
+    pictures_of(nullptr);
+    CHECK(picture_number(5) == 5);
+}
+
 static void hashes_match_the_standard(void)
 {
     CHECK(!strcmp(sha256_text(bytes_text("abc")), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
@@ -368,7 +389,7 @@ TestList core_tests(void)
     static const Test tests[] = {
         {"all_dump_orders_give_one_image", all_dump_orders_give_one_image},
         {"a_source_names_its_serial_and_refuses_spans_outside", a_source_names_its_serial_and_refuses_spans_outside},
-        {"hashes_match_the_standard", hashes_match_the_standard},
+        {"an_edition_tells_where_a_place_and_a_member_lie", an_edition_tells_where_a_place_and_a_member_lie}, {"hashes_match_the_standard", hashes_match_the_standard},
         {"a_zip_holds_what_was_written", a_zip_holds_what_was_written},
         {"packed_blocks_unpack_and_every_damaged_byte_is_refused", packed_blocks_unpack_and_every_damaged_byte_is_refused},
         {"sets_hold_members_and_refuse_wrong_offsets", sets_hold_members_and_refuse_wrong_offsets},

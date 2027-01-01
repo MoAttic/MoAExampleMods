@@ -1,15 +1,15 @@
 #include "core/deflate.h"
 
 enum {
-    LITERALS = 288, /* the codes of a literal, of the end of a block and of a length */
+    LITERALS = INFLATE_LITERALS, /* the codes of a literal, of the end of a block and of a length */
     LITERALS_USED = 286,
     DISTANCES = 30,
     LENGTHS = 29,
     WIDTH_CODES = 19, /* the codes that the widths of a table are packed in */
     END = 256,
-    WIDEST = 15,
+    WIDEST = INFLATE_WIDEST,
     WIDEST_OF_WIDTHS = 7,
-    FAST = 9, /* bits that one look at a table decodes */
+    FAST = INFLATE_FAST, /* bits that one look at a table decodes */
 };
 enum { STORED, FIXED, DYNAMIC }; /* the kinds of a block */
 enum { AGAIN = 16, ZEROS = 17, MANY_ZEROS = 18 };
@@ -54,7 +54,6 @@ static uint32_t turned(uint32_t code, unsigned width)
 
 typedef Inflater Reader;
 typedef InflateCode Code;
-static_assert(INFLATE_FAST == FAST && INFLATE_WIDEST == WIDEST && INFLATE_LITERALS == LITERALS);
 
 /* Takes the next part of a stream that is fed. False at its end. */
 static bool feed(Reader *r)

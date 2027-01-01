@@ -2,6 +2,9 @@
 #include "core/sha256.h"
 #include "disc/codec.h"
 #include "disc/disc.h"
+#include "made_disc.h"
+#include "core/deflate.h"
+#include "core/system.h"
 #include "ps2/ps2.h"
 #include "test.h"
 
@@ -133,9 +136,94 @@ static void a_vif_stream_unpacks_its_vectors(void)
     REFUSED("not read here", (void)vif_unpack((Bytes){(const uint8_t *)"\0\0\0\x20", 4}));
 }
 
+static const char PLACE[] = "/tmp/moa-mods-disc-test";
+
+static const char *put_image(const char *ending, Bytes data)
+{
+    const char *path = text("%s.%s", PLACE, ending);
+    FILE *file = file_open(path, FILE_TO_WRITE);
+    const bool whole = fwrite(data.data, 1, data.size, file) == data.size;
+    CHECK(!fclose(file) && whole);
+    return path;
+}
+
+/* Every form of one disc has one mark, one digest and the same files. */
+static void a_disc_is_the_same_in_every_form(void)
+{
+    const Bytes iso = made_iso("MADE", "hello"), bin = made_bin(iso, 16);
+    const Bytes sheet = bytes_text("FILE \"moa-mods-disc-test.bin\" BINARY\r\n  TRACK 01 MODE1/2352\r\n    INDEX 01 00:00:00\r\n");
+    const char *digest = sha256_text(iso), *mark = nullptr;
+    const MadeFile plain[] = {{"readme.txt", bytes_text("a text")}, {"disc.iso", iso}};
+    const MadeFile both[] = {{"moa-mods-disc-test.cue", sheet}, {"moa-mods-disc-test.bin", bin}};
+    const MadeFile chd[] = {{"folder/disc.chd", made_chd(iso)}};
+    Buffer padded = {0};
+    put_bytes(&padded, iso);
+    put_zeros(&padded, 5 * DISC_SECTOR); /* behind the volume */
+    (void)put_image("bin", bin);
+    const struct {
+        const char *ending;
+        Bytes data;
+    } forms[] = {{"iso", iso}, {"bin", bin}, {"cue", sheet}, {"bin", made_bin(iso, 24)}, {"chd", made_chd(iso)}, {"iso", bytes_of(&padded)},
+                 {"zip", made_zip(plain, 2, false)}, {"zip", made_zip(plain, 2, true)}, {"zip", made_zip(both, 2, false)}, {"zip", made_zip(chd, 1, true)}};
+    for (size_t i = 0; i < COUNT(forms); i++) {
+        Disc *disc = disc_open(put_image(forms[i].ending, forms[i].data));
+        mark = mark ? mark : disc_mark(disc);
+        CHECK(!strcmp(disc->volume, "MADE") && disc->sectors == MADE_SECTORS && !strcmp(disc_mark(disc), mark));
+        CHECK(same_bytes(disc_read_file(disc, "DATA/HELLO.TXT"), bytes_text("hello")));
+        const size_t start = 400 * DISC_SECTOR + 77, end = start + 3 * DISC_SECTOR; /* far into the file, and then before it */
+        CHECK(same_bytes(disc_read(disc, "NOISE.BIN", start, end), cut(iso, 21 * DISC_SECTOR + start, 21 * DISC_SECTOR + end)));
+        CHECK(same_bytes(disc_read(disc, "NOISE.BIN", 5, 50), cut(iso, 21 * DISC_SECTOR + 5, 21 * DISC_SECTOR + 50)));
+        CHECK(!strcmp(disc_prove(disc), digest));
+        store_close_all();
+    }
+    Disc *other = disc_open(put_image("iso", made_iso("MADE", "another one")));
+    CHECK(strcmp(disc_mark(other), mark) != 0);
+    store_close_all();
+    const MadeFile two[] = {{"a.iso", iso}, {"b.iso", iso}};
+    REFUSED("more than one disc", (void)disc_open(put_image("zip", made_zip(two, 2, false))));
+    REFUSED("cut short", (void)disc_open(put_image("iso", cut(iso, 0, iso.size - DISC_SECTOR))));
+    uint8_t *broken = mem(iso.size, 1);
+    const Bytes packed = made_chd(iso);
+    memcpy(broken, packed.data, packed.size);
+    broken[packed.size / 2] ^= 1;
+    REFUSED("", (void)disc_prove(disc_open(put_image("chd", (Bytes){broken, packed.size}))));
+    REFUSED("holds no disc", (void)disc_open(put_image("iso", bytes_text("no disc"))));
+    store_close_all();
+    static const char *const endings[] = {"iso", "bin", "cue", "chd", "zip"};
+    for (size_t i = 0; i < COUNT(endings); i++) {
+        file_delete(text("%s.%s", PLACE, endings[i]));
+    }
+}
+
+/* A file of an archive is found again at any place, without the bytes before it. */
+static void a_packed_file_is_read_at_any_place(void)
+{
+    enum { SIZE = 40 << 20 };
+    uint8_t *data = mem(SIZE, 1);
+    uint32_t state = 9;
+    for (size_t i = 0; i < SIZE; i++) {
+        state = state * 1103515245 + 12345;
+        data[i] = (uint8_t)(i / 4096 % 5 ? state >> 28 : i % 251);
+    }
+    const MadeFile files[] = {{"first", bytes_text("first")}, {"large", {data, SIZE}}};
+    Bytes archive = made_zip(files, 2, true);
+    const Stores held = store_members(store_open(put_image("zip", archive)));
+    CHECK(held.count == 2 && store_size(held.items[1]) == SIZE && !strcmp(store_name(held.items[1]), "large"));
+    static const size_t places[] = {SIZE - 10, 0, 30 << 20, 29 << 20, 9 << 20, (9 << 20) + 5, 100, SIZE / 2};
+    for (size_t i = 0; i < COUNT(places); i++) {
+        CHECK(same_bytes(store_bytes(held.items[1], places[i], 10), (Bytes){data + places[i], 10}));
+    }
+    CHECK(same_bytes(store_bytes(held.items[1], 3 << 20, 20 << 20), (Bytes){data + (3 << 20), 20 << 20}));
+    REFUSED("ends early", (void)store_bytes(held.items[0], 3, 3));
+    file_delete(text("%s.zip", PLACE));
+    store_close_all();
+}
+
 TestList disc_tests(void)
 {
     static const Test tests[] = {
+        {"a_disc_is_the_same_in_every_form", a_disc_is_the_same_in_every_form},
+        {"a_packed_file_is_read_at_any_place", a_packed_file_is_read_at_any_place},
         {"lzma_unpacks_the_stream_of_another_packer", lzma_unpacks_the_stream_of_another_packer},
         {"hashes_and_checks_match_the_standards", hashes_and_checks_match_the_standards},
         {"flac_frames_give_stereo_samples", flac_frames_give_stereo_samples},
