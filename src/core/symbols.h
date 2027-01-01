@@ -1,5 +1,5 @@
 /* Gives each external name of the library its prefix, so that it stands beside any game. The build includes it before every source,
- * and the test name_gate prints the lines that are missing here. */
+ * and the program name_gate prints the lines that are missing here. */
 #ifndef CORE_SYMBOLS_H
 #define CORE_SYMBOLS_H
 

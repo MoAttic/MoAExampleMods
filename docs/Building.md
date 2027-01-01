@@ -29,7 +29,7 @@ cmake --build build-windows --parallel
 ```
 
 Every external name of the library starts with `moa_mods_`, so it stands beside any game. `src/core/symbols.h` gives the names that prefix, and
-the test `name_gate` prints the lines that it lacks. The test `host` builds a small game with the library in it.
+the build runs `name_gate`, which prints the lines that it lacks. The test `host` builds a small game with the library in it.
 
 `CC=gcc ci/build` runs what CI runs: a default build and one with items and maps, each with the unit tests and the content gate.
 It builds in `build-ci`, or in the folder that `CI_BUILD_DIR` names, and a second run compiles only what changed.
