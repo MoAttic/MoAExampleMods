@@ -1,7 +1,7 @@
-/* The disc of the third source, the North American release 1.03: the player character and Big Smoke.
+/* The disc of the third source, whose reference image is the North American release 1.03: the player character and Big Smoke.
  *
- * The source is a CHD image. Its identity is the SHA-256 of the file and of its unpacked data track. A provenance row names the file of
- * the disc, the entry in it and the byte range. */
+ * Its identity is the SHA-256 of the sectors of its volume. A provenance row names the file of the disc, the entry in it and the byte
+ * range. */
 #ifndef GAMES_GTASA_H
 #define GAMES_GTASA_H
 

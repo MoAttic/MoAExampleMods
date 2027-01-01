@@ -5,7 +5,6 @@
 #include "core/clip_patch.h"
 #include "games/games.h"
 
-static const char SERIAL[] = "SLUS_209.46";
 static const char PLAYER[] = "MODELS/PLAYER.IMG", MODELS[] = "MODELS/GTA3.IMG", MOTIONS[] = "ANIM/PED.IFP";
 static const char *const PACKAGES[] = {"swim.ifp", "baseball.ifp", "knife.ifp", "grenade.ifp"}; /* the entries of MODELS with more clips */
 static const char BIKE[] = "bmx", PEDAL[] = "BMX_pedal"; /* what the player leaves character select on */
@@ -186,9 +185,10 @@ static void convert(Pack *pack)
 static Source read_source(const char *path)
 {
     Disc *disc = disc_open(path);
-    NEED(disc_find(disc, SERIAL), "the disc has no boot program %s", SERIAL);
+    const char *boot = disc_boot(disc);
+    NEED(release_booted(&gtasa_converter, boot), "the disc is no retail release of %s", gtasa_converter.title);
     Source out = {.sha256 = disc_prove(disc), .disc = disc};
-    out.identity = JSON_NEW({"kind", json_text("ps2-disc")}, {"serial", json_text(SERIAL)}, {"size", json_int((int64_t)disc->sectors * DISC_SECTOR)},
+    out.identity = JSON_NEW({"kind", json_text("ps2-disc")}, {"serial", json_text(boot)}, {"size", json_int((int64_t)disc->sectors * DISC_SECTOR)},
                             {"sha256", json_text(out.sha256)});
     return out;
 }
@@ -204,9 +204,20 @@ static const Edition EDITIONS[] = {
      .serial = "SLUS-20946", .name = "USA v3.00"},
 };
 
+/* Every retail release for the console, in any of its revisions. A demo boots a program of another name. */
+static const Edition RELEASES[] = {
+    {.serial = "SLUS-20946", .name = "USA"},           {.serial = "SLES-52541", .name = "Europe"},
+    {.serial = "SLES-52927", .name = "Europe, later"}, {.serial = "SLPM-65984", .name = "Japan"},
+    {.serial = "SLPM-66788", .name = "Japan, later"},  {.serial = "SLPM-55292", .name = "Japan, latest"},
+};
+
+/* What the converter reads of every release. The first of the two lists of sound names the sound paks. */
+static const char *const NEEDS[] = {PLAYER, MODELS, MOTIONS, PAINTS, VEHICLES, "AUDIO/CONFIG/PAKFILES.DAT", "AUDIO/CONFIG/BANKLKUP.DAT"};
+
 /* Its fighters idle armed, with the weapon across the body in both hands. The pack has no pickup. */
 static const AuditRules AUDIT = {.reach = 0.8, .elbow = 45};
 
 const Converter gtasa_converter = {.id = "gtasa", .version = "1", .title = "San Andreas", .ending = "rompack", .editions = EDITIONS,
-                                   .edition_count = COUNT(EDITIONS), .volume = "SAN_ANDREAS", .read = read_source, .convert = convert, .character = character, .handlers = HANDLERS,
+                                   .edition_count = COUNT(EDITIONS), .volume = "SAN_ANDREAS",
+                                   .releases = RELEASES, .release_count = COUNT(RELEASES), .needs = NEEDS, .need_count = COUNT(NEEDS), .read = read_source, .convert = convert, .character = character, .handlers = HANDLERS,
                                    .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

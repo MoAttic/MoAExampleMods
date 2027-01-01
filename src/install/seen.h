@@ -11,6 +11,7 @@ typedef struct {
     const char *cart; /* the id that a cartridge holds, such as NTUP, or NULL */
     int revision;
     const char *volume; /* of a disc, or NULL */
+    const char *boot;   /* the boot program of a disc, or NULL */
 } ImageFacts;
 /* Looks at a file, also inside a ZIP archive. Refused when the host stops the work. */
 [[nodiscard]] ImageFacts image_look(const char *path);
@@ -18,7 +19,7 @@ typedef struct {
 typedef struct {
     uint64_t size;
     int64_t changed;
-    const char *digest, *path;
+    const char *digest, *boot, *path; /* boot is "-" for a file without a boot program */
 } SeenFile;
 typedef struct {
     SeenFile *items;
@@ -27,8 +28,8 @@ typedef struct {
 
 /* The memory of a user folder. One that is not there or that this library did not write is empty. */
 [[nodiscard]] Seen seen_read(const char *user);
-/* The digest of a file that has not changed since, or NULL. */
-[[nodiscard]] const char *seen_find(const Seen *seen, const char *path, const FileFacts *facts);
+/* The memory of a file that has not changed since, or NULL. */
+[[nodiscard]] const SeenFile *seen_find(const Seen *seen, const char *path, const FileFacts *facts);
 void seen_write(const Seen *seen, const char *user);
 
 /* Writes a file beside its place and then puts it there, so that no reader finds a part of it. */

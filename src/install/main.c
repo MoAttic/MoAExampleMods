@@ -87,7 +87,9 @@ static void tell_disc(void *context)
 {
     const char *path = context;
     Disc *disc = disc_open(path);
-    (void)printf("volume %s\nmark %s\nsectors %zu\nsha256 %s\n", disc->volume, disc_mark(disc), disc->sectors, disc_prove(disc));
+    const char *boot = disc_boot(disc);
+    (void)printf("volume %s\nboot %s\nmark %s\nsectors %zu\nsha256 %s\n", disc->volume, boot ? boot : "-", disc_mark(disc), disc->sectors,
+                 disc_prove(disc));
 }
 
 static int look(char *path)

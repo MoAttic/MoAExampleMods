@@ -10,7 +10,7 @@ pack, so one image of a game is enough and a second one adds nothing.
 | `turok1` | Europe, Europe Rev 1, Europe Rev 2, USA, USA Rev 1, USA Rev 2, Germany, Germany Rev 1, Germany Rev 2 |
 | `turok2` | Europe (En, Fr, Es, It), Europe, USA, USA Rev 1, Germany |
 | `turok3` | Europe, USA |
-| `gtasa` | USA v1.03, USA v3.00 |
+| `gtasa` | USA v1.03, USA v3.00, and every other retail revision of the USA, Europe and Japan |
 
 - A cartridge lies in the file in any of its three byte orders: `.z64`, `.v64` or `.n64`.
 - A disc is a CHD of version 5 (as a CD or as a DVD), a plain image with sectors of 2048 or 2352 bytes (`.iso`, `.bin`), or the `.cue`
@@ -20,6 +20,16 @@ pack, so one image of a game is enough and a second one adds nothing.
 
 The kiosk demos of Turok 2 and the betas of Turok 3 are refused with the reason. So is a release that no table names, and an image that calls
 itself a release and is no good dump of it.
+
+## Retail releases of a disc
+
+A disc that no row of the table lists is a release of the game when it boots the program of a retail serial: `SLUS_209.46`, `SLES_525.41`,
+`SLES_529.27`, `SLPM_659.84`, `SLPM_667.88` or `SLPM_552.92`. It has to hold every file that the converter reads, or it is refused as damaged.
+A demo boots a program of another name and is refused.
+
+No digest of such a disc is known. A CHD proves its own hunks, and a plain image that is cut short is refused, but a changed byte in a plain
+image is only found where the conversion or the audit reads it. A listed disc stays held to its digest. An overlay made for other data than the
+disc holds is refused, so such a release makes the pack of the reference image or none.
 
 ## What is the same
 

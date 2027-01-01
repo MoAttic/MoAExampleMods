@@ -7,6 +7,8 @@
 /* The sectors of 2048 bytes of a volume that holds DATA/HELLO.TXT, whose text it is, and a large file of noise. */
 enum { MADE_SECTORS = 600, MADE_NOISE = 500 };
 [[nodiscard]] Bytes made_iso(const char *volume, const char *hello);
+/* A volume with a file at each path, such as MODELS/GENERIC/VEHICLE.TXD, that holds its own path. A folder lies before what is in it. */
+[[nodiscard]] Bytes made_tree(const char *volume, const char *const *paths, size_t count);
 /* The same with the head and the tail that the sectors have on a disc. skip is 16 or 24, by the mode of the track. */
 [[nodiscard]] Bytes made_bin(Bytes iso, size_t skip);
 /* A CHD of a DVD, whose hunks are stored, packed with zlib, packed with the Huffman codec and repeated. */

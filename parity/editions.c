@@ -28,9 +28,11 @@ static Images find_images(const char *folder)
     const Names names = folder_files(folder);
     Images out = {0};
     for (size_t i = 0; i < names.count; i++) {
-        const char *path = text("%s/%s", folder, names.items[i]), *key = image_look(path).key;
+        const char *path = text("%s/%s", folder, names.items[i]);
+        const ImageFacts image = image_look(path);
         for (size_t g = 0; g < games; g++) {
-            const Edition *edition = edition_known(all[g], key);
+            const Edition *listed = edition_known(all[g], image.key);
+            const Edition *edition = listed ? listed : release_booted(all[g], image.boot);
             if (edition) {
                 PUSH(&out, (Image){path, all[g], edition});
             }

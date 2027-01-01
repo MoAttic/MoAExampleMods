@@ -101,6 +101,7 @@
 #define deflate_read moa_mods_deflate_read
 #define deflate_unpack moa_mods_deflate_unpack
 #define deflate_write moa_mods_deflate_write
+#define disc_boot moa_mods_disc_boot
 #define disc_chd moa_mods_disc_chd
 #define disc_crc moa_mods_disc_crc
 #define disc_find moa_mods_disc_find
@@ -423,6 +424,7 @@
 #define read_file moa_mods_read_file
 #define reader_entry moa_mods_reader_entry
 #define reader_file moa_mods_reader_file
+#define release_booted moa_mods_release_booted
 #define relist moa_mods_relist
 #define ride_seat moa_mods_ride_seat
 #define ride_write moa_mods_ride_write

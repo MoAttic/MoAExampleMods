@@ -1,8 +1,15 @@
 /* The vehicle that a fighter leaves character select on, from a made up one in the form of the console. */
 #include <math.h>
+#include <stdlib.h>
+#include <unistd.h>
 
 #include "core/skin.h"
+#include "core/store.h"
+#include "disc/disc.h"
+#include "games/games.h"
 #include "games/gtasa/gtasa.h"
+#include "made_disc.h"
+#include "moa_example_mods.h"
 #include "test.h"
 
 /* The parts of the made vehicle. A wheel reaches a quarter of a metre from its axle. */
@@ -179,9 +186,165 @@ static void a_ride_leaves_on_its_wheels(void)
     CHECK(near(json_number(way->items[1]), -0.2) && near(json_number(way->items[2]), 0.5)); /* y is up and the front is +z */
 }
 
+/* ---- the releases of the disc ---- */
+
+static void write_image(const char *path, Bytes data)
+{
+    FILE *file = file_open(path, FILE_TO_WRITE);
+    bool whole = fwrite(data.data, 1, data.size, file) == data.size;
+    NEED(!fclose(file) && whole, "a file of the test cannot be written");
+}
+
+/* Every file that the converter reads, and before them the boot program. */
+static const char *const DISC_FILES[] = {nullptr,
+                                         "MODELS/PLAYER.IMG",
+                                         "MODELS/GTA3.IMG",
+                                         "MODELS/GENERIC/VEHICLE.TXD",
+                                         "ANIM/PED.IFP",
+                                         "DATA/CARCOLS.DAT",
+                                         "AUDIO/CONFIG/PAKFILES.DAT",
+                                         "AUDIO/CONFIG/BANKLKUP.DAT"};
+
+/* A made disc of the volume of the game that boots a program and holds the first of its files. */
+static Bytes made_release(const char *boot, size_t files)
+{
+    const char *paths[COUNT(DISC_FILES)];
+    memcpy(paths, DISC_FILES, sizeof paths);
+    paths[0] = boot;
+    return made_tree("SAN_ANDREAS", paths, files);
+}
+
+static const struct {
+    const char *boot, *serial;
+} RETAIL[] = {{"SLUS_209.46", "SLUS-20946"}, {"SLES_525.41", "SLES-52541"}, {"SLES_529.27", "SLES-52927"},
+              {"SLPM_659.84", "SLPM-65984"}, {"SLPM_667.88", "SLPM-66788"}, {"SLPM_552.92", "SLPM-55292"}};
+
+static char folder[32];
+static const char *const IMAGES[] = {"disc.iso", "disc.bin", "disc.cue", "disc.chd", "disc.zip", "cache/moa_example_mods.seen"};
+
+static const char *in_folder(const char *name) { return text("%s/%s", folder, name); }
+
+static void open_folder(void)
+{
+    memcpy(folder, "/tmp/moa-mods-sa-XXXXXX", 24);
+    NEED(mkdtemp(folder), "no folder for the test");
+}
+
+static void close_folder(void)
+{
+    for (size_t i = 0; i < COUNT(IMAGES); i++) {
+        file_delete(in_folder(IMAGES[i]));
+    }
+    (void)rmdir(in_folder("cache"));
+    CHECK(!rmdir(folder));
+}
+
+static bool identified(const char *name, MoaModsStatus status, const char *serial)
+{
+    static MoaModsRom rom;
+    const MoaModsStatus answer = moa_mods_identify(in_folder(name), &rom);
+    return answer == status && (serial ? !strcmp(rom.id, "gtasa") && !strcmp(rom.serial, serial) : !rom.id);
+}
+
+/* A revision that no edition lists, such as USA v1.00, is known by its boot program, in every form of its image. */
+static void each_retail_release_is_known_in_every_form(void)
+{
+    open_folder();
+    for (size_t i = 0; i < COUNT(RETAIL); i++) {
+        const Bytes iso = made_release(RETAIL[i].boot, COUNT(DISC_FILES));
+        write_image(in_folder("disc.iso"), iso);
+        write_image(in_folder("disc.bin"), made_bin(iso, 24));
+        write_image(in_folder("disc.cue"), bytes_text("FILE \"disc.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n"));
+        write_image(in_folder("disc.chd"), made_chd(iso));
+        const MadeFile zipped[] = {{"game.iso", iso}};
+        write_image(in_folder("disc.zip"), made_zip(zipped, 1, false));
+        for (size_t k = 0; k < 5; k++) {
+            CHECK(identified(IMAGES[k], MOA_MODS_OK, RETAIL[i].serial));
+        }
+    }
+    close_folder();
+}
+
+static void the_listed_editions_of_the_usa_stay_known(void)
+{
+    static const char *const names[] = {"USA v1.03", "USA v3.00"};
+    CHECK(gtasa_converter.edition_count == COUNT(names));
+    for (size_t i = 0; i < gtasa_converter.edition_count; i++) {
+        const Edition *edition = edition_known(&gtasa_converter, gtasa_converter.editions[i].mark);
+        CHECK(edition && !strcmp(edition->name, names[i]) && !strcmp(edition->serial, "SLUS-20946"));
+    }
+    CHECK(!release_booted(&gtasa_converter, nullptr) && !release_booted(&gtasa_converter, "SCUS_209.46"));
+}
+
+static void a_demo_or_a_disc_that_lacks_files_is_refused(void)
+{
+    open_folder();
+    write_image(in_folder("disc.iso"), made_release("SLED_530.27", COUNT(DISC_FILES)));
+    CHECK(identified("disc.iso", MOA_MODS_UNSUPPORTED, "SLUS-20946")); /* the row that a list shows for the game */
+    for (size_t files = 1; files < COUNT(DISC_FILES); files++) {
+        write_image(in_folder("disc.iso"), made_release("SLES_525.41", files));
+        CHECK(identified("disc.iso", MOA_MODS_DAMAGED, "SLES-52541"));
+    }
+    const Bytes whole = made_release("SLUS_209.46", COUNT(DISC_FILES));
+    write_image(in_folder("disc.iso"), cut(whole, 0, whole.size / 2));
+    CHECK(identified("disc.iso", MOA_MODS_UNKNOWN, nullptr));
+    close_folder();
+}
+
+static void a_scan_remembers_a_release_and_passes_a_damaged_one(void)
+{
+    static MoaModsScan scan;
+    open_folder();
+    const MoaModsFolders folders = {.roms = folder, .user = folder};
+    write_image(in_folder("disc.iso"), made_release("SLES_525.41", COUNT(DISC_FILES) - 1));
+    CHECK(moa_mods_scan(&folders, nullptr, nullptr, &scan) == MOA_MODS_OK && !scan.count);
+    write_image(in_folder("disc.chd"), made_chd(made_release("SLPM_659.84", COUNT(DISC_FILES))));
+    for (size_t run = 0; run < 2; run++) { /* the second scan reads the memory of the first */
+        CHECK(moa_mods_scan(&folders, nullptr, nullptr, &scan) == MOA_MODS_OK && scan.count == 1 && !strcmp(scan.roms[0].serial, "SLPM-65984") &&
+              !strcmp(scan.roms[0].path, in_folder("disc.chd")));
+    }
+    close_folder();
+}
+
+/* A made game with one listed disc, which reads a disc as San Andreas does and stops where the conversion would start. */
+static Edition listed[] = {{.sha256 = "0", .serial = "SLUS-20946"}};
+static const Edition releases[] = {{.serial = "SLUS-20946"}};
+
+static Source read_made(const char *path)
+{
+    Disc *disc = disc_open(path);
+    Source out = {.sha256 = disc_prove(disc), .disc = disc};
+    out.identity = JSON_NEW({"sha256", json_text(out.sha256)});
+    return out;
+}
+
+static void convert_nothing(Pack *pack) { fail("the conversion of %s starts", pack->id); }
+
+static const Converter MADE = {.id = "made", .version = "1", .title = "Made", .editions = listed, .edition_count = COUNT(listed),
+                               .releases = releases, .release_count = COUNT(releases), .read = read_made, .convert = convert_nothing};
+
+static void a_build_takes_a_release_but_no_damaged_dump_of_a_listed_disc(void)
+{
+    open_folder();
+    write_image(in_folder("disc.iso"), made_release("SLUS_209.46", COUNT(DISC_FILES)));
+    listed[0].mark = "another disc";
+    REFUSED("the conversion of made starts", (void)pack_build(&MADE, in_folder("disc.iso")));
+    listed[0].mark = disc_mark(disc_open(in_folder("disc.iso")));
+    REFUSED("no good dump", (void)pack_build(&MADE, in_folder("disc.iso")));
+    write_image(in_folder("disc.iso"), made_release("SLED_530.27", COUNT(DISC_FILES)));
+    REFUSED("no good dump", (void)pack_build(&MADE, in_folder("disc.iso")));
+    store_close_all();
+    close_folder();
+}
+
 TestList gtasa_tests(void)
 {
     static const Test tests[] = {
+        {"each_retail_release_is_known_in_every_form", each_retail_release_is_known_in_every_form},
+        {"the_listed_editions_of_the_usa_stay_known", the_listed_editions_of_the_usa_stay_known},
+        {"a_demo_or_a_disc_that_lacks_files_is_refused", a_demo_or_a_disc_that_lacks_files_is_refused},
+        {"a_scan_remembers_a_release_and_passes_a_damaged_one", a_scan_remembers_a_release_and_passes_a_damaged_one},
+        {"a_build_takes_a_release_but_no_damaged_dump_of_a_listed_disc", a_build_takes_a_release_but_no_damaged_dump_of_a_listed_disc},
         {"a_vehicle_gives_its_parts", a_vehicle_gives_its_parts},
         {"a_vehicle_of_another_form_is_refused", a_vehicle_of_another_form_is_refused},
         {"a_ride_leaves_on_its_wheels", a_ride_leaves_on_its_wheels},

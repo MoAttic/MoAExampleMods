@@ -78,6 +78,12 @@ typedef struct {
     const char *const *carts; /* how the ids of its cartridges start, which every release of the game has, or NULL for a disc */
     size_t cart_count;
     const char *volume; /* what every release calls its disc, or NULL for a cartridge */
+    /* Each retail release of a disc game. A disc that no edition lists is the release whose boot program it holds, which the serial names:
+     * SLUS-20946 boots SLUS_209.46. It has to hold every file that is needed. */
+    const Edition *releases;
+    size_t release_count;
+    const char *const *needs;
+    size_t need_count;
     Source (*read)(const char *path);
     void (*convert)(Pack *pack);
     const char *(*character)(size_t index); /* the name of a character in menu order, or NULL past the last one */
@@ -90,6 +96,8 @@ typedef struct {
 [[nodiscard]] const Edition *edition_find(const Converter *converter, const char *sha256);
 /* The edition by what a scan knows an image by, or NULL. */
 [[nodiscard]] const Edition *edition_known(const Converter *converter, const char *key);
+/* The retail release whose boot program that is, or NULL. boot may be NULL. */
+[[nodiscard]] const Edition *release_booted(const Converter *converter, const char *boot);
 
 /* The digest of all that decides what a pack holds: the sources of the converters, the assets and the switches of the build. */
 extern const char installer_build[];

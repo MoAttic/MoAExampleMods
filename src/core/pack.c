@@ -2,6 +2,7 @@
 
 #include <stdlib.h>
 
+#include "disc/disc.h"
 #include "core/assets.h"
 #include "core/audit.h"
 #include "core/catalog.h"
@@ -323,11 +324,34 @@ const Edition *edition_known(const Converter *converter, const char *key)
     return nullptr;
 }
 
+const Edition *release_booted(const Converter *converter, const char *boot)
+{
+    for (size_t i = 0; boot && i < converter->release_count; i++) {
+        const char *serial = converter->releases[i].serial; /* SLUS-20946 */
+        if (!strcmp(boot, text("%.4s_%.3s.%s", serial, serial + 5, serial + 8))) {
+            return &converter->releases[i];
+        }
+    }
+    return nullptr;
+}
+
+/* The release of a disc that no edition lists. A listed disc whose sectors differ is a damaged dump and not another release. */
+static const Edition *release_of(const Converter *converter, const Source *source)
+{
+    const Disc *disc = source->disc;
+    if (!disc || !converter->release_count) {
+        return nullptr;
+    }
+    const Edition *release = release_booted(converter, disc_boot(disc));
+    return release && !edition_known(converter, disc_mark(disc)) ? release : nullptr;
+}
+
 /* Reads an image and names its edition. */
 static Source read_edition(const Converter *converter, const char *path)
 {
     Source out = converter->read(path);
     out.edition = edition_find(converter, out.sha256);
+    out.edition = out.edition ? out.edition : release_of(converter, &out);
     NEED(out.edition, "this is no good dump of %s. Its SHA-256 is %s", converter->title, out.sha256);
     NEED(!out.edition->refusal, "%s", out.edition->refusal);
     out.sha256 = converter->editions[0].sha256;

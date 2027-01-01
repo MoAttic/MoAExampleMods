@@ -7,6 +7,7 @@
 #include "core/sha256.h"
 #include "core/zip.h"
 #include "core/store.h"
+#include "disc/disc.h"
 #include "games/games.h"
 #include "install/seen.h"
 
@@ -71,7 +72,9 @@ static void check_installed(void *context)
     const Json *manifest = json_read(zip_peek(pack->path, path), path), *made_by = json_get(manifest, "converter");
     NEED(!strcmp(json_get_text(made_by, "name"), pack->game->id) && !strcmp(json_get_text(made_by, "build"), pack->shelf->build_id),
          "another build made the pack");
-    NEED(edition_find(pack->game, json_get_text(json_get(manifest, "source"), "sha256")),
+    const Json *source = json_get(manifest, "source");
+    NEED(edition_find(pack->game, json_get_text(source, "sha256")) ||
+             (json_find(source, "serial") && release_booted(pack->game, json_get_text(source, "serial"))),
          "the pack is from another image");
 }
 
@@ -182,17 +185,50 @@ typedef struct {
 typedef struct {
     const Converter *game;
     const Edition *edition;
+    bool release; /* known by its boot program, so its files have yet to be looked for */
 } Match;
 
-static Match match_of(const Shelf *shelf, const char *key)
+/* A listed edition comes first. Only a disc that no game lists is a release by its boot program. */
+static Match match_of(const Shelf *shelf, const char *key, const char *boot)
 {
     for (size_t i = 0; i < shelf->count; i++) {
         const Edition *edition = edition_known(shelf->games[i], key);
         if (edition) {
-            return (Match){shelf->games[i], edition};
+            return (Match){shelf->games[i], edition, false};
+        }
+    }
+    for (size_t i = 0; i < shelf->count; i++) {
+        const Edition *edition = release_booted(shelf->games[i], boot);
+        if (edition) {
+            return (Match){shelf->games[i], edition, true};
         }
     }
     return (Match){0};
+}
+
+typedef struct {
+    const Converter *game;
+    const char *path;
+} Wants;
+
+static void need_files(void *context)
+{
+    const Wants *wants = context;
+    const Disc *disc = disc_open(wants->path);
+    for (size_t i = 0; i < wants->game->need_count; i++) {
+        NEED(disc_find(disc, wants->game->needs[i]), "the disc has no file %s", wants->game->needs[i]);
+    }
+}
+
+/* True for a disc that holds every file that its game reads. */
+static bool is_whole(const Converter *game, const char *path)
+{
+    Wants wants = {game, path};
+    const MemMark mark = mem_mark();
+    const bool good = run_trapped(need_files, &wants);
+    store_close_all();
+    mem_free_since(mark);
+    return good;
 }
 
 static void name_rom(MoaModsRom *out, const Match *match, const char *path)
@@ -212,7 +248,8 @@ static Seen list_files(const MoaModsFolders *folders, const Seen *memory)
             const char *path = text("%s/%s", both[i], names.items[k]);
             FileFacts facts;
             if (file_facts(path, &facts)) {
-                PUSH(&out, (SeenFile){facts.size, facts.changed, seen_find(memory, path, &facts), path});
+                const SeenFile *known = seen_find(memory, path, &facts);
+                PUSH(&out, (SeenFile){facts.size, facts.changed, known ? known->digest : nullptr, known ? known->boot : nullptr, path});
             }
         }
     }
@@ -268,12 +305,15 @@ static void scan_folders(void *context)
         SeenFile *file = &files.items[i];
         scan->report->row = i;
         if (!file->digest) {
-            file->digest = image_look(file->path).key;
+            const ImageFacts image = image_look(file->path);
+            file->digest = image.key;
+            file->boot = image.boot ? image.boot : "-";
             fresh = true;
         }
         /* Every edition of a game makes the same pack, so the first one that is found does. */
-        const Match match = match_of(scan->shelf, file->digest);
-        if (match.game && !match.edition->refusal && waits(wanted, count, match.game) && !is_listed(scan->out, match.game)) {
+        const Match match = match_of(scan->shelf, file->digest, file->boot);
+        if (match.game && !match.edition->refusal && waits(wanted, count, match.game) && !is_listed(scan->out, match.game) &&
+            (!match.release || is_whole(match.game, file->path))) {
             name_rom(&scan->out->roms[scan->out->count++], &match, file->path);
         }
     }
@@ -455,9 +495,13 @@ static void identify(void *context)
     FileFacts facts;
     NEED(file_facts(question->path, &facts) && !facts.folder, "there is no file %s", question->path);
     const ImageFacts image = image_look(question->path);
-    Match match = match_of(question->shelf, image.key);
+    Match match = match_of(question->shelf, image.key, image.boot);
     const char *why = match.edition ? match.edition->refusal : nullptr;
     question->answer = !match.edition ? MOA_MODS_UNKNOWN : why ? MOA_MODS_UNSUPPORTED : MOA_MODS_OK;
+    if (match.release && !is_whole(match.game, question->path)) {
+        question->answer = MOA_MODS_DAMAGED;
+        why = "the disc lacks files of the game";
+    }
     if (!match.game) {
         match.game = kin_of(question->shelf, &image);
         if (!match.game) {

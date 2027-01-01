@@ -7,12 +7,12 @@
 #include "core/progress.h"
 #include "disc/disc.h"
 
-static const char NO_IMAGE[] = "-", HEAD[] = "moa_example_mods.seen 2\n";
-enum { PART = 1 << 20, DIGEST = 64 };
+static const char NO_IMAGE[] = "-", HEAD[] = "moa_example_mods.seen 3\n";
+enum { PART = 1 << 20, DIGEST = 64, BOOT = 11 };
 
 typedef struct {
     const char *path;
-    char key[DIGEST + 1], cart[5], volume[33];
+    char key[DIGEST + 1], cart[5], volume[33], boot[BOOT + 1];
     int revision;
 } Look;
 
@@ -28,7 +28,9 @@ static void look_at(void *context)
         look->revision = (int)json_get_int(source.identity, "revision");
     } else if (disc_is_in(file)) {
         const Disc *disc = disc_open_store(file);
-        NEED(line_put(look->key, sizeof look->key, "%s", disc_mark(disc)) && line_put(look->volume, sizeof look->volume, "%s", disc->volume),
+        const char *boot = disc_boot(disc);
+        NEED(line_put(look->key, sizeof look->key, "%s", disc_mark(disc)) && line_put(look->volume, sizeof look->volume, "%s", disc->volume) &&
+                 line_put(look->boot, sizeof look->boot, "%s", boot ? boot : ""),
              "a name of the image is too long");
     }
 }
@@ -46,20 +48,22 @@ ImageFacts image_look(const char *path)
         return (ImageFacts){.key = NO_IMAGE};
     }
     return (ImageFacts){.key = text("%s", look.key), .cart = *look.cart ? text("%s", look.cart) : nullptr,
-                        .volume = *look.volume ? text("%s", look.volume) : nullptr, .revision = look.revision};
+                        .volume = *look.volume ? text("%s", look.volume) : nullptr, .boot = *look.boot ? text("%s", look.boot) : nullptr,
+                        .revision = look.revision};
 }
 
 static const char *memory_path(const char *user) { return text("%s/cache/moa_example_mods.seen", user); }
 
 static bool read_line(const char *line, SeenFile *out)
 {
-    char digest[DIGEST + 1];
+    char digest[DIGEST + 1], boot[BOOT + 1];
     int path = 0;
-    if (sscanf(line, "%" SCNu64 " %" SCNd64 " %64s %n", &out->size, &out->changed, digest, &path) != 3 || !path || !line[path] ||
+    if (sscanf(line, "%" SCNu64 " %" SCNd64 " %64s %11s %n", &out->size, &out->changed, digest, boot, &path) != 4 || !path || !line[path] ||
         (strcmp(digest, NO_IMAGE) && strlen(digest) != DIGEST)) {
         return false;
     }
     out->digest = text("%s", digest);
+    out->boot = text("%s", boot);
     out->path = line + path;
     return true;
 }
@@ -91,12 +95,12 @@ Seen seen_read(const char *user)
     return out;
 }
 
-const char *seen_find(const Seen *seen, const char *path, const FileFacts *facts)
+const SeenFile *seen_find(const Seen *seen, const char *path, const FileFacts *facts)
 {
     for (size_t i = 0; i < seen->count; i++) {
         const SeenFile *file = &seen->items[i];
         if (file->size == facts->size && file->changed == facts->changed && !strcmp(file->path, path)) {
-            return file->digest;
+            return file;
         }
     }
     return nullptr;
@@ -109,7 +113,7 @@ void seen_write(const Seen *seen, const char *user)
     for (size_t i = 0; i < seen->count; i++) {
         const SeenFile *file = &seen->items[i];
         if (!strchr(file->path, '\n')) { /* such a file is looked at each time */
-            put_text(&out, text("%" PRIu64 " %" PRId64 " %s %s\n", file->size, file->changed, file->digest, file->path));
+            put_text(&out, text("%" PRIu64 " %" PRId64 " %s %s %s\n", file->size, file->changed, file->digest, file->boot, file->path));
         }
     }
     folder_make(text("%s/cache", user));

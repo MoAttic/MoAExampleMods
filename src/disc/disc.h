@@ -59,6 +59,9 @@ struct Disc {
 /* Reads the whole image, checks what it holds to prove itself and answers the SHA-256 of the sectors of the volume. */
 [[nodiscard]] const char *disc_prove(Disc *disc);
 
+/* The boot program of a PlayStation 2 disc, such as SLUS_209.46, or NULL. */
+[[nodiscard]] const char *disc_boot(const Disc *disc);
+
 /* The file at a path, or NULL. */
 [[nodiscard]] const DiscFile *disc_find(const Disc *disc, const char *path);
 /* A range of a file. */

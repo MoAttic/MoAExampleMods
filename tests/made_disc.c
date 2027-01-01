@@ -27,15 +27,61 @@ static size_t add_record(uint8_t *sector, size_t at, const char *name, size_t na
     return at + length;
 }
 
-Bytes made_iso(const char *volume, const char *hello)
+/* Writes the sector that describes a volume of some sectors, whose root folder lies at TOP. */
+static void add_label(uint8_t *out, const char *volume, uint32_t sectors)
 {
-    uint8_t *out = mem(MADE_SECTORS, DISC_SECTOR), *label = out + LABEL * (size_t)DISC_SECTOR;
+    uint8_t *label = out + LABEL * (size_t)DISC_SECTOR;
     memcpy(label, "\1CD001\1", 7);
     memset(label + 40, ' ', 32);
     memcpy(label + 40, volume, strlen(volume));
-    set_le32(label + 80, MADE_SECTORS);
+    set_le32(label + 80, sectors);
     label[129] = DISC_SECTOR >> 8;
     (void)add_record(label, 156, "", 1, TOP, DISC_SECTOR, FOLDER);
+}
+
+Bytes made_tree(const char *volume, const char *const *paths, size_t count)
+{
+    enum { SECTORS = 64, MOST = 32 }; /* each folder and each file takes one sector */
+    uint8_t *out = mem(SECTORS, DISC_SECTOR);
+    struct {
+        const char *path; /* with its last / */
+        uint32_t sector;
+        size_t at; /* behind its last record */
+    } folders[MOST] = {{"", TOP, 0}};
+    size_t held = 1;
+    uint32_t next = TOP + 1;
+    add_label(out, volume, SECTORS);
+    for (size_t i = 0; i < count; i++) {
+        const char *path = paths[i], *rest = path;
+        size_t in = 0;
+        for (const char *slash; (slash = strchr(rest, '/')); rest = slash + 1) {
+            const char *folder = text("%.*s", (int)(slash + 1 - path), path);
+            size_t k = 0;
+            while (k < held && strcmp(folders[k].path, folder) != 0) {
+                k++;
+            }
+            if (k == held) {
+                NEED(held < MOST, "the made disc has too many folders");
+                folders[in].at = add_record(out + folders[in].sector * (size_t)DISC_SECTOR, folders[in].at, rest, (size_t)(slash - rest), next,
+                                            DISC_SECTOR, FOLDER);
+                folders[held].path = folder;
+                folders[held++].sector = next++;
+            }
+            in = k;
+        }
+        NEED(next < SECTORS, "the made disc has too many files");
+        const char *name = text("%s;1", rest);
+        folders[in].at = add_record(out + folders[in].sector * (size_t)DISC_SECTOR, folders[in].at, name, strlen(name), next,
+                                    (uint32_t)strlen(path), 0);
+        memcpy(out + next++ * (size_t)DISC_SECTOR, path, strlen(path));
+    }
+    return (Bytes){out, SECTORS * (size_t)DISC_SECTOR};
+}
+
+Bytes made_iso(const char *volume, const char *hello)
+{
+    uint8_t *out = mem(MADE_SECTORS, DISC_SECTOR);
+    add_label(out, volume, MADE_SECTORS);
     uint8_t *top = out + TOP * (size_t)DISC_SECTOR, *data = out + DATA * (size_t)DISC_SECTOR;
     size_t at = add_record(top, 0, "", 1, TOP, DISC_SECTOR, FOLDER);
     at = add_record(top, at, "\1", 1, TOP, DISC_SECTOR, FOLDER);

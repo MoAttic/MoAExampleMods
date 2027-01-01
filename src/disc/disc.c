@@ -211,6 +211,30 @@ const char *disc_prove(Disc *disc)
     return hex_text(digest);
 }
 
+/* An S and three capitals, an underscore, three digits, a point and two digits. */
+static bool is_boot(const char *name)
+{
+    static const char FORM[] = "SAAA_000.00";
+    for (size_t i = 0; i < sizeof FORM; i++) {
+        const unsigned char letter = (unsigned char)name[i];
+        const bool good = i && FORM[i] == 'A' ? isupper(letter) : FORM[i] == '0' ? isdigit(letter) : name[i] == FORM[i];
+        if (!good) {
+            return false;
+        }
+    }
+    return true;
+}
+
+const char *disc_boot(const Disc *disc)
+{
+    for (size_t i = 0; i < disc->files.count; i++) {
+        if (is_boot(disc->files.items[i].path)) {
+            return disc->files.items[i].path;
+        }
+    }
+    return nullptr;
+}
+
 const DiscFile *disc_find(const Disc *disc, const char *path)
 {
     for (size_t i = 0; i < disc->files.count; i++) {

@@ -33,6 +33,10 @@ Every release of a game makes the same pack, so one of them is enough. A cartrid
 | `gtasa` | USA v1.03 | SLUS-20946 | `0d6ed8e0a4ca46ba3f241a09045253bb676d96edaeec19ea5e68493c7d476a71` |
 | `gtasa` | USA v3.00 | SLUS-20946 | `c94e9b16ffab9ab04dbf15109e8716a2bf0a853a246bd3d2641bf354a5068e6d` |
 
+Every other retail revision of San Andreas for the PlayStation 2 is taken by its boot program, such as USA v1.00 (SLUS-20946), Europe
+(SLES-52541, SLES-52927) and Japan (SLPM-65984, SLPM-66788, SLPM-55292). [Editions](docs/Editions.md#retail-releases-of-a-disc) says what such
+a disc is held to.
+
 ## License
 
 [GPL-3.0-or-later](LICENSE).
