@@ -22,6 +22,9 @@
 extern thread_local jmp_buf *fail_trap;
 extern thread_local char fail_message[1024];
 
+/* Runs work and answers whether it was not refused. fail_message then tells why. */
+[[nodiscard]] bool run_trapped(void (*work)(void *context), void *context);
+
 /* Refuses with the message unless the condition holds. */
 #define NEED(condition, ...)   \
     do {                       \
@@ -35,6 +38,10 @@ extern thread_local char fail_message[1024];
 void mem_free_all(void);
 
 
+/* Writes a text into fixed memory as printf does. One that does not fit is cut, and the answer is false. */
+[[gnu::format(PRINTF_FORM, 3, 4)]] bool line_put(char *out, size_t room, const char *format, ...);
+/* The part of a path behind its last separator. */
+[[nodiscard]] const char *path_name(const char *path);
 /* A text made as printf does. */
 [[nodiscard, gnu::format(PRINTF_FORM, 1, 2)]] const char *text(const char *format, ...);
 

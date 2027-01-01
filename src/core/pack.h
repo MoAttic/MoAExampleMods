@@ -17,6 +17,7 @@ typedef struct {
     size_t count, room;
     Json *overlays;
     bool finished;
+    size_t added; /* files so far, which a host shows */
 } Pack;
 
 [[nodiscard]] Pack pack_new(const char *id, const Source *source, const char *converter, const char *version);
@@ -66,7 +67,8 @@ typedef struct AuditRules AuditRules;
 /* What a game offers for one pack id. */
 typedef struct {
     const char *id, *version;
-    const char *title; /* of its game, as the pack and the wizard show it */
+    const char *title; /* of its game, as the pack and the host show it */
+    const char *serial; /* of the image, as the screen of a host names it */
     const char *ending; /* rompack for a pack made from a cartridge or disc of the player, modpak for original work */
     const char *const *sources; /* SHA-256 of each source that it was proved on */
     size_t source_count;
@@ -77,6 +79,9 @@ typedef struct {
     size_t handler_count;
     const AuditRules *audit;
 } Converter;
+
+/* The digest of all that decides what a pack holds: the sources of the converters, the assets and the switches of the build. */
+extern const char installer_build[];
 
 /* The finished archive of one pack from the file of its source. A pack that fails the import audit is refused. */
 [[nodiscard]] Bytes pack_build(const Converter *converter, const char *source_path);

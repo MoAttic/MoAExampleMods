@@ -15,9 +15,10 @@ typedef struct {
 
 typedef struct Disc Disc;
 
-/* Opens the image. Its file stays open until disc_close. */
+/* Opens the image. Its file stays open until disc_close, or until disc_close_all closes every one. */
 [[nodiscard]] Disc *disc_open(const char *path);
 void disc_close(Disc *disc);
+void disc_close_all(void);
 /* Reads every hunk, checks the SHA-1 of the header and answers the SHA-256 of the data track. */
 [[nodiscard]] const char *disc_verify(Disc *disc);
 /* The SHA-256 of the image file, and its size. */

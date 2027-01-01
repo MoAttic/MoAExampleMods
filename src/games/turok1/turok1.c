@@ -97,6 +97,6 @@ static const char *const SOURCES[] = {"0b55834cd737391353c2359f225253e6a2e9bf212
  * All pickups turn, and none has a sound as it comes back. */
 static const AuditRules AUDIT = {.reach = 0.7, .story = {PICKUP_SPIN, false}, .match = {PICKUP_SPIN, false}};
 
-const Converter turok1_converter = {.id = "turok1", .version = "1", .title = "Turok: Dinosaur Hunter", .ending = "rompack", .sources = SOURCES,
+const Converter turok1_converter = {.id = "turok1", .version = "1", .title = "Turok: Dinosaur Hunter", .serial = "NUS-NTUP-EUR", .ending = "rompack", .sources = SOURCES,
                                     .source_count = COUNT(SOURCES), .read = load_n64, .convert = convert, .character = turok1_character, .handlers = HANDLERS,
                                     .handler_count = COUNT(HANDLERS), .audit = &AUDIT};

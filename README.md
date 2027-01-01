@@ -10,19 +10,30 @@ An example repository for character, weapon, level, and scripting mods for [MoTe
 
 ## Install
 
-Take an archive from the [releases](https://github.com/MoAttic/MoAExampleMods/releases) or [build the program](docs/Building.md). Start
-MonkeyWars once, so that it makes its user folder.
+A game that holds this library does it by itself: put your cartridge images (`z64`, `n64`, `v64`, or one in a `zip`) and your disc image (`chd`) into the `roms`
+folder of the game and start it. Each pack that is missing or out of date is made then. Your images are only read.
 
-`modinstaller` without an argument opens a wizard: choose your files, choose the MonkeyWars and install. It takes cartridge images (`z64`,
-`n64`, `v64`, or one in a `zip`) and the disc image (`chd`).
+## Use it in a game
 
-Without the wizard, one command makes one pack:
+This repository is a C library. A game links the target `moa_example_mods` and includes
+[`moa_example_mods.h`](include/moa_example_mods.h), which holds the whole contract:
 
-```sh
-modinstaller --pack <pack> --source <your ROM or disc> [--user <the MonkeyWars user folder>]
+```cmake
+FetchContent_Declare(MoAExampleMods GIT_REPOSITORY https://github.com/MoAttic/MoAExampleMods.git GIT_TAG <commit>)
+FetchContent_MakeAvailable(MoAExampleMods)
+target_link_libraries(game PRIVATE moa_example_mods)
 ```
 
-Without `--user` the program takes the one MonkeyWars of the machine, and refuses when there are more.
+```c
+MoaModsFolders folders = {.roms = "<user>/roms", .user = "<user>"};
+static MoaModsScan scan;
+if (moa_mods_scan(&folders, progress, context, &scan) == MOA_MODS_OK && scan.count) {
+    moa_mods_install(&folders, &scan, progress, context);
+}
+```
+
+The library needs a C23 compiler, threads and nothing else. Each pack goes to `<user>/packs/<id>/<id>.rompack`. The reports have the fields of
+the extraction screen of MoTech. [Building](docs/Building.md) tells how to run the same from a terminal.
 
 ## Supported game IDs
 
@@ -42,8 +53,8 @@ Each pack holds playable characters with their sounds and clips. A Turok pack al
 - [every picture and shape](docs/Building.md#every-picture-and-shape), as PNG and glTF files,
 - [every figure](docs/Building.md#every-figure-and-move) with its joints and moves. Turok 2 and Turok 3 include the weapons the figures hold.
 
-A release build makes no weapons, pickups or arenas for the game. [Building](docs/Building.md) names the switches that do.
+A default build makes no weapons, pickups or arenas for the game. [Building](docs/Building.md) names the switches that do.
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). Each release archive also holds the license of the library in it.
+[GPL-3.0-or-later](LICENSE).

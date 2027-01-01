@@ -2,8 +2,8 @@
 
 ## Folders
 
-- `src/install/`: the wizard, the search for ROMs and for MonkeyWars, and the command line. `wizard.c` holds the steps and `view.c` draws
-  them as one list of shapes, which `window_linux.c` and `window_windows.c` paint.
+- `include/`: the one header of the library.
+- `src/install/`: the scan of the ROM folders, the install of a pack and the memory of the files. `main.c` is the same from a terminal.
 - `src/core/`: readers, writers, the pack with its manifest, and overlay apply. It names no game. `levels/` writes every level archive, `shapes/` every
   picture and shape as the cartridge stores it, and
   `figures/` every object with joints and moves, with its moves and the weapons it holds.

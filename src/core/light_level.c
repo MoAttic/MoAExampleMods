@@ -9,7 +9,6 @@
 #include "core/parallel.h"
 #include "core/schema.h"
 #include "core/sha256.h"
-#include "shimmy/payload.h"
 
 static const double STEP = 2;       /* metres between two probes */
 static const double DIMMEST = 1e-6; /* the least scale of an image */
@@ -177,7 +176,6 @@ ZipFiles light_level_bake(const LightLevel *level, LightReport *report)
     Pictures pictures = {.layers = &layers};
     layers_channels(&layers, pictures.channels);
     Air air = air_measure(&lit, &layers, STEP);
-    (void)shimmy_crc32(0, (const uint8_t[]){0}, 1); /* it makes its table at the first call */
     parallel(IMAGES, make_picture, &pictures);
     Bytes given = light_profile_write(level->profile);
     const char *corners = text("%s/baked-light.bin", level->base), *probes = text("%s/light-probes.bin", level->base);

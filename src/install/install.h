@@ -1,21 +1,34 @@
-/* Puts what this program makes into the user folder of the game. */
+/* Finds the images of the player whose packs are missing or out of date, and puts those packs into the user folder of a game. */
 #ifndef INSTALL_INSTALL_H
 #define INSTALL_INSTALL_H
 
 #include "core/pack.h"
+#include "moa_example_mods.h"
 
-/* The games that this program takes characters from. */
+/* The games that this library takes characters from. */
 [[nodiscard]] const Converter *const *converters(size_t *count);
 /* The converter of a pack id, which has to be offered. */
 [[nodiscard]] const Converter *converter_find(const char *id);
-/* The ids of all packs in one line. */
-[[nodiscard]] const char *converter_names(void);
-/* The user folder of the game: the given one, or that of the one MonkeyWars on this machine. */
-[[nodiscard]] const char *user_folder(const char *given);
+
+/* The games of an install, and how a pack is made. The tests have made ones. */
+typedef struct {
+    const Converter *const *games;
+    size_t count;
+    Bytes (*build)(const Converter *game, const char *source);
+    const char *build_id; /* what the manifest of a pack that is up to date names */
+} Shelf;
+/* The games of this library. */
+[[nodiscard]] const Shelf *shelf_here(void);
+
 /* Writes the archive to packs/<id>/<id>.<ending> in one step and answers the path. A folder that holds the pack with the other ending is
  * refused. Nothing else in the folder is touched. */
-[[nodiscard]] const char *pack_install(const Converter *converter, Bytes archive, const char *user);
-/* Makes the pack of a source and installs it. The message is its path, or the reason of a refusal, which ends nothing else. */
-[[nodiscard]] bool pack_make(const Converter *converter, const char *source, const char *user, char *message, size_t room);
+[[nodiscard]] const char *pack_install(const Converter *game, Bytes archive, const char *user);
+
+/* The calls of moa_example_mods.h for a shelf. */
+[[nodiscard]] MoaModsStatus shelf_scan(const Shelf *shelf, const MoaModsFolders *folders, MoaModsProgressFn progress, void *context,
+                                       MoaModsScan *out);
+[[nodiscard]] MoaModsStatus shelf_install(const Shelf *shelf, const MoaModsFolders *folders, MoaModsScan *scan, MoaModsProgressFn progress,
+                                          void *context);
+[[nodiscard]] MoaModsStatus shelf_identify(const Shelf *shelf, const char *path, MoaModsRom *out);
 
 #endif

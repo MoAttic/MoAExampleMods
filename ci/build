@@ -7,11 +7,12 @@ cd "$(dirname "$0")/.."
 top=${CI_BUILD_DIR:-$PWD/build-ci}
 # The first pass names no switch, so it proves what a build makes by default. Each pass has a folder of its own and forgets the switches
 # an earlier build kept there.
+export CMAKE_BUILD_PARALLEL_LEVEL="${JOBS:-$(getconf _NPROCESSORS_ONLN)}" # also for the game that the test host builds
 for more in "" "-DMODINSTALLER_ITEMS=ON -DMODINSTALLER_MAPS=ON"; do
     build=$top/default
     [ -z "$more" ] || build=$top/full
     CC=${CC:-clang-23} cmake -U 'MODINSTALLER_*' -S . -B "$build" -DCMAKE_BUILD_TYPE=Release $more
     [ -n "$more" ] || [ "$(grep -cxE 'MODINSTALLER_(ITEMS|MAPS):BOOL=OFF' "$build/CMakeCache.txt")" = 2 ]
-    cmake --build "$build" --parallel "${JOBS:-$(getconf _NPROCESSORS_ONLN)}"
+    cmake --build "$build"
     ctest --test-dir "$build" --output-on-failure --no-tests=error
 done

@@ -1,6 +1,6 @@
 #include "disc/codec.h"
 
-#include "shimmy/payload.h"
+#include "core/deflate.h"
 
 uint32_t high_bits(HighBits *bits, unsigned count)
 {
@@ -27,7 +27,7 @@ int32_t high_signed(HighBits *bits, unsigned count)
 void deflate_unpack(Bytes in, uint8_t *out, size_t size)
 {
     size_t made;
-    NEED(shimmy_inflate_raw(in.data, in.size, nullptr, out, size, &made) && made == size, "a deflate stream does not give %zu bytes",
+    NEED(deflate_read(in, out, size, &made, nullptr) && made == size, "a deflate stream does not give %zu bytes",
          size);
 }
 

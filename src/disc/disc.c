@@ -1,10 +1,10 @@
 #include "disc/disc.h"
 
-#include <errno.h>
-#include <stdio.h>
 #include <stdlib.h>
 
+#include "core/progress.h"
 #include "core/sha256.h"
+#include "core/system.h"
 #include "disc/codec.h"
 
 enum {
@@ -27,6 +27,9 @@ typedef struct {
 
 struct Disc {
     FILE *file;
+    const char *name;
+    uint64_t size;
+    Disc *other; /* that was opened before */
     char codecs[4][5];
     uint8_t sha1[20];
     uint64_t logical;
@@ -45,6 +48,8 @@ struct Disc {
     } files;
 };
 
+static Disc *opened;
+
 unsigned disc_crc(Bytes data)
 {
     unsigned crc = 0xFFFF;
@@ -56,19 +61,9 @@ unsigned disc_crc(Bytes data)
     return crc;
 }
 
-static void seek(Disc *disc, uint64_t offset)
-{
-#ifdef _WIN32
-    int moved = _fseeki64(disc->file, (int64_t)offset, SEEK_SET);
-#else
-    int moved = fseeko(disc->file, (off_t)offset, SEEK_SET);
-#endif
-    NEED(!moved, "the disc image cannot be read at %llu", (unsigned long long)offset);
-}
-
 static void read_at(Disc *disc, uint64_t offset, uint8_t *out, size_t size)
 {
-    seek(disc, offset);
+    file_seek(disc->file, offset);
     NEED(fread(out, 1, size, disc->file) == size, "the disc image ends early");
 }
 
@@ -309,8 +304,13 @@ Disc *disc_open(const char *path)
 {
     Disc *out = mem(1, sizeof *out);
     uint8_t header[HEADER];
-    out->file = fopen(path, "rb");
-    NEED(out->file, "%s: %s", path, strerror(errno));
+    FileFacts held;
+    NEED(file_facts(path, &held), "%s: there is no such file", path);
+    out->file = file_open(path, FILE_TO_READ);
+    out->name = text("%s", path_name(path));
+    out->size = held.size;
+    out->other = opened;
+    opened = out;
     read_at(out, 0, header, sizeof header);
     Bytes head = {header, sizeof header};
     NEED(!memcmp(header, "MComprHD", 8) && be32(head, 8) == HEADER && be32(head, 12) == 5, "the file is no CHD of version 5");
@@ -346,6 +346,19 @@ void disc_close(Disc *disc)
 {
     fclose(disc->file);
     disc->file = nullptr;
+    for (Disc **at = &opened; *at; at = &(*at)->other) {
+        if (*at == disc) {
+            *at = disc->other;
+            return;
+        }
+    }
+}
+
+void disc_close_all(void)
+{
+    while (opened) {
+        disc_close(opened);
+    }
 }
 
 const char *disc_verify(Disc *disc)
@@ -359,6 +372,9 @@ const char *disc_verify(Disc *disc)
     sha256_start(&track);
     for (size_t i = 0; i < disc->hunks; i++) {
         const uint8_t *data = read_hunk(disc, i);
+        if (i % 256 == 0) {
+            tell(MOA_MODS_CHECKING, disc->name, i, disc->hunks);
+        }
         size_t size = left < disc->hunk_bytes ? (size_t)left : disc->hunk_bytes;
         sha1_add(&whole, data, size);
         left -= size;
@@ -378,9 +394,10 @@ const char *disc_digest(Disc *disc, uint64_t *size)
     Sha256 hash;
     uint8_t digest[32];
     sha256_start(&hash);
-    seek(disc, 0);
+    file_seek(disc->file, 0);
     for (size_t held; (held = fread(part, 1, sizeof part, disc->file)) > 0;) {
         sha256_add(&hash, part, held);
+        tell(MOA_MODS_READING, disc->name, hash.length >> 20, disc->size >> 20);
     }
     NEED(!ferror(disc->file), "the disc image cannot be read to its end");
     *size = hash.length;

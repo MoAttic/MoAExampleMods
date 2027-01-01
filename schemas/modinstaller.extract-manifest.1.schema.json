@@ -1,8 +1,8 @@
 {"type": "object", "additionalProperties": false,
  "required": ["schema", "converter", "source", "overlays", "output_sha256", "files"], "properties": {
  "schema": {"const": "modinstaller.extract-manifest/1"}, "output_sha256": {"$ref": "sha256"},
- "converter": {"type": "object", "additionalProperties": false, "required": ["name", "version"], "properties": {
-  "name": {"$ref": "id"}, "version": {"type": "string", "pattern": "[0-9]+(\\.[0-9]+)*"}}},
+ "converter": {"type": "object", "additionalProperties": false, "required": ["name", "version", "build"], "properties": {
+  "name": {"$ref": "id"}, "build": {"$ref": "sha256"}, "version": {"type": "string", "pattern": "[0-9]+(\\.[0-9]+)*"}}},
  "source": {"type": "object", "additionalProperties": false, "required": ["kind", "size", "sha256"], "properties": {
   "kind": {"type": "string", "enum": ["n64-z64", "ps2-chd"]}, "size": {"type": "integer", "minimum": 1},
   "serial": {"type": "string"}, "revision": {"type": "integer", "minimum": 0},

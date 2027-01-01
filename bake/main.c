@@ -14,7 +14,6 @@
 #include "core/sha256.h"
 #include "core/zip.h"
 #include "recast.h"
-#include "shimmy/paths.h"
 
 static BakeSettings read_settings(void)
 {
@@ -78,9 +77,7 @@ static void put_hex(Buffer *out, const char *digits)
 
 static Bytes own_program(void)
 {
-    char path[SHIMMY_PATHS_MAX];
-    NEED(shimmy_paths_binary_path(path, sizeof path), "the bake program does not find itself");
-    return read_file(path);
+    return read_file("/proc/self/exe");
 }
 
 static Bytes navmesh_file(Bytes tile, Bytes collision, const BakeSettings *s)

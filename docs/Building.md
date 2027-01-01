@@ -1,44 +1,48 @@
 # Building
 
-## The programs
+## The library and its programs
 
-The build needs CMake 3.25, a C23 compiler such as GCC 14 or Clang 23, and git. CMake fetches the
-library of the window at the commit that `CMakeLists.txt` pins.
-
-On Linux the wizard also needs the headers of Wayland, xkbcommon, FreeType, Fontconfig, X11 and D-Bus. On Debian 13:
+The build needs CMake 3.25, a C23 compiler such as GCC 14 or Clang 23, and git for the content gate. On Debian 13:
 
 ```sh
-sudo apt-get install git ca-certificates cmake make gcc libc6-dev pkgconf libwayland-dev libwayland-bin wayland-protocols \
-    libxkbcommon-dev libfreetype-dev libfontconfig-dev libx11-dev libdbus-1-dev
+sudo apt-get install git cmake make gcc libc6-dev
 cmake -S . -B build
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The Windows program is built on Linux with MinGW-w64, from the Debian package `gcc-mingw-w64-x86-64-posix`:
+`modinstaller` does from a terminal what a game does at its start:
+
+```sh
+build/modinstaller --roms <folder with your images> --user <the user folder of the game>
+```
+
+It makes each pack that is missing or out of date, and a second run makes none. A pack names in `converter.build` of its manifest the digest of
+the converters, the assets and the switches that made it. Another digest makes it out of date.
+
+The library is built for Windows on Linux with MinGW-w64, from the Debian package `gcc-mingw-w64-x86-64-posix`:
 
 ```sh
 cmake -S . -B build-windows -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Windows \
-    -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_EXE_LINKER_FLAGS=-static -DBUILD_TESTING=OFF
-cmake --build build-windows --parallel --target modinstaller
+    -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_EXE_LINKER_FLAGS=-static
+cmake --build build-windows --parallel
 ```
 
+Every external name of the library starts with `moa_mods_`, so it stands beside any game. `src/core/symbols.h` gives the names that prefix, and
+the test `symbols` prints the lines that it lacks. The test `host` builds a small game with the library in it.
+
 `CC=gcc ci/build` runs what CI runs: a default build and one with items and maps, each with the unit tests and the content gate.
-It builds in `build-ci`, or in the folder that `CI_BUILD_DIR` names, and a second run compiles only what changed. The environment variable
-`FETCHCONTENT_BASE_DIR` names one folder for the pinned sources of all builds. Without it each build folder fetches its own copy.
+It builds in `build-ci`, or in the folder that `CI_BUILD_DIR` names, and a second run compiles only what changed.
 
 A default build makes packs with playable characters alone, with their sounds and clips. A Turok pack also holds the sounds, pictures,
 shapes and figures that the sections below name. `-DMODINSTALLER_ITEMS=ON` also makes the weapons and the pickup
 looks, and what [Items](Items.md) says of those holds for such a build alone.
 The `gtasa` pack holds Carl Johnson, Big Smoke and the bike on which Carl Johnson leaves character select. `select_exit.json` of a fighter
 (`motech.select-exit/1`) names that move, the prop and the way. `-DMODINSTALLER_MAPS=ON` also makes the maps.
-What [Arenas](Arenas.md) says holds for such a build alone. `-DMODINSTALLER_VERSION=<version>` sets what `--version` prints.
+What [Arenas](Arenas.md) says holds for such a build alone.
 
-`.github/workflows/release.yml` runs on GitHub alone, for a `v1.0.<patch>` tag or by hand. It builds Linux x86_64 and Windows x64 with
-characters alone and publishes both archives with `SHA256SUMS`. Each archive holds the program and the licenses. A push to `main` publishes
-nothing.
-
-`-DMODINSTALLER_BAKE=ON` adds `navbake`. The tests build all their input in code.
+`-DMODINSTALLER_BAKE=ON` adds `navbake` and fetches Recast. The environment variable `FETCHCONTENT_BASE_DIR` names one folder for it that all
+builds share. The tests build all their input in code.
 
 ## Every sound
 

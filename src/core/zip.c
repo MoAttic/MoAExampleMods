@@ -1,6 +1,7 @@
 #include "core/zip.h"
 
-#include "shimmy/payload.h"
+#include "core/deflate.h"
+#include "core/system.h"
 
 enum {
     END_BYTES = 22,
@@ -41,11 +42,11 @@ static Bytes unpack(Bytes archive, size_t entry, const char *name)
     if (method == DEFLATED) {
         uint8_t *data = mem(plain, 1);
         size_t used, size;
-        NEED(shimmy_inflate_raw(out.data, out.size, &used, data, plain, &size) && size == plain && used == packed,
+        NEED(deflate_read(out, data, plain, &size, &used) && size == plain && used == packed,
              "%s of the archive cannot be unpacked", name);
         out = (Bytes){data, plain};
     }
-    NEED(out.size == plain && shimmy_crc32(0, out.data, out.size) == le32(archive, entry + 16),
+    NEED(out.size == plain && crc32_add(0, out) == le32(archive, entry + 16),
          "%s of the archive fails its checksum", name);
     return out;
 }
@@ -65,6 +66,56 @@ ZipFiles zip_read(Bytes archive)
         at += ENTRY_BYTES + size + le16(archive, at + 30) + le16(archive, at + 32);
     }
     return out;
+}
+
+size_t zip_count(Bytes archive) { return le16(archive, find_end(archive) + 10); }
+
+typedef struct {
+    FILE *file;
+    const char *name;
+    uint64_t size;
+    Bytes out;
+} Peek;
+
+static Bytes read_part(const Peek *peek, uint64_t start, size_t size)
+{
+    NEED(size <= LARGEST && start <= peek->size && size <= peek->size - start, "the archive ends early");
+    uint8_t *out = mem(size, 1);
+    file_seek(peek->file, start);
+    NEED(fread(out, 1, size, peek->file) == size, "the archive cannot be read");
+    return (Bytes){out, size};
+}
+
+static void peek_at(void *context)
+{
+    Peek *peek = context;
+    NEED(peek->size >= END_BYTES, "the file is no ZIP archive");
+    Bytes end = read_part(peek, peek->size - END_BYTES, END_BYTES);
+    NEED(le32(end, 0) == END_MARK, "the file is no archive that this library wrote");
+    Bytes list = read_part(peek, le32(end, 16), le32(end, 12));
+    for (size_t i = 0, at = 0; i < le16(end, 10); i++) {
+        size_t size = le16(list, at + 28);
+        NEED(le32(list, at) == ENTRY_MARK, "the list of the archive is broken");
+        if (size == strlen(peek->name) && same_bytes(cut(list, at + ENTRY_BYTES, at + ENTRY_BYTES + size), (Bytes){(const uint8_t *)peek->name, size})) {
+            const uint64_t local = le32(list, at + 42);
+            peek->out = read_part(peek, local + LOCAL_BYTES + size, le32(list, at + 24));
+            NEED(le16(list, at + 10) == STORED && crc32_add(0, peek->out) == le32(list, at + 16), "%s of the archive is broken", peek->name);
+            return;
+        }
+        at += ENTRY_BYTES + size;
+    }
+    fail("the archive holds no %s", peek->name);
+}
+
+Bytes zip_peek(const char *path, const char *name)
+{
+    FileFacts facts;
+    NEED(file_facts(path, &facts), "there is no file %s", path);
+    Peek peek = {.file = file_open(path, FILE_TO_READ), .name = name, .size = facts.size};
+    bool good = run_trapped(peek_at, &peek);
+    (void)fclose(peek.file);
+    NEED(good, "%s: %s", path, text("%s", fail_message));
+    return peek.out;
 }
 
 /* The fields that a local header and an entry of the list share. */
@@ -89,7 +140,7 @@ Bytes zip_write(const ZipFiles *files)
     for (size_t i = 0; i < files->count; i++) {
         const ZipFile *file = &files->items[i];
         NEED(out.size + file->data.size < UINT32_MAX - LARGEST, "the archive grows too large");
-        uint32_t crc = shimmy_crc32(0, file->data.data, file->data.size);
+        uint32_t crc = crc32_add(0, file->data);
         put_le32(&list, ENTRY_MARK);
         put_u8(&list, VERSION);
         put_u8(&list, UNIX);

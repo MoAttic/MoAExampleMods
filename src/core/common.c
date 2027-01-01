@@ -29,6 +29,20 @@ void fail(const char *format, ...)
     exit(1);
 }
 
+bool run_trapped(void (*work)(void *context), void *context)
+{
+    jmp_buf *const outer = fail_trap;
+    jmp_buf trap;
+    fail_trap = &trap;
+    if (setjmp(trap)) {
+        fail_trap = outer;
+        return false;
+    }
+    work(context);
+    fail_trap = outer;
+    return true;
+}
+
 static Block *new_block(size_t bytes)
 {
     Block *block = calloc(1, sizeof *block + (bytes ? bytes : 1));
@@ -88,6 +102,24 @@ const char *text(const char *format, ...)
     char *out = mem((size_t)length + 1, 1);
     (void)vsnprintf(out, (size_t)length + 1, format, again);
     va_end(again);
+    return out;
+}
+
+bool line_put(char *out, size_t room, const char *format, ...)
+{
+    va_list arguments;
+    va_start(arguments, format);
+    int length = vsnprintf(out, room, format, arguments);
+    va_end(arguments);
+    return length >= 0 && (size_t)length < room;
+}
+
+const char *path_name(const char *path)
+{
+    const char *out = path;
+    for (const char *at = path; *at; at++) {
+        out = (*at == '/' || *at == '\\') && at[1] ? at + 1 : out;
+    }
     return out;
 }
 

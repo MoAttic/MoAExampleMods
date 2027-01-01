@@ -381,11 +381,13 @@ static void a_level_has_the_unit_of_the_normalization(void)
     CHECK(fabs(normalization_level_unit(normalization(), "turok3") - TUROK3_METRES) < 1e-9);
 }
 
-/* A record of an actor with a type, and floats or words at places of it. */
-static Bytes made_record(size_t size, uint32_t type, const struct {
+typedef struct {
     size_t at;
     double value;
-} *floats, size_t count)
+} FloatAt;
+
+/* A record of an actor with a type, and floats at places of it. */
+static Bytes made_record(size_t size, uint32_t type, const FloatAt *floats, size_t count)
 {
     Buffer out = {0};
     put_be32(&out, type);
@@ -404,15 +406,12 @@ static Bytes made_record(size_t size, uint32_t type, const struct {
 /* The hero of the story, then a lift that rises 814 units in 150 ticks with a wait of 7.5, and a platform that only spins. */
 static BytesList made_actors(void)
 {
-    static const struct {
-        size_t at;
-        double value;
-    } hero[] = {{0xF8, 114.688}}, lift[] = {{0x44, -814}, {0x50, 150}, {0x64, 7.5}}, spinner[] = {{0x50, 15}};
+    static const FloatAt hero[] = {{0xF8, 114.688}}, lift[] = {{0x44, -814}, {0x50, 150}, {0x64, 7.5}}, spinner[] = {{0x50, 15}};
     BytesList out = {0};
     Bytes *items = mem(3, sizeof *items);
-    items[0] = made_record(416, ACTOR_PLAYER, (const void *)hero, COUNT(hero));
-    items[1] = made_record(120, ACTOR_PLATFORM, (const void *)lift, COUNT(lift));
-    items[2] = made_record(120, ACTOR_PLATFORM, (const void *)spinner, COUNT(spinner));
+    items[0] = made_record(416, ACTOR_PLAYER, hero, COUNT(hero));
+    items[1] = made_record(120, ACTOR_PLATFORM, lift, COUNT(lift));
+    items[2] = made_record(120, ACTOR_PLATFORM, spinner, COUNT(spinner));
     out.items = items;
     out.count = 3;
     return out;

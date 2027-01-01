@@ -161,6 +161,7 @@ static void equal_input_gives_an_equal_pack(void)
     const Json *file = json_get(json_get(manifest, "files"), "textures/demo/b.png");
     CHECK(!strcmp(json_get_text(file, "sha256"), sha256_text(bytes_text("textures/demo/b.png"))));
     CHECK(!strcmp(json_get_text(json_get(manifest, "source"), "serial"), "NTST"));
+    CHECK(!strcmp(json_get_text(json_get(manifest, "converter"), "build"), installer_build) && strlen(installer_build) == 64);
 }
 
 static Pack listed_pack(const Source *source, const char *second_id)
@@ -400,7 +401,6 @@ static void a_foreign_source_is_refused(void)
     CHECK(same_bytes(read_file(target), bytes_text("archive")) && !strcmp(target, text("%s/packs/turok1/turok1.rompack", folder)));
     CHECK(same_bytes(read_file(pack_install(&turok1_converter, bytes_text("newer"), folder)), bytes_text("newer")));
     REFUSED("is no folder", (void)pack_install(&turok1_converter, bytes_text("archive"), text("%s/none", folder)));
-    CHECK(!strcmp(user_folder(folder), folder));
     (void)remove(target);
     (void)remove(image);
     rmdir(text("%s/packs/turok1", folder));

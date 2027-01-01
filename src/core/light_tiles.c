@@ -5,7 +5,7 @@
 #include <stdlib.h>
 
 #include "core/light_code.h"
-#include "shimmy/payload.h"
+#include "core/deflate.h"
 
 enum {
     COLOURS = 3,
@@ -392,7 +392,7 @@ Bytes light_tiles_file(const TilesInput *input)
     put_double(&out, input->density);
     put_double(&out, input->ceiling);
     put_le32(&out, (uint32_t)input->height);
-    put_le32(&out, shimmy_crc32(0, sizes.data, sizes.size));
+    put_le32(&out, crc32_add(0, bytes_of(&sizes)));
     put_u8(&out, (unsigned)input->lamp_count);
     for (size_t i = 0; i < input->lamp_count; i++) {
         size_t length = strlen(input->lamps[i].name);
@@ -422,7 +422,7 @@ Bytes light_tiles_file(const TilesInput *input)
         put_text(&out, build->source);
         put_double(&out, build->exposure);
         put_double(&out, build->scale);
-        put_le32(&out, shimmy_crc32(0, build->texels, texels * TEXEL_BYTES));
+        put_le32(&out, crc32_add(0, (Bytes){build->texels, texels * TEXEL_BYTES}));
         for (size_t w = 0, at = 0; w < input->wall_count; w++) {
             const int *size = input->walls[w];
             if (b) {
@@ -453,7 +453,7 @@ Bytes light_air_file(const TilesInput *input)
         Bytes air = input->builds[b].air;
         NEED(air.size == AIR_HEAD + size && !memcmp(air.data + COUNTS, first.data + COUNTS, 12), "two builds of the level have another grid of air");
         put(&out, air.data, AIR_HEAD);
-        put_le32(&out, shimmy_crc32(0, air.data + AIR_HEAD, size));
+        put_le32(&out, crc32_add(0, (Bytes){air.data + AIR_HEAD, size}));
         if (b) {
             write_air_change(&coder, &changed, &change, first.data + AIR_HEAD, air.data + AIR_HEAD, count);
         } else {

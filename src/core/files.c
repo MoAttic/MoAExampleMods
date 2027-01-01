@@ -2,7 +2,7 @@
 
 #include <math.h>
 
-#include "shimmy/payload.h"
+#include "core/deflate.h"
 
 static const struct {
     int component;
@@ -143,11 +143,11 @@ static void put_chunk(Buffer *out, const char tag[static 4], Bytes data)
     size_t start = out->size;
     put(out, tag, 4);
     put_bytes(out, data);
-    put_be32(out, shimmy_crc32(0, out->data + start, out->size - start));
+    put_be32(out, crc32_add(0, (Bytes){out->data + start, out->size - start}));
 }
 
 static const uint8_t PNG_MARK[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-enum { BLOCK = 0xFFFF, ADLER = 65521, GZIP_HEAD = 10, GZIP_TAIL = 8, PNG_HEAD = 33, CHUNK = 12 };
+enum { BLOCK = 0xFFFF, ADLER = 65521, PNG_HEAD = 33, CHUNK = 12 };
 
 /* The bytes of a deflate stream without compression. */
 static Bytes stored_blocks(Bytes data)
@@ -160,19 +160,6 @@ static Bytes stored_blocks(Bytes data)
         put_le16(&out, part ^ 0xFFFFU);
         put(&out, data.data + at, part);
     }
-    return bytes_of(&out);
-}
-
-/* The bytes of a compressed deflate stream: what Shimmy packs without the head and the checksum of its frame. */
-static Bytes small_blocks(Bytes data)
-{
-    uint8_t *packed;
-    size_t size;
-    ShimmyPayloadStatus status = shimmy_payload_compress(data.data, data.size, &packed, &size);
-    NEED(status == SHIMMY_PAYLOAD_OK, "an image cannot be compressed: %s", shimmy_payload_status_string(status));
-    Buffer out = {0};
-    put(&out, packed + GZIP_HEAD, size - GZIP_HEAD - GZIP_TAIL);
-    shimmy_payload_free(packed);
     return bytes_of(&out);
 }
 
@@ -204,7 +191,7 @@ static Bytes write_image(size_t width, size_t height, const uint8_t *rgba, Bytes
 }
 
 Bytes png_write(size_t width, size_t height, const uint8_t *rgba) { return write_image(width, height, rgba, stored_blocks); }
-Bytes png_write_small(size_t width, size_t height, const uint8_t *rgba) { return write_image(width, height, rgba, small_blocks); }
+Bytes png_write_small(size_t width, size_t height, const uint8_t *rgba) { return write_image(width, height, rgba, deflate_write); }
 
 /* The packed pixels, which may stand in several chunks. */
 static Bytes image_data(Bytes file)
@@ -229,7 +216,7 @@ Picture png_read(Bytes file)
     Bytes packed = image_data(file);
     uint8_t *lines = mem(size, 1), *out = mem(4 * width * height, 1);
     size_t made;
-    NEED(packed.size > 6 && shimmy_inflate_raw(packed.data + 2, packed.size - 6, nullptr, lines, size, &made) && made == size,
+    NEED(packed.size > 6 && deflate_read(cut(packed, 2, packed.size - 4), lines, size, &made, nullptr) && made == size,
          "the image is cut short");
     for (size_t y = 0; y < height; y++) {
         NEED(!lines[y * line], "the rows of the image are packed in a way that this program does not write");

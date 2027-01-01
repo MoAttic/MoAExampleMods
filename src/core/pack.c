@@ -5,6 +5,7 @@
 #include "core/assets.h"
 #include "core/audit.h"
 #include "core/catalog.h"
+#include "core/progress.h"
 #include "core/schema.h"
 #include "core/sha256.h"
 
@@ -78,6 +79,8 @@ void pack_add(Pack *pack, const char *path, Bytes data, Json *sources)
         schema_check_file(path, data);
     }
     PUSH(pack, (PackFile){path, data, sources});
+    pack->added++;
+    tell(MOA_MODS_UNPACKING, path_name(path), pack->added, pack->added); /* how many there will be is not known */
 }
 
 void pack_add_from(Pack *pack, const char *path, Bytes data, Json *row)
@@ -256,6 +259,7 @@ void pack_finish(Pack *pack)
         sha256_add(&hash, file->data.data, file->data.size);
         sha256_end(&hash, digest);
         sha256_add(&tree, file->path, strlen(file->path) + 1);
+        tell(MOA_MODS_INDEXING, nullptr, i + 1, pack->count);
         sha256_add(&tree, digest, sizeof digest);
         json_set(listed, file->path, JSON_NEW({"sha256", json_text(hex_text(digest))}, {"sources", file->sources}));
     }
@@ -263,7 +267,8 @@ void pack_finish(Pack *pack)
     sha256_end(&tree, digest);
     Json *manifest = JSON_NEW(
         {"schema", json_text("modinstaller.extract-manifest/1")},
-        {"converter", JSON_NEW({"name", json_text(pack->converter)}, {"version", json_text(pack->version)})},
+        {"converter", JSON_NEW({"name", json_text(pack->converter)}, {"version", json_text(pack->version)},
+                               {"build", json_text(installer_build)})},
         {"source", pack->source->identity}, {"overlays", pack->overlays}, {"output_sha256", json_text(hex_text(digest))},
         {"files", listed});
     pack_add_from(pack, text("data/%s/extract-manifest.json", pack->id), json_write(manifest, false),

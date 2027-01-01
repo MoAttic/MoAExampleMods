@@ -1,11 +1,15 @@
-/* Without an argument the wizard opens. With them one pack is made:
- * modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>] */
+/* What a host does at its start, from a terminal: modinstaller --roms <folder> --user <the user folder of the game> */
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "core/parallel.h"
-#include "install/install.h"
-#include "install/window.h"
+#include "moa_example_mods.h"
+
+#ifdef _WIN32
+#include <windows.h>
+
+#include <shellapi.h>
+#endif
 
 /* Only a build with maps bakes light, so only that one takes a number of threads. */
 #if MODINSTALLER_MAPS
@@ -17,67 +21,93 @@ static const char JOBS[] = "", JOBS_USAGE[] = "";
 static int usage(FILE *out)
 {
     (void)fprintf(out,
-            "Brings the characters of your own ROM or disc into MonkeyWars.\n\n"
-            "modinstaller opens the wizard. This makes one pack without it:\n"
-            "modinstaller --pack <id> --source <your ROM or disc> [--user <the MonkeyWars user folder>]\n\n"
-            "Packs: %s\n%s",
-            converter_names(), JOBS_USAGE);
+                  "Makes packs from the cartridge and disc images in a folder, for each pack that is missing or out of date.\n\n"
+                  "modinstaller --roms <folder> --user <the user folder of the game>\n\n%s",
+                  JOBS_USAGE);
     return out == stdout ? 0 : 2;
 }
 
-/* What the caller asks for. */
-typedef struct {
-    const char *pack, *source, *user, *jobs;
-} Asked;
-
-static int work(const Asked *asked)
+/* Prints a line for each tenth of the bar. */
+static bool show(const MoaModsProgress *progress, void *context)
 {
-    jmp_buf trap;
-    fail_trap = &trap;
-    if (setjmp(trap)) {
-        (void)fprintf(stderr, "install: %s\n", fail_message);
-        fail_trap = nullptr;
-        return 1;
+    static const char *const names[] = {"Reading", "Unpacking", "Writing", "Checking", "Building index"};
+    int *shown = context, tenth = (int)(progress->fraction * 10);
+    if (tenth > *shown) {
+        *shown = tenth;
+        (void)printf("%3d%% %s: %s %s\n", 10 * tenth, progress->rom ? progress->rom->id : "scan", names[progress->activity],
+                     progress->file ? progress->file : "");
+        (void)fflush(stdout);
     }
-    long threads = asked->jobs ? strtol(asked->jobs, nullptr, 10) : 0;
-    NEED(!asked->jobs || threads > 0, "%s is no number of threads", asked->jobs);
-    parallel_limit((size_t)threads);
-    const char *folder = user_folder(asked->user);
-    const Converter *converter = converter_find(asked->pack);
-    (void)printf("install: %s\n", pack_install(converter, pack_build(converter, asked->source), folder));
-    mem_free_all();
-    fail_trap = nullptr;
-    return 0;
+    return true;
 }
 
-int main(int count, char **arguments)
+static int work(const MoaModsFolders *folders)
 {
-    if (count == 1) {
-        return window_run(INSTALLER_VERSION);
+    static MoaModsScan scan;
+    int shown = -1;
+    MoaModsStatus status = moa_mods_scan(folders, show, &shown, &scan);
+    if (status != MOA_MODS_OK) {
+        (void)fprintf(stderr, "modinstaller: %s\n", scan.message);
+        return 1;
     }
-    Asked asked = {0};
+    (void)printf("%zu packs are up to date, %zu images wait\n", scan.current, scan.count);
+    shown = -1;
+    status = moa_mods_install(folders, &scan, show, &shown);
+    for (size_t i = 0; i < scan.count; i++) {
+        const MoaModsRom *rom = &scan.roms[i];
+        if (rom->state == MOA_MODS_INSTALLED) {
+            (void)printf("%s (%s) from %s: %s, %u files, %llu bytes\n", rom->id, rom->serial, rom->path, rom->pack_path, rom->assets,
+                         (unsigned long long)rom->bytes);
+        } else {
+            (void)fprintf(stderr, "modinstaller: %s from %s: %s\n", rom->id, rom->path, rom->message);
+        }
+    }
+    return status != MOA_MODS_OK;
+}
+
+static int start(int count, char **arguments)
+{
+    MoaModsFolders folders = {0};
+    const char *jobs = nullptr;
     for (int i = 1; i < count; i++) {
         const char *name = arguments[i];
         if (!strcmp(name, "--help")) {
             return usage(stdout);
         }
-        if (!strcmp(name, "--version")) {
-            (void)printf("modinstaller %s\n", INSTALLER_VERSION);
-            return 0;
-        }
-        const char **value = !strcmp(name, "--pack")     ? &asked.pack
-                             : !strcmp(name, "--source") ? &asked.source
-                             : !strcmp(name, "--user")   ? &asked.user
-                             : *JOBS && !strcmp(name, JOBS) ? &asked.jobs
-                                                         : nullptr;
+        const char **value = !strcmp(name, "--roms")        ? &folders.roms
+                             : !strcmp(name, "--user")      ? &folders.user
+                             : *JOBS && !strcmp(name, JOBS) ? &jobs
+                                                            : nullptr;
         if (!value || i + 1 == count) {
-            (void)fprintf(stderr, "install: %s is no argument, or its value is missing\n", name);
+            (void)fprintf(stderr, "modinstaller: %s is no argument, or its value is missing\n", name);
             return usage(stderr);
         }
         *value = arguments[++i];
     }
-    if (!asked.pack || !asked.source) {
+    const long threads = jobs ? strtol(jobs, nullptr, 10) : 0;
+    if (!folders.roms || !folders.user || (jobs && threads <= 0)) {
         return usage(stderr);
     }
-    return work(&asked);
+    parallel_limit((size_t)threads);
+    return work(&folders);
 }
+
+#ifdef _WIN32
+/* Windows hands the arguments over as UTF-8 only when it is asked for the wide ones. */
+int main(void)
+{
+    int count = 0;
+    wchar_t **wide = CommandLineToArgvW(GetCommandLineW(), &count);
+    char **arguments = calloc((size_t)count + 1, sizeof *arguments);
+    for (int i = 0; wide && arguments && i < count; i++) {
+        int size = WideCharToMultiByte(CP_UTF8, 0, wide[i], -1, nullptr, 0, nullptr, nullptr);
+        arguments[i] = calloc((size_t)size + 1, 1);
+        if (!arguments[i] || !WideCharToMultiByte(CP_UTF8, 0, wide[i], -1, arguments[i], size, nullptr, nullptr)) {
+            return 1;
+        }
+    }
+    return wide && arguments ? start(count, arguments) : 1;
+}
+#else
+int main(int count, char **arguments) { return start(count, arguments); }
+#endif

@@ -1,15 +1,12 @@
 #include "core/image.h"
 
-#include <errno.h>
-#include <stdio.h>
-
 #include "core/sha256.h"
+#include "core/system.h"
 #include "core/zip.h"
 
 Bytes read_file(const char *path)
 {
-    FILE *file = fopen(path, "rb");
-    NEED(file, "%s: %s", path, strerror(errno));
+    FILE *file = file_open(path, FILE_TO_READ);
     Buffer out = {0};
     static uint8_t part[1 << 16];
     size_t size;
